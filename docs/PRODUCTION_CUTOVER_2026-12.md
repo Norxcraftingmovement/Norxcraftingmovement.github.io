@@ -50,8 +50,12 @@ Cloudflare or any database other than an in-memory SQLite. Only aggregates were 
   (sent 1 Dec), 12 product/fit/sleeve/size rows, 0 differences. The 20th piece is the one cancelled order.
 - State mix: ROUND-001 14 confirmed in production (city 5, event 2, ship 6) + 1 deferred-cash city order + 1 cancelled;
   ROUND-002 3 confirmed in production (city 2, ship 1); ROUND-003 open with 0 orders at snapshot time.
+- Old Google Form channel (owner: no longer used): its own summary tab says Round 1 = 14 orders / 8,790 baht /
+  16 pieces (short 9, long 7). The cart snapshot's ROUND-001 without the cancelled order is exactly 14 orders /
+  8,790 baht with identical per-size/sleeve counts (13 NORX-LEGACY + 1 cart order). Read-only, aggregates only
+  (form timestamps column + summary tab); no customer rows read. Nothing exists only in the old form sheet.
 - Still open for gate 1: confirm the DEPLOYED Apps Script uses this workbook (`v1-verify-source.mjs` on the live
-  deployment's code), and that no Lot 2 order exists only in the older Google Form response sheet.
+  deployment's code).
   The final cutover still needs a fresh snapshot/delta at freeze time; this rehearsal is not the cutover import.
 
 ## Preparation implemented locally
