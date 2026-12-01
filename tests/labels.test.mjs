@@ -46,7 +46,7 @@ test("long Thai name + long address stay inside the label, shrink but keep all t
   const l=layoutLabel({...base,recipient:"ทดสอบ ชื่อยาวมากสำหรับตรวจการตัดบรรทัด สมมติ นามสกุลยาวเช่นกัน",address:longAddr},sender,measure);
   assert.ok(!l.warnings.includes("ADDRESS_OVERFLOW"),l.warnings.join());
   const addr=textOps(l).filter(o=>o.weight===400&&o.size<=14&&o.size>=9&&o.y>40&&o.y<106);
-  assert.equal(addr.map(o=>o.text).join("").replace(/\s/g,""),longAddr.replace(/\s/g,""));
+  assert.equal(addr.map(o=>o.text).join("").replace(/\s/g,""),longAddr.replace("10110", "").replace(/\s/g,""));
   for(const o of textOps(l))assert.ok(o.y<=141.01);
   // address block must not run into the divider at y=110 / postal row
   assert.ok(Math.max(...addr.map(o=>o.y))<=106-1);
@@ -129,3 +129,33 @@ test("generated admin assets are up to date, include Sarabun, logo and OFL licen
 test("official logo asset is byte-identical to assets/logo.png",()=>{
   assert.deepEqual(readFileSync(new URL("../admin-ui/norx-logo.png",import.meta.url)),readFileSync(new URL("../assets/logo.png",import.meta.url)));
 });
+
+for (const [format, layout] of [["A6/A4", layoutLabel], ["A5", layoutLabelLandscape]]) {
+  test(format + ": postcode appears once as the final recipient line; source and sender stay intact", () => {
+    const label = Object.freeze({...base, address: "บ้านเลขที่ 12345 ถนนทดสอบ เขตสมมติ กรุงเทพมหานคร 10110 โทรก่อนส่ง"});
+    const from = Object.freeze({...sender, address: "1 ถนนผู้ส่ง อำเภอเมือง จังหวัดเชียงราย 57000"});
+    const original = JSON.stringify({label, from});
+    const l = layout(label, from, measure), texts = textOps(l);
+    assert.equal(texts.filter(o => o.text.includes("10110")).length, 1);
+    const zip = texts.find(o => o.text.includes("10110"));
+    assert.equal(zip.text, "10110");
+    const body = texts.filter(o => o.weight === 400 && o.size >= 9 && o.size <= 14 && o.x < 99 && o.y > 40);
+    const lastBody = Math.max(...body.map(o => o.y));
+    assert.equal(zip.x, MARGIN);
+    assert.ok(zip.y > lastBody && zip.y - lastBody < 15, "postcode follows address rather than a detached footer");
+    assert.ok(!texts.some(o => o.text === "รหัสไปรษณีย์"));
+    assert.ok(texts.some(o => o.text.includes("12345")), "building number retained");
+    assert.ok(texts.some(o => o.text.includes("โทรก่อนส่ง")), "delivery instruction retained");
+    assert.equal(texts.filter(o => o.text.includes("57000")).length, 1, "sender retains its own postcode");
+    assert.equal(JSON.stringify({label, from}), original);
+    assert.deepEqual(l.warnings, []);
+  });
+  test(format + ": explicit postcode missing from address is printed once; labelled/multiline postcode is not repeated", () => {
+    for (const address of ["99/9 ถนนทดสอบ อำเภอเมืองเชียงราย", "99/9 ถนนทดสอบ\nอำเภอเมืองเชียงราย\nรหัสไปรษณีย์: 57000"]) {
+      const l = layout({...base, address, postalCode: "57000"}, sender, measure), texts = textOps(l);
+      assert.equal(texts.filter(o => o.text.includes("57000")).length, 1);
+      assert.ok(!texts.some(o => o.text.includes("รหัสไปรษณีย์")));
+      assert.deepEqual(l.warnings, []);
+    }
+  });
+}
