@@ -229,7 +229,9 @@ export function renderSql(plan, { guard = null } = {}) {
   const lit = (v) => (v === null || v === undefined ? "NULL" : typeof v === "number" ? String(v) : "'" + String(v).replace(/'/g, "''") + "'");
   const rec = { prepare: (sql) => ({ bind: (...a) => ({ sql, a }) }) };
   const groups = buildStatements(rec, plan);
-  return (guard ? guardSql(guard) + "\n" : "") + groups.map((g) => g.map(({ sql, a }) => sql.replace(/\?(\d+)/g, (_, n) => lit(a[n - 1])).replace(/\s+/g, " ").trim() + ";").join("\n")).join("\n\n") + "\n";
+  // Collapse whitespace in the SQL template BEFORE binding values: values keep their own newlines/double spaces
+  // (1 Dec cutover finding: multi-line addresses and a double-spaced name were flattened when collapsed afterwards).
+  return (guard ? guardSql(guard) + "\n" : "") + groups.map((g) => g.map(({ sql, a }) => sql.replace(/\s+/g, " ").trim().replace(/\?(\d+)/g, (_, n) => lit(a[n - 1])) + ";").join("\n")).join("\n\n") + "\n";
 }
 
 // ---------- reconciliation (against a V2 state) ----------

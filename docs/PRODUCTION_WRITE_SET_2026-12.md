@@ -1,8 +1,7 @@
 # Orders production write set — one approval checkpoint (prepared 1 Dec 2026)
 
-Prepared by Claude; developer-reported, solo self-review. **Phase A (A0–A6) executed 1 Dec 2026 — see "Phase A
-execution" at the end. Phase B is NOT approved and nothing of it has been done.**
-Customer-facing ordering is still V1 (Apps Script "NORX Order System (ตะกร้า)" v7 → cart workbook).
+Prepared by Claude; developer-reported, solo self-review. **Phase A (A0–A6) and Phase B (B1–B6) executed 1 Dec 2026 —
+see "Phase A execution" and "Phase B execution" at the end. Orders V2 is LIVE; V1 is frozen (LIVE_ENABLED=false).**
 
 ## Readiness evidence (already done, do not repeat without changed input)
 - Commerce on staging: receipt/handover/shipping rehearsal, double-click lock, label PDF bytes (A6/A4), label without
@@ -87,3 +86,49 @@ prefixes/counts only. Wrangler 4.168.0.
   (no customer data): delete both Workers, the "NORX Orders Admin" Access app and the D1.
 - Not done (Phase B, separate approval with the owner present): V1 freeze, final import, the 3 production routes,
   owner PromptPay/label checks, storefront switch merge, opening. No V1/Sheet/main/route/DNS/Billing/Events/Media write.
+
+## Phase B execution — 1 Dec 2026, 22:02–23:15 Bangkok (developer-reported, solo self-review; owner present)
+Owner approval in chat: "ผมจะทำเฉพาะ b4 คุณทำให้ผมทั้งหมด" (whole Phase B; owner does B4), later "แก้แล้วทำต่อ",
+"เราจะเดินหน้าต่อ" and "ให้ Claude อัปเลย" for the deviations below. Private files: `private/cutover-20261201/`,
+`.staging/storefront-switch-20261201/` (CSV, backups, SQL, logs, version ids).
+- **B0**: production D1 still seed-only (0 orders), Workers 19608c4b / 692f8f0c at 100%. V1 project unchanged since
+  26 Nov; owner-only deployment still Version 7.
+- **B1 (22:08)**: V1 script property LIVE_ENABLED true → false (only that value changed; re-read after save). V1
+  config then returned testOnly=true and the live storefront showed "ยังไม่เปิดรับพรีออเดอร์".
+- **B2**: owner saved the 3 CSV tabs (cart workbook) at 22:10; byte-identical (sha256) to the 11:11 snapshot, so the
+  earlier 0-diff rehearsal applied unchanged. Plan v1-wins: 18 orders / 3 rounds, 0 warnings/errors, no mail rows.
+  D1 export backup (seed state) taken, then applied. **Finding:** reconcile showed 3 whitespace-only diffs (2 multi-line
+  addresses flattened, 1 double space in a name): `renderSql()` collapsed whitespace after binding values. Fixed in
+  `src/v1-import.mjs` (collapse the template before binding) + regression test (affected tests 24/24); corrective
+  delta sync touched exactly those 3 orders (audit rows) → verify: re-plan no-op, **reconcile 0 diff**. Aggregates:
+  18 orders, 10,800 baht, 20 pieces, 16 confirmed payments, rounds ROUND-001/002 sent + ROUND-003 open, mail queue 0.
+  **Finding 2 (owner):** the pay-on-site order of the sent ROUND-001 had its 2 items as production `pending`
+  (the importer only batches in_production/completed). Guarded SQL set exactly those 2 items to `batched`
+  (+ audit row), matching what a native V2 cut-off does; live pieces 19 batched = V1 factory list 16 + 3.
+- **B3**: added via dashboard `norxcraftingmovement.com/api/orders*` → norx-orders-public, `/api/admin/*` and
+  `/admin*` → norx-orders; legacy 3 + staging 5 unchanged (11 total). Probes: /admin/, /admin/orders/,
+  /api/admin/dashboard → Orders Access app; /admin/events/qr, /admin/events/console, /admin/media/ → Media Manager
+  app; public config OK (round 3, closes 6 Dec 23:59, prices 490/590), customer pages 200.
+- **B4 (owner)**: sender saved; PromptPay (mobile type, Krungthai) saved and payee confirmed; storefront receiving
+  account changed by the owner to Krungthai. Paper label not printed: the shipping staff want **A5 portrait with two
+  landscape labels** — new layout needed before shipping starts (after the 11 Dec receipt).
+- **B5 — deviation**: PR #35 (claude/production-storefront-switch) was merged to `main` (ac63920), but the live site is
+  **not** served from main/GitHub Pages: it is Worker `norx-crafting-movement` (Events/Media worker with static
+  assets, custom domain), uploaded from `feature/cloudflare-migration` c227b7a. Owner chose to proceed. That branch was
+  read only (git archive, not modified); its build matched the live site byte-for-byte (7/7 pages) and live version
+  136a816c bindings/vars equalled its config. New versions uploaded with only storefront changes:
+  28444551 = 4 pages `NORX_API="/api/orders"` + PR #35 shop.js + `/pay/` + `assets/pay-panel.js`; then **9e52d5a6**
+  (current) = cart page also loads pay-panel.js and the old static KBank QR block is removed (the account is now
+  Krungthai). Events/Community pages byte-identical; Events code/bindings unchanged. Rollback: deploy 136a816c.
+  Cloudflare cache purged for the 12 storefront URLs. Test order NORX-1FDB67AB (test key via clipboard, fake person,
+  city pickup, 490 baht): is_test=1, ROUND-003, payment request created, owner notification sent; cancelled in Admin.
+- **B6 (~23:10)**: storefront liveEnabled=true (owner confirmed the browser dialog). Public config testOnly=false;
+  live cart: API /api/orders, bank Krungthai, QR panel loaded, no static QR, not test mode.
+- Final: 19 orders (18 imported + 1 cancelled test), live=1, queue sent:1. Workers norx-orders 19608c4b,
+  norx-orders-public 692f8f0c, norx-crafting-movement 9e52d5a6. V1 stays frozen (one writer).
+- **Must-know for the website workstream**: `feature/cloudflare-migration` does NOT contain the storefront switch.
+  Any future deploy of `norx-crafting-movement` from that branch would point the shop back at the frozen V1. The
+  branch owner must first apply the same changes (see `.staging/storefront-switch-20261201/SWITCH-README.md`).
+- Open follow-ups: per-order QR on the cart not yet seen with a real order; A5 two-up label layout; importer should
+  batch pay-on-site orders of sent rounds; overview tile wording; `main` now has PR #35 (GitHub Pages copy only);
+  independent/owner acceptance of the live flow.

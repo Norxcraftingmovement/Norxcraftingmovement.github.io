@@ -86,6 +86,16 @@ test("offline pipeline: rendered SQL (for wrangler d1 execute --file) yields exa
   assert.deepEqual(await state(a.env),await state(b.env));
   const rec=await imp.reconcileState((await imp.planSync({...snap(2),state:await state(b.env)})).plan,await state(b.env));assert.equal(rec.ok,true);
 });
+test("rendered SQL keeps whitespace inside values: multi-line address and double-spaced name survive (cutover finding)",async()=>{
+  const a=await fresh(),b=await fresh(),s=snap(1),i=s.orders.findIndex(o=>o.delivery==="ship");assert.ok(i>=0);
+  s.orders[i]={...s.orders[i],name:"ลูกค้า  ทดสอบ",address:"บ้านเลขที่ 1 ถนนทดสอบ\nตำบลทดสอบ  เมือง 50000"};
+  const plan=async env=>{const p=await imp.planSync({...s,state:await state(env),mode:"v1-wins",now:Date.parse("2026-12-01T00:00:00Z")});assert.equal(p.ok,true);return p};
+  await imp.runSync(a.env.ORDERS_DB,(await plan(a.env)).plan,{dryRun:false});b.sqlite.exec(imp.renderSql((await plan(b.env)).plan));
+  assert.deepEqual(await state(a.env),await state(b.env),"rendered SQL equals direct apply");
+  const rec=await imp.reconcileState((await plan(b.env)).plan,await state(b.env));assert.equal(rec.ok,true,JSON.stringify(rec.diffs.map(d=>d.check)));
+  const r=b.sqlite.prepare("SELECT o.customer_name n,s.address ad FROM orders o JOIN shipping_addresses s ON s.order_id=o.id WHERE o.order_no=?").get(s.orders[i].id);
+  assert.equal(r.n,"ลูกค้า  ทดสอบ");assert.ok(r.ad.includes("\n")&&r.ad.includes("  "));
+});
 test("conflicts: V2-side edits are protected in safe mode; v1-wins (final sync during V1 freeze) overwrites with an audit trail",async()=>{
   const {env,sqlite}=await fresh();await sync(env,1);const s1=snap(1),s2=snap(2);
   const m1=new Map(s1.orders.map(o=>[o.id,o])),m2=new Map(s2.orders.map(o=>[o.id,o]));
