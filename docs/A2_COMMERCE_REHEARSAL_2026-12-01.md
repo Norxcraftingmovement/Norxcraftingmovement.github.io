@@ -76,3 +76,33 @@ The remaining release work is actual downloaded-label/PDF inspection and paper a
 current V1/Lot2 snapshot and reconciliation, COPY-only reverse import, production identity/config/Access/mail/frontend gates
 and explicit production write approval. Avoid re-running passed suites without changed input.
 Private evidence: .staging/a2-admin-deploy-20261201/activation-proof.json and before-admin.sql.
+
+## Label PDF bytes checkpoint (Claude, 1 Dec 2026)
+
+Deployed Admin 26c2185c shipping page in the owner's signed-in Chrome; "ส่งออก PDF" clicked on the real UI.
+Root cause of the earlier stalled download: that Chrome profile asks where to save every download, so a native
+Save dialog waits for a person. Instead the exported Blob (the exact bytes the download would write) was captured
+in-page and parsed: header/%%EOF, page count, MediaBox, image dictionary, inflated image length, content stream.
+- A6, synthetic NORX-61EDC614: 66,592 bytes, sha256 7c3ba36a6bbd…, 1 page 105.0×148.0 mm, 1240×1748 px = 300 PPI,
+  DeviceGray/Flate, content stream draws the image over the full page. Two separate exports gave the same hash.
+  Ink margins left/top/right/bottom 6.9/7.0/6.9/6.4 mm: nothing clipped.
+- A4, the synthetic order plus one masked staging order, slot 0: 110,312 bytes, sha256 a2c4f1b11f90…, 1 page
+  210.0×297.0 mm, 2480×3508 px = 300 PPI; two true-size A6 labels in the top row with light cut guides.
+- The decoded image from the PDF bytes was drawn and inspected: Thai vowels/tone marks, recipient, phone,
+  two-line address, large postcode, synthetic sender, carrier/tracking and piece count all legible; no clipping.
+  The deployed staging sender is synthetic ("NORX TEST · ผู้ส่งสมมติ"); production must show the owner's real sender.
+- Export is client-only (download; no status change). "พิมพ์แล้ว" is only recorded by its separate explicit button.
+- `scripts/verify-label-pdf.mjs <file.pdf> [--png <prefix>]` repeats this check on any saved file (2 tests).
+Not verified: the file written to disk through the Save dialog, the browser print dialog, and real paper/printer
+scaling. Owner step: export, Save, open the PDF, print at Actual size/100% (not Fit) and measure 105×148 mm.
+
+## Remaining bounded A2 cases — code/test evidence (no new staging writes)
+- Server-side excess receipt: `receivePartial` only updates lines where `received_qty+add<=qty` and the count the admin
+  saw still matches, all-or-nothing; unit test rejects add 2 on 1-of-2 received and changes nothing. Same source is deployed.
+  No deployed retest: no synthetic line is currently half-received, and making one needs new staging writes.
+- Pickup queue: only `ready_pickup` orders appear; status becomes ready_pickup only when every item is received
+  (partial stays in_production / received for deferred cash). Unit tests plus the deployed incomplete-handover rejection.
+- Duplicate tracking: batch shipping rejects duplicates in the batch and numbers already on another order (unit tests),
+  so no order can be marked shipped with a duplicate. Gap: the single "กรอกเลขพัสดุ" save does not check other
+  orders. Tracking numbers are not shown to customers. A small guard can be bundled with the production candidate;
+  that would need one more Admin staging deploy/retest so staging equals production.
