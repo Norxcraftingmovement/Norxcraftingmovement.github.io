@@ -54,8 +54,18 @@ Cloudflare or any database other than an in-memory SQLite. Only aggregates were 
   16 pieces (short 9, long 7). The cart snapshot's ROUND-001 without the cancelled order is exactly 14 orders /
   8,790 baht with identical per-size/sleeve counts (13 NORX-LEGACY + 1 cart order). Read-only, aggregates only
   (form timestamps column + summary tab); no customer rows read. Nothing exists only in the old form sheet.
-- Still open for gate 1: confirm the DEPLOYED Apps Script uses this workbook (`v1-verify-source.mjs` on the live
-  deployment's code).
+- Deployed V1 identified (read-only, owner's signed-in Chrome; values compared in-page, none printed): the live
+  storefront (`/` and `/cart/`) calls web app deployment AKfycbz49E…fyfw ("anyone"), which belongs to Apps Script
+  project "NORX Order System (ตะกร้า)" with the owner-only admin deployment AKfycbzQ3m…wIgQ; both run Version 7
+  (26 Nov 2026 19:46), the latest version. Script property ORDER_BOOK_ID equals the cart workbook snapshotted above
+  (code: `book_()` = ORDER_BOOK_ID, else a test book; the old form book is refused). LIVE_ENABLED, EMAIL_ENABLED and
+  ROLLING_WEEKLY are "true": V1 is the live writer. The cart workbook itself has no bound script (opening
+  Extensions → Apps Script created an empty bound project; it contains no code and was left untouched).
+- Version 7 code copied by the owner (private only): `v1-verify-source.mjs` → NorxCore SHA-256 equals the recorded
+  b371971fdbfd…, 7/7 behaviours MATCH. Whole-file hash differs from the 27 Nov received file, which is not kept
+  locally, so the Sheets/admin glue cannot be byte-diffed; data correctness is instead proven on the workbook itself
+  (0 diff above). Gate 1 V1 identification is satisfied for migration; the cutover freeze will need
+  LIVE_ENABLED=false on V1 as an explicitly approved V1 write at that time.
   The final cutover still needs a fresh snapshot/delta at freeze time; this rehearsal is not the cutover import.
 
 ## Preparation implemented locally
