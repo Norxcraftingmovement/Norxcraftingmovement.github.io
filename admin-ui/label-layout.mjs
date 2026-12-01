@@ -38,6 +38,20 @@ export function postalCode(address) {
   return m.length ? m[m.length - 1][0] : "";
 }
 
+// Display-only: move the recipient postcode to the final line without changing saved address data.
+// Remove only its last standalone occurrence; keep phone/building numbers and delivery notes intact.
+function addressWithoutPostalCode(address, code) {
+  const value = String(address ?? ""), zip = String(code ?? "");
+  if (!/^\d{5}$/.test(zip)) return value;
+  const matches = [...value.matchAll(new RegExp("(?<!\\d)" + zip + "(?!\\d)", "g"))];
+  if (!matches.length) return value;
+  const last = matches.at(-1), prefix = value.slice(0, last.index);
+  const marker = prefix.match(/รหัสไปรษณีย์\s*[:：]?\s*$/u);
+  const left = value.slice(0, last.index - (marker?.[0].length ?? 0)).trimEnd();
+  const right = value.slice(last.index + zip.length).trimStart();
+  return [left, right].filter(Boolean).join(" ");
+}
+
 const clip = (lines, max, maxW, size, weight, measure) => {
   if (lines.length <= max) return { lines, clipped: false };
   const kept = lines.slice(0, max);
@@ -90,11 +104,11 @@ export function layoutLabel(label, sender, measure) {
   y += 1.5; text(L, y + 6.2 * PT, label.phone || "", 17, 700); y += 8.5;
   const zipH = zipTxt ? 11 : 0;
   const addrBottom = 108 - zipH;
-  const addr = fit(label.address, W, addrBottom - y, 14, 9, 400, measure);
+  const addr = fit(addressWithoutPostalCode(label.address, zipTxt), W, addrBottom - y, 14, 9, 400, measure);
   if (addr.overflow) warnings.push("ADDRESS_OVERFLOW");
   y += addr.size * PT;
   for (const l of addr.lines) { text(L, y, l, addr.size, 400); y += addr.size * PT * addr.lead; }
-  if (zipTxt) { text(L, 106, "รหัสไปรษณีย์", 8, 400); text(R, 107, zipTxt, 22, 700, "right"); }
+  if (zipTxt) text(L, Math.min(107, y + (22 - addr.size) * PT), zipTxt, 22, 700);
   line(110);
 
   // Sender zone (secondary)
@@ -146,11 +160,11 @@ export function layoutLabelLandscape(label, sender, measure) {
   y -= name.size * PT * (name.lead - 1);
   y += 1.5; text(L, y + 6 * PT, label.phone || "", 16, 700); y += 8;
   const addrBottom = zipTxt ? B - 11 : B;
-  const addr = fit(label.address, LW, addrBottom - y, 14, 9, 400, measure);
+  const addr = fit(addressWithoutPostalCode(label.address, zipTxt), LW, addrBottom - y, 14, 9, 400, measure);
   if (addr.overflow) warnings.push("ADDRESS_OVERFLOW");
   y += addr.size * PT;
   for (const l of addr.lines) { text(L, y, l, addr.size, 400); y += addr.size * PT * addr.lead; }
-  if (zipTxt) { text(L, B - 1, "รหัสไปรษณีย์", 8, 400); text(COL - 4, B, zipTxt, 22, 700, "right"); }
+  if (zipTxt) text(L, Math.min(B, y + (22 - addr.size) * PT), zipTxt, 22, 700);
 
   // Sender (right column, secondary)
   if (!sender) warnings.push("SENDER_MISSING");
