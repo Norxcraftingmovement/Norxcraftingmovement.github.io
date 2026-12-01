@@ -57,3 +57,22 @@ identity/mail/Access/frontend checks and explicit production write approval rema
 
 ## Development validation
 Final full preflight: 313 tests / 312 passed / 1 existing skip / 0 failed; sensitive scan zero, hygiene passed. Admin-only staging candidate dry-run passed after the final fix. Solo self-review; deployed retest remains pending approval.
+
+## Admin staging deployment checkpoint
+
+Owner approved Admin-only staging deployment in chat. Source 2928ca0; Admin version 26c2185c is active at 100%.
+Fresh full backup restored in memory before deployment (27 orders/31 item rows); rollback target is previous Admin d5919d88.
+The version upload and activation succeeded. Initial metadata assertion stopped on the expected new deployment message/tag;
+read-only recovery verified that only those annotations changed, with bindings/settings, schedules, routes and the Public/static
+Workers unchanged. No second deployment was performed. All selected commerce projections were unchanged by deployment.
+Anonymous Access gate passed 16/16. Seven Orders Admin main pages were opened and visually inspected after loading:
+overview, orders, production, shipping, products, website and settings; console-error captures were empty.
+Deployed double-click retest used the existing synthetic city order: reverse handover, then hand over again; neither
+confirmation reopened an extra dialog. The original completed state was restored. SQL confirmed one payment of 1,040
+and the shipping test still one payment of 570, shipped 2026-12-01; baseline non-PII commerce projections remained unchanged.
+This shared-dialog retest did not repeat a new deferred-cash checkout or the entire commerce suite.
+Developer-reported, solo self-review; A2 is not claimed fully closed. No production/V1/Sheet cutover occurred.
+The remaining release work is actual downloaded-label/PDF inspection and paper acceptance, remaining bounded A2 cases,
+current V1/Lot2 snapshot and reconciliation, COPY-only reverse import, production identity/config/Access/mail/frontend gates
+and explicit production write approval. Avoid re-running passed suites without changed input.
+Private evidence: .staging/a2-admin-deploy-20261201/activation-proof.json and before-admin.sql.
