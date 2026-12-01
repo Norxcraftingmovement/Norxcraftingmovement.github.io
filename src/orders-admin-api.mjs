@@ -69,7 +69,12 @@ export async function labelData(request, env) {
             COALESCE(s.label_printed_count,0) AS printedCount, (SELECT SUM(qty) FROM order_items i WHERE i.order_id=o.id) AS itemCount
      FROM orders o JOIN shipping_addresses a ON a.order_id=o.id LEFT JOIN shipments s ON s.order_id=o.id
      WHERE o.id IN (${list.map(() => "?").join(",")})`).bind(...list).all();
-  const byId = new Map(results.map((r) => [r.id, r]));
+  // Use the purchased snapshots, never today's catalog names or prices.
+  const { results: items } = await env.ORDERS_DB.prepare(
+    `SELECT order_id AS orderId, product_name AS productName, fit_name AS fitName, sleeve, size, qty
+     FROM order_items WHERE order_id IN (${list.map(() => "?").join(",")}) ORDER BY order_id, id`).bind(...list).all();
+  const byId = new Map(results.map((r) => [r.id, { ...r, items: [] }]));
+  for (const { orderId, ...item } of items) byId.get(orderId)?.items.push(item);
   return json({ ok: true, sender: await getSender(env), labels: list.filter((i) => byId.has(i)).map((i) => byId.get(i)), missing: list.filter((i) => !byId.has(i)) });
 }
 
