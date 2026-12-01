@@ -1,5 +1,7 @@
 # Handoff prompt — paste this whole block into the next Codex/Claude chat (owner's Windows machine)
-Updated 1 Dec 2026, ~23:45 Bangkok, after the production cutover (Claude → Codex).
+Updated after source-port checkpoint PR36 (Codex).
+
+**Latest:** task1 is completed: PR36 merged into `feature/cloudflare-migration` at `a689ece`. Build159/159 matches dist-v3;158 public live files matched and1 Admin launcher was Access-protected. No deployment or data mutation. Read STATE.md source-parity checkpoint, then continue A5/readability and remaining follow-ups. The old source-port recipe below is retained as history, not a request to repeat it.
 
 ```text
 คุณคือผู้พัฒนาต่อของ NORX Orders V2 (Cloudflare Workers + D1) บนเครื่อง Windows ของเจ้าของ ตอบเจ้าของเป็นภาษาไทยง่าย ๆ
@@ -16,7 +18,7 @@ Trello: https://trello.com/c/a89Pbdgg (อ่านหัวการ์ด + �
 - Access app "NORX Orders Admin" (เจ้าของคนเดียว). PromptPay กรุงไทยยืนยันแล้ว; บัญชีหน้าเว็บกรุงไทย; ตะกร้าแสดง QR รายออเดอร์
 - DB norx-orders-production: 18 ออเดอร์จาก V1 (ต่าง 0) + 1 ออเดอร์ทดสอบที่ยกเลิกแล้ว; รอบ 3 เปิดรับ (ตัด 6 ธ.ค. 23:59)
 
-## งานลำดับที่ 1 (สำคัญที่สุด): พอร์ตการสลับหน้าร้านเข้ากิ่ง feature/cloudflare-migration
+## งานลำดับที่ 1 — เสร็จแล้ว PR36: พอร์ตการสลับหน้าร้านเข้ากิ่ง feature/cloudflare-migration (รายละเอียดเดิมสำหรับอ้างอิง)
 กิ่งนั้นยังเรียก V1 (Apps Script). ถ้า deploy เว็บจากกิ่งนั้นตรง ๆ ลูกค้าจะสั่งไม่ได้ (V1 ปิดแล้ว). ก่อน deploy เว็บครั้งใดก็ตาม ต้อง:
  a. ใส่การเปลี่ยนเดียวกับชุดที่ live: ดู .staging/storefront-switch-20261201/SWITCH-README.md และเทียบ dist/ (= c227b7a) กับ dist-v3/ (= live)
     - index, cart, home-terrain, woven-stride: window.NORX_API="/api/orders" (บรรทัดเดียวต่อหน้า)
