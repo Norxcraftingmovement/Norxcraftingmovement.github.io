@@ -71,7 +71,12 @@ async function refresh() {
   for (const b of ["edit", "ship"]) $(b).disabled = sel.size !== 1;
   $("shipBatch").disabled = !selected.length || selected.length > 50 || !selected.every(readyForBatch);
   const ppi = 110, prev = fmt() === "A4" ? renderA4Sheets(layouts, ppi, { startSlot: +$("slot").value })[0] : fmt() === "A5" ? renderA5Sheets(layouts, ppi, { startSlot: +$("slotA5").value })[0] : renderA6(layouts[0], ppi);
-  c.width = prev.width; c.height = prev.height; c.getContext("2d").drawImage(prev, 0, 0);
+  // Read upright on screen; export/print still use the original A5 portrait sheet.
+  const upright = fmt() === "A5";
+  c.width = upright ? prev.height : prev.width; c.height = upright ? prev.width : prev.height;
+  const ctx = c.getContext("2d");
+  if (upright) { ctx.translate(0, c.height); ctx.rotate(-Math.PI / 2); }
+  ctx.drawImage(prev, 0, 0);
 }
 const changed = () => {
   selectionVersion++;
