@@ -115,3 +115,16 @@ Tests: label never prints carrier/tracking; single-save duplicate refused and un
 315 pass / 1 existing skip / 0 fail. Local synthetic Admin: order with a saved number rendered a label ending in
 "1 ชิ้น" only; a duplicate number returned the Thai message. Needs an Admin-only staging deploy (owner approval)
 and a bounded retest of these two items before it counts for the production candidate.
+
+## Admin staging deployment — label/tracking fix (owner approved "อัปเดตได้", 1 Dec)
+Identity: logged-in account; Admin staging was 26c2185c at 100%. Fresh full D1 export restored in memory:
+27 orders / 31 items / 22 payments / 3 shipments, meta environment = staging. Source 0a33952 (runtime = 980905b).
+Uploaded and activated Admin b170cd2b at 100%; rollback target 26c2185c. Public db1a4728 and static 405e52fa unchanged.
+Read-only post-check: 27 / 31 / 22 / 3 unchanged. Anonymous Access gate 16/16.
+Deployed retest (owner Chrome): label PDF for NORX-61EDC614, which HAS a saved tracking number, is still
+105×148 mm / 300 PPI; zero ink in the footer-left tracking area, piece count present; decoded image inspected.
+Duplicate save on synthetic TEST-0003 with that number in lower case → 400 "เลขพัสดุนี้ผูกกับออเดอร์ NORX-61EDC614 แล้ว";
+TEST-0003 tracking stayed empty (nothing written). All seven Admin pages loaded their content with zero console
+errors after reload; overview, orders, production, products and the shipping label were looked at. Website and
+settings screenshots timed out in the browser tool (DOM loaded, forms filled, no errors) — not visually re-inspected.
+Private evidence: .staging/label-fix-20261201/. Developer-reported, solo self-review.
