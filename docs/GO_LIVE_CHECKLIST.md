@@ -27,13 +27,13 @@ Revert the single `NORX_API` commit, remove production routes, keep D1 untouched
 
 ## E. What is still missing in code (as of `9f24911`, Recovery Mode)
 - ~~Reverse export V2 → V1 Sheet (A6/D)~~ — rewritten in Recovery R4 (`scripts/export-v2-to-v1.mjs`, see MIGRATION_PLAN "Recovery R4"); tested on SQLite incl. round trip. **Still open for A6:** rehearsal on a COPY of the real V1 Sheet (owner) — how V1 stores phones/dates is unverified.
-- **Timeline (DECISIONS A40):** go/no-go Fri 4 Dec 2026; cutover night 5–6 Dec only if every gate above is green, otherwise after 13 Dec; nothing on 11–13 Dec.
+- **Timeline — superseded by owner on 1 Dec 2026:** cutover must precede the 11 Dec factory receipt of Lot 2. Working target 7–8 Dec with 9–10 Dec recovery buffer; gates above remain mandatory. See PRODUCTION_CUTOVER_2026-12.md for current scope and recovery conditions.
 - ~~Partial receipts / pickup queue + migration `0002`~~ — restored on GitHub in `cf1fed0` from the code running on staging (Admin 589b707d).
 - Deferred (owner-approved, not needed to open): round create/edit UI, `0003` event name per round + `shop.js`, weekly-round switch on the Orders page. (`rehearse-v1-local` is DONE — see G.)
 - Not started: batch status actions, `/track/` (next after Orders V2 integration), Products management.
 
 ## F. Timing (owner direction, 2026-11-27)
-No cutover and no production backend change before MOVE KIDS (13 Dec 2026) and the Home Terrain delivery window, unless the owner decides otherwise separately.
+The earlier hold until after MOVE KIDS (13 Dec) was changed explicitly by the owner on 1 Dec: prepare and move Orders to production before receiving factory goods on 11 Dec, with a tested recovery path. This is a change in target timing, not permission to skip any gate or perform unreviewed production/V1 writes.
 
 ## G. Progress against the gates (2026-11-27, evening) — developer-reported, read-only checks, no deploy, nothing committed to production
 - **A1 deployed V1 = ported source: GREEN for now, re-run on cutover night.** The cart Apps Script project was opened read-only in the owner's browser. Both active web-app deployments run **version 7 (26 Nov 2026 19:46)**; the code of version 7 and the current editor code are the same file: SHA-256 starts `a9f9b78a…` and the `NorxCore` block `b371971f…` — exactly the values recorded for `v1-golden.json` (`scripts/v1-verify-source.mjs` expects them). The hashes were computed inside the page; the V1 source was not saved or copied anywhere. **V1 stays live until cutover, so any later edit/deploy changes this answer: repeat the check on the night (Deploy → Manage deployments → version, then hash) and record the version number.** The deployed `appsscript.json` manifest and Apps-Script-only code (sheets, triggers, mail) are covered only by this identical-file result, not by the golden behaviour tests.
