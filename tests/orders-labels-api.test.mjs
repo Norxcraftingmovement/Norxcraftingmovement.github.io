@@ -123,3 +123,17 @@ test("schema: deferred on-site status is distinct from paid; completed status; q
   sqlite.exec("INSERT INTO latency_log(kind,ref,ms) VALUES ('order_creation','TEST-0005',120),('notification','1',900)");
   assert.throws(()=>sqlite.exec("INSERT INTO latency_log(kind,ms) VALUES ('other',1)"),/CHECK constraint failed/);
 });
+
+test("label items use each order's purchased snapshots and quantities without catalog joins or writes", async()=>{
+  const {env,ctx,sqlite}=await setup();
+  const before=JSON.stringify(sqlite.prepare("SELECT * FROM order_items ORDER BY id").all());
+  const r=await call(worker,env,ctx,"/api/admin/labels/data",{method:"POST",body:{ids:[3,2]}});
+  const {labels}=await r.json();
+  assert.deepEqual(labels.map(l=>l.id),[3,2]);
+  for(const l of labels){
+    const expected=sqlite.prepare("SELECT product_name AS productName,fit_name AS fitName,sleeve,size,qty FROM order_items WHERE order_id=? ORDER BY id").all(l.id).map(r=>({...r}));
+    assert.deepEqual(l.items,expected);assert.ok(l.items.length);
+    assert.equal(l.itemCount,l.items.reduce((n,i)=>n+i.qty,0));
+  }
+  assert.equal(JSON.stringify(sqlite.prepare("SELECT * FROM order_items ORDER BY id").all()),before);
+});

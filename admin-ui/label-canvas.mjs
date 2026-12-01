@@ -1,5 +1,5 @@
 // Browser-only rendering of layoutLabel() output to canvas at any PPI, plus PNG/PDF/print helpers.
-import { layoutLabel, layoutLabelLandscape, SIZES, PT, a4Slots, a5Slots } from "./label-layout.mjs";
+import { layoutLabel, SIZES, PT, a4Slots, a5Slots } from "./label-layout.mjs";
 import { setPngPpi } from "./png-meta.mjs";
 import { buildPdf } from "./pdf-writer.mjs";
 
@@ -22,8 +22,8 @@ export function measure(text, sizePt, weight) {
   return (probe.measureText(text).width / 100) * sizePt * PT;
 }
 
-// fmt "A5" = landscape 148×105 labels (two per A5 portrait sheet); "A6"/"A4" = portrait 105×148 labels.
-export const buildLabel = (label, sender, fmt = "A6") => (fmt === "A5" ? layoutLabelLandscape : layoutLabel)(label, sender, measure);
+// All formats use the portrait label. A5 rotates each whole label 90 degrees into its half-sheet.
+export const buildLabel = (label, sender, fmt = "A6") => layoutLabel(label, sender, measure);
 
 export function drawLabel(ctx, lay, ox, oy, ppi) {
   const X = (mm) => ox + (mm / 25.4) * ppi, Y = (mm) => oy + (mm / 25.4) * ppi;
@@ -66,7 +66,7 @@ export function renderA4Sheets(lays, ppi = 300, { startSlot = 0, guides = true }
   return sheets;
 }
 
-/** A5 portrait sheets with up to 2 true-size 148×105 landscape labels each; startSlot 0 = top, 1 = bottom. */
+/** A5 portrait sheets: rotate two whole 105×148 portrait labels clockwise; startSlot 0 = top, 1 = bottom. */
 export function renderA5Sheets(lays, ppi = 300, { startSlot = 0, guides = true } = {}) {
   const slots = a5Slots(), sheets = []; let i = 0, slot = Math.min(Math.max(startSlot, 0), 1);
   do {
@@ -76,7 +76,12 @@ export function renderA5Sheets(lays, ppi = 300, { startSlot = 0, guides = true }
       ctx.beginPath(); ctx.moveTo(0, c.height / 2); ctx.lineTo(c.width, c.height / 2); ctx.stroke(); ctx.setLineDash([]);
     }
     for (; slot < 2 && i < lays.length; slot++, i++) {
-      const s = slots[slot]; drawLabel(ctx, lays[i], mmToPx(s.x, ppi), mmToPx(s.y, ppi), ppi);
+      const s = slots[slot];
+      ctx.save();
+      ctx.translate(mmToPx(s.x + s.w, ppi), mmToPx(s.y, ppi));
+      ctx.rotate(Math.PI / 2);
+      drawLabel(ctx, lays[i], 0, 0, ppi);
+      ctx.restore();
     }
     sheets.push(c); slot = 0;
   } while (i < lays.length);

@@ -65,7 +65,7 @@ async function refresh() {
   layouts = labels.map((l) => buildLabel(l, sender, fmt()));
   const problems = [];
   if (!sender) problems.push("ยังไม่ได้ตั้งค่าผู้ส่ง — ไปที่ “ตั้งค่า” ก่อนพิมพ์");
-  layouts.forEach((l, i) => { if (l.warnings.some((w) => w !== "SENDER_MISSING")) problems.push(labels[i].orderNo + ": ข้อความยาวเกินพื้นที่ (" + l.warnings.filter((w) => w !== "SENDER_MISSING").join(", ") + ") แก้ที่อยู่ให้สั้นลงก่อน"); });
+  layouts.forEach((l, i) => { if (l.warnings.some((w) => w !== "SENDER_MISSING")) problems.push(labels[i].orderNo + ": ข้อความยาวเกินพื้นที่ (" + l.warnings.filter((w) => w !== "SENDER_MISSING").join(", ") + ") ตรวจชื่อ ที่อยู่ และรายการสินค้าก่อนพิมพ์ (ห้ามตัดรายการสินค้าทิ้ง)"); });
   notice($("warn"), problems.join("\n"), true);
   for (const b of ["png", "pdf", "print"]) $(b).disabled = problems.length > 0;
   for (const b of ["edit", "ship"]) $(b).disabled = sel.size !== 1;

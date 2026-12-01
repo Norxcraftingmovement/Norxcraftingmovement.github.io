@@ -16,3 +16,9 @@ Sample uses fake recipients/sender only. Real paper and courier acceptance are s
 
 No Cloudflare/production/V1/data write or deployment. This candidate must be reviewed and separately approved
 before any Admin deployment. The synthetic PDF sample is delivered locally outside the repository.
+
+
+## 2 Dec — portrait packing label on A5 (development only)
+Owner chose the original portrait hierarchy: logo, recipient, address/postcode, packing details, sender, small store reference. A5 rotates each whole 105×148 mm label clockwise into two 148×105 mm slots on a 148×210 mm portrait sheet; no scaling. A6/A4 retain the upright portrait layout.
+The owner-only label API includes each selected order's purchased product/fit snapshots, sleeve, size and quantity, without current-catalog joins or data writes. Each variant prints separately with its quantity; the total is derived from those lines. Prices are omitted. Packing text shrinks only to 8 pt; overflow warns and blocks export/print rather than silently omitting items. Recipient postcode remains once after the address; sender data stays intact.
+Validation: affected layout/API tests plus rotated canvas partial-sheet/page-break coverage; full preflight recorded in PR. Actual browser PDF export inspected: one A5 page, 300 PPI, margins about 7 mm, no clipping, two synthetic orders with distinct variants and quantities. Developer-reported, solo self-review. No deployment or production-data writes. Owner physical print at Actual size 100% remains pending.

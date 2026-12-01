@@ -84,11 +84,15 @@ export function layoutLabel(label, sender, measure) {
   const text = (x, y, t, size, weight = 400, align = "left") => ops.push({ t: "text", x, y, text: t, size, weight, align, font: FONT });
   const line = (y, lw = 0.3) => ops.push({ t: "line", x1: L, y1: y, x2: R, y2: y, w: lw });
 
-  // Header: official logo (left) + order number (right)
+  // Purchased variants are a packing check; never omit an overflowing item silently.
+  const items = label.items ?? [];
+  const itemText = items.map(i => [i.productName, i.fitName, i.sleeve === "long" ? "แขนยาว" : "แขนสั้น", "ไซส์ " + i.size, "× " + i.qty].filter(Boolean).join(" · ")).join("\n");
+  const itemH = items.length ? Math.min(28, 5 + wrapText(itemText, W, 9, 400, measure).length * 9 * PT * 1.25) : 0;
+  const recipientBottom = 110 - (itemH ? itemH + 4 : 0);
+
+  // Header: official logo only; the small store reference stays in the footer.
   const logoW = 15;
   ops.push({ t: "logo", x: L, y: L, w: logoW, h: logoW * LOGO_RATIO });
-  text(R, L + 4, "ORDER", 7, 400, "right");
-  text(R, L + 12, label.orderNo || "—", measure(label.orderNo || "", 18, 700) > W - logoW - 4 ? 13 : 18, 700, "right");
   line(26);
 
   // Recipient zone (dominant)
@@ -103,12 +107,20 @@ export function layoutLabel(label, sender, measure) {
   y -= name.size * PT * (name.lead - 1);
   y += 1.5; text(L, y + 6.2 * PT, label.phone || "", 17, 700); y += 8.5;
   const zipH = zipTxt ? 11 : 0;
-  const addrBottom = 108 - zipH;
+  const addrBottom = recipientBottom - 2 - zipH;
   const addr = fit(addressWithoutPostalCode(label.address, zipTxt), W, addrBottom - y, 14, 9, 400, measure);
   if (addr.overflow) warnings.push("ADDRESS_OVERFLOW");
   y += addr.size * PT;
   for (const l of addr.lines) { text(L, y, l, addr.size, 400); y += addr.size * PT * addr.lead; }
-  if (zipTxt) text(L, Math.min(107, y + (22 - addr.size) * PT), zipTxt, 22, 700);
+  if (zipTxt) text(L, Math.min(recipientBottom - 3, y + (22 - addr.size) * PT), zipTxt, 22, 700);
+  if (items.length) {
+    y = 110 - itemH;
+    text(L, y, "สินค้าที่ต้องส่ง · รวม " + items.reduce((n, i) => n + i.qty, 0) + " ชิ้น", 8, 700);
+    const packing = fit(itemText, W, itemH - 5, 9, 8, 400, measure, 1.25);
+    if (packing.overflow) warnings.push("ITEMS_OVERFLOW");
+    y += 4;
+    for (const l of packing.lines) { text(L, y, l, packing.size); y += packing.size * PT * packing.lead; }
+  }
   line(110);
 
   // Sender zone (secondary)
@@ -126,7 +138,11 @@ export function layoutLabel(label, sender, measure) {
   // Footer
   line(136);
   // No carrier/tracking line (owner, 1 Dec 2026): labels are printed BEFORE drop-off; the number is typed afterwards.
-  if (label.itemCount) text(R, 141, label.itemCount + " ชิ้น", 8, 400, "right");
+  const ref = fit("อ้างอิง NORX · " + (label.orderNo || "—"), W - 15, 5, 8, 7, 400, measure);
+  if (ref.overflow) warnings.push("ORDER_REFERENCE_OVERFLOW");
+  text(L, 141, ref.lines[0], ref.size);
+  const total = items.length ? items.reduce((n, i) => n + i.qty, 0) : label.itemCount;
+  if (total) text(R, 141, total + " ชิ้น", 8, 400, "right");
   return { w, h, ops, warnings };
 }
 

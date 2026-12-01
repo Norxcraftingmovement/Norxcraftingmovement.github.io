@@ -159,3 +159,26 @@ for (const [format, layout] of [["A6/A4", layoutLabel], ["A5", layoutLabelLandsc
     }
   });
 }
+
+test("portrait label includes every purchased variant, counts quantities and flags overfull packing lists",()=>{
+  const items=[{productName:"Home Terrain",fitName:"Regular",sleeve:"short",size:"M",qty:2},{productName:"Woven Stride",fitName:"Race",sleeve:"long",size:"L",qty:1}];
+  const label={...base,items,itemCount:3},before=JSON.stringify(label);
+  const lay=layoutLabel(label,sender,measure),text=lay.ops.filter(o=>o.t==="text").map(o=>o.text).join(" ");
+  for(const value of ["Home Terrain","Woven Stride","แขนสั้น","แขนยาว","ไซส์ M","ไซส์ L","× 2","× 1","รวม 3 ชิ้น","อ้างอิง NORX"])assert.ok(text.includes(value),value);
+  assert.equal(JSON.stringify(label),before);assert.ok(!lay.warnings.includes("ITEMS_OVERFLOW"));
+  assert.ok(layoutLabel({...label,items:Array.from({length:40},()=>items[0])},sender,measure).warnings.includes("ITEMS_OVERFLOW"));
+});
+
+test("A5 canvas rotates each portrait label once; partial sheets and page breaks retain order",async()=>{
+  const {renderA5Sheets}=await import('../admin-ui/label-canvas.mjs');
+  const previous=globalThis.document,records=[];
+  globalThis.document={createElement:()=>{const calls=[];records.push(calls);return {getContext:()=>({fillRect(){},setLineDash(){},beginPath(){},moveTo(){},lineTo(){},stroke(){},save(){calls.push('save')},restore(){calls.push('restore')},translate(x,y){calls.push(['translate',x,y])},rotate(r){calls.push(['rotate',r])},fillText(t){calls.push(['text',t])}})}}};
+  try{
+    const lays=[1,2,3].map(i=>({ops:[{t:'text',text:String(i),x:7,y:30,size:8,weight:400,font:'Sarabun',align:'left'}]}));
+    const sheets=renderA5Sheets(lays,254,{startSlot:1,guides:false});
+    assert.equal(sheets.length,2);assert.equal(sheets[0].width,1480);assert.equal(sheets[0].height,2100);
+    assert.deepEqual(records.map(c=>c.filter(x=>Array.isArray(x)&&x[0]==='text').map(x=>x[1])),[['1'],['2','3']]);
+    assert.deepEqual(records[0].find(x=>Array.isArray(x)&&x[0]==='translate'),['translate',1480,1050]);
+    for(const calls of records){assert.equal(calls.filter(x=>x==='save').length,calls.filter(x=>x==='restore').length);for(const r of calls.filter(x=>Array.isArray(x)&&x[0]==='rotate'))assert.equal(r[1],Math.PI/2);}
+  }finally{if(previous===undefined)delete globalThis.document;else globalThis.document=previous;}
+});
