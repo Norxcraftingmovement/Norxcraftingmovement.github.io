@@ -59,7 +59,7 @@ function fit(text, maxW, maxH, maxSize, minSize, weight, measure, lead = 1.32) {
 }
 
 /**
- * @param label {orderNo,recipient,phone,address,postalCode?,provider?,trackingNo?,itemCount?}
+ * @param label {orderNo,recipient,phone,address,postalCode?,itemCount?} (provider/trackingNo are ignored)
  * @param sender {brandName,senderName,address,phone} | null
  * @returns {w,h,ops,warnings}
  */
@@ -110,8 +110,7 @@ export function layoutLabel(label, sender, measure) {
 
   // Footer
   line(136);
-  const ship = [label.provider, label.trackingNo].filter(Boolean).join("  ");
-  if (ship) text(L, 141, ship, 8, 400);
+  // No carrier/tracking line (owner, 1 Dec 2026): labels are printed BEFORE drop-off; the number is typed afterwards.
   if (label.itemCount) text(R, 141, label.itemCount + " ชิ้น", 8, 400, "right");
   return { w, h, ops, warnings };
 }

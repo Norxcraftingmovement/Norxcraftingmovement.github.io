@@ -103,6 +103,12 @@ test("shipment: provider/tracking saved without touching status or the shipped d
   assert.equal((await put({provider:"TEST Express",trackingNo:"TST123-7",shippedAt:"2026-11-27"})).status,200,"same date is accepted");
   assert.equal((await put({provider:"TEST Express",trackingNo:"TST123-7",shippedAt:"2026-12-01"})).status,400,"a different date is not");
   assert.equal(row().shipped_at,"2026-11-27");
+  // a number already on another order is refused (any letter case) and nothing changes; clearing the number still works
+  const other=sqlite.prepare("SELECT id,order_no FROM orders WHERE id<>2 LIMIT 1").get();
+  sqlite.prepare("INSERT INTO shipments(order_id,provider,tracking_no) VALUES (?,?,?) ON CONFLICT(order_id) DO UPDATE SET tracking_no=excluded.tracking_no").run(other.id,"TEST Express","DUP555");
+  const dup=await put({provider:"TEST Express",trackingNo:"dup555"});assert.equal(dup.status,400);assert.match((await dup.json()).message,new RegExp(other.order_no));
+  assert.equal(row().tracking_no,"TST123-7","refused duplicate changed nothing");
+  assert.equal((await put({provider:"TEST Express",trackingNo:""})).status,200);assert.equal(row().tracking_no,null);
   assert.equal((await call(worker,env,ctx,"/api/admin/orders/999/shipment",{method:"PUT",body:{}})).status,404);
 });
 test("schema: deferred on-site status is distinct from paid; completed status; queue dedupe; latency kinds",async()=>{
