@@ -40,6 +40,9 @@ export function parseRows(text) {
 const ROUND_STATE_TH = { draft: "ฉบับร่าง", open: "เปิดรับ", closed: "ปิดรับ", sent: "ส่งร้านแล้ว" };
 // V1 writes "'" in front of text that a spreadsheet could read as a formula; the importer strips exactly one leading "'" from name/phone/address.
 const defuse = (s) => { const t = String(s ?? ""); return /^[=+\-@\t\r']/.test(t) ? "'" + t : t; };
+// Google Sheets turns a digits-only phone into a number and drops the leading 0 (found on the real-Sheet COPY
+// rehearsal, 1 Dec 2026). A leading apostrophe keeps it text; the importer strips it again (unsafe()).
+const keepText = (s) => { const t = String(s ?? ""); return /^\d[\d\s-]*$/.test(t) ? "'" + t : defuse(t); };
 const COLLAPSED = ["qc", "ready_pickup", "ready_ship", "shipped"]; // finer V2 fulfillment states that V1 shows as ส่งร้านแล้ว / จ่ายหน้างาน
 const sha = async (s) => Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s))), (b) => b.toString(16).padStart(2, "0")).join("");
 const parseJson = (v) => { try { return typeof v === "string" ? JSON.parse(v) : v ?? {}; } catch { return {}; } };
@@ -49,7 +52,7 @@ export function toV1Order(o) {
   const items = [...o.items].sort(byKey).map((i) => ({ product: i.product, fit: i.fit, sleeve: i.sleeve, size: i.size, qty: i.qty, name: i.product_name, fitName: i.fit_name, unitPrice: i.unit_price_baht, lineTotal: i.line_total_baht }));
   const round = { ...parseJson(o.round_snapshot), id: o.round_code };
   if (o.payment_due_at) round.paymentDue = o.payment_due_at; else delete round.paymentDue; // the importer reads the due date from here
-  return { id: o.order_no, requestId: o.request_key ?? "", fingerprint: o.fingerprint ?? "", createdAt: o.created_at, roundId: o.round_code, name: defuse(o.customer_name), phone: defuse(o.customer_phone),
+  return { id: o.order_no, requestId: o.request_key ?? "", fingerprint: o.fingerprint ?? "", createdAt: o.created_at, roundId: o.round_code, name: defuse(o.customer_name), phone: keepText(o.customer_phone),
     delivery: o.delivery, address: o.delivery === "ship" ? defuse(o.address ?? "") : "", subtotal: o.subtotal_baht, shipping: o.shipping_baht, total: o.total_baht,
     status: toLegacy(o.payment_status, o.fulfillment_status), updatedAt: o.updated_at, updatedBy: o.status_updated_by ?? "", details: JSON.stringify({ items, round }), note: o.is_test === 1 ? "ทดสอบ" : o.note ?? "" };
 }
