@@ -23,6 +23,11 @@ test("Thai wrapping breaks at word boundaries and never exceeds the width",()=>{
   const tok="9".repeat(120);assert.equal(wrapText(tok,W,11,400,measure).join(""),tok);
   assert.ok(!lines.some(l=>/^[ัิ-ฺ็-๎]/.test(l)),"line must not start with a combining mark");
 });
+test("label never prints carrier or tracking, even when the order already has them (printed before drop-off)",()=>{
+  const l=layoutLabel({...base,provider:"TEST Express",trackingNo:"TESTA2201",itemCount:2},sender,measure);
+  assert.ok(!textOps(l).some(o=>/TEST Express|TESTA2201/.test(o.text)));
+  assert.ok(textOps(l).some(o=>o.text==="2 ชิ้น"),"piece count stays");
+});
 test("postal code = last standalone 5-digit group, ignores phone numbers",()=>{
   assert.equal(postalCode("โทร 0800000001 ที่อยู่ 10110 ถนน 57000"),"57000");
   assert.equal(postalCode("ไม่มีรหัส 0800000001"),"");

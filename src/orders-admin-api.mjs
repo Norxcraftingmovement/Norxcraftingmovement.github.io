@@ -108,6 +108,9 @@ export async function putShipment(request, env, actor, orderId) {
   if (!(await env.ORDERS_DB.prepare("SELECT 1 AS x FROM orders WHERE id=?1").bind(orderId).first())) return bad("NOT_FOUND", 404);
   const before = await env.ORDERS_DB.prepare("SELECT provider,tracking_no,shipped_at FROM shipments WHERE order_id=?1").bind(orderId).first();
   if (date !== null && date !== (before?.shipped_at ?? null)) throw new UserError('วันที่ส่งกำหนดได้เฉพาะตอนกด "บันทึกจัดส่ง" (หลายรายการ) เพราะต้องเปลี่ยนสถานะออเดอร์เป็นจัดส่งแล้วพร้อมกัน');
+  // Same rule as the batch: one tracking number belongs to one order (checked case-insensitively).
+  const taken = tracking && await env.ORDERS_DB.prepare("SELECT o.order_no AS orderNo FROM shipments s JOIN orders o ON o.id=s.order_id WHERE upper(s.tracking_no)=upper(?1) AND s.order_id<>?2 LIMIT 1").bind(tracking, orderId).first();
+  if (taken) throw new UserError("เลขพัสดุนี้ผูกกับออเดอร์ " + taken.orderNo + " แล้ว");
   await env.ORDERS_DB.prepare(`INSERT INTO shipments(order_id,provider,tracking_no) VALUES (?1,?2,?3)
      ON CONFLICT(order_id) DO UPDATE SET provider=excluded.provider, tracking_no=excluded.tracking_no`)
     .bind(orderId, provider || null, tracking || null).run();

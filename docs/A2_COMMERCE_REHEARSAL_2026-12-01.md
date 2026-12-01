@@ -106,3 +106,12 @@ scaling. Owner step: export, Save, open the PDF, print at Actual size/100% (not 
   so no order can be marked shipped with a duplicate. Gap: the single "กรอกเลขพัสดุ" save does not check other
   orders. Tracking numbers are not shown to customers. A small guard can be bundled with the production candidate;
   that would need one more Admin staging deploy/retest so staging equals production.
+
+## Owner label decision + tracking guard (development, NOT deployed)
+Owner (1 Dec): labels are printed BEFORE drop-off and the number is typed afterwards, so the carrier/tracking
+footer line is removed from every label; the piece count stays. The single "กรอกเลขพัสดุ" save now refuses a
+number already on another order (case-insensitive) and names that order; clearing the number still works.
+Tests: label never prints carrier/tracking; single-save duplicate refused and unchanged. Full preflight 316 /
+315 pass / 1 existing skip / 0 fail. Local synthetic Admin: order with a saved number rendered a label ending in
+"1 ชิ้น" only; a duplicate number returned the Thai message. Needs an Admin-only staging deploy (owner approval)
+and a bounded retest of these two items before it counts for the production candidate.
