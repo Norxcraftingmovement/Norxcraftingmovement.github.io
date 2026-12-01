@@ -1,6 +1,7 @@
 # Orders production write set — one approval checkpoint (prepared 1 Dec 2026)
 
-Prepared by Claude; developer-reported, solo self-review. **Nothing below has been written to production.**
+Prepared by Claude; developer-reported, solo self-review. **Phase A (A0–A6) executed 1 Dec 2026 — see "Phase A
+execution" at the end. Phase B is NOT approved and nothing of it has been done.**
 Customer-facing ordering is still V1 (Apps Script "NORX Order System (ตะกร้า)" v7 → cart workbook).
 
 ## Readiness evidence (already done, do not repeat without changed input)
@@ -48,3 +49,41 @@ then V1 `LIVE_ENABLED=true` and revert the storefront merge. Keep issued payment
 ## Not in scope / unchanged
 Events/Media Workers, DB and routes; DNS; Billing; website CMS publication (WEBSITE_MANAGEMENT_ENABLED=0; no product R2);
 customer e-mail (notifications go only to the owner's verified address). Independent/owner acceptance remains open.
+
+## Phase A execution — 1 Dec 2026, 12:18–12:35 Bangkok (developer-reported, solo self-review)
+Owner approval in chat: "อนุมัติ ทำแชตใหม่" = A0–A6 only (Trello status card). Full ids, AUD, test key, rendered
+configs and command outputs stay in git-ignored `.staging/production-candidate/` (`phase-a-summary.json`); below are
+prefixes/counts only. Wrangler 4.168.0.
+- **A0 (read-only)**: one account, equal to the staging account. D1: norx-events, norx-events-staging,
+  norx-orders-staging. `norx-orders` / `norx-orders-public` absent (10007). Zone routes 8 = the 3 legacy
+  `norx-admin-access` routes (`/admin/events/qr`, `/admin/events*`, `/admin/media*`) + 5 staging. Access apps 2:
+  `staging` and `NORX Media Manager` (admin/media, admin/media/*, admin/events, admin/events/*). Both reusable
+  "NORX Owner Only" policies = Allow exactly one e-mail whose sha256 equals the staging `MEDIA_ADMIN_EMAIL_HASH`.
+- **A1**: D1 `norx-orders-production` created (APAC), id prefix d32d8e97; distinct from every other DB and every
+  committed Events/Media id.
+- **A4**: self-hosted Access app "NORX Orders Admin" with destinations `norxcraftingmovement.com/admin`, `/admin/*`,
+  `/api/admin`, `/api/admin/*`; policy = existing "NORX Owner Only" (the Media Manager one, owner e-mail only, not
+  edited); all IdPs, session 24 h. AUD prefix b7cec17c (≠ staging). Existing apps unchanged. Login-redirect check:
+  `/admin/`, `/admin/orders/`, `/api/admin/dashboard` → new app; `/admin/events/qr`, `/admin/events/console`,
+  `/admin/media/` → still the Media Manager app.
+  Side effect: the live GitHub Pages `/admin/` page (owner-only button linking to the V1 Apps Script admin) now asks
+  for the owner's Cloudflare Access login first. Customers are unaffected; the V1 Apps Script URL is unchanged.
+- **A2**: `renderProduction()` with the real D1 id, AUD and rate-limit namespace 2026120101. Versus the placeholder
+  candidates only the D1 id and `MEDIA_ACCESS_AUD` differ; no routes, workers_dev/preview_urls false,
+  WEBSITE_MANAGEMENT_ENABLED=0, no R2, no staging/Events identifiers. `deploy --dry-run`: admin 904.80 KiB,
+  public 244.26 KiB.
+- **A3**: migrations 0001–0003 applied (relist: none pending). Pre-seed: 23 tables, empty meta/products/orders/settings.
+  `seed.sql` (sha256 prefix 44b09f89, its own marker + fresh-DB guards) executed: meta environment=production;
+  2 products (drop03, drop02 active) / 4 prices (sum 2,160 baht) / 17 sizes; storefront liveEnabled=false; 0 orders,
+  0 rounds (rounds/orders arrive with the Phase B import).
+- **A5**: `norx-orders` version 19608c4b at 100% ("No targets deployed"); `norx-orders-public` 692f8f0c at 100%
+  (only the `* * * * *` notification cron; empty queue, no e-mail). Zone routes re-read: still the same 8.
+  Probes: `https://norxcraftingmovement.com/api/orders` 404 (not routed); both workers.dev hosts 404; `/`, `/cart/`,
+  `/home-terrain/` 200.
+- **A6**: private 32-character random test key kept only in `.staging/production-candidate/`; guarded
+  `d1 execute` (production marker + storefront closed) added `testKeyHash` only. Check: hash equals the private key,
+  every other storefront field unchanged, liveEnabled=false (public config testOnly=true).
+- Final production D1: environment=production, 2/4/17 catalogue, 1 settings row, 0 orders. Undo for all of Phase A
+  (no customer data): delete both Workers, the "NORX Orders Admin" Access app and the D1.
+- Not done (Phase B, separate approval with the owner present): V1 freeze, final import, the 3 production routes,
+  owner PromptPay/label checks, storefront switch merge, opening. No V1/Sheet/main/route/DNS/Billing/Events/Media write.
