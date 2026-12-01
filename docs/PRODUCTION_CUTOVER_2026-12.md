@@ -39,6 +39,21 @@ Review the actual public-site changes separately; never deploy the noindex/test-
   Banking-app/payee and paper-label checks still require the owner. Historical email evidence concerns staging;
   confirm the production restricted binding/recipient/channel without sending customer messages.
 
+## Fresh V1 snapshot rehearsal — 1 Dec 2026 (Claude, local only)
+
+The owner downloaded three CSV tabs of the current cart workbook ("ติดตามออเดอร์", "รอบพรีออเดอร์", "สรุปส่งร้าน")
+on 1 Dec 11:11 Bangkok; copies are kept only in git-ignored `private/lot2-20261201/`. Nothing was written to V1,
+Cloudflare or any database other than an in-memory SQLite. Only aggregates were printed.
+- Headers complete. `rehearse-v1-local.mjs`: 18 orders / 3 rounds, 0 plan warnings, reconcile 0 diff / 0 orphans,
+  totals 10,800 baht and 20 pieces equal in V1 and V2, rollback export round-trip and row equality PASS.
+- Factory list parity: V2 production summary vs V1 "สรุปส่งร้าน" — ROUND-001 16 pieces (sent 27 Nov), ROUND-002 3 pieces
+  (sent 1 Dec), 12 product/fit/sleeve/size rows, 0 differences. The 20th piece is the one cancelled order.
+- State mix: ROUND-001 14 confirmed in production (city 5, event 2, ship 6) + 1 deferred-cash city order + 1 cancelled;
+  ROUND-002 3 confirmed in production (city 2, ship 1); ROUND-003 open with 0 orders at snapshot time.
+- Still open for gate 1: confirm the DEPLOYED Apps Script uses this workbook (`v1-verify-source.mjs` on the live
+  deployment's code), and that no Lot 2 order exists only in the older Google Form response sheet.
+  The final cutover still needs a fresh snapshot/delta at freeze time; this rehearsal is not the cutover import.
+
 ## Preparation implemented locally
 
 `scripts/production-config.mjs` generates flat production candidates from supplied verified private identities.
