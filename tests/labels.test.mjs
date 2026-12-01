@@ -70,6 +70,11 @@ test("A5 landscape label 148×105 (owner 1 Dec): inside margin, recipient domina
   assert.ok(textOps(l).some(o=>o.text==="57000"&&o.size>=20),"postal code is prominent");
   assert.ok(!textOps(l).some(o=>/TEST Express|TESTA2201/.test(o.text)));assert.ok(textOps(l).some(o=>o.text==="2 ชิ้น"));
   assert.equal(l.ops.filter(o=>o.t==="logo").length,1);
+  // shop order number = small reference in the bottom corner, never a large header number (could look like tracking)
+  const ref=textOps(l).filter(o=>o.text===base.orderNo);assert.equal(ref.length,1);
+  assert.ok(ref[0].size<=9&&ref[0].y>=105-MARGIN-0.01&&ref[0].x>=99,"order number small, bottom of sender column");
+  assert.ok(textOps(l).some(o=>o.text==="อ้างอิง NORX"&&o.y>ref[0].y-6&&o.y<ref[0].y));
+  assert.ok(ref[0].size<rec.size/2,"reference far smaller than the recipient name");
 });
 test("A5 landscape: long name/address shrink but stay inside; missing sender is reported",()=>{
   const l=layoutLabelLandscape({...base,recipient:"ทดสอบ ชื่อยาวมากสำหรับตรวจการตัดบรรทัด สมมติ นามสกุลยาวเช่นกัน",address:longAddr},sender,measure);

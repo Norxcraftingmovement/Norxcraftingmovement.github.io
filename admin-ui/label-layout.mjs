@@ -127,11 +127,10 @@ export function layoutLabelLandscape(label, sender, measure) {
   const text = (x, y, t, size, weight = 400, align = "left") => ops.push({ t: "text", x, y, text: t, size, weight, align, font: FONT });
   const line = (x1, y1, x2, y2, lw = 0.3) => ops.push({ t: "line", x1, y1, x2, y2, w: lw });
 
-  // Header: logo (left) + order number (right)
+  // Header: logo only. The shop order number is a small reference at the bottom corner so couriers never mistake
+  // it for their tracking number (owner + Codex review, 1 Dec 2026).
   const logoW = 13;
   ops.push({ t: "logo", x: L, y: L, w: logoW, h: logoW * LOGO_RATIO });
-  text(R, L + 4, "ORDER", 7, 400, "right");
-  text(R, L + 12, label.orderNo || "—", measure(label.orderNo || "", 16, 700) > w - 2 * L - logoW - 4 ? 12 : 16, 700, "right");
   line(L, 22, R, 22);
   line(COL, 22, COL, B);
 
@@ -166,8 +165,11 @@ export function layoutLabelLandscape(label, sender, measure) {
   for (const l of sa.lines) { text(SX, y, l, 8, 400); y += 3.5; }
   if (s.phone) text(SX, y, "โทร " + s.phone, 8, 400);
 
-  // Footer: piece count, bottom right (no carrier/tracking — printed before drop-off)
-  if (label.itemCount) text(R, B, label.itemCount + " ชิ้น", 9, 700, "right");
+  // Bottom corner (sender column): small shop reference + piece count (no carrier/tracking — printed before drop-off)
+  text(SX, B - 4.5, "อ้างอิง NORX", 7, 400);
+  if (label.itemCount) text(R, B - 4.5, label.itemCount + " ชิ้น", 8, 700, "right");
+  const ref = label.orderNo || "—";
+  text(SX, B, ref, measure(ref, 9, 700) > SW ? 7 : 9, 700);
   return { w, h, ops, warnings };
 }
 
