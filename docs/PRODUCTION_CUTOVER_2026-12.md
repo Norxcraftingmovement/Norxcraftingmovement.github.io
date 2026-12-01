@@ -68,6 +68,24 @@ Cloudflare or any database other than an in-memory SQLite. Only aggregates were 
   LIVE_ENABLED=false on V1 as an explicitly approved V1 write at that time.
   The final cutover still needs a fresh snapshot/delta at freeze time; this rehearsal is not the cutover import.
 
+## Real-Sheet COPY reverse-import rehearsal — 1 Dec 2026 (owner approved "สร้างสำเนาได้")
+
+Drive copy of the cart workbook: "COPY ซ้อมถอยกลับ 2026-12-01 — NORX Orders ระบบตะกร้า (ห้ามใช้จริง)" (separate file;
+no script references it — V1 writes only to ORDER_BOOK_ID). The live workbook was never written.
+Scenario on an in-memory V2 built from the snapshot: ROUND-001 factory receipt (14 pieces received), one paid city
+order handed over (ส่งร้านแล้ว → ส่งมอบแล้ว), one new synthetic V2 order in ROUND-003 (fake person, รอโอน).
+Export "all" (round-trip proof OK) written by stable order number into the COPY's "ติดตามออเดอร์" tab (18 rows in
+place + 1 appended), then read back from Google and compared per cell by SHA-256 fingerprints in the browser.
+- Finding: 6 digits-only phones lost their leading 0 (Sheets stored them as numbers). Text phones ("โทร. 0…"), ISO
+  dates, items/round JSON, amounts, statuses, names, multi-line addresses and notes were already exact.
+- Fix: `src/v2-export.mjs` writes digits-only phones with a leading apostrophe (Sheets keeps text, hides the mark;
+  the importer strips it). New test; migration tests 23/23; snapshot rehearsal still ALL PASS; full preflight
+  317 / 316 pass / 1 existing skip / 0 fail. Local tool only — no Worker/deploy change.
+- Re-applied phone column on the COPY: 19 rows, 19 unique order numbers, 323/323 cells match, 19/19 phones keep 0.
+- "สรุปส่งร้าน" is written by V1's script, not formulas, so it does not recompute on the COPY; in a real fallback V1's
+  own refresh (or the owner's summary action) rebuilds it from the order tab. Gate 2 COPY reverse import: PASS
+  (developer-reported, solo self-review). The COPY stays in the owner's Drive for inspection; delete it any time.
+
 ## Preparation implemented locally
 
 `scripts/production-config.mjs` generates flat production candidates from supplied verified private identities.

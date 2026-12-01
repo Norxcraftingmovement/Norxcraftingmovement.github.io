@@ -134,3 +134,13 @@ test("command line: --print-sql, end-to-end export from wrangler-style JSON, ref
     const missing=spawnSync(process.execPath,[script],{encoding:"utf8"});assert.equal(missing.status,2);
   }finally{rmSync(dir,{recursive:true,force:true})}
 });
+
+test("rollback export keeps digits-only phones as text for Google Sheets (leading 0) and the importer reads them back unchanged",()=>{
+  const base={order_no:"NORX-0000TEST",items:[],round_snapshot:"{}",round_code:"ROUND-001",customer_name:"ทดสอบ",delivery:"city",subtotal_baht:490,shipping_baht:0,total_baht:490,payment_status:"pending",fulfillment_status:"received",created_at:"2026-12-01T00:00:00.000Z",updated_at:"2026-12-01T00:00:00.000Z",is_test:1};
+  assert.equal(ex.toV1Order({...base,customer_phone:"0812345678"}).phone,"'0812345678");
+  assert.equal(ex.toV1Order({...base,customer_phone:"081-234-5678"}).phone,"'081-234-5678");
+  assert.equal(ex.toV1Order({...base,customer_phone:"โทร. 0812345678"}).phone,"โทร. 0812345678","text with letters is already text");
+  assert.equal(ex.toV1Order({...base,customer_phone:"=1+1"}).phone,"'=1+1","formula guard unchanged");
+  const csv=imp.ordersToCsv([ex.toV1Order({...base,customer_phone:"0812345678"})]);
+  assert.equal(imp.readOrdersCsv(csv)[0].phone,"'0812345678","the CSV carries the apostrophe (Sheets hides it)");
+});
