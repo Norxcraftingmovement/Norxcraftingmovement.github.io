@@ -51,10 +51,12 @@ async function fetchLabels(version) {
   return ids().map((i) => data.get(i)).filter(Boolean);
 }
 
-let layouts = [], selectionVersion = 0;
+let layouts = [], selectionVersion = 0, reviewing = false;
 async function refresh() {
   const version = selectionVersion;
   $("count").textContent = "เลือก " + sel.size + " รายการ";
+  $("reviewSelected").hidden = !sel.size || reviewing;
+  $("reviewSelected").textContent = "ตรวจป้ายที่เลือก " + sel.size + " รายการ";
   const has = sel.size > 0; $("slotRow").hidden = fmt() !== "A4"; $("slotRowA5").hidden = fmt() !== "A5";
   const selected = orders.filter((o) => sel.has(o.id));
   $("selectionHint").textContent = !selected.length ? "เลือกออเดอร์เพื่อดูตัวอย่างใบจ่าหน้า" : selected.length > 50 ? "เลือกได้สูงสุด 50 ออเดอร์ต่อการบันทึกจัดส่งหนึ่งครั้ง" : !selected.every(readyForBatch) ? "เตรียมใบจ่าหน้าได้ แต่ยังบันทึกส่งไม่ได้: ต้องชำระแล้ว รับสินค้าครบ และยังไม่ส่ง" : selected.length > 1 ? "พร้อมจัดส่ง " + selected.length + " ออเดอร์ · แก้ที่อยู่หรือกรอกเลขพัสดุแยกทีละออเดอร์ได้" : "พร้อมจัดส่ง · ตรวจที่อยู่และใบจ่าหน้าก่อนพิมพ์";
@@ -78,7 +80,9 @@ async function refresh() {
   if (upright) { ctx.translate(0, c.height); ctx.rotate(-Math.PI / 2); }
   ctx.drawImage(prev, 0, 0);
 }
+$("reviewSelected").onclick = () => { reviewing = true; $("reviewSelected").hidden = true; $("ph").focus({preventScroll:true}); $("ph").scrollIntoView({block:"start"}); };
 const changed = () => {
+  reviewing = false;
   selectionVersion++;
   for (const b of ["edit", "ship", "shipBatch", "png", "pdf", "print"]) $(b).disabled = true;
   clearTimeout(timer); timer = setTimeout(refresh, 80);
@@ -126,6 +130,8 @@ $("shipBatch").onclick = () => {
   $("batchRows").replaceChildren(...orders.filter(o => sel.has(o.id)).map((order) => {
     const row = el("tr"), td = el("td"), input = el("input");
     input.required = true;
+    input.autocomplete = "off";
+    input.spellcheck = false;
     input.maxLength = 40;
     input.pattern = "[A-Za-z0-9\\-]+";
     input.setAttribute("aria-label", "เลขพัสดุ " + order.orderNo);

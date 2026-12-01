@@ -9,13 +9,14 @@ const CLS = { "รอโอน": "pending", "ชำระแล้ว": "paid", 
 const baht = (n) => Number(n).toLocaleString("th-TH") + " บาท";
 const hhmm = () => new Date().toLocaleTimeString("th-TH", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
 let lastR = null, lastN = [], lastL = { order_creation: { count: 0 }, notification: { count: 0 } };
-let rounds = [], orders = [], current = "", busy = false, errs = 0;
+let rounds = [], orders = [], current = "", busy = false, errs = 0, roundDetailsKey = null;
 const filters = new URLSearchParams(location.search);
 const queue = filters.get("queue");
 const filteredQueue = ["review", "unpaid", "pickup"].includes(queue);
 function orderListUrl() {
   const query = new URLSearchParams();
   if (current) query.set("round", current);
+  query.set("includeTest", filters.get("includeTest") === "1" ? "1" : "0");
   if (filteredQueue) {
     query.set("queue", queue);
     query.set("includeTest", filters.get("includeTest") === "1" ? "1" : "0");
@@ -45,7 +46,7 @@ async function load({ quiet = false } = {}) {
   try {
     const [r, o, n, l, p] = await Promise.all([api("/api/admin/rounds"), api(orderListUrl()), api("/api/admin/notifications"), api("/api/admin/metrics/latency"), api("/api/admin/pulse")]);
     rounds = r.rounds; orders = o.orders; errs = 0;
-    if (!filteredQueue && (!current || !rounds.some((x) => x.id === current))) { current = (rounds.find((x) => x.phase === "accepting") || rounds.at(-1) || {}).id || ""; if (current) orders = (await api(orderListUrl())).orders; }
+    if (current && !rounds.some((x) => x.id === current)) { current = ""; orders = (await api(orderListUrl())).orders; }
     draw(n.notifications, l.latency, n.readiness); refresher?.setToken(p.token); $("fresh").hidden = true; $("live").textContent = "อัปเดตล่าสุด " + hhmm() + " · รีเฟรชอัตโนมัติทุก 15 วินาที";
     // A quiet reconciliation must not erase the reason an action was rejected.
     // Explicit refresh or a successful action clears it through the normal load.
@@ -58,13 +59,15 @@ function draw(notifs, lat, ready = lastR) {
   lastN = notifs; lastL = lat; lastR = ready;
   $("ready").textContent = ready ? (ready.ready ? "ช่องทางแจ้งเตือน: ตั้งค่าครบ (" + ready.mode + ") · ยังไม่ยืนยันการส่งถึงผู้รับ" : "ช่องทางแจ้งเตือน: ยังไม่พร้อม — " + (ready.missing || []).join(", ")) : "";
   const sel = $("round"); sel.replaceChildren(...rounds.slice().reverse().map((r) => { const o = el("option", "", r.name + " (" + r.id + ") · " + TH_PHASE[r.phase]); o.value = r.id; return o; })); sel.value = current;
-  if (filteredQueue) {
-    const all = el("option", "", "ทุกรอบ");
+  {
+    const all = el("option", "", "ทุกรอบ · ไม่ซ่อนล็อตเก่า");
     all.value = "";
     sel.prepend(all);
     sel.value = current;
   }
   const r = rounds.find((x) => x.id === current), box = $("roundBox"); box.replaceChildren();
+  const detailsKey = current + ":" + (r?.phase || "all");
+  if (roundDetailsKey !== detailsKey) { $("roundDetails").open = Boolean(r && r.phase === "closed"); roundDetailsKey = detailsKey; }
   if (r) {
     const s = r.summary, st = el("div", "stats");
     for (const [k, v] of [["ออเดอร์", s.orders], ["ชำระแล้ว", s.paidOrders], ["รอโอน", s.pendingOrders + " (" + baht(s.pendingAmount) + ")"], ["จ่ายหน้างาน", s.laterOrders + " (ค้าง " + baht(s.laterAmount) + ")"], ["ยอดรับแล้ว", baht(s.revenue)], ["ต้องผลิต (ตัว)", s.pieces]]) { const d = el("div", "stat", k); d.append(el("b", "", String(v))); st.append(d); }
@@ -84,17 +87,20 @@ function draw(notifs, lat, ready = lastR) {
   if (!shown.length) ul.append(el("li", "muted", "ไม่พบออเดอร์"));
   for (const o of shown) {
     const li = el("li"), g = el("div", "grow"), t = el("strong", "", o.id); const b = el("span", "badge " + (CLS[o.status] || ""), o.status);
-    g.append(t, b); if (o.isTest) g.append(el("span", "tag", "ทดสอบ")); if (o.payment?.legacyPayee && o.status === "รอโอน") g.append(el("span", "tag", "QR บัญชีเดิม"));
+    g.append(t, b, el("span", "tag", o.roundId)); if (o.isTest) g.append(el("span", "tag", "ทดสอบ")); if (o.payment?.legacyPayee && o.status === "รอโอน") g.append(el("span", "tag", "QR บัญชีเดิม"));
     g.append(el("br"), document.createTextNode(o.name + " · " + o.phone + " · " + ({ city: "นัดรับในเมือง", event: "รับที่งาน", ship: "จัดส่ง" }[o.delivery])), el("br"),
       el("small", "muted", o.items.map((i) => i.name + " " + (i.sleeve === "short" ? "แขนสั้น" : "แขนยาว") + " " + i.size + "×" + i.qty).join(", ")), el("br"), el("b", "", baht(o.total) + (o.shipping ? " (รวมส่ง " + baht(o.shipping) + ")" : "")));
     const acts = el("div", "acts"), secondaryActs = el("div", "order-secondary");
     const primaryMove = queue === "pickup" ? "ส่งมอบแล้ว" : o.moves.find((to) => ["ชำระแล้ว", "ส่งมอบแล้ว"].includes(to));
     for (const to of o.moves) {
+      if (to === "ส่งมอบแล้ว" && (o.delivery === "ship" || o.fulfillmentStatus !== "ready_pickup")) continue;
       if (queue === "pickup" && to !== "ส่งมอบแล้ว") continue; // pickup queue: one hand-over button (paid, or รับเงินและส่งมอบ)
       const isOther = to === "ยกเลิก" || to === "รอโอน" || to === "ส่งร้านแล้ว";
       const style = to === "ยกเลิก" ? "secondary danger-text" : to === primaryMove ? "" : "secondary";
       const bt = el("button", style, btnLabel(o, to)); bt.type = "button"; bt.onclick = () => move(o, to); (isOther ? secondaryActs : acts).append(bt);
     }
+    if (o.fulfillmentStatus === "ready_ship") { const a = el("a", "btn", "เปิดคิวจัดส่ง"); a.href = "/admin/shipping/?queue=ready&includeTest=0"; acts.append(a); }
+    if ((o.status === "ส่งร้านแล้ว" && o.fulfillmentStatus !== "ready_ship" && o.fulfillmentStatus !== "ready_pickup") || (o.status === "จ่ายหน้างาน" && o.fulfillmentStatus !== "ready_pickup")) { const a = el("a", "btn secondary", "ดูการผลิตและรับของ"); a.href = "/admin/production/?" + new URLSearchParams({round:o.roundId || o.round || current,includeTest:filters.get("includeTest") === "1" ? "1" : "0"}); acts.append(a); }
     g.append(acts); if (secondaryActs.childElementCount) g.append(secondaryActs); li.append(g); ul.append(li);
   }
   $("nsum").textContent = notifs.length ? notifs.length + " รายการ (รอส่ง/ล้มเหลว) · ส่งอัตโนมัติและลองใหม่เมื่อล้มเหลว" : "ไม่มีรายการค้าง";

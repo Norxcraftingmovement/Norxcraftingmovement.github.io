@@ -8,7 +8,7 @@ const num = (v, c = "") => el("td", "num " + c, String(v));
 async function load({ quiet = false } = {}) {
   if (busy) return; busy = true;
   try {
-    if (!rounds.length) { rounds = (await api("/api/admin/rounds")).rounds; const keep = new URLSearchParams(location.search).get("round") || store.get("norx-prod-round", "all");
+    if (!rounds.length) { rounds = (await api("/api/admin/rounds")).rounds; const keep = new URLSearchParams(location.search).get("round") || "all";
       $("round").replaceChildren(...[["all", "ทุกรอบ"], ...rounds.slice().reverse().map((r) => [r.id, r.name + " (" + r.id + ")"])].map(([v, t]) => { const o = el("option", "", t); o.value = v; return o; })); $("round").value = [...$("round").options].some((o) => o.value === keep) ? keep : "all"; }
     const [d, p] = await Promise.all([api("/api/admin/production/summary?" + q()), api("/api/admin/pulse")]); data = d;
     const tb = $("rows"); tb.replaceChildren();
@@ -23,7 +23,7 @@ async function load({ quiet = false } = {}) {
     }
     const t = d.totals, f = $("foot"); f.replaceChildren(); const tr = el("tr", "total"), c = el("th", "", "รวม"); c.colSpan = 5; c.scope = "row"; tr.append(c, num(t.production, "strong"), num(t.paid), num(t.deferred), num(t.pending, "muted"), el("td", "noprint"), el("td", "noprint")); f.append(tr);
     $("title").textContent = "— " + ($("round").selectedOptions[0]?.textContent ?? "") + " · " + new Date().toLocaleDateString("th-TH");
-    drawBatch(d); if (!quiet) notice($("notice"), ""); $("live").textContent = "อัปเดตล่าสุด " + hhmm() + " · รีเฟรชอัตโนมัติทุก 15 วินาที"; refresher?.setToken(p.token);
+    drawBatch(d); drawMobile(d); if (!quiet) notice($("notice"), ""); $("live").textContent = "อัปเดตล่าสุด " + hhmm() + " · รีเฟรชอัตโนมัติทุก 15 วินาที"; refresher?.setToken(p.token);
   } catch (e) { if (!quiet) notice($("notice"), e.userMessage || "โหลดข้อมูลไม่ได้ (" + (e.code || e.message) + ")", true); }
   busy = false;
 }
@@ -31,7 +31,17 @@ const btn = (t, f, reverse = false) => { const b = el("button", reverse ? "secon
 function drawBatch(d) {
   const r = rounds.find((x) => x.id === $("round").value), s = d.totals.status, partial = d.totals.partial ?? 0, box = $("batch"), st = $("stats"); box.replaceChildren(); st.replaceChildren();
   for (const [k, v] of [["รอตัดยอดส่งร้าน", s.pending], ["ส่งร้าน · กำลังผลิต", s.batched], ["ผลิตเสร็จ · รอรับ", s.produced - partial], ["รับของแล้ว", s.received + partial]]) { const x = el("div", "stat", k); x.append(el("b", "", String(v))); st.append(x); }
-  if (!r) { $("batchHint").textContent = "เลือกรอบเดียวเพื่ออัปเดตสถานะการผลิตทั้งล็อต"; return; }
+  $("lotChoices").replaceChildren(); $("deliveryNext").replaceChildren();
+  if (s.received + partial > 0) for (const [title, href] of [["จัดส่งทางขนส่ง", "/admin/shipping/?queue=ready&includeTest=" + ($("test").checked ? "1" : "0")], ["ส่งมอบให้ลูกค้านัดรับ", "/admin/orders/?queue=pickup&includeTest=" + ($("test").checked ? "1" : "0")]]) { const a = el("a", "btn secondary", title); a.href = href; $("deliveryNext").append(a); }
+  if (!r) {
+    $("batchHint").textContent = "เลือกล็อตด้านล่างเพื่อติดตามหรือรับสินค้า · จำนวนรวมทุกล็อตอยู่ด้านบน";
+    for (const rd of rounds.filter(r => r.state === "sent")) {
+      const rows = d.rows.filter(x => x.round === rd.id), count = rows.reduce((n, x) => n + x.status.batched + x.status.produced - x.partial, 0);
+      if (!rows.some(x => x.production > 0)) continue;
+      $("lotChoices").append(btn(rd.name + " · รอของ " + count + " ตัว · ดูล็อต", () => { $("round").value = rd.id; $("round").onchange(); }));
+    }
+    return;
+  }
   if (r.state !== "sent") {
     $("batchHint").textContent = "รอบนี้ยังไม่ได้ตัดยอดส่งร้าน";
     const link = el("a", "btn secondary", "จัดการรอบและส่งยอดร้าน");
@@ -39,14 +49,31 @@ function drawBatch(d) {
     box.append(link);
     return;
   }
-  $("batchHint").textContent = "เปลี่ยนสถานะทุกรายการของรอบนี้พร้อมกัน (ระบบจะตรวจว่าจำนวนชิ้นยังตรงกับที่เห็น)";
+  $("batchHint").textContent = "ทำตามของที่เกิดขึ้นจริง: ร้านยืนยันผลิตเสร็จ → รับของครบหรือรับบางส่วน → จัดส่ง/นัดรับ";
   if (s.batched) box.append(btn("ผลิตเสร็จทั้งล็อต (" + s.batched + " ชิ้น)", () => move(r.id, "batched", "produced", s.batched)));
   if (s.produced) box.append(
-    btn("รับของจากโรงงานทั้งล็อต", () => move(r.id, "produced", "received", s.produced)),
+    btn("รับของจากโรงงานทั้งล็อต (" + (s.produced-partial) + " ตัว)", () => move(r.id, "produced", "received", s.produced)),
     btn("รับของไม่ครบ", () => openReceipt(r.id)),
     btn("ย้อนเป็นส่งร้านแล้ว (" + s.produced + ")", () => move(r.id, "produced", "batched", s.produced), true),
   );
   if (s.received) box.append(btn("ย้อนเป็นผลิตเสร็จ (" + s.received + ")", () => move(r.id, "received", "produced", s.received), true));
+  const reverse = [...box.querySelectorAll(".secondary-operation")];
+  if (reverse.length) { const details = el("details", "section-details"), summary = el("summary", "", "แก้ไขสถานะย้อนหลัง"); details.append(summary, ...reverse); box.append(details); }
+}
+function drawMobile(d) {
+  const host = $("mobileItems"); host.replaceChildren();
+  if (!d.rows.length) { host.append(el("p", "muted", "ยังไม่มีสินค้าในล็อตนี้")); return; }
+  for (const r of d.rows) {
+    const row = el("article", "production-item"), st = r.status, rd = rounds.find(x => x.id === r.round);
+    row.append(el("h3", "", r.productName + " · " + r.fitName), el("p", "", r.round + " · " + SL[r.sleeve] + " · ไซส์ " + r.size), el("strong", "", "ยอดผลิต " + r.production + " ตัว"));
+    row.append(el("p", "muted", "อยู่ที่ร้าน " + st.batched + " · รอรับ " + (st.produced-r.partial) + " · รับแล้ว " + (st.received+r.partial)));
+    if (r.pending) row.append(el("p", "muted", "รอโอน " + r.pending + " ตัว · ยังไม่รวมยอดผลิต"));
+    if (rd?.state === "sent") {
+      if (st.batched) row.append(btn("ร้านผลิตเสร็จ " + st.batched + " ตัว", () => move(r.round,"batched","produced",st.batched,r)));
+      if (st.produced) row.append(btn("รับครบรายการนี้ " + (st.produced-r.partial) + " ตัว", () => move(r.round,"produced","received",st.produced,r)));
+    }
+    host.append(row);
+  }
 }
 let receipt;
 const receiptInputs = () => [...$("receiptRows").querySelectorAll("input")];
@@ -95,9 +122,12 @@ $("receiptForm").onsubmit = async (event) => {
 };
 async function move(round, from, to, expected, row) {
   const name = { batched: "ส่งร้านแล้ว", produced: "ผลิตเสร็จ", received: "รับของแล้ว" };
-  if (!(await ask("เปลี่ยนสถานะการผลิต", (row ? row.productName + " " + SL[row.sleeve] + " " + row.size + " · " : "ทั้งล็อต · ") + expected + " ชิ้น: " + name[from] + " → " + name[to]))) return;
-  try { await api("/api/admin/production/items-status", { method: "POST", body: { round, from, to, expected, includeTest: $("test").checked, ...(row ? { product: row.product, sleeve: row.sleeve, size: row.size } : {}) } }); await load(); }
-  catch (e) { notice($("notice"), e.userMessage || "ทำรายการไม่ได้ (" + (e.code || e.message) + ")", true); await load({ quiet: true }); }
+  if (busy) return;
+  const actual = from === "produced" && to === "received" ? expected - (row?.partial ?? data?.totals.partial ?? 0) : expected;
+  if (!(await ask("เปลี่ยนสถานะการผลิต", (row ? row.productName + " " + SL[row.sleeve] + " " + row.size + " · " : "ทั้งล็อต · ") + actual + " ชิ้น: " + name[from] + " → " + name[to]))) return;
+  busy = true;
+  try { await api("/api/admin/production/items-status", { method: "POST", body: { round, from, to, expected, includeTest: $("test").checked, ...(row ? { product: row.product, sleeve: row.sleeve, size: row.size } : {}) } }); busy = false; await load(); }
+  catch (e) { busy = false; notice($("notice"), e.userMessage || "ทำรายการไม่ได้ (" + (e.code || e.message) + ")", true); await load({ quiet: true }); }
 }
 const includeTest = new URLSearchParams(location.search).get("includeTest");
 $("test").checked = (includeTest ?? store.get("norx-include-test")) === "1";
