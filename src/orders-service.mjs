@@ -383,12 +383,24 @@ export async function dashboard(env, { now = Date.now(), includeTest = false } =
   if (live) { const all2 = await roundsWithSummary(env, now); const r = all2.rounds.find((x) => x.id === live.id); round = { code: r.id, name: r.name, phase: r.phase, opensAt: r.opensAt, closesAt: r.closesAt, paymentDue: r.paymentDue, summary: r.summary }; }
   const closedRounds = new Set(config.rounds.filter((r) => core.phase(r, now) === "closed").map((r) => r.id));
   const productionQueue = prodByRound.filter((r) => closedRounds.has(r.code));
+  // Outstanding purchased pieces, including sent rounds that disappear from the pre-shop queue.
+  // Partial receipts count once; cancelled/test/completed orders never inflate active work.
+  const factory = await all(`SELECT r.code, r.name, COUNT(DISTINCT o.id) orders, SUM(i.qty) pieces,
+    SUM(CASE WHEN i.production_status='batched' THEN i.qty ELSE 0 END) atFactory,
+    SUM(CASE WHEN i.production_status='produced' THEN i.qty-i.received_qty ELSE 0 END) waitingReceipt,
+    SUM(CASE WHEN i.production_status='received' THEN i.qty ELSE i.received_qty END) received
+    FROM rounds r JOIN orders o ON o.round_id=r.id JOIN order_items i ON i.order_id=o.id
+    WHERE ${w} AND r.status='sent' AND o.payment_status IN ('confirmed','deferred_on_site')
+      AND o.fulfillment_status IN ('received','in_production','qc','ready_ship','ready_pickup')
+      AND NOT EXISTS (SELECT 1 FROM shipments sh WHERE sh.order_id=o.id AND sh.shipped_at IS NOT NULL)
+    GROUP BY r.id ORDER BY r.id`);
   const violations = (await paymentIntegrity(env)).length;
   return {
     awaitingPayment: { count: pend.n, amount: pend.amt, oldest: pendList },
     readyForProduction: { orders: prod.orders, pieces: prod.pieces, rounds: prodByRound },
     awaitingShipment: { count: ship.n, orders: shipList }, awaitingHandover: { count: pickup.n },
     notifications: { queued: notif.queued, failed: notif.failed, dead: notif.dead, needsAttention: notif.needsAttention },
+    factory,
     work: { paymentReview: review.n, production: productionQueue, readyToShip: readyShip.n, readyToPickUp: readyPickup.n },
     round, integrityViolations: violations, includeTest,
     events: null, // Events live in a separate system/DB (kept isolated); shown as a link, not read from here

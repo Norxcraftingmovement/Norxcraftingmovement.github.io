@@ -2,14 +2,15 @@
 <body class="production-surface"><a class="skip" href="#main">ข้ามไปเนื้อหา</a><!--NAV-->
 <main id="main" class="production-page"><h1>การผลิตและรับสินค้า</h1>
 <p class="muted"><span id="live" role="status" aria-live="polite">กำลังโหลด…</span></p>
+<section class="flow-guide" aria-label="ขั้นตอนการทำงาน"><p>เลือกล็อต → บันทึกผลิตเสร็จเมื่อร้านยืนยัน → ตรวจและรับจำนวนที่ได้จริง</p><a href="/admin/shipping/?queue=ready&includeTest=0">ไปคิวพร้อมจัดส่ง</a></section>
 <div id="notice" class="notice" role="status" hidden></div><div id="fresh" class="notice" hidden>มีการเปลี่ยนแปลงใหม่ <button type="button" class="secondary small" id="showFresh">แสดงเลย</button></div>
-<section class="panel noprint" aria-labelledby="fh"><h2 id="fh">ตัวกรอง</h2>
-<div class="row"><label for="round" class="f lab">รอบ</label><select id="round" class="auto"></select><label class="inline"><input type="checkbox" id="test"> รวมออเดอร์ทดสอบ</label>
-<button type="button" id="csv" class="secondary">ส่งออก CSV</button><button type="button" id="print" class="secondary">พิมพ์</button></div></section>
-<section class="panel mt2 noprint" aria-labelledby="bh"><h2 id="bh">สถานะสินค้าและรับของ</h2><p class="muted" id="batchHint"></p><div class="stats production-progress" id="stats"></div><div class="acts" id="batch"></div></section>
+<section class="panel noprint" aria-labelledby="fh"><h2 id="fh">เลือกล็อตที่ทำงาน</h2>
+<div class="row"><label for="round" class="f lab">รอบ</label><select id="round" class="auto"></select></div><details class="section-details"><summary>ตัวเลือกและส่งออก</summary><div class="row"><label class="inline"><input type="checkbox" id="test"> รวมออเดอร์ทดสอบ</label>
+<button type="button" id="csv" class="secondary">ส่งออก CSV</button><button type="button" id="print" class="secondary">พิมพ์</button></div></details></section>
+<section class="panel mt2 noprint" aria-labelledby="bh"><h2 id="bh">สถานะสินค้าและรับของ</h2><p class="muted" id="batchHint"></p><div class="acts" id="batch"></div><div class="stats production-progress" id="stats"></div><div id="lotChoices" class="lot-choices"></div><div id="deliveryNext" class="row"></div></section>
 <section class="panel mt2" aria-labelledby="th2"><h2 id="th2">ยอดสั่งผลิต <span id="title" class="muted"></span></h2>
 <p class="muted small-note">ยอดผลิต = ชำระแล้ว + จ่ายหน้างาน · "รอโอน" แสดงไว้ดูเท่านั้น ไม่นับเป็นยอดผลิต</p>
-<p class="table-help noprint">บนมือถือ เลื่อนตารางซ้าย–ขวาเพื่อดูรายละเอียดและปุ่มทำรายการ</p><div class="tablewrap" tabindex="0" role="region" aria-label="รายละเอียดสินค้าแยกรุ่นและไซส์"><table id="tbl"><caption class="sr">สรุปยอดผลิตตามรอบ Collection รุ่น แขน ไซส์ และสถานะการชำระเงิน</caption>
+<div id="mobileItems" class="mobile-production noprint"></div><p class="table-help noprint">แสดงรายการและปุ่มทำงานแยกแต่ละรุ่น/ไซส์บนมือถือ</p><div class="tablewrap production-table" tabindex="0" role="region" aria-label="รายละเอียดสินค้าแยกรุ่นและไซส์"><table id="tbl"><caption class="sr">สรุปยอดผลิตตามรอบ Collection รุ่น แขน ไซส์ และสถานะการชำระเงิน</caption>
 <thead><tr><th scope="col">รอบ</th><th scope="col">Collection</th><th scope="col">รุ่น / ทรง</th><th scope="col">แขน</th><th scope="col">ไซส์</th><th scope="col" class="num">ผลิต</th><th scope="col" class="num">ชำระแล้ว</th><th scope="col" class="num">จ่ายหน้างาน</th><th scope="col" class="num">รอโอน</th><th scope="col" class="num noprint">สถานะการผลิต</th><th scope="col" class="noprint">ทำรายการ</th></tr></thead>
 <tbody id="rows"></tbody><tfoot id="foot"></tfoot></table></div></section>
 

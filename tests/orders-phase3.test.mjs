@@ -106,3 +106,24 @@ test("new Phase 03 routes reject anonymous/non-owner callers and CSRF; CSV downl
   const csv=await call(worker,env,ctx,"/api/admin/orders/export.csv");assert.equal(csv.status,200);assert.match(csv.headers.get("content-disposition"),/attachment; filename="NORX-orders-all\.csv"/);assert.equal(csv.headers.get("cache-control"),"no-store");assert.match(csv.headers.get("content-type"),/text\/csv/);
   const bad=await call(worker,env,ctx,"/api/admin/production/items-status",{method:"POST",body:{round:"ROUND-001",from:"batched",to:"produced",expected:1}});assert.equal(bad.status,400);assert.match((await bad.json()).message,/ต้องตัดยอดส่งร้านก่อน/);
 });
+
+test("factory overview retains sent lots, conserves partial pieces, excludes completed/cancelled/test and routes only received work",async()=>{
+  const {env,sqlite,a}=await scenario();
+  assert.deepEqual((await svc.dashboard(env,{now:NOW})).factory,[]);
+  await svc.closeRound(env,"adm","ROUND-001");await svc.cancelUnpaid(env,"adm","ROUND-001",1,CLOSED);await svc.sendToShop(env,"adm","ROUND-001",7,CLOSED);
+  let d=await svc.dashboard(env,{now:CLOSED});
+  assert.equal(d.work.production.length,0);assert.deepEqual(d.factory.map(r=>[r.code,r.orders,r.pieces,r.atFactory,r.waitingReceipt,r.received]),[["ROUND-001",3,7,7,0,0]]);
+  await svc.setItemsStatus(env,"adm",{round:"ROUND-001",from:"batched",to:"produced",product:"drop03",sleeve:"short",size:"M",expected:3});
+  const line=(await svc.receiptLines(env,"ROUND-001")).lines.find(l=>l.qty===2);
+  await svc.receivePartial(env,"adm",{round:"ROUND-001",lines:[{id:line.id,expected:0,add:1}]});
+  d=await svc.dashboard(env,{now:CLOSED});assert.deepEqual([d.factory[0].atFactory,d.factory[0].waitingReceipt,d.factory[0].received],[4,2,1]);
+  assert.equal(d.work.readyToShip,0);assert.equal(d.work.readyToPickUp,0);
+  await svc.setItemsStatus(env,"adm",{round:"ROUND-001",from:"batched",to:"produced",expected:4});
+  await svc.setItemsStatus(env,"adm",{round:"ROUND-001",from:"produced",to:"received",expected:7});
+  d=await svc.dashboard(env,{now:CLOSED});assert.deepEqual([d.factory[0].atFactory,d.factory[0].waitingReceipt,d.factory[0].received],[0,0,7]);assert.equal(d.work.readyToShip,1);assert.equal(d.work.readyToPickUp,2);
+  await svc.changeStatus(env,"adm",{orderNo:a.id,from:S.SENT,to:S.DONE,now:CLOSED});
+  assert.equal((await svc.dashboard(env,{now:CLOSED})).factory[0].pieces,4,"completed pickup pieces disappear from active work");
+  sqlite.prepare("UPDATE orders SET is_test=1 WHERE fulfillment_status!='completed'").run();
+  assert.equal((await svc.dashboard(env,{now:CLOSED})).factory.length,0);
+  assert.equal((await svc.dashboard(env,{now:CLOSED,includeTest:true})).factory[0].pieces,4);
+});

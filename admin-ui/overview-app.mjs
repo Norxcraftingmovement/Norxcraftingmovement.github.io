@@ -70,6 +70,23 @@ function queueCard(title, count, unit, detail, href, label) {
   return section;
 }
 
+function renderFlow(d, scope) {
+  const lots = d.factory ?? [], sum = key => lots.reduce((n, r) => n + r[key], 0);
+  const waiting = sum("atFactory") + sum("waitingReceipt");
+  $("flowSummary").textContent = waiting ? "รอของจากร้าน " + number.format(waiting) + " ตัว · " + lots.filter(r => r.atFactory + r.waitingReceipt > 0).length + " ล็อต" : lots.length ? "รับของแล้ว ตรวจคิวจัดส่งและนัดรับด้านล่าง" : "ยังไม่มีสินค้าค้างกับร้าน · ดูรอบรับออเดอร์และงานถัดไปด้านล่าง";
+  const values = [["ก่อนส่งร้าน", d.readyForProduction.pieces], ["อยู่ที่ร้าน", sum("atFactory")], ["ผลิตเสร็จ รอรับ", sum("waitingReceipt")], ["รับแล้ว รอส่งมอบ", sum("received")]];
+  const max = Math.max(1, ...values.map(([, n]) => n));
+  $("flowChart").replaceChildren(...values.map(([label, n]) => {
+    const row = el("div", "flow-chart-row"), meter = el("meter"); meter.min = 0; meter.max = max; meter.value = n; meter.setAttribute("aria-label", label + " " + n + " ตัว");
+    row.append(el("span", "", label), meter, el("strong", "", number.format(n) + " ตัว")); return row;
+  }));
+  $("factoryLots").replaceChildren(...lots.map(r => {
+    const section = el("section", "factory-lot"); section.append(el("h3", "", r.name + " · " + r.code), el("p", "", r.orders + " ออเดอร์ · " + r.pieces + " ตัว"));
+    section.append(el("p", "muted", "อยู่ที่ร้าน " + r.atFactory + " · ผลิตเสร็จรอรับ " + r.waitingReceipt + " · รับแล้ว " + r.received));
+    section.append(link(r.atFactory + r.waitingReceipt > 0 ? "ดูล็อตและรับสินค้า" : "ดูสินค้าที่รับแล้ว", "/admin/production/?" + new URLSearchParams({round:r.code,...scope}), "btn")); return section;
+  }));
+}
+
 function renderDashboard(d, includeTest) {
   const scope = { includeTest: includeTest ? "1" : "0" };
   const { paymentReview, production, readyToShip, readyToPickUp } = d.work;
@@ -80,6 +97,7 @@ function renderDashboard(d, includeTest) {
   const productionUrl = production.length === 1 ? "/admin/production/?" + new URLSearchParams({ round: production[0].code, ...scope }) : "";
   const shipmentUrl = "/admin/shipping/?" + new URLSearchParams({ queue: "ready", ...scope });
   renderRounds(d.round, production, scope);
+  renderFlow(d, scope);
   $("cards").replaceChildren(
     paymentReview
       ? queueCard("ตรวจชำระ", paymentReview, "รายการ", "ออเดอร์ที่ส่งหลักฐานแล้ว", reviewUrl, "เปิดคิวตรวจชำระ")
