@@ -1,40 +1,44 @@
-# Handoff prompt — paste this whole block into the next Claude/Codex chat (on the owner's Windows machine)
+# Handoff prompt — paste this whole block into the next Codex/Claude chat (owner's Windows machine)
+Updated 1 Dec 2026, ~23:45 Bangkok, after the production cutover (Claude → Codex).
 
 ```text
-คุณคือผู้พัฒนาต่อของโปรเจกต์ NORX Orders V2 (Cloudflare Workers + D1) ทำงานบนเครื่อง Windows ของเจ้าของ ให้ทำตามลำดับ ห้ามข้ามขั้น และตอบเป็นภาษาไทย
+คุณคือผู้พัฒนาต่อของ NORX Orders V2 (Cloudflare Workers + D1) บนเครื่อง Windows ของเจ้าของ ตอบเจ้าของเป็นภาษาไทยง่าย ๆ
+อ่านก่อน: CLAUDE.md และ STATE.md (หัวข้อ "LIVE since 1 Dec") แล้ว docs/PRODUCTION_WRITE_SET_2026-12.md หัวข้อ "Phase B execution"
+Repo: https://github.com/Norxcraftingmovement/Norxcraftingmovement.github.io  · branch งาน: feature/orders-v2 (HEAD ≥ 2e22a43)
+Checkout ที่ Claude ใช้: work/phase1-verified (ไฟล์ส่วนตัวอยู่ใน private/ และ .staging/ — ห้าม commit)
+Trello: https://trello.com/c/a89Pbdgg (อ่านหัวการ์ด + คอมเมนต์ล่าสุด แล้ว claim writer ก่อนเขียน)
 
-## 0) บริบท (ตรวจจริงก่อน อย่าเชื่อข้อความนี้อย่างเดียว)
-- Repo: https://github.com/Norxcraftingmovement/Norxcraftingmovement.github.io  Branch ทำงาน: feature/orders-v2 (ห้าม merge เข้า feature/cloudflare-migration ซึ่งเป็น production)
-- Trello (อ่านการ์ด + "คอมเมนต์ล่าสุด" ด้วย): https://trello.com/c/2imGq33Y — บอร์ด "NORX — Test Log & QA"
-- GitHub HEAD ล่าสุดที่ cloud เห็น: aea5b04 (ต่อจาก df74c47). งานในเครื่องเจ้าของ: commit 7b20b5f (work/norx-dashboard) + outputs/NORX-Orders-V2-r3.patch (ฐาน df74c47) + outputs/NORX-Orders-V2-Handoff-r2.md  — ยังไม่ขึ้น GitHub เพราะ git push ได้ 403 (บัญชี git ผิด)
-- อ่านก่อน: docs/HANDOVER.md (ท้ายไฟล์), docs/TEST_REPORT.md, docs/STAGING_RUNBOOK.md, docs/GO_LIVE_CHECKLIST.md
+## สถานะจริง (ตรวจซ้ำก่อนเชื่อ)
+- Orders V2 ใช้งานจริงตั้งแต่ 1 ธ.ค. ~23:10. V1 (Apps Script) ปิดรับ LIVE_ENABLED=false — ห้ามเปิดคู่กัน
+- หน้าเว็บจริง = Worker norx-crafting-movement เวอร์ชัน 9e52d5a6 = กิ่ง feature/cloudflare-migration @c227b7a + การสลับหน้าร้าน
+  (ย้อนได้: versions deploy 136a816c). Orders: norx-orders 19608c4b (Admin), norx-orders-public 692f8f0c (API + cron)
+- Route ใหม่: /api/orders* → norx-orders-public; /api/admin/* และ /admin* → norx-orders (route เดิม Events/Media 3 เส้นไม่แตะ)
+- Access app "NORX Orders Admin" (เจ้าของคนเดียว). PromptPay กรุงไทยยืนยันแล้ว; บัญชีหน้าเว็บกรุงไทย; ตะกร้าแสดง QR รายออเดอร์
+- DB norx-orders-production: 18 ออเดอร์จาก V1 (ต่าง 0) + 1 ออเดอร์ทดสอบที่ยกเลิกแล้ว; รอบ 3 เปิดรับ (ตัด 6 ธ.ค. 23:59)
 
-## 1) แก้ git login แล้ว push (งานแรกสุด)
-ในโฟลเดอร์ work/norx-dashboard:
-  git status ; git log --oneline -5 ; git remote -v ; gh auth status
-ถ้าไม่ได้ login ด้วยบัญชีที่เขียน repo ได้: gh auth logout ; gh auth login  (GitHub.com → HTTPS → ให้เจ้าของล็อกอินเอง — ห้ามขอ/เก็บรหัสผ่านหรือ token) แล้วลบ credential เก่า: cmdkey /list | Select-String github  →  cmdkey /delete:git:https://github.com
-  git fetch origin feature/orders-v2
-  git merge --no-edit origin/feature/orders-v2     # รวม aea5b04 (เพิ่มแค่ docs/GO_LIVE_CHECKLIST.md และ docs/HANDOFF_PROMPT.md)
-  node --test tests/*.test.mjs                      # ต้อง Node >= 22.12 ; คาดหวัง ~212 ข้อ ผ่าน 211 ข้าม 1
-  git push -u origin feature/orders-v2
-ถ้า push ไม่ได้อีก ให้หยุดและรายงานเจ้าของ (ห้าม force-push, ห้ามเขียนทับ branch อื่น)
-**ก่อน push ตรวจ diff ว่าไม่มี: Cloudflare account/D1/AUD ID จริง, อีเมลเจ้าของ, เลขบัญชี/ PromptPay จริง, ซอร์ส Apps Script V1, token, ไฟล์ .staging/ หรือ owner-session**
+## งานลำดับที่ 1 (สำคัญที่สุด): พอร์ตการสลับหน้าร้านเข้ากิ่ง feature/cloudflare-migration
+กิ่งนั้นยังเรียก V1 (Apps Script). ถ้า deploy เว็บจากกิ่งนั้นตรง ๆ ลูกค้าจะสั่งไม่ได้ (V1 ปิดแล้ว). ก่อน deploy เว็บครั้งใดก็ตาม ต้อง:
+ a. ใส่การเปลี่ยนเดียวกับชุดที่ live: ดู .staging/storefront-switch-20261201/SWITCH-README.md และเทียบ dist/ (= c227b7a) กับ dist-v3/ (= live)
+    - index, cart, home-terrain, woven-stride: window.NORX_API="/api/orders" (บรรทัดเดียวต่อหน้า)
+    - shop.js = เวอร์ชันจากกิ่ง claude/production-storefront-switch; เพิ่ม pay/index.html + assets/pay-panel.js
+    - cart/index.html: โหลด ../assets/pay-panel.js ก่อน shop.js และเอาบล็อก QR KBank เดิม (qr-label/img.qr/qr-hint) ออก
+    - scripts/build-cloudflare.mjs: เพิ่ม 'pay' ใน publicPaths
+ b. build แล้วเทียบไฟล์กับเว็บจริงทุกไฟล์ (ต้องตรงกับ 9e52d5a6) ก่อนเสนอ deploy; ทุก deploy ต้องให้เจ้าของตอบ "ใช่" ก่อน
 
-## 2) หลัง push สำเร็จ — แจ้ง "push แล้ว" พร้อม HEAD SHA แล้วทำตามลำดับ (staging เท่านั้น ข้อมูลสมมติเท่านั้น)
- a. ตรวจ migration 0003_round_event_name.sql: ปลอดภัยกับ D1 staging ที่มี 0001+0002 (ไม่ทำลายข้อมูล, ใส่ได้ซ้ำ) → ขออนุมัติเจ้าของก่อน apply
- b. ปิด/แก้ QR บน staging ที่ checkout ซึ่งแสดงชื่อผู้รับเป็นบุคคลจริง (ป้าย "QR เดิม") — ตรวจที่มาของ QR/payee ใน settings ให้เป็น TEST เท่านั้น ก่อนให้ใครทดสอบ
- c. รีวิวและทดสอบ scripts/export-v2-to-v1.mjs (rollback V2→V1) และ scripts/rehearse-v1-local.mjs; ยืนยัน "ไปกลับไม่สูญเสีย" และระบุข้อมูลที่ V1 เก็บไม่ได้
- d. แก้ปัญหาที่พบ: seed TEST-0001..0005 ใช้ปุ่ม Admin ไม่ได้ (รับเฉพาะรหัส NORX-…), ตาราง Production แสดง "รับแล้ว 0" ตอนรับบางส่วน, ช่อง "วันที่ส่ง" ในเลขพัสดุตั้ง shipped_at โดยไม่ตั้งใจ
- e. QA ที่ยังเหลือ: อีเมลถึง inbox จริง (ยัง recipient_not_configured), cron, latency บน Cloudflare, สแกน QR ด้วยแอปธนาคาร (ไม่โอนจริง), พิมพ์ฉลาก A4/A6 บนกระดาษ, จ่ายหน้างาน, กดสั่งซ้ำใกล้เส้นตาย
- f. อัปเดต docs/HANDOVER.md + docs/TEST_REPORT.md และการ์ด Trello (แยก "developer-reported" กับ "independent retest" ไม่อ้างว่าผ่านถ้ายังไม่ได้ทดสอบ)
+## งานถัดไป
+2. ป้ายแบบ A5 (commit 2e22a43, ยังไม่ deploy): A5 แนวตั้ง 2 ป้ายแนวนอน 148×105. เจ้าของกังวลว่าขนส่งอ่านยากไหม →
+   พิมพ์ตัวอย่าง 1 แผ่นให้คนดูแลขนส่งดูก่อน (ใช้ scripts/dev-orders-admin.mjs = หลังบ้านจำลองข้อมูลปลอม) แล้วปรับ (ข้อเสนอ: ย่อเลขออเดอร์
+   ไม่ให้คล้ายเลขพัสดุ, ขยายที่อยู่) → ขออนุมัติ deploy Admin (dry-run ผ่านแล้ว 910.61 KiB; ย้อนได้ที่ 19608c4b) → หลัง deploy เปิดดูหลังบ้านทุกหน้า
+   ต้องเสร็จก่อนเริ่มส่งของหลังรับของ 11 ธ.ค.
+3. ดูออเดอร์จริงใบแรก: QR กรุงไทยขึ้นหลังกดสั่ง, เมลแจ้งเจ้าของถึง, หลังบ้านเห็น
+4. importer: ออเดอร์จ่ายหน้างาน (LATER) ในรอบที่ส่งร้านแล้ว ต้อง import items เป็น production_status='batched' (+ test) — ข้อมูลจริงแก้แล้วด้วย SQL
+5. ตัดรอบอัตโนมัติ: ถ้ารอบไม่มีออเดอร์ ให้ยืดรอบเดิมไปอาทิตย์ถัดไปแทนเปิดรอบใหม่ (เจ้าของตกลงแล้ว ทำหลังส่งมอบ Lot 2)
+6. ร่างกติกา affiliate บนกระดาษ: สตาฟก่อน; ส่วนลด/ค่าคอมต้องคำนวณต้นทุน-จุดคุ้มทุน (ทำตัวคำนวณให้เจ้าของกรอกเอง);
+   นับเฉพาะจ่ายแล้ว+ได้รับของ; จ่ายเดือนละครั้ง เจ้าของโอนเอง ระบบสรุป/แจ้ง/เก็บสลิป; ระบบออกโค้ด+ลิงก์; สตาฟซื้อเองไม่ได้ค่าคอม
+7. เล็กน้อย: ข้อความช่องในหน้าภาพรวม; main มี PR #35 merged แล้ว (มีผลแค่สำเนา GitHub Pages ไม่ใช่เว็บจริง)
 
-## 3) ขอบเขต (ห้ามละเมิด)
-- แตะได้เฉพาะ staging + ข้อมูลสมมติ. ห้ามแตะ Production, Orders V1 (Apps Script/Sheet), Events, Media, DNS จริง, Billing, Access ของ production
-- ห้ามรัน migration/seed ซ้ำโดยไม่จำเป็น, ห้าม redeploy Worker ที่ปลอดภัยแล้วโดยไม่ขออนุมัติ, ห้ามอัปเกรดหรือซื้อบริการ, ห้ามเปิด workers.dev/preview
-- ห้ามโอนเงินจริงหรือส่งอีเมลถึงลูกค้าจริง; ห้ามใส่ secret/PII/ID จริงใน repo, Trello, หรือแชต
-- ห้ามเปลี่ยน NORX_API ของหน้าร้านจริง / ห้าม cutover — ต้องรออนุมัติแยกจากเจ้าของตาม docs/GO_LIVE_CHECKLIST.md
-- Cloudflare auth ใช้ wrangler login ของเจ้าของ (บัญชี NORX) ไม่ใช้ token ที่ฝังในไฟล์; Deploy ที่ต้องทำให้เจ้าของรันเองหรือขออนุมัติทีละคำสั่ง
-
-## 4) รูปแบบรายงาน
-สรุปสั้น: environment/branch/HEAD, สิ่งที่ทำ, หลักฐาน, ผล PASS/FAIL/NOT TESTED, blocker, next exact action, สิ่งที่ต้องให้เจ้าของอนุมัติ
+## ขอบเขต
+- ทุกการเขียน Cloudflare/production/V1 ต้องได้ "ใช่" จากเจ้าของสำหรับงานนั้น. ไม่แตะ Events/Media/DNS/Billing. ห้าม force-push
+- ห้ามใส่ id/อีเมล/เลขบัญชี/key จริงใน repo, Trello, แชต. ก่อน push: node scripts/preflight.mjs (--full ถ้าแก้โค้ด)
+- ผลตรวจทั้งหมดของ cutover เป็น developer-reported / solo self-review — ยังไม่มี independent QA
 ```
