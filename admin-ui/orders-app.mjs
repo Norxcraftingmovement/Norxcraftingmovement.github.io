@@ -25,13 +25,18 @@ function orderListUrl() {
 const msg = (e) => e.userMessage || (e.code === "USER_ERROR" ? e.message : "เกิดข้อผิดพลาด (" + (e.code || e.message) + ")");
 
 // One reusable confirm dialog; resolves with the typed value (or true) or null when cancelled.
-let askExtra = "";
+let askExtra = "", askPending = false;
 function ask({ title, text, label, label2, validate }) {
+  // Keep the action locked after the dialog closes, until the write and reconciliation finish.
+  // A second click must not open a stale action underneath the disappearing dialog.
+  if (askPending) return Promise.resolve(null);
+  askPending = true;
   return new Promise((resolve) => {
     $("dlgT").textContent = title; $("dlgP").textContent = text || ""; $("dlgIn").hidden = !label; $("dlgL").textContent = label || ""; $("dlgInput").value = ""; $("dlgIn2").hidden = !label2; $("dlgL2").textContent = label2 || ""; $("dlgInput2").value = ""; notice($("dlgErr"), "");
-    const done = (v) => { $("dlgForm").onsubmit = null; $("dlgNo").onclick = null; $("dlg").close(); resolve(v); };
+    let settled = false, cancelled = false;
+    const done = (v) => { if (settled) return; settled = true; cancelled = v === null; $("dlgForm").onsubmit = null; $("dlgNo").onclick = null; $("dlg").close(); resolve(v); };
     $("dlgForm").onsubmit = (ev) => { ev.preventDefault(); const v = label ? $("dlgInput").value.trim() : true; const bad = validate && validate(v); if (bad) { notice($("dlgErr"), bad, true); return; } askExtra = label2 ? $("dlgInput2").value.trim() : ""; done(v); };
-    $("dlgNo").onclick = () => done(null); $("dlg").onclose = () => resolve(null); $("dlg").showModal();
+    $("dlgNo").onclick = () => done(null); $("dlg").onclose = () => { if (cancelled) askPending = false; if (!settled) { settled = true; $("dlgForm").onsubmit = null; $("dlgNo").onclick = null; askPending = false; resolve(null); } }; $("dlg").showModal();
   });
 }
 
@@ -112,10 +117,12 @@ async function move(o, to) {
     if (amount === null) return; amount = Number(amount);
   } else if (!(await ask({ title: btnLabel(o, to) + " " + o.id + "?", text: o.status + " → " + to }))) return;
   try { await api("/api/admin/orders/" + encodeURIComponent(o.id) + "/status", { method: "POST", body: { from: o.status, to, amount, ...(askExtra ? { bankTxnRef: askExtra } : {}) } }); await load(); } catch (e) { notice($("notice"), msg(e), true); await load({ quiet: true }); }
+  finally { askPending = false; }
 }
 async function roundOp(r, op, text, body = {}) {
   if (!(await ask({ title: r.name, text }))) return;
   try { await api("/api/admin/rounds/" + r.id + "/" + op, { method: "POST", body }); await load(); } catch (e) { notice($("notice"), msg(e), true); await load({ quiet: true }); }
+  finally { askPending = false; }
 }
 
 // ---- Auto refresh (shared module): cheap pulse every 15 s while visible; never replaces the UI mid-interaction ----
@@ -171,7 +178,7 @@ $("rolling").onchange = async () => {
   $("rolling").disabled = true;
   try { await api("/api/admin/settings/rolling", { method: "PUT", body: { rolling: want } }); notice($("notice"), want ? "เปิดการสร้างรอบอัตโนมัติแล้ว" : "ปิดการสร้างรอบอัตโนมัติแล้ว"); }
   catch (e) { $("rolling").checked = !want; notice($("notice"), msg(e), true); }
-  await loadRolling();
+  try { await loadRolling(); } finally { askPending = false; }
 };
 loadRolling();
 
