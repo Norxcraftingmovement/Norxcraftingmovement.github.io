@@ -5,6 +5,7 @@ import {execFileSync,spawnSync} from "node:child_process";
 import {join} from "node:path";
 import {tmpdir} from "node:os";
 import {fileURLToPath} from "node:url";
+import {createHash} from "node:crypto";
 import * as imp from "../src/v1-import.mjs";
 import * as core from "../src/orders-core.mjs";
 import * as svc from "../src/orders-service.mjs";
@@ -125,6 +126,9 @@ test("command line: --print-sql, end-to-end export from wrangler-style JSON, ref
     assert.equal(ok.status,0,ok.stdout+ok.stderr);assert.match(ok.stdout,/ROUND-TRIP OK/);assert.match(ok.stdout,/orders: 5 rows/);
     for(const f of ["orders-v1.csv","rounds-v1.csv","manifest.json"])assert.ok(existsSync(join(dir,"out",f)),f);
     assert.equal(JSON.parse(readFileSync(join(dir,"out/manifest.json"),"utf8")).orders.rows,5);
+    const manifest=JSON.parse(readFileSync(join(dir,"out/manifest.json"),"utf8")),recovery=readFileSync(join(dir,"out/v2-recovery-state.json"),"utf8");
+    assert.equal(manifest.roundTripVerified,true);assert.equal(manifest.recoveryState.fullDatabaseBackup,false);assert.equal(createHash('sha256').update(recovery).digest('hex'),manifest.recoveryState.sha256);
+    assert.deepEqual(JSON.parse(recovery).state,state,'retain shipments, received quantities and payment summaries that V1 CSV cannot hold');
     const bad=spawnSync(process.execPath,[script,...args.slice(0,-3),"--out",join(root,"docs/rollback-should-not-exist")],{encoding:"utf8"});
     assert.equal(bad.status,2);assert.match(bad.stderr,/\/private\/ or \/\.staging\//);assert.ok(!existsSync(join(root,"docs/rollback-should-not-exist")));
     const missing=spawnSync(process.execPath,[script],{encoding:"utf8"});assert.equal(missing.status,2);

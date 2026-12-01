@@ -22,6 +22,8 @@ The owner speaks Thai and is not a coder: answer in plain Thai. Code and docs ma
 - Label results "developer-reported" or "independent retest".
 
 ## Owner direction (2026-11-27)
+Latest timing decision (1 Dec 2026): the owner requires Orders production cutover BEFORE the 11 Dec factory receipt of Lot 2 and a rehearsed recovery path. This supersedes the older wait-until-after-13-Dec timing, not the security/reconciliation/backup/approval gates. Prepare the commerce cutover first; no arbitrary production/V1 writes are authorized by this timing decision alone. See docs/PRODUCTION_CUTOVER_2026-12.md.
+
 - Carry authorized routine fixes, tests and merges into development branches through without asking at every step. Ask for decisions with material risk to availability, real data, security, cost or how the owner uses the app. Do not infer production/cutover authorization from routine development approval.
 - Keep the Cloudflare scope approval boundary above; do not ask again for steps already authorized inside that scope.
 - The owner assigned Codex to work solo while Claude is rate-limited. For this workflow fix, do a separate self-review and label it "solo self-review", not "independent QA"; do not block on Claude. Other go-live gates remain in place.
