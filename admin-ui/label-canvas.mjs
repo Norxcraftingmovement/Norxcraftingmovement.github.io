@@ -1,5 +1,5 @@
 // Browser-only rendering of layoutLabel() output to canvas at any PPI, plus PNG/PDF/print helpers.
-import { layoutLabel, SIZES, PT, a4Slots } from "./label-layout.mjs";
+import { layoutLabel, layoutLabelLandscape, SIZES, PT, a4Slots, a5Slots } from "./label-layout.mjs";
 import { setPngPpi } from "./png-meta.mjs";
 import { buildPdf } from "./pdf-writer.mjs";
 
@@ -22,7 +22,8 @@ export function measure(text, sizePt, weight) {
   return (probe.measureText(text).width / 100) * sizePt * PT;
 }
 
-export const buildLabel = (label, sender) => layoutLabel(label, sender, measure);
+// fmt "A5" = landscape 148×105 labels (two per A5 portrait sheet); "A6"/"A4" = portrait 105×148 labels.
+export const buildLabel = (label, sender, fmt = "A6") => (fmt === "A5" ? layoutLabelLandscape : layoutLabel)(label, sender, measure);
 
 export function drawLabel(ctx, lay, ox, oy, ppi) {
   const X = (mm) => ox + (mm / 25.4) * ppi, Y = (mm) => oy + (mm / 25.4) * ppi;
@@ -65,6 +66,23 @@ export function renderA4Sheets(lays, ppi = 300, { startSlot = 0, guides = true }
   return sheets;
 }
 
+/** A5 portrait sheets with up to 2 true-size 148×105 landscape labels each; startSlot 0 = top, 1 = bottom. */
+export function renderA5Sheets(lays, ppi = 300, { startSlot = 0, guides = true } = {}) {
+  const slots = a5Slots(), sheets = []; let i = 0, slot = Math.min(Math.max(startSlot, 0), 1);
+  do {
+    const { c, ctx } = newCanvas(SIZES.A5.w, SIZES.A5.h, ppi);
+    if (guides) { // light dashed cut line across the middle
+      ctx.strokeStyle = "#bbb"; ctx.lineWidth = Math.max(1, ppi / 150); ctx.setLineDash([ppi / 12, ppi / 12]);
+      ctx.beginPath(); ctx.moveTo(0, c.height / 2); ctx.lineTo(c.width, c.height / 2); ctx.stroke(); ctx.setLineDash([]);
+    }
+    for (; slot < 2 && i < lays.length; slot++, i++) {
+      const s = slots[slot]; drawLabel(ctx, lays[i], mmToPx(s.x, ppi), mmToPx(s.y, ppi), ppi);
+    }
+    sheets.push(c); slot = 0;
+  } while (i < lays.length);
+  return sheets;
+}
+
 export async function canvasToPng(canvas, ppi = 300) {
   const blob = await new Promise((r) => canvas.toBlob(r, "image/png"));
   return setPngPpi(new Uint8Array(await blob.arrayBuffer()), ppi);
@@ -90,7 +108,7 @@ export async function printCanvases(canvases, wMm, hMm) {
   const urls = [];
   for (const c of canvases) {
     const url = URL.createObjectURL(await new Promise((r) => c.toBlob(r, "image/png"))); urls.push(url);
-    const img = new Image(); img.src = url; img.alt = ""; img.className = "print-page " + (wMm > 150 ? "a4" : "a6"); area.append(img); // sizes and named @page come from static CSS (CSP forbids inline styles)
+    const img = new Image(); img.src = url; img.alt = ""; img.className = "print-page " + (wMm > 200 ? "a4" : hMm > 200 ? "a5" : "a6"); area.append(img); // sizes and named @page come from static CSS (CSP forbids inline styles)
     await img.decode();
   }
   window.print();

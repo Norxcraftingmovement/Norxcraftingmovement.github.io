@@ -2,7 +2,8 @@
 // All geometry is in millimetres; font sizes in points. A `measure(text,sizePt,weight)` callback
 // returns the rendered width in mm, so the same layout works with real fonts (canvas) or a test stub.
 export const PT = 25.4 / 72;
-export const SIZES = { A6: { w: 105, h: 148 }, A4: { w: 210, h: 297 } };
+// A6L = landscape half of an A5 sheet (shipping staff cut an A5 portrait sheet into two 148×105 labels, owner 1 Dec 2026).
+export const SIZES = { A6: { w: 105, h: 148 }, A4: { w: 210, h: 297 }, A5: { w: 148, h: 210 }, A6L: { w: 148, h: 105 } };
 export const MARGIN = 7; // keeps content ≥7mm from any paper edge (printer non-printable area is typically ≤5mm)
 export const LOGO_RATIO = 160 / 176; // official logo.png 176×160
 const FONT = "Sarabun";
@@ -113,6 +114,67 @@ export function layoutLabel(label, sender, measure) {
   // No carrier/tracking line (owner, 1 Dec 2026): labels are printed BEFORE drop-off; the number is typed afterwards.
   if (label.itemCount) text(R, 141, label.itemCount + " ชิ้น", 8, 400, "right");
   return { w, h, ops, warnings };
+}
+
+/**
+ * Landscape label 148×105 mm (half of an A5 portrait sheet). Recipient on the left (dominant, text runs along the
+ * long edge), sender in a narrower right column. Same inputs, warnings and rules as layoutLabel (no carrier/tracking).
+ */
+export function layoutLabelLandscape(label, sender, measure) {
+  const { w, h } = SIZES.A6L, L = MARGIN, R = w - MARGIN, B = h - MARGIN;
+  const COL = 99, LW = COL - 4 - L, SX = COL + 4, SW = R - SX; // recipient width ≈88 mm, sender width ≈35 mm
+  const ops = [], warnings = [];
+  const text = (x, y, t, size, weight = 400, align = "left") => ops.push({ t: "text", x, y, text: t, size, weight, align, font: FONT });
+  const line = (x1, y1, x2, y2, lw = 0.3) => ops.push({ t: "line", x1, y1, x2, y2, w: lw });
+
+  // Header: logo (left) + order number (right)
+  const logoW = 13;
+  ops.push({ t: "logo", x: L, y: L, w: logoW, h: logoW * LOGO_RATIO });
+  text(R, L + 4, "ORDER", 7, 400, "right");
+  text(R, L + 12, label.orderNo || "—", measure(label.orderNo || "", 16, 700) > w - 2 * L - logoW - 4 ? 12 : 16, 700, "right");
+  line(L, 22, R, 22);
+  line(COL, 22, COL, B);
+
+  // Recipient (left column)
+  let y = 27;
+  text(L, y, "ผู้รับ / TO", 8, 700);
+  y += 3;
+  const zipTxt = label.postalCode || postalCode(label.address);
+  const name = fit(label.recipient, LW, 16, 22, 14, 700, measure, 1.25);
+  if (name.overflow) warnings.push("RECIPIENT_NAME_CLIPPED");
+  y += name.size * PT;
+  for (const l of name.lines) { text(L, y, l, name.size, 700); y += name.size * PT * name.lead; }
+  y -= name.size * PT * (name.lead - 1);
+  y += 1.5; text(L, y + 6 * PT, label.phone || "", 16, 700); y += 8;
+  const addrBottom = zipTxt ? B - 11 : B;
+  const addr = fit(label.address, LW, addrBottom - y, 14, 9, 400, measure);
+  if (addr.overflow) warnings.push("ADDRESS_OVERFLOW");
+  y += addr.size * PT;
+  for (const l of addr.lines) { text(L, y, l, addr.size, 400); y += addr.size * PT * addr.lead; }
+  if (zipTxt) { text(L, B - 1, "รหัสไปรษณีย์", 8, 400); text(COL - 4, B, zipTxt, 22, 700, "right"); }
+
+  // Sender (right column, secondary)
+  if (!sender) warnings.push("SENDER_MISSING");
+  const s = sender ?? { brandName: "", senderName: "", address: "", phone: "" };
+  y = 27;
+  text(SX, y, "ผู้ส่ง / FROM", 7, 700);
+  y += 4.2;
+  const who = clip(wrapText([s.brandName, s.senderName].filter(Boolean).join(" · "), SW, 9, 700, measure), 2, SW, 9, 700, measure);
+  for (const l of who.lines) { text(SX, y, l, 9, 700); y += 3.8; }
+  const sa = clip(wrapText(s.address, SW, 8, 400, measure), 8, SW, 8, 400, measure);
+  if (sa.clipped || who.clipped) warnings.push("SENDER_ADDRESS_CLIPPED");
+  for (const l of sa.lines) { text(SX, y, l, 8, 400); y += 3.5; }
+  if (s.phone) text(SX, y, "โทร " + s.phone, 8, 400);
+
+  // Footer: piece count, bottom right (no carrier/tracking — printed before drop-off)
+  if (label.itemCount) text(R, B, label.itemCount + " ชิ้น", 9, 700, "right");
+  return { w, h, ops, warnings };
+}
+
+// 2-up A5 portrait placement: two true-size 148×105 landscape labels, cut along the middle.
+export function a5Slots() {
+  const { w, h } = SIZES.A6L;
+  return [{ x: 0, y: 0, w, h }, { x: 0, y: SIZES.A5.h - h, w, h }];
 }
 
 // 4-up A4 placement: exact quarter pages so A6 stays true size (no scaling).

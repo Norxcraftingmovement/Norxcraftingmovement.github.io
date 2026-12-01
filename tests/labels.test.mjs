@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
-import {layoutLabel,wrapText,postalCode,a4Slots,SIZES,MARGIN,PT} from "../admin-ui/label-layout.mjs";
+import {layoutLabel,layoutLabelLandscape,wrapText,postalCode,a4Slots,a5Slots,SIZES,MARGIN,PT} from "../admin-ui/label-layout.mjs";
 import {setPngPpi,readPngInfo,crc32} from "../admin-ui/png-meta.mjs";
 import {buildPdf} from "../admin-ui/pdf-writer.mjs";
 import {generate} from "../scripts/build-orders-admin-assets.mjs";
@@ -57,6 +57,31 @@ test("absurdly long address is flagged, never silently cut",()=>{
 });
 test("missing sender is flagged so UI can block printing",()=>{
   assert.ok(layoutLabel(base,null,measure).warnings.includes("SENDER_MISSING"));
+});
+const inside=(l,W,H)=>{for(const o of textOps(l)){assert.ok(o.y<=H-MARGIN+0.01&&o.y>=MARGIN-0.01,"vertical: "+o.text);
+  const w=measure(o.text,o.size,o.weight),x0=o.align==="right"?o.x-w:o.x;assert.ok(x0>=MARGIN-0.01&&x0+w<=W-MARGIN+0.01,"horizontal: "+o.text)}
+  for(const o of l.ops.filter(o=>o.t==="line"))assert.ok(Math.min(o.x1,o.x2)>=MARGIN-0.01&&Math.max(o.x1,o.x2)<=W-MARGIN+0.01&&Math.max(o.y1,o.y2)<=H-MARGIN+0.01)};
+test("A5 landscape label 148×105 (owner 1 Dec): inside margin, recipient dominates, zip prominent, no tracking",()=>{
+  const l=layoutLabelLandscape({...base,provider:"TEST Express",trackingNo:"TESTA2201",itemCount:2},sender,measure);
+  assert.deepEqual([l.w,l.h],[148,105]);assert.deepEqual(l.warnings,[]);inside(l,148,105);
+  const rec=textOps(l).find(o=>o.text===base.recipient),from=textOps(l).find(o=>o.text.startsWith("NORX TEST"));
+  assert.ok(rec.size>=2*from.size,"recipient must be much larger than sender");
+  assert.ok(from.x>rec.x+60,"sender sits in the right column");
+  assert.ok(textOps(l).some(o=>o.text==="57000"&&o.size>=20),"postal code is prominent");
+  assert.ok(!textOps(l).some(o=>/TEST Express|TESTA2201/.test(o.text)));assert.ok(textOps(l).some(o=>o.text==="2 ชิ้น"));
+  assert.equal(l.ops.filter(o=>o.t==="logo").length,1);
+});
+test("A5 landscape: long name/address shrink but stay inside; missing sender is reported",()=>{
+  const l=layoutLabelLandscape({...base,recipient:"ทดสอบ ชื่อยาวมากสำหรับตรวจการตัดบรรทัด สมมติ นามสกุลยาวเช่นกัน",address:longAddr},sender,measure);
+  inside(l,148,105);assert.ok(!l.warnings.includes("ADDRESS_OVERFLOW"),l.warnings.join());
+  const body=textOps(l).filter(o=>o.weight===400&&o.size>=9&&o.x<99).map(o=>o.text).join("").replace(/\s/g,"");
+  assert.ok(body.includes(longAddr.replace(/\s/g,"").slice(0,40)));
+  assert.ok(layoutLabelLandscape(base,null,measure).warnings.includes("SENDER_MISSING"));
+});
+test("A5 2-up: two true-size 148×105 slots stacked, cut in the middle, content ≥7mm from paper edges",()=>{
+  const s=a5Slots();assert.equal(s.length,2);assert.deepEqual(SIZES.A5,{w:148,h:210});
+  for(const a of s){assert.deepEqual([a.w,a.h],[148,105]);assert.ok(a.x>=0&&a.x+a.w<=148&&a.y>=0&&a.y+a.h<=210)}
+  assert.equal(s[0].y+s[0].h,s[1].y,"no gap/overlap: halves meet at the cut line");
 });
 test("A4 4-up: four true-size A6 slots, no overlap, inside page",()=>{
   const s=a4Slots();assert.equal(s.length,4);

@@ -8,7 +8,7 @@ import { createHash } from "node:crypto";
 import { inflateSync, deflateSync, crc32 } from "node:zlib";
 
 const PT_MM = 25.4 / 72;
-export const EXPECT = { A6: { w: 105, h: 148 }, A4: { w: 210, h: 297 } };
+export const EXPECT = { A6: { w: 105, h: 148 }, A5: { w: 148, h: 210 }, A4: { w: 210, h: 297 } };
 
 export function parseLabelPdf(buf) {
   const text = buf.toString("latin1");

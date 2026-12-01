@@ -1,5 +1,5 @@
 import { $, api, notice, el, errText } from "./common.mjs";
-import { loadAssets, buildLabel, renderA6, renderA4Sheets, canvasToPng, canvasesToPdf, download, printCanvases } from "./label-canvas.mjs";
+import { loadAssets, buildLabel, renderA6, renderA4Sheets, renderA5Sheets, canvasToPng, canvasesToPdf, download, printCanvases } from "./label-canvas.mjs";
 import { SIZES } from "./label-layout.mjs";
 import { canonicalCarrier, checkTracking } from "./carriers.mjs";
 // A format warning never blocks: the first submit shows it, a second submit of the SAME values goes through.
@@ -55,14 +55,14 @@ let layouts = [], selectionVersion = 0;
 async function refresh() {
   const version = selectionVersion;
   $("count").textContent = "เลือก " + sel.size + " รายการ";
-  const has = sel.size > 0; $("slotRow").hidden = fmt() !== "A4";
+  const has = sel.size > 0; $("slotRow").hidden = fmt() !== "A4"; $("slotRowA5").hidden = fmt() !== "A5";
   const selected = orders.filter((o) => sel.has(o.id));
   $("selectionHint").textContent = !selected.length ? "เลือกออเดอร์เพื่อดูตัวอย่างใบจ่าหน้า" : selected.length > 50 ? "เลือกได้สูงสุด 50 ออเดอร์ต่อการบันทึกจัดส่งหนึ่งครั้ง" : !selected.every(readyForBatch) ? "เตรียมใบจ่าหน้าได้ แต่ยังบันทึกส่งไม่ได้: ต้องชำระแล้ว รับสินค้าครบ และยังไม่ส่ง" : selected.length > 1 ? "พร้อมจัดส่ง " + selected.length + " ออเดอร์ · แก้ที่อยู่หรือกรอกเลขพัสดุแยกทีละออเดอร์ได้" : "พร้อมจัดส่ง · ตรวจที่อยู่และใบจ่าหน้าก่อนพิมพ์";
   const c = $("preview"); c.getContext("2d").clearRect(0, 0, c.width, c.height);
   if (!has) { layouts = []; for (const b of ["png", "pdf", "print"]) $(b).disabled = true; notice($("warn"), ""); return; }
   let labels; try { labels = await fetchLabels(version); } catch (e) { if (version === selectionVersion) notice($("notice"), errText(e), true); return; }
   if (version !== selectionVersion) return;
-  layouts = labels.map((l) => buildLabel(l, sender));
+  layouts = labels.map((l) => buildLabel(l, sender, fmt()));
   const problems = [];
   if (!sender) problems.push("ยังไม่ได้ตั้งค่าผู้ส่ง — ไปที่ “ตั้งค่า” ก่อนพิมพ์");
   layouts.forEach((l, i) => { if (l.warnings.some((w) => w !== "SENDER_MISSING")) problems.push(labels[i].orderNo + ": ข้อความยาวเกินพื้นที่ (" + l.warnings.filter((w) => w !== "SENDER_MISSING").join(", ") + ") แก้ที่อยู่ให้สั้นลงก่อน"); });
@@ -70,7 +70,7 @@ async function refresh() {
   for (const b of ["png", "pdf", "print"]) $(b).disabled = problems.length > 0;
   for (const b of ["edit", "ship"]) $(b).disabled = sel.size !== 1;
   $("shipBatch").disabled = !selected.length || selected.length > 50 || !selected.every(readyForBatch);
-  const ppi = 110, prev = fmt() === "A4" ? renderA4Sheets(layouts, ppi, { startSlot: +$("slot").value })[0] : renderA6(layouts[0], ppi);
+  const ppi = 110, prev = fmt() === "A4" ? renderA4Sheets(layouts, ppi, { startSlot: +$("slot").value })[0] : fmt() === "A5" ? renderA5Sheets(layouts, ppi, { startSlot: +$("slotA5").value })[0] : renderA6(layouts[0], ppi);
   c.width = prev.width; c.height = prev.height; c.getContext("2d").drawImage(prev, 0, 0);
 }
 const changed = () => {
@@ -79,12 +79,14 @@ const changed = () => {
   clearTimeout(timer); timer = setTimeout(refresh, 80);
 };
 
-const pages = () => fmt() === "A4" ? { canv: renderA4Sheets(layouts, 300, { startSlot: +$("slot").value }), ...SIZES.A4, name: "A4" } : { canv: layouts.map((l) => renderA6(l, 300)), ...SIZES.A6, name: "A6" };
+const pages = () => fmt() === "A4" ? { canv: renderA4Sheets(layouts, 300, { startSlot: +$("slot").value }), ...SIZES.A4, name: "A4" }
+  : fmt() === "A5" ? { canv: renderA5Sheets(layouts, 300, { startSlot: +$("slotA5").value }), ...SIZES.A5, name: "A5" }
+  : { canv: layouts.map((l) => renderA6(l, 300)), ...SIZES.A6, name: "A6" };
 const stamp = () => new Date().toISOString().slice(0, 10);
 
 $("png").addEventListener("click", async () => {
   const p = pages(), labels = ids().map((i) => data.get(i));
-  for (const [i, c] of p.canv.entries()) download(await canvasToPng(c, 300), p.name === "A6" ? `NORX-label-${labels[i].orderNo}.png` : `NORX-A4-${stamp()}-${i + 1}.png`, "image/png");
+  for (const [i, c] of p.canv.entries()) download(await canvasToPng(c, 300), p.name === "A6" ? `NORX-label-${labels[i].orderNo}.png` : `NORX-${p.name}-${stamp()}-${i + 1}.png`, "image/png");
 });
 $("pdf").addEventListener("click", async () => { const p = pages(); download(await canvasesToPdf(p.canv, p.w, p.h), `NORX-labels-${p.name}-${stamp()}.pdf`, "application/pdf"); });
 $("print").addEventListener("click", async () => { const p = pages(); lastPrintIds = ids(); await printCanvases(p.canv, p.w, p.h); $("afterPrint").hidden = false; });
@@ -177,4 +179,5 @@ $("q").addEventListener("input", () => { clearTimeout(timer); timer = setTimeout
 $("printed").addEventListener("change", loadOrders);
 for (const r of document.querySelectorAll('input[name="fmt"]')) r.addEventListener("change", changed);
 $("slot").addEventListener("change", changed);
+$("slotA5").addEventListener("change", changed);
 (async () => { await loadAssets(); await loadOrders(); })().catch((e) => notice($("notice"), errText(e), true));
