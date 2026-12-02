@@ -148,9 +148,14 @@ export async function planSync({ rounds = [], orders = [], state, mode = "safe",
     if (c === s) { plan.rounds.push({ op: "update", r, hash, old: s }); R.roundsUpdated.push(r.code); continue; }
     R.roundConflicts.push(r.code); if (wins) plan.rounds.push({ op: "update", r, hash, old: null, force: true });
   }
+  // Items of a round that was already sent to the factory are "batched", exactly like a native V2 cut-off (orders-service
+  // sendRound: confirmed + deferred_on_site, not cancelled). V1 has no per-item state, so a pay-on-site order in a sent round
+  // stays "จ่ายหน้างาน" while its pieces are on V1's factory list (cutover finding 2, 1 Dec: those items were imported as pending).
+  const roundStatus = new Map([...state.rounds.map((r) => [r.code, r.status]), ...v1.rounds.map((r) => [r.code, r.status])]);
   const seen = new Set();
   for (const o of v1.orders) {
     seen.add(o.order_no);
+    o.batched = ["in_production", "completed"].includes(o.fulfillment_status) || (roundStatus.get(o.round_code) === "sent" && ["confirmed", "deferred_on_site"].includes(o.payment_status) && o.fulfillment_status !== "cancelled");
     if (!codes.has(o.round_code)) warnings.push({ id: o.order_no, warning: "round " + o.round_code + " exists neither in V2 nor in this export" });
     const hash = await h(canonOrder(o)), cur = v2o.get(o.order_no);
     if (!cur) { plan.orders.push({ op: "insert", o, hash }); R.inserted.push(o.order_no); continue; }
@@ -181,7 +186,7 @@ export function buildStatements(db, plan) {
   }
   for (const x of plan.orders) {
     const o = x.o, no = o.order_no, newer = "EXISTS (SELECT 1 FROM orders WHERE order_no=?1 AND import_hash=?2)", s = [];
-    const paidLike = PAID_LIKE.includes(o.legacy_status), prod = ["in_production", "completed"].includes(o.fulfillment_status) ? "batched" : "pending";
+    const paidLike = PAID_LIKE.includes(o.legacy_status), prod = o.batched ? "batched" : "pending";
     if (x.op === "refresh") { out.push([db.prepare("UPDATE orders SET import_hash=?2 WHERE order_no=?1").bind(no, x.hash)]); continue; }
     if (x.op === "insert") {
       s.push(db.prepare(`INSERT INTO orders(order_no,request_key,fingerprint,round_id,customer_name,customer_phone,source,delivery,subtotal_baht,shipping_baht,total_baht,payment_status,fulfillment_status,payment_due_at,note,round_snapshot,is_test,legacy_ref,status_updated_by,created_at,updated_at,import_hash)

@@ -7,7 +7,10 @@ Shop pages call `/api/orders` (norx-orders-public 692f8f0c); Admin `/admin*`, `/
 Rules: AGENTS.md → CLAUDE.md | Status: https://trello.com/c/a89Pbdgg | Evidence: docs/TEST_REPORT.md
 Single writer; routine dev/test/dev merge authorized, no installs or unapproved Cloudflare/production/cutover writes. Solo self-review ≠ independent QA.
 
-## Print helper role — LIVE 2 Dec 2026 (latest)
+## Importer fix — 2 Dec 2026 (code only, latest)
+Cutover finding 2 closed in code: `src/v1-import.mjs` now imports items of an already-sent round as `batched` for confirmed and pay-on-site (deferred_on_site) orders, like a native V2 cut-off; open rounds stay `pending`; order statuses, import hash and reconcile unchanged. Regression test in tests/v1-import.test.mjs (fails before, passes after). Production data was already fixed by hand on 1 Dec; no deploy, D1 write or re-import. Developer-reported, solo self-review.
+
+## Print helper role — LIVE 2 Dec 2026
 Helper (not owner, no Cloudflare account) uses `/admin/print/`: paid, unshipped shipping orders only; preview/print/PDF/PNG + "mark printed" counter; no money/settings/products/tracking/shipment. Two locks: Access app "NORX Orders Print" (print paths only; policies NORX Owner Only + app-only "NORX Print Helper" with one e-mail) + app role check `verifiedPrintRole`. Blank print page fixed (20a0bd1, 9b46df6: per-job default @page size, clear on afterprint). P1 staging passed (owner-reported): 1 page, real paper readable, fresh removed helper denied. Production (owner yes per step): Admin 9405a0eb from 9b46df6 (vars = previous + 2 print vars), every Admin page opened as owner with 0 console errors, anonymous 302 on all admin paths; Public/website unchanged. Helper login + list + preview confirmed by owner; real printing only for real shipments. Rollback: Admin 0717e473 (keep D1), remove helper policy or the print app. Private evidence `.staging/print-prod-20261202/`; design docs/PRINT_HELPER_ROLE.md.
 
 ## Admin label deployment — 2 Dec 2026

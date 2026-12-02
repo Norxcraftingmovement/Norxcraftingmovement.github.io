@@ -59,3 +59,18 @@ test("CUTOVER SAFETY: a V1-era retry (same requestId + payload) hitting V2 after
   assert.equal(r.id,"NORX-CCCC0001");assert.equal(sqlite.prepare("SELECT COUNT(*) n FROM orders").get().n,1);
   await assert.rejects(svc.submitOrder(env,{...input,name:"คนอื่น ทดสอบ"},{now:Date.parse("2026-12-03T00:00:00Z")}),/รหัสคำขอซ้ำกับข้อมูลที่ต่างกัน/);
 });
+test("REGRESSION (cutover finding 2): pay-on-site and paid items of an already-sent round are imported as 'batched' like a native V2 cut-off; open rounds stay 'pending'",async()=>{
+  const {env,sqlite}=await setupV1({rounds:false});
+  const open=["ROUND-002","รอบ 2","2026-12-07T00:00:00+07:00","2026-12-13T23:59:00+07:00","2026-12-14T10:00:00+07:00","เปิดรับ",50,80,"city,event,ship","x",""];
+  const inOpen=(id,st)=>{const r=mkRow(id,st);r[4]="ROUND-002";return r;};
+  const p=await plan([...orders(),inOpen("NORX-DDDD0001",S.LATER),inOpen("NORX-DDDD0002",S.PAID)],[...rounds,open]);assert.equal(p.ok,true,JSON.stringify(p.errors));
+  await imp.runSync(env.ORDERS_DB,p.plan,{dryRun:false});
+  const st=Object.fromEntries(sqlite.prepare("SELECT o.order_no n,group_concat(DISTINCT i.production_status) s FROM orders o JOIN order_items i ON i.order_id=o.id GROUP BY o.id").all().map(r=>[r.n,r.s]));
+  assert.deepEqual(st,{"NORX-AAAA0001":"pending","NORX-AAAA0002":"batched","NORX-AAAA0003":"batched","NORX-AAAA0004":"batched","NORX-AAAA0005":"batched","NORX-AAAA0006":"pending",
+    "NORX-AAAA0007":"batched","NORX-AAAA0008":"pending","NORX-LEGACY-001":"batched","NORX-DDDD0001":"pending","NORX-DDDD0002":"pending"});
+  // the pay-on-site order keeps its V1 meaning (not paid, not handed over) and the import still reconciles with 0 diff
+  assert.deepEqual({...sqlite.prepare("SELECT payment_status p,fulfillment_status f FROM orders WHERE order_no='NORX-AAAA0003'").get()},{p:"deferred_on_site",f:"received"});
+  assert.deepEqual(await imp.reconcileState(p.plan,await imp.readState(env.ORDERS_DB)),{ok:true,diffs:[],orphans:[],v2NativeOrders:0});
+  const re=await imp.planSync({rounds:[...rounds,open],orders:[...orders(),inOpen("NORX-DDDD0001",S.LATER),inOpen("NORX-DDDD0002",S.PAID)],state:await imp.readState(env.ORDERS_DB)});
+  assert.equal(re.plan.orders.length,0);assert.equal(re.plan.rounds.length,0);
+});
