@@ -108,14 +108,24 @@ export function download(bytes, name, type) {
 }
 
 /** Print true-size pages. Printing never changes order status; "printed" is a separate explicit call. */
+let printJob = 0, baseSheets = null;
 export async function printCanvases(canvases, wMm, hMm) {
   const area = document.getElementById("printArea"); area.replaceChildren();
+  baseSheets ??= [...document.adoptedStyleSheets]; // a copy: the live array would keep the job's sheet
   const urls = [];
   for (const c of canvases) {
     const url = URL.createObjectURL(await new Promise((r) => c.toBlob(r, "image/png"))); urls.push(url);
-    const img = new Image(); img.src = url; img.alt = ""; img.className = "print-page " + (wMm > 200 ? "a4" : hMm > 200 ? "a5" : "a6"); area.append(img); // sizes and named @page come from static CSS (CSP forbids inline styles)
+    const img = new Image(); img.src = url; img.alt = ""; img.className = "print-page " + (wMm > 200 ? "a4" : hMm > 200 ? "a5" : "a6"); area.append(img); // image sizes come from static CSS (CSP forbids inline styles)
     await img.decode();
   }
+  // Paper size goes on the default @page for this one job (a constructed sheet, not inline style). Named pages made
+  // Chrome's print dialog add a blank sheet.
+  const before = baseSheets;
+  try { const sheet = new CSSStyleSheet(); sheet.replaceSync(`@page{size:${+wMm}mm ${+hMm}mm;margin:0}`); document.adoptedStyleSheets = [...before, sheet]; } catch { /* old browser: CSS fallback size */ }
+  const job = ++printJob; let done = false;
+  const cleanup = () => { if (done || job !== printJob) return; done = true; area.replaceChildren(); urls.forEach((u) => URL.revokeObjectURL(u)); document.adoptedStyleSheets = before; };
+  // Mobile Chrome returns from print() before the preview is built: clear only after printing, never on a short timer.
+  window.addEventListener("afterprint", () => setTimeout(cleanup, 500), { once: true });
+  setTimeout(cleanup, 10 * 60 * 1000);
   window.print();
-  setTimeout(() => { area.replaceChildren(); urls.forEach((u) => URL.revokeObjectURL(u)); }, 1000);
 }

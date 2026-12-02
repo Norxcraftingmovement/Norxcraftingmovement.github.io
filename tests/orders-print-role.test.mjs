@@ -164,6 +164,11 @@ test("label print CSS never adds a trailing blank page", async () => {
   const { readFile } = await import("node:fs/promises");
   const css = await readFile(new URL("../admin-ui/style.css", import.meta.url), "utf8");
   assert.match(css, /\.print-page:last-child\{break-after:auto\}/);
+  assert.doesNotMatch(css, /@page a[456]|page:a[456]/); // named pages made Chrome's print dialog add a blank sheet
+  const js = await readFile(new URL("../admin-ui/label-canvas.mjs", import.meta.url), "utf8");
+  assert.match(js, /replaceSync\(`@page\{size:/);
+  assert.match(js, /addEventListener\("afterprint"/);
+  assert.doesNotMatch(js, /\}, 1000\);/); // no short timer that empties the page while mobile Chrome builds the preview
   // each label image stays a hair shorter than its sheet so rounding cannot spill onto an extra page
   for (const [cls, h] of [["a6", 148], ["a5", 210], ["a4", 297]]) {
     const rule = css.slice(css.indexOf(`.print-page.${cls}{`)).split("}")[0];

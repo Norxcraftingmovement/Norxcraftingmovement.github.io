@@ -23,9 +23,9 @@ canvas#preview{max-width:100%;height:auto;border:1px solid var(--line);backgroun
 dialog{max-width:min(560px,94vw);border:2px solid var(--ink);padding:18px}dialog::backdrop{background:#0006}
 .skip{position:absolute;left:12px;top:-100px;background:#fff;padding:12px}.skip:focus{top:12px}
 #printArea{display:none}
-@page{margin:0}@page a6{size:105mm 148mm}@page a5{size:148mm 210mm}@page a4{size:210mm 297mm}
+@page{margin:0}
 @media print{html,body{margin:0;padding:0;height:auto;min-height:0;background:#fff}body>*:not(#printArea){display:none!important}#printArea{display:block;margin:0;padding:0}
-.print-page{display:block;break-after:page;margin:0;padding:0;object-fit:contain}.print-page:last-child{break-after:auto}.print-page.a6{page:a6;width:105mm;height:147.5mm}.print-page.a5{page:a5;width:148mm;height:209.5mm}.print-page.a4{page:a4;width:210mm;height:296.5mm}}
+.print-page{display:block;break-after:page;margin:0;padding:0;object-fit:contain}.print-page:last-child{break-after:auto}.print-page.a6{width:105mm;height:147.5mm}.print-page.a5{width:148mm;height:209.5mm}.print-page.a4{width:210mm;height:296.5mm}}
 .auto{width:auto}.mt{margin-top:8px}#warn{white-space:pre-line}
 .mt2{margin-top:16px}.small{min-height:32px;padding:2px 10px;font-size:14px}.badge{display:inline-block;font-size:13px;font-weight:700;border:1px solid var(--ink);padding:0 8px}
 .badge.pending{background:#fbe8dd}.badge.paid{background:#e3f1e5}.badge.later{background:#fff3c4}.badge.cancel{background:#eee;text-decoration:line-through}
