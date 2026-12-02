@@ -159,3 +159,15 @@ test("owner uses the same print page; owner routes keep owner-only behaviour wit
   assert.equal((await call(worker, env, ownerViaPrintApp, "/api/admin/dashboard")).status, 403);
   assert.equal((await call(worker, env, ctx, "/api/admin/dashboard")).status, 200);
 });
+
+test("label print CSS never adds a trailing blank page", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const css = await readFile(new URL("../admin-ui/style.css", import.meta.url), "utf8");
+  assert.match(css, /\.print-page:last-child\{break-after:auto\}/);
+  // each label image stays a hair shorter than its sheet so rounding cannot spill onto an extra page
+  for (const [cls, h] of [["a6", 148], ["a5", 210], ["a4", 297]]) {
+    const rule = css.slice(css.indexOf(`.print-page.${cls}{`)).split("}")[0];
+    const height = Number(/height:([0-9.]+)mm/.exec(rule)?.[1]);
+    assert.ok(height > 0 && height < h, cls);
+  }
+});
