@@ -7,7 +7,10 @@ Shop pages call `/api/orders` (norx-orders-public 692f8f0c); Admin `/admin*`, `/
 Rules: AGENTS.md → CLAUDE.md | Status: https://trello.com/c/a89Pbdgg | Evidence: docs/TEST_REPORT.md
 Single writer; routine dev/test/dev merge authorized, no installs or unapproved Cloudflare/production/cutover writes. Solo self-review ≠ independent QA.
 
-## Importer fix — 2 Dec 2026 (code only, latest)
+## Help page — 2 Dec 2026 (development only, latest)
+PR24 carried onto feature/orders-v2 (owner: "งานถัดไป"): static /help/ page + homepage "How preorder works" strip + HELP footer link; wording = current cart rules, no bank/PromptPay details, no scripts. tests/help-page.test.mjs added; full 344/343 pass/1 skip; emulated 360/390/1280 visuals, no overflow. NOT live: the website Worker is built from the runtime branch (feature/cloudflare-migration); porting + website deploy need separate owner approval. Old /admin/events/console SHOP fix (Codex b7b74d7) parked: owner no longer uses that page. Real-order QR/mail check waits for the first V2 order (round 3 had 0 orders). Solo self-review.
+
+## Importer fix — 2 Dec 2026 (code only)
 Cutover finding 2 closed in code: `src/v1-import.mjs` now imports items of an already-sent round as `batched` for confirmed and pay-on-site (deferred_on_site) orders, like a native V2 cut-off; open rounds stay `pending`; order statuses, import hash and reconcile unchanged. Regression test in tests/v1-import.test.mjs (fails before, passes after). Production data was already fixed by hand on 1 Dec; no deploy, D1 write or re-import. Developer-reported, solo self-review.
 
 ## Print helper role — LIVE 2 Dec 2026
