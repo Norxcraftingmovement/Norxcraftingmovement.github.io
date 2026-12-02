@@ -7,7 +7,11 @@ Shop pages call `/api/orders` (norx-orders-public 692f8f0c); Admin `/admin*`, `/
 Rules: AGENTS.md → CLAUDE.md | Status: https://trello.com/c/a89Pbdgg | Evidence: docs/TEST_REPORT.md
 Single writer; routine dev/test/dev merge authorized, no installs or unapproved Cloudflare/production/cutover writes. Solo self-review ≠ independent QA.
 
-## Help page — 2 Dec 2026 (development only, latest)
+## Help page — LIVE 2 Dec 2026 (latest)
+Owner approved ("Yes, deploy"). feature/cloudflare-migration fast-forwarded a689ece → 720b380 (Help + homepage strip; release note docs/HELP_PAGE_RELEASE.md on that branch). Website Worker norx-crafting-movement now f684208a at 100% (was f8fb8eb1; vars/bindings unchanged). Post-check: 159/159 public files equal the 720b380 build (Admin launcher Access-protected), 8 public pages 200, shop API config ok, /admin/orders/ → Access 302, emulated 390/1280 visuals of Help/home/cart fine (cart shows round 3 countdown). Rollback: `versions deploy f8fb8eb1@100%`.
+**Finding — pushes to feature/cloudflare-migration appear to auto-deploy production:** an unnamed version ed7ca897 (same content/bindings as 720b380) was uploaded+deployed 21 s after my upload and before my explicit deploy; f8fb8eb1 likewise appeared ~2 min after the PR36 merge. Likely Cloudflare Workers Builds (Git integration) on that branch — owner to confirm in the dashboard (Worker → Settings → Build). Until confirmed: treat every push/merge to feature/cloudflare-migration as a production website deploy needing owner approval. Developer-reported, solo self-review.
+
+## Help page — 2 Dec 2026 (development)
 PR24 carried onto feature/orders-v2 (owner: "งานถัดไป"): static /help/ page + homepage "How preorder works" strip + HELP footer link; wording = current cart rules, no bank/PromptPay details, no scripts. tests/help-page.test.mjs added; full 344/343 pass/1 skip; emulated 360/390/1280 visuals, no overflow. NOT live: the website Worker is built from the runtime branch (feature/cloudflare-migration); porting + website deploy need separate owner approval. Old /admin/events/console SHOP fix (Codex b7b74d7) parked: owner no longer uses that page. Real-order QR/mail check waits for the first V2 order (round 3 had 0 orders). Solo self-review.
 
 ## Importer fix — 2 Dec 2026 (code only)
