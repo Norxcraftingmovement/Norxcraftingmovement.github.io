@@ -227,3 +227,8 @@ button.danger-text:hover:not(:disabled){background:#fff0ee;border-color:var(--da
 @media(max-width:380px){.mobile-nav>summary span{display:none}}
 @media print{body main{width:100%;max-width:none;margin:0;padding:0}.admin-shell{display:none!important}}
 fieldset{min-width:0}
+/* Print-only helper page (/admin/print/): no owner sidebar, phone first. */
+body.print-surface main{width:auto;max-width:760px;margin:0 auto;padding:20px 16px 48px}
+.print-top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:8px 16px;background:var(--ink);color:var(--cream)}
+.print-top a{color:var(--cream);display:inline-flex;align-items:center;min-height:44px}
+.print-ui .panel{margin-top:16px}.print-ui ul.list{max-height:420px;overflow:auto}.print-ui .row button{flex:0 1 auto}

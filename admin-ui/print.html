@@ -1,0 +1,22 @@
+<!doctype html><html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>NORX | พิมพ์ป้ายจัดส่ง</title><link rel="stylesheet" href="/admin/print/assets/style.css?v=print-role"></head>
+<body class="shipping-surface print-surface"><a class="skip" href="#main">ข้ามไปเนื้อหา</a>
+<header class="print-top"><strong>NORX · พิมพ์ป้ายจัดส่ง</strong><a href="/cdn-cgi/access/logout">ออกจากระบบ</a></header>
+<main id="main" class="shipping-page print-ui"><h1>พิมพ์ป้ายจัดส่ง</h1>
+<p class="muted">ใช้สำหรับพิมพ์ป้ายอย่างเดียว เห็นเฉพาะออเดอร์ที่ชำระแล้วและยังไม่ได้ส่ง การพิมพ์ไม่เปลี่ยนสถานะออเดอร์</p>
+<div id="notice" class="notice" role="status" hidden></div>
+<section class="panel" aria-labelledby="oh"><h2 id="oh">1. เลือกออเดอร์</h2>
+<div class="row"><input id="q" type="search" placeholder="ค้นหาเลขออเดอร์หรือชื่อผู้รับ" aria-label="ค้นหา"><select id="printed" aria-label="กรองสถานะการพิมพ์" class="auto"><option value="">ทั้งหมด</option><option value="0">ยังไม่พิมพ์</option><option value="1">พิมพ์แล้ว</option></select></div>
+<div class="row mt"><button type="button" class="secondary" id="all">เลือกทั้งหมด</button><button type="button" class="secondary" id="none">ล้างที่เลือก</button><span id="count" class="muted" role="status"></span></div>
+<ul class="list" id="list" aria-label="รายการออเดอร์"></ul></section>
+<section class="panel" aria-labelledby="ph"><h2 id="ph" tabindex="-1">2. ตรวจและพิมพ์</h2><p id="selectionHint" class="muted shipping-hint" role="status">เลือกออเดอร์เพื่อดูตัวอย่างป้าย</p>
+<fieldset><legend>ขนาดกระดาษ</legend><label><input type="radio" name="fmt" value="A5" checked> A5 แนวตั้ง 2 ป้าย</label><label><input type="radio" name="fmt" value="A6"> A6 ใบเดียวต่อหน้า</label><label><input type="radio" name="fmt" value="A4"> A4 สูงสุด 4 ป้าย</label></fieldset>
+<div id="slotRowA5" hidden><label class="f" for="slotA5">เริ่มที่ป้าย (กระดาษที่เคยใช้ไปครึ่งเดียว)</label><select id="slotA5"><option value="0">ป้ายบน</option><option value="1">ป้ายล่าง</option></select></div>
+<div id="slotRow" hidden><label class="f" for="slot">เริ่มวางที่ช่อง</label><select id="slot"><option value="0">ช่อง 1 (บนซ้าย)</option><option value="1">ช่อง 2 (บนขวา)</option><option value="2">ช่อง 3 (ล่างซ้าย)</option><option value="3">ช่อง 4 (ล่างขวา)</option></select></div>
+<div id="warn" class="notice err" role="alert" hidden></div>
+<canvas id="preview" width="10" height="10" aria-label="ตัวอย่างป้าย"></canvas>
+<div class="row shipping-print-actions"><button type="button" id="print" disabled>พิมพ์</button><button type="button" class="secondary" id="pdf" disabled>ส่งออก PDF</button><button type="button" class="secondary" id="png" disabled>ส่งออก PNG</button></div>
+<div id="afterPrint" class="notice" hidden>พิมพ์ออกมาครบและอ่านได้หรือไม่? <button type="button" class="secondary" id="markPrinted">บันทึกว่าพิมพ์แล้ว</button> <button type="button" class="secondary" id="dismissPrint">ยังไม่บันทึก</button></div>
+<p class="muted small-note">ที่อยู่ผิดหรือข้อความล้นป้าย: แจ้งเจ้าของร้านให้แก้ในหลังบ้าน หน้านี้แก้ข้อมูลไม่ได้</p>
+</section></main>
+<div id="printArea" aria-hidden="true"></div>
+<script type="module" src="/admin/print/assets/print-app.mjs?v=print-role"></script></body></html>

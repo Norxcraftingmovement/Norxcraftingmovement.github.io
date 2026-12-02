@@ -10,3 +10,32 @@ export async function verifiedOwner(ctx, env) {
     return Array.from(new Uint8Array(hash), (b) => b.toString(16).padStart(2, "0")).join("") === env.MEDIA_ADMIN_EMAIL_HASH;
   } catch { return false; }
 }
+
+// Print-only helper role, used ONLY by the /admin/print* and /api/admin/print/* routes (never by owner routes).
+// Returns { role: "owner" | "printer", actor: <sha256 of the e-mail> } or null. Same trust rules as verifiedOwner:
+// Cloudflare-provided identity only, exact audience, e-mail digest; any misconfiguration fails closed.
+// - owner: the owner digest via the owner Access app audience OR the dedicated print Access app audience.
+// - printer: a digest listed in ORDERS_PRINTER_EMAIL_HASHES, and ONLY via the dedicated print Access app audience
+//   (ORDERS_PRINT_ACCESS_AUD, which must differ from the owner app's). The print Access app covers only the print
+//   paths, so Cloudflare itself keeps a printer away from every owner path even before this check runs.
+const HEX64 = /^[a-f0-9]{64}$/;
+export function printerDigests(env) {
+  const list = typeof env.ORDERS_PRINTER_EMAIL_HASHES === "string" ? env.ORDERS_PRINTER_EMAIL_HASHES.split(",").map((s) => s.trim()) : [];
+  return list.length <= 5 && list.every((h) => HEX64.test(h)) ? list.filter((h) => h !== env.MEDIA_ADMIN_EMAIL_HASH) : [];
+}
+export async function verifiedPrintRole(ctx, env) {
+  try {
+    const ownerAud = env.MEDIA_ACCESS_AUD, printAud = env.ORDERS_PRINT_ACCESS_AUD;
+    if (env.MEDIA_ADMIN_ENABLED !== "1" || !ctx?.access || typeof ownerAud !== "string" || !ownerAud || !HEX64.test(env.MEDIA_ADMIN_EMAIL_HASH ?? "")) return null;
+    const printAudOk = typeof printAud === "string" && HEX64.test(printAud) && printAud !== ownerAud; // Access AUD tags are 64 hex; placeholders fail closed
+    const aud = ctx.access.aud;
+    if (aud !== ownerAud && !(printAudOk && aud === printAud)) return null;
+    const identity = await ctx.access.getIdentity();
+    if (typeof identity?.email !== "string") return null;
+    const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(identity.email.toLowerCase()));
+    const actor = Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, "0")).join("");
+    if (actor === env.MEDIA_ADMIN_EMAIL_HASH) return { role: "owner", actor };
+    if (printAudOk && aud === printAud && printerDigests(env).includes(actor)) return { role: "printer", actor };
+    return null;
+  } catch { return null; }
+}

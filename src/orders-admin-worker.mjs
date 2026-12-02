@@ -1,4 +1,5 @@
-import { verifiedOwner } from "./orders-access.mjs";
+import { verifiedOwner, verifiedPrintRole } from "./orders-access.mjs";
+import * as printApi from "./orders-print-api.mjs";
 import { environmentGuard } from "./orders-guard.mjs";
 import { assets } from "./generated/orders-admin-assets.mjs";
 import * as api from "./orders-admin-api.mjs";
@@ -119,21 +120,50 @@ const routes = [
   ["GET", /^\/admin\/assets\/([A-Za-z0-9._-]+)$/, "asset", (r, env, a, m) => (m[1] in assets && !m[1].endsWith(".html") ? asset(m[1]) : reply("NOT_FOUND", 404))],
 ];
 
-// Every route: allowlist -> host -> method -> owner identity -> (api) environment guard -> (write) same-origin -> handler.
+// Print-only surface (helper who prints labels). Separate paths so a dedicated, narrower Cloudflare Access app can
+// cover exactly these; its assets live under /admin/print/assets/ for the same reason (the owner app covers /admin/assets/).
+const PRINT_ASSETS = new Set(["print-app.mjs", "common.mjs", "label-canvas.mjs", "label-layout.mjs", "pdf-writer.mjs", "png-meta.mjs", "style.css", "theme.css", "norx-logo.png"]);
+const printAsset = (name) => {
+  if (!(name in assets) || !(PRINT_ASSETS.has(name) || /^sarabun-[a-z]+-\d{3}-normal\.woff2$/.test(name))) return reply("NOT_FOUND", 404);
+  const a = assets[name];
+  if (a.text === undefined) return asset(name);
+  return new Response(a.text.replaceAll("/admin/assets/", "/admin/print/assets/"), { headers: { ...headers, "Cache-Control": "private, no-cache", "Content-Type": a.type } });
+};
+const printRoutes = [
+  ["GET", /^\/admin\/print\/?$/, "page", () => page("print.html")],
+  ["GET", /^\/admin\/print\/assets\/([A-Za-z0-9._-]+)$/, "asset", (r, env, a, m) => printAsset(m[1])],
+  ["GET", /^\/api\/admin\/print\/orders$/, "api", (r, env) => printApi.printOrders(new URL(r.url), env)],
+  ["POST", /^\/api\/admin\/print\/labels$/, "write", (r, env) => printApi.printLabels(r, env)],
+  ["POST", /^\/api\/admin\/print\/printed$/, "write", (r, env, a) => printApi.printMarked(r, env, a)],
+];
+// Read-only description of both tables for tests (method, pattern, kind).
+export const ROUTE_TABLE = { owner: routes.map(([m, p, k]) => [m, p, k]), print: printRoutes.map(([m, p, k]) => [m, p, k]) };
+
+// Every route: allowlist -> host -> method -> identity (owner routes: owner only; print routes: owner or printer)
+// -> (api) environment guard -> (write) same-origin -> handler.
 export default {
   async fetch(request, env, ctx) {
     const u = new URL(request.url);
     if (u.origin !== env.ORDERS_ALLOWED_ORIGIN) return reply("NOT_FOUND", 404);
-    const hits = routes.map((r) => [r, u.pathname.match(r[1])]).filter(([, m]) => m);
+    const print = printRoutes.some((r) => r[1].test(u.pathname));
+    const hits = (print ? printRoutes : routes).map((r) => [r, u.pathname.match(r[1])]).filter(([, m]) => m);
     if (!hits.length) return reply("NOT_FOUND", 404);
     const hit = hits.find(([r]) => r[0] === request.method || (r[0] === "GET" && request.method === "HEAD"));
     if (!hit) return reply("METHOD", 405);
-    if (!(await verifiedOwner(ctx, env))) return reply("ACCESS_REQUIRED", 403);
+    let actor;
+    if (print) {
+      const who = await verifiedPrintRole(ctx, env);
+      if (!who) return reply("ACCESS_REQUIRED", 403);
+      actor = who.actor;
+    } else {
+      if (!(await verifiedOwner(ctx, env))) return reply("ACCESS_REQUIRED", 403);
+      actor = env.MEDIA_ADMIN_EMAIL_HASH;
+    }
     const [[, , kind, handler], m] = hit;
     if (kind === "api" || kind === "write") {
       if (!(await environmentGuard(env))) return reply("ENVIRONMENT_MISMATCH", 503);
       if (kind === "write" && request.headers.get("Origin") !== env.ORDERS_ALLOWED_ORIGIN) return reply("CROSS_ORIGIN", 403);
     }
-    try { return await handler(request, env, env.MEDIA_ADMIN_EMAIL_HASH, m); } catch (e) { return e instanceof UserError ? Response.json({ ok: false, error: "USER_ERROR", message: e.message }, { status: 400, headers }) : reply("SERVER_ERROR", 500); }
+    try { return await handler(request, env, actor, m); } catch (e) { return e instanceof UserError ? Response.json({ ok: false, error: "USER_ERROR", message: e.message }, { status: 400, headers }) : reply("SERVER_ERROR", 500); }
   },
 };

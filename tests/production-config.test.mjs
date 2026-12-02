@@ -16,3 +16,10 @@ test('production preparation rejects missing verified staging baseline, wrong id
 test('route proposal preserves legacy Events/Media and all other routes; additions are idempotent and conflicts stop',()=>{
  const original=PRESERVED_ADMIN_ROUTES.map(pattern=>({pattern,script:'norx-admin-access'})),before=structuredClone(original),plan=productionRoutePlan(original);assert.deepEqual(original,before);assert.deepEqual(plan.preserve,before);assert.equal(plan.add.length,3);assert.equal(productionRoutePlan([...original,...plan.add]).add.length,0);assert.throws(()=>productionRoutePlan(original.slice(1)));assert.throws(()=>productionRoutePlan([...original,{pattern:'norxcraftingmovement.com/admin*',script:'other-worker'}]));
 });
+test('print helper role is opt-in, Admin-only, needs its own Access audience and 1-5 non-owner digests',()=>{
+ const base=renderProduction(input,stage)['wrangler.orders.jsonc'];assert.ok(!('ORDERS_PRINT_ACCESS_AUD' in base.vars)&&!('ORDERS_PRINTER_EMAIL_HASHES' in base.vars),'off unless asked');
+ const on={...input,printAccessAud:'e'.repeat(64),printerHashes:['f'.repeat(64)]},c=renderProduction(on,stage);
+ assert.equal(c['wrangler.orders.jsonc'].vars.ORDERS_PRINT_ACCESS_AUD,'e'.repeat(64));assert.equal(c['wrangler.orders.jsonc'].vars.ORDERS_PRINTER_EMAIL_HASHES,'f'.repeat(64));
+ assert.ok(!('ORDERS_PRINT_ACCESS_AUD' in c['wrangler.orders-public.jsonc'].vars)&&!('ORDERS_PRINTER_EMAIL_HASHES' in c['wrangler.orders-public.jsonc'].vars),'public Worker never gets it');
+ for(const patch of [{printAccessAud:undefined},{printerHashes:undefined},{printAccessAud:input.accessAud},{printAccessAud:stage.accessAud},{printAccessAud:'REPLACE'},{printerHashes:[]},{printerHashes:['x']},{printerHashes:[input.accessOwnerHash]},{printerHashes:Array(6).fill(0).map((_,i)=>String(i).repeat(64))},{printerHashes:['f'.repeat(64),'f'.repeat(64)]}])assert.throws(()=>renderProduction({...on,...patch},stage),JSON.stringify(Object.keys(patch)));
+});

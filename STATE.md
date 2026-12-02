@@ -7,6 +7,9 @@ Shop pages call `/api/orders` (norx-orders-public 692f8f0c); Admin `/admin*`, `/
 Rules: AGENTS.md → CLAUDE.md | Status: https://trello.com/c/a89Pbdgg | Evidence: docs/TEST_REPORT.md
 Single writer; routine dev/test/dev merge authorized, no installs or unapproved Cloudflare/production/cutover writes. Solo self-review ≠ independent QA.
 
+## Print helper role — 2 Dec 2026, development only (latest)
+Helper (not owner, no Cloudflare account) prints labels at `/admin/print/`: paid, unshipped shipping orders only; preview/print/PDF/PNG + "mark printed" counter; no money/settings/products/tracking/shipment. Two locks: new narrow Access app for print paths (not built yet) + app role check `verifiedPrintRole` (owner check unchanged). Off until two private vars are set. Tests: new 7 + config 1; full preflight 340/339 pass/1 skip/0 fail; local synthetic page viewed 375/1280 px, helper 403 on all owner pages. NOT deployed; no Access/D1/route write. Approval set + rollback: docs/PRINT_HELPER_ROLE.md. Next: owner yes/no on that list (staging rehearsal first).
+
 ## Admin label deployment — 2 Dec 2026
 Owner approved deployment in chat. Admin cc97bad0 is active at 100%, source83028d3 (PR38/39). A5 rotated portrait labels, upright screen preview and purchased packing details are live. Owner subsequently reported “ได้แล้ว พิมพ์ได้”. Independent metadata/Access retest passed; all Admin navigation pages and legacy Events/Media visually checked; no JS errors captured. Public692f8f0c, storefrontf8fb8eb1, routes and bindings unchanged. Private D1 safety export retained; rollback Admin19608c4b without restoring D1. Details: docs/LABEL_POSTCODE_DISPLAY.md. Exact physical scaling was not separately measured.
 
