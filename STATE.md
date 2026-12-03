@@ -1,5 +1,9 @@
 # STATE — NORX Website / Orders V2
 > Start point only: verify current Git HEAD/status and code.
+
+## Shirt status report — development
+Separate cron Worker prepared on branch codex/orders-shirt-report. Synthetic D1/Sheets tests only. Staging credentials and a staging Sheet are needed for end-to-end verification before production. See docs/ORDERS_SHIRT_REPORT.md.
+
 1 Dec 2026, 23:15 · **Orders V2 is LIVE in production** (cutover Phase A + B done) · V1 frozen (LIVE_ENABLED=false) · live site = Worker norx-crafting-movement 9e52d5a6.
 
 ## LIVE since 1 Dec 2026 ~23:10 — read first
