@@ -1,0 +1,38 @@
+{
+  "name": "norx-orders-shirt-report",
+  "main": "src/orders-shirt-report.mjs",
+  "compatibility_date": "2026-11-26",
+  "workers_dev": false,
+  "preview_urls": false,
+  "env": {
+    "staging": {
+      "name": "norx-orders-shirt-report-staging",
+      "workers_dev": false,
+      "preview_urls": false,
+      "vars": {
+        "ENVIRONMENT": "staging",
+        "ORDERS_DB_LABEL": "staging"
+      },
+      "d1_databases": [{
+        "binding": "ORDERS_DB",
+        "database_name": "norx-orders-staging",
+        "database_id": "REPLACE_WITH_STAGING_DB_ID"
+      }]
+    },
+    "production": {
+      "name": "norx-orders-shirt-report",
+      "workers_dev": false,
+      "preview_urls": false,
+      "vars": {
+        "ENVIRONMENT": "production",
+        "ORDERS_DB_LABEL": "production"
+      },
+      "d1_databases": [{
+        "binding": "ORDERS_DB",
+        "database_name": "norx-orders-production",
+        "database_id": "REPLACE_WITH_PRODUCTION_DB_ID"
+      }],
+      "triggers": { "crons": ["0 2 * * *"] }
+    }
+  }
+}
