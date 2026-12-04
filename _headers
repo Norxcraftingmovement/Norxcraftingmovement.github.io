@@ -1,0 +1,22 @@
+# Browser cache for static images and fonts (Cloudflare Workers static assets).
+# Default without this file is "public, max-age=0, must-revalidate" for every asset.
+# Image file names carry no content hash, so keep browser freshness short (1 day)
+# and let stale copies be reused while revalidating. Replacing an image under the
+# same name can show the old one for up to a day; use a new file name to avoid that.
+# HTML, JavaScript and CSS are left on the default so checkout code is never stale.
+
+/*.jpg
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
+/*.jpeg
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
+/*.png
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
+/*.webp
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
+/assets/fonts/*
+  Cache-Control: public, max-age=2592000, stale-while-revalidate=604800
+
+# Payment QR must always revalidate.
+/assets/qr.jpg
+  ! Cache-Control
+  Cache-Control: public, max-age=0, must-revalidate

@@ -278,13 +278,19 @@ a.tile:focus-visible{outline:3px solid #b04922;outline-offset:3px}
 .community-page .section-head h1{font-size:clamp(43px,5.5vw,78px);line-height:.96;letter-spacing:-.055em;margin:10px 0 0;font-weight:900}
 @media(max-width:660px){.see-all .cta{width:100%;max-width:none}}
 </style>
-<style>.hero h1.brandmark{font-size:clamp(88px,30vw,170px)!important;letter-spacing:-.04em!important;line-height:.85!important}.hero h1.brandmark span{display:block;font-size:.185em;letter-spacing:.2em;white-space:nowrap;font-weight:700;margin-top:.55em;line-height:1}</style></head>
+<style>.hero h1.brandmark{font-size:clamp(88px,30vw,170px)!important;letter-spacing:-.04em!important;line-height:.85!important}.hero h1.brandmark span{display:block;font-size:.185em;letter-spacing:.2em;white-space:nowrap;font-weight:700;margin-top:.55em;line-height:1}</style><style>/* readability floor + contrast (2026-12 quality pass) */
+.cd-label,.cd-note,.timeline,.test-note{font-size:12px}
+.cd-unit small,.hero-meta{font-size:11px}
+.trust-list .mono{color:#5f5c53}
+@media(max-width:660px){.card p,.product-cta,.footer p{font-size:12px}.card-image .tag,.footer .mono{font-size:11px}}
+</style>
+</head>
 <body>
-<a class="skip" href="#collections">ข้ามไปที่คอลเลกชัน</a>
+<a class="skip" href="#top">ข้ามไปเนื้อหาหลัก</a>
 <header class="header">
  <a class="logo" href="./" data-internal aria-label="NORX หน้าแรก"><img src="assets/logo.png" alt="NORX Crafting Movement" width="66" height="60"></a>
  <nav class="nav" aria-label="เมนูหลัก"><a href="#collections">SHOP</a><a href="events/" data-internal>EVENTS</a><a href="community/">COMMUNITY</a><a href="#roots">ABOUT</a></nav>
- <a class="cart" href="cart/" data-internal aria-label="ตะกร้า">CART (<span data-cart-count>0</span>) <svg class="arrow-icon" viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 13 13 3M5 3h8v8"/></svg></a>
+ <a class="cart" href="cart/" data-internal>CART (<span data-cart-count>0</span>) <svg class="arrow-icon" viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 13 13 3M5 3h8v8"/></svg></a>
 </header>
 <nav class="subnav" aria-label="เมนูหลัก (มือถือ)"><a href="#collections">SHOP</a><a href="events/" data-internal>EVENTS</a><a href="community/">COMMUNITY</a><a href="#roots">ABOUT</a></nav>
 <main id="top">
@@ -315,8 +321,8 @@ a.tile:focus-visible{outline:3px solid #b04922;outline-offset:3px}
 <section class="section" id="collections">
  <div class="section-head"><div><span class="mono">01 / APPAREL</span><h2>CURRENT<br>COLLECTIONS.</h2></div><p>เลือกเสื้อที่เหมาะกับการเคลื่อนไหวของคุณ<br>สั่งรวมหลายรุ่นในตะกร้าเดียว โอนครั้งเดียว</p></div>
  <div class="cards">
-  <a class="card" href="home-terrain/" data-internal><div class="card-image"><img src="assets/drop03-card.jpg" width="900" height="1125" alt="เสื้อ NORX Drop 03 Home Terrain" loading="lazy" decoding="async"><span class="tag mono">DROP 03</span></div><div class="card-body"><div><h3>HOME TERRAIN.</h3><p>Boxy fit · XS–2XL<br><span class="price" data-price="drop03"></span><br><span class="product-cta">ดูรายละเอียดและเลือกไซส์ <span aria-hidden="true">&nbsp;<svg class="arrow-icon" viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 13 13 3M5 3h8v8"/></svg></span></span></p></div></div></a>
-  <a class="card" href="woven-stride/" data-internal><div class="card-image"><img src="assets/drop02/ANC_9514.jpg" width="960" height="1200" alt="เสื้อ NORX Drop 02 Woven Stride สีขาว" loading="lazy" decoding="async"><span class="tag mono">DROP 02</span></div><div class="card-body"><div><h3>WOVEN STRIDE.</h3><p>Regular fit · XXS–6XL<br><span class="price" data-price="drop02"></span><br><span class="product-cta">ดูรายละเอียดและเลือกไซส์ <span aria-hidden="true">&nbsp;<svg class="arrow-icon" viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 13 13 3M5 3h8v8"/></svg></span></span></p></div></div></a>
+  <a class="card" href="home-terrain/" data-internal><div class="card-image"><img src="assets/drop03-card.jpg" srcset="assets/drop03-card-480.jpg 480w, assets/drop03-card-720.jpg 720w, assets/drop03-card.jpg 900w" sizes="(max-width:660px) 92vw, 44vw" width="900" height="1125" alt="เสื้อ NORX Drop 03 Home Terrain" loading="lazy" decoding="async"><span class="tag mono">DROP 03</span></div><div class="card-body"><div><h3>HOME TERRAIN.</h3><p>Boxy fit · XS–2XL<br><span class="price" data-price="drop03"></span><br><span class="product-cta">ดูรายละเอียดและเลือกไซส์ <span aria-hidden="true">&nbsp;<svg class="arrow-icon" viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 13 13 3M5 3h8v8"/></svg></span></span></p></div></div></a>
+  <a class="card" href="woven-stride/" data-internal><div class="card-image"><img src="assets/drop02/ANC_9514.jpg" srcset="assets/drop02/ANC_9514-480.jpg 480w, assets/drop02/ANC_9514-720.jpg 720w, assets/drop02/ANC_9514.jpg 960w" sizes="(max-width:660px) 92vw, 44vw" width="960" height="1200" alt="เสื้อ NORX Drop 02 Woven Stride สีขาว" loading="lazy" decoding="async"><span class="tag mono">DROP 02</span></div><div class="card-body"><div><h3>WOVEN STRIDE.</h3><p>Regular fit · XXS–6XL<br><span class="price" data-price="drop02"></span><br><span class="product-cta">ดูรายละเอียดและเลือกไซส์ <span aria-hidden="true">&nbsp;<svg class="arrow-icon" viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 13 13 3M5 3h8v8"/></svg></span></span></p></div></div></a>
  </div>
  <p class="notice">รับเองไม่มีค่าส่ง · จัดส่งคิดค่าส่งครั้งเดียวต่อออเดอร์ แม้ซื้อหลายรุ่น<br>ส่งชื่อและสลิปยืนยันโอนทางแชทเพจ <a href="https://www.facebook.com/profile.php?id=61587303667289" target="_blank" rel="noopener noreferrer">NORX : Crafting Movement</a> เท่านั้น</p>
 </section>
@@ -335,8 +341,8 @@ a.tile:focus-visible{outline:3px solid #b04922;outline-offset:3px}
 <section class="movement" id="movement">
  <div class="section-head"><div><span class="mono">02 / MOVEMENT</span><h2>THE WAY<br>WE MOVE.</h2></div><p>FROM THE ROAD TO THE TRAIL.<br>Find your pace, find your people.</p></div>
  <div class="cards">
-  <a class="tile" href="community/" aria-label="ดูงานวิ่งถนนและงานวิ่งในเมือง"><img src="assets/run.jpg" width="800" height="1001" alt="นักวิ่ง NORX บนถนน" loading="lazy" decoding="async"><div class="caption"><span class="mono">01 / MOVEMENT</span><h3>ROAD.</h3><span class="tile-more">ดูงานวิ่ง →</span></div></a>
-  <a class="tile" href="community/" aria-label="ดูงานวิ่งเทรล"><img src="assets/homepage/trail-anc-9518-640.jpg" srcset="assets/homepage/trail-anc-9518-640.jpg 640w, assets/homepage/trail-anc-9518-1012.jpg 1012w" sizes="(max-width:660px) 50vw, 45vw" width="1012" height="1800" alt="นักวิ่ง NORX กระโดดบนเส้นทางเทรลในป่า" loading="lazy" decoding="async"><div class="caption"><span class="mono">02 / MOVEMENT</span><h3>TRAIL.</h3><span class="tile-more">ดูงานวิ่ง →</span></div></a>
+  <a class="tile" href="community/"><img src="assets/run.jpg" srcset="assets/run-480.jpg 480w, assets/run-720.jpg 720w, assets/run.jpg 800w" sizes="(max-width:660px) 50vw, 45vw" width="800" height="1001" alt="นักวิ่ง NORX บนถนน" loading="lazy" decoding="async"><div class="caption"><span class="mono">01 / MOVEMENT</span><h3>ROAD.</h3><span class="tile-more">ดูงานวิ่ง →</span></div></a>
+  <a class="tile" href="community/"><img src="assets/homepage/trail-anc-9518-640.jpg" srcset="assets/homepage/trail-anc-9518-640.jpg 640w, assets/homepage/trail-anc-9518-1012.jpg 1012w" sizes="(max-width:660px) 50vw, 45vw" width="1012" height="1800" alt="นักวิ่ง NORX กระโดดบนเส้นทางเทรลในป่า" loading="lazy" decoding="async"><div class="caption"><span class="mono">02 / MOVEMENT</span><h3>TRAIL.</h3><span class="tile-more">ดูงานวิ่ง →</span></div></a>
  </div>
 </section>
 
