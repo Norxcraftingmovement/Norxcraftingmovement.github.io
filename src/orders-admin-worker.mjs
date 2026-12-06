@@ -1,3 +1,4 @@
+import { contentGuard, loadContent, reviewContent } from "./content-staging/admin.mjs";
 import { verifiedOwner, verifiedPrintRole } from "./orders-access.mjs";
 import * as printApi from "./orders-print-api.mjs";
 import { environmentGuard } from "./orders-guard.mjs";
@@ -30,7 +31,12 @@ export async function overview(env) {
 const csvResponse = (csv, name) => new Response(csv, { headers: { ...headers, "Content-Type": "text/csv; charset=utf-8", "Content-Disposition": `attachment; filename="${name.replace(/[^A-Za-z0-9._-]/g, "_")}"` } });
 const decoded = new Map();
 const bytes = (name) => { if (!decoded.has(name)) decoded.set(name, Uint8Array.from(atob(assets[name].base64), (c) => c.charCodeAt(0))); return decoded.get(name); };
-const page = (name) => new Response(assets[name].text, { headers: { ...headers, "Content-Type": assets[name].type, "Content-Security-Policy": pageCsp + (["products.html", "product-content.html", "website.html"].includes(name) ? "; frame-src 'self'" : "") } });
+const menuWithContent = async (name,env) => {
+  const html = assets[name].text;
+  if (!env || name === "print.html" || !(await contentGuard(env))) return html;
+  return html.replace(/(<a href="\/admin\/website\/"(?: aria-current="page")?>เว็บไซต์<\/a>)/g, '$1<a href="/admin/content/"' + (name === "content.html" ? ' aria-current="page"' : '') + '>คลังเนื้อหา</a>');
+};
+const page = async (name,env) => new Response(await menuWithContent(name,env), { headers: { ...headers, "Content-Type": assets[name].type, "Content-Security-Policy": pageCsp + (["products.html", "product-content.html", "website.html"].includes(name) ? "; frame-src 'self'" : "") } });
 const asset = (name) => {
   const a = assets[name];
   // Scripts and styles are re-checked on every load: a cached old script after a deploy would run against the new API.
@@ -41,7 +47,14 @@ const asset = (name) => {
 
 // [method, pattern, kind, handler]. kind: "page" | "asset" (no DB) | "api" (guarded) | "write" (guarded + same-origin required)
 const routes = [
-  ["GET", /^\/admin\/website\/?$/, "page", () => page("website.html")],
+  ["GET", /^\/admin\/content\/?$/, "page", async (r,env) => (await contentGuard(env)) ? page("content.html",env) : reply("NOT_FOUND",404)],
+  ["GET", /^\/api\/admin\/content$/, "api", async (r,env) => (await contentGuard(env)) ? api.json(await loadContent(env)) : reply("NOT_FOUND",404)],
+  ["POST", /^\/api\/admin\/content\/feedback$/, "write", async (r,env) => {
+    if (!(await contentGuard(env))) return reply("NOT_FOUND",404);
+    const {status,...result} = await reviewContent(r,env);
+    return Response.json(result,{status,headers});
+  }],
+  ["GET", /^\/admin\/website\/?$/, "page", (r,env) => page("website.html",env)],
   ["GET", /^\/api\/admin\/website\/home$/, "api", async(r,env)=>api.json({ok:true,...await getHome(env)})],
   ["PUT", /^\/api\/admin\/website\/home$/, "write", async(r,env,a)=>api.json({ok:true,...await saveHomeRequest(r,env,a)})],
   ["POST", /^\/api\/admin\/website\/home\/review$/, "write", async(r,env,a)=>api.json({ok:true,...await reviewHome(env,a,await websiteJson(r))})],
@@ -87,11 +100,11 @@ const routes = [
   ["GET", /^\/api\/admin\/production\/summary\.csv$/, "api", async (r, env) => { const q = new URL(r.url).searchParams; const csv = svc.productionCsv(await svc.productionSummary(env, { round: q.get("round") || "", includeTest: q.get("includeTest") === "1" })); return csvResponse(csv, "NORX-production-" + (q.get("round") || "all") + ".csv"); }],
   ["POST", /^\/api\/admin\/production\/items-status$/, "write", async (r, env, a) => { const b = await r.json().catch(() => null); if (!b) return api.json({ ok: false, error: "BAD_REQUEST" }, 400); return api.json({ ok: true, ...(await svc.setItemsStatus(env, a, { round: String(b.round || ""), from: b.from, to: b.to, product: b.product || null, sleeve: b.sleeve || null, size: b.size || null, expected: b.expected, includeTest: b.includeTest !== false })) }); }],
   ["GET", /^\/api\/admin\/orders\/export\.csv$/, "api", async (r, env) => { const q = new URL(r.url).searchParams; return csvResponse(await svc.ordersCsv(env, env.MEDIA_ADMIN_EMAIL_HASH, { round: q.get("round") || undefined, status: q.get("status") || undefined, includeTest: q.get("includeTest") !== "0" }), "NORX-orders-" + (q.get("round") || "all") + ".csv"); }],
-  ["GET", /^\/admin\/?$/, "page", () => page("overview.html")],
-  ["GET", /^\/admin\/production\/?$/, "page", () => page("production.html")],
-  ["GET", /^\/admin\/products\/?$/, "page", () => page("products.html")],
+  ["GET", /^\/admin\/?$/, "page", (r,env) => page("overview.html",env)],
+  ["GET", /^\/admin\/production\/?$/, "page", (r,env) => page("production.html",env)],
+  ["GET", /^\/admin\/products\/?$/, "page", (r,env) => page("products.html",env)],
   ["GET", /^\/api\/admin\/product-images\/([0-9a-f-]{36}\.(?:jpg|png|webp))$/, "api", (r, env, a, m) => productImage(env, m[1])],
-  ["GET", /^\/admin\/products\/\d{1,12}\/content\/?$/, "page", () => page("product-content.html")],
+  ["GET", /^\/admin\/products\/\d{1,12}\/content\/?$/, "page", (r,env) => page("product-content.html",env)],
   ["GET", /^\/api\/admin\/products\/(\d{1,12})\/content$/, "api", async (r,env,a,m) => api.json({ok:true,...(await productPublicationState(env,+m[1]))})],
   ["PUT", /^\/api\/admin\/products\/(\d{1,12})\/content$/, "write", async (r,env,a,m) => api.json({ok:true,...(await productPublicationState(env,+m[1],await saveContentRequest(r,env,a,+m[1])))})],
   ["POST", /^\/api\/admin\/products\/(\d{1,12})\/content\/review$/, "write", async (r,env,a,m) => api.json({ok:true,...(await reviewProduct(env,a,+m[1],await websiteJson(r)))})],
@@ -114,9 +127,9 @@ const routes = [
   ["GET", /^\/api\/admin\/settings\/storefront$/, "api", async (r, env) => api.json({ ok: true, storefront: await api.getStorefront(env) })],
   ["PUT", /^\/api\/admin\/settings\/storefront$/, "write", (r, env, a) => api.putStorefront(r, env, a)],
   ["PUT", /^\/api\/admin\/settings\/rolling$/, "write", (r, env, a) => api.putRolling(r, env, a)],
-  ["GET", /^\/admin\/orders\/?$/, "page", () => page("orders.html")],
-  ["GET", /^\/admin\/shipping\/?$/, "page", () => page("shipping.html")],
-  ["GET", /^\/admin\/settings\/?$/, "page", () => page("settings.html")],
+  ["GET", /^\/admin\/orders\/?$/, "page", (r,env) => page("orders.html",env)],
+  ["GET", /^\/admin\/shipping\/?$/, "page", (r,env) => page("shipping.html",env)],
+  ["GET", /^\/admin\/settings\/?$/, "page", (r,env) => page("settings.html",env)],
   ["GET", /^\/admin\/assets\/([A-Za-z0-9._-]+)$/, "asset", (r, env, a, m) => (m[1] in assets && !m[1].endsWith(".html") ? asset(m[1]) : reply("NOT_FOUND", 404))],
 ];
 

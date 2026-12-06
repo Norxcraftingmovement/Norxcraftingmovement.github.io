@@ -13,7 +13,7 @@ export const MENU = [["overview.html", "/admin/", "ภาพรวม"], ["order
   ["products.html", "/admin/products/", "สินค้า"], ["website.html", "/admin/website/", "เว็บไซต์"], [null, "/admin/events/", "กิจกรรม"], [null, "/admin/media/", "สื่อ"], ["settings.html", "/admin/settings/", "ตั้งค่า"]];
 const nav = (page) => {
   const links = MENU.map(([f, href, label], i) => (i === 0 ? '<p class="nav-group">งานประจำวัน</p>' : i === 4 ? '<p class="nav-group">จัดการ NORX</p>' : '') + `<a href="${href}"${(f === page || (page === "product-content.html" && f === "products.html")) ? ' aria-current="page"' : ""}>${label}</a>`).join("");
-  const label = page === "product-content.html" ? "สินค้า" : MENU.find(([f]) => f === page)?.[2] || "เมนู";
+  const label = page === "content.html" ? "คลังเนื้อหา" : page === "product-content.html" ? "สินค้า" : MENU.find(([f]) => f === page)?.[2] || "เมนู";
   const daily = '<nav class="daily-nav" aria-label="งานประจำวันบนมือถือ">' + MENU.slice(0,4).map(([f,href,label]) => '<a href="' + href + '"' + (f === page ? ' aria-current="page"' : '') + '>' + label + '</a>').join('') + '</nav>';
   return '<header class="admin-shell"><a class="admin-brand" href="/admin/">NORX<span>ADMIN CONSOLE</span></a><nav class="main desktop-nav" aria-label="เมนูหลัก">' + links + '</nav><details class="mobile-nav"><summary>เมนู <span>' + label + '</span></summary><nav class="main" aria-label="เมนูหลักบนมือถือ">' + links + '</nav></details></header>' + daily;
 };
