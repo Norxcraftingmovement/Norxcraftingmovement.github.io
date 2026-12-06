@@ -88,3 +88,4 @@ Previous complete state: Git commit 0c135de (STATE.md).
 
 ## Website V2 Content Desk — development checkpoint (6 Dec 2026)
 Task branch feat/website-v2-content-desk: existing owner Admin shell with staging-only Content Desk routes, independent content binding and revision feedback; synthetic-only. No production deployment, actual binding, data import, or checkout modifications. Existing private intake pilot remains canonical; real staging connection requires separately reviewed activation. See docs/CONTENT_DESK_ADMIN.md.
+- 6 Dec follow-up: source-level Pilot/Admin contract rehearsal passed 2/2 with the same synthetic content store (Writer feedback/revision; Steward repair and critical-change hold). Existing private Pilot remains sole canonical store; no real shared binding, deployment, or scheduled-agent execution verified.
