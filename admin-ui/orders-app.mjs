@@ -66,8 +66,9 @@ function draw(notifs, lat, ready = lastR) {
     sel.value = current;
   }
   const r = rounds.find((x) => x.id === current), box = $("roundBox"); box.replaceChildren();
+  const pendingShop = r ? [] : rounds.filter((x) => x.state !== "sent" && x.summary && x.summary.pieces > 0);
   const detailsKey = current + ":" + (r?.phase || "all");
-  if (roundDetailsKey !== detailsKey) { $("roundDetails").open = Boolean(r && r.phase === "closed"); roundDetailsKey = detailsKey; }
+  if (roundDetailsKey !== detailsKey) { $("roundDetails").open = Boolean((r && r.phase === "closed") || pendingShop.length); roundDetailsKey = detailsKey; }
   if (r) {
     const s = r.summary, st = el("div", "stats");
     for (const [k, v] of [["ออเดอร์", s.orders], ["ชำระแล้ว", s.paidOrders], ["รอโอน", s.pendingOrders + " (" + baht(s.pendingAmount) + ")"], ["จ่ายหน้างาน", s.laterOrders + " (ค้าง " + baht(s.laterAmount) + ")"], ["ยอดรับแล้ว", baht(s.revenue)], ["ต้องผลิต (ตัว)", s.pieces]]) { const d = el("div", "stat", k); d.append(el("b", "", String(v))); st.append(d); }
@@ -81,6 +82,14 @@ function draw(notifs, lat, ready = lastR) {
     if (s.pieces) { add("คัดลอกข้อความส่งร้าน", async () => { try { await navigator.clipboard.writeText(r.shopText); notice($("notice"), "คัดลอกแล้ว"); } catch { notice($("notice"), "คัดลอกไม่ได้ เลือกข้อความด้านล่างเอง", true); } }); }
     if (r.state !== "sent") add("แก้ไขรอบนี้", () => openRoundDialog(r));
     box.append(acts); if (s.pieces) box.append(el("pre", "shop", r.shopText));
+  } else {
+    // "ทุกรอบ" has no single round to act on, but the shop message of every round that still has paid shirts waiting must stay reachable (it used to vanish here).
+    for (const x of pendingShop) {
+      const b = el("button", "secondary", "คัดลอกข้อความส่งร้าน " + x.name + " (" + x.summary.pieces + " ตัว)"); b.type = "button";
+      b.onclick = async () => { try { await navigator.clipboard.writeText(x.shopText); notice($("notice"), "คัดลอกแล้ว"); } catch { notice($("notice"), "คัดลอกไม่ได้ เลือกข้อความด้านล่างเอง", true); } };
+      const acts = el("div", "acts"); acts.append(b); box.append(el("p", "", x.name + " · " + TH_PHASE[x.phase]), acts, el("pre", "shop", x.shopText));
+    }
+    if (!pendingShop.length) box.append(el("p", "muted", "เลือกรอบเพื่อดูยอดและจัดการรอบ"));
   }
   const q = $("q").value.trim().toLowerCase(), f = $("status").value, ul = $("orders"); ul.replaceChildren();
   const shown = orders.filter((o) => (!f || o.status === f) && (!q || (o.id + " " + o.name + " " + o.phone).toLowerCase().includes(q)));
