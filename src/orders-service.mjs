@@ -44,9 +44,23 @@ export async function loadConfig(env) {
 // Weekly rolling rounds (V1 ROLLING_WEEKLY). successor_of is UNIQUE, so concurrent requests create at most one round.
 export async function loadConfigRolling(env, now, store) {
   let config = await loadConfig(env);
-  const src = store?.rolling ? core.rollingSource(config, now) : null;
+  let src = store?.rolling ? core.rollingSource(config, now) : null;
   if (!src) return config;
-  const n = core.weeklySuccessor(src), at = (x) => iso(Date.parse(x));
+  const at = (x) => iso(Date.parse(x));
+  // A round that closed with no usable order (none, or only cancelled/test ones) is extended by one week instead of
+  // spawning an empty successor. The UPDATE re-checks everything in SQL, so a racing request or order cannot break it.
+  if (src.state === "open") {
+    const e = core.weeklyExtension(src, now);
+    const res = await env.ORDERS_DB.prepare(
+      `UPDATE rounds SET closes_at=?1, payment_due_at=?2, ready_text=?3 WHERE id=?4 AND status='open' AND closes_at=?5
+       AND NOT EXISTS (SELECT 1 FROM orders WHERE round_id=?4 AND is_test=0 AND fulfillment_status!='cancelled')`)
+      .bind(at(e.closesAt), at(e.paymentDue), e.readyText, src.dbId, src.closesAt).run();
+    // Extended here, or by a concurrent request: re-read and re-check so a racing request never also creates a successor.
+    config = await loadConfig(env);
+    if (res.meta.changes || !(store?.rolling && core.rollingSource(config, now))) return config;
+    src = core.rollingSource(config, now);
+  }
+  const n = core.weeklySuccessor(src);
   await env.ORDERS_DB.prepare(
     `INSERT OR IGNORE INTO rounds(code,name,opens_at,closes_at,payment_due_at,shipping_baht,supplier_shipping_baht,deliveries,ready_text,status,successor_of)
      VALUES ('ROUND-'||printf('%03d',(SELECT COALESCE(MAX(CAST(SUBSTR(code,7) AS INTEGER)),0)+1 FROM rounds)),?1,?2,?3,?4,?5,?6,?7,?8,'open',?9)`)

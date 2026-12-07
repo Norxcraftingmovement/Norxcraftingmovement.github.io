@@ -67,6 +67,13 @@ export function weeklySuccessor(round, opts) {
     shipping: round.shipping, supplierShipping: round.supplierShipping, deliveries: (round.deliveries || []).filter((d) => d !== "event"), readyText: readyEstimate(cut, o.minDays, o.maxDays),
   };
 }
+// Same cut-off rule as a new weekly round, applied to a round that closed with no usable order: keep the round, push its close (and the payment/ready dates that follow it) to the next Sunday cut-off.
+export function weeklyExtension(round, t, opts) {
+  const o = Object.assign({ minDays: 7, maxDays: 15 }, opts || {});
+  const cut = nextSundayCutoff(t);
+  const gap = round.paymentDue && Date.parse(round.paymentDue) >= Date.parse(round.closesAt) ? Date.parse(round.paymentDue) - Date.parse(round.closesAt) : 3606e4;
+  return { closesAt: bkk(cut), paymentDue: bkk(cut + gap), readyText: readyEstimate(cut, o.minDays, o.maxDays) };
+}
 export function rollingSource(c, t) {
   if (currentRound(c, t) || nextRound(c, t)) return null;
   const r = c.rounds.filter((x) => x.state !== "draft" && x.closesAt).sort((a, b) => Date.parse(b.closesAt) - Date.parse(a.closesAt))[0];
