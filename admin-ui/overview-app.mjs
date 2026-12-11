@@ -159,7 +159,7 @@ async function load({ quiet = false } = {}) {
   }
 }
 
-$("test").checked = store.get("norx-include-test") === "1";
+$("test").checked = false; // test orders never show on the live admin
 let redrawBar = () => {};
 $("test").onchange = () => {
   store.set("norx-include-test", $("test").checked ? "1" : "0");

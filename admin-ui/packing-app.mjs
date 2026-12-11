@@ -85,7 +85,7 @@ async function load() {
   try { orders = (await api("/api/admin/packing?includeTest=" + (includeTest ? "1" : "0"))).orders; draw(); notice($("notice"), ""); }
   catch (e) { notice($("notice"), e.userMessage || "โหลดข้อมูลไม่ได้ (" + (e.code || e.message) + ")", true); }
 }
-$("test").checked = store.get("norx-include-test") === "1";
+$("test").checked = false; // test orders never show on the live admin
 $("test").onchange = async () => { store.set("norx-include-test", $("test").checked ? "1" : "0"); await load(); await redrawBar(); };
 $("readyOnly").onchange = draw;
 $("print").onclick = () => window.print();

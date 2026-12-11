@@ -11,7 +11,7 @@ const STEPS = [
 export async function mountWorkflowBar(host, current) {
   if (!host) return () => {};
   const draw = async () => {
-    const includeTest = store.get("norx-include-test") === "1";
+    const includeTest = false; // test orders never show on the live admin
     let counts = null;
     try { counts = await api("/api/admin/workflow/counts?includeTest=" + (includeTest ? "1" : "0")); } catch { /* the bar still links each step */ }
     host.replaceChildren(...STEPS.map(([key, label, href, unit], i) => {

@@ -27,7 +27,7 @@ const TABS = [
   ["notready", "ยังไม่พร้อม", { view: "notready" }, "notready", "ยังไม่ชำระหรือยังรับของจากร้านไม่ครบ · พิมพ์ป้ายล่วงหน้าได้ แต่ยังบันทึกส่งไม่ได้"],
 ];
 let tab = TABS.some(([k]) => k === filters.get("tab")) ? filters.get("tab") : null, counts = null, redrawBar = () => {};
-const includeTest = () => (filters.get("includeTest") ?? store.get("norx-include-test")) === "1";
+const includeTest = () => false; // test orders never show on the live admin
 function drawTabs() {
   $("shipTabs").replaceChildren(...TABS.map(([key, label, , countKey]) => {
     const b = el("button", "secondary ship-tab", label + (counts ? " " + counts[countKey] : "")); b.type = "button";

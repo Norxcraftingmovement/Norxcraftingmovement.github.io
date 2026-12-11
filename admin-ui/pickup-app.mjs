@@ -86,7 +86,7 @@ async function load() {
   try { orders = (await api("/api/admin/orders?queue=pickup&includeTest=" + (includeTest ? "1" : "0"))).orders; draw(); }
   catch (e) { notice($("notice"), msg(e), true); }
 }
-$("test").checked = (new URLSearchParams(location.search).get("includeTest") ?? store.get("norx-include-test")) === "1";
+$("test").checked = false; // test orders never show on the live admin
 $("test").onchange = async () => { store.set("norx-include-test", $("test").checked ? "1" : "0"); await load(); await redrawBar(); };
 $("q").oninput = draw;
 await load();

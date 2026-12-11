@@ -320,3 +320,8 @@ a.dashboard-queue-content:hover .dashboard-arrow{background:transparent}
 .done-toggle{margin:8px 0}.production-item.row-done,#rows tr.row-done{opacity:.7}
 .factory-more,.factory-done{grid-column:1/-1}.factory-more summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-weight:700}.factory-more .factory-lot{margin-left:0}.factory-done{margin:0;padding:12px 0;border-top:1px solid var(--line)}.factory-done a{margin-left:4px}
 .step-tabs{gap:8px;margin:8px 0}.step-tabs[hidden]{display:none!important}ul.list li.step-head{font-weight:700;padding:12px 0 4px;border-bottom:2px solid var(--line);color:var(--earth)}.order-items summary{min-height:40px;display:flex;align-items:center;cursor:pointer;font-size:14px}
+/* Order card: one main action, the rest folded under "ตัวเลือกอื่น" */
+.orders-page details.order-more{margin-top:10px}.orders-page details.order-more summary{cursor:pointer;font-size:13px;color:var(--muted,#6f665c);text-decoration:underline;display:inline-block;min-height:32px;line-height:32px}
+.orders-page .other-acts{margin-top:6px}.orders-page .other-acts button{min-height:40px;font-size:13px}
+.orders-page .acts a.btn{display:inline-flex;align-items:center;min-height:44px;border-radius:999px;padding:8px 18px;font-size:14px}
+@media (max-width:640px){.orders-page .acts > button,.orders-page .acts > a.btn{flex:1 1 100%;justify-content:center}}

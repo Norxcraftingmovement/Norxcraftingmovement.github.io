@@ -143,7 +143,7 @@ async function move(round, from, to, expected, row) {
   catch (e) { busy = false; notice($("notice"), e.userMessage || "ทำรายการไม่ได้ (" + (e.code || e.message) + ")", true); await load({ quiet: true }); }
 }
 const includeTest = new URLSearchParams(location.search).get("includeTest");
-$("test").checked = (includeTest ?? store.get("norx-include-test")) === "1";
+$("test").checked = false; // test orders never show on the live admin
 let redrawBar = () => {};
 // After any receipt the lot table, the counted-receive list and the step counts all change together.
 const reloadAll = async () => { await load(); await loadReceivePool($("test").checked, reloadAll); await redrawBar(); };

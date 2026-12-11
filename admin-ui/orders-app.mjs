@@ -24,13 +24,23 @@ function stepOf(o) {
 }
 let step = STEPS.some(([k]) => k === filters.get("step")) ? filters.get("step") : "open";
 const inStep = (o, key = step) => (key === "open" ? stepOf(o) !== "done" : stepOf(o) === key);
+// What the card's badge says: the step in plain words, not the old order status (which reads "ส่งร้านแล้ว" until hand-over).
+function stepTag(o) {
+  const st = stepOf(o);
+  if (o.status === "ยกเลิก" || o.fulfillmentStatus === "cancelled") return ["ยกเลิกแล้ว", "cancel"];
+  if (st === "done") return [o.delivery === "ship" ? "จัดส่งแล้ว" : "ส่งมอบแล้ว", "paid"];
+  if (st === "pay") return [o.paymentStatus === "slip_received" ? "รอตรวจสลิป" : "รอโอน", "pending"];
+  if (st === "ready") return [o.fulfillmentStatus === "ready_ship" ? "รอส่งพัสดุ" : "รอนัดรับ", o.status === "จ่ายหน้างาน" ? "later" : "paid"];
+  if (st === "making") return ["กำลังผลิต", "paid"];
+  return ["รอส่งร้าน", "paid"];
+}
 function orderListUrl() {
   const query = new URLSearchParams();
   if (current) query.set("round", current);
-  query.set("includeTest", filters.get("includeTest") === "1" ? "1" : "0");
+  query.set("includeTest", "0");
   if (filteredQueue) {
     query.set("queue", queue);
-    query.set("includeTest", filters.get("includeTest") === "1" ? "1" : "0");
+    query.set("includeTest", "0");
   }
   return "/api/admin/orders?" + query;
 }
@@ -111,10 +121,10 @@ function draw(notifs, lat, ready = lastR) {
   let lastStep = null;
   for (const o of shown) {
     if (useTabs && step === "open" && stepOf(o) !== lastStep) { lastStep = stepOf(o); ul.append(el("li", "step-head", STEPS.find(([k]) => k === lastStep)[1])); }
-    const li = el("li"), g = el("div", "grow"), t = el("strong", "", o.id); const b = el("span", "badge " + (CLS[o.status] || ""), o.status);
+    const li = el("li"), g = el("div", "grow"), t = el("strong", "", o.id); const [stepText, stepCls] = stepTag(o); const b = el("span", "badge " + stepCls, stepText);
     g.append(t, b, el("span", "tag", o.roundId)); if (o.isTest) g.append(el("span", "tag", "ทดสอบ"));
-    // The status badge says "ส่งร้านแล้ว" from the factory until delivery (V1 status), so name the shipping step separately.
-    if (o.delivery === "ship" && o.fulfillmentStatus === "shipped") g.append(el("span", "tag", "จัดส่งแล้ว")); else if (o.delivery === "ship" && o.fulfillmentStatus === "ready_ship") g.append(el("span", "tag", "รอส่งพัสดุ")); if (o.payment?.legacyPayee && o.status === "รอโอน") g.append(el("span", "tag", "QR บัญชีเดิม"));
+    if (o.status === "จ่ายหน้างาน" && stepOf(o) !== "done") g.append(el("span", "tag", "เก็บเงินตอนส่งมอบ"));
+    if (o.payment?.legacyPayee && o.status === "รอโอน") g.append(el("span", "tag", "QR บัญชีเดิม"));
     // Glance line: who, how they receive it, how much and how many pieces; the item list and phone open on tap.
     const pieces = o.items.reduce((n, i) => n + i.qty, 0);
     g.append(el("br"), document.createTextNode(o.name + " · " + ({ city: "นัดรับในเมือง", event: "รับที่งาน", ship: "จัดส่ง" }[o.delivery])), el("br"),
@@ -122,18 +132,23 @@ function draw(notifs, lat, ready = lastR) {
     const more = el("details", "order-items"); more.append(el("summary", "", "ดูรายการสินค้าและเบอร์โทร"),
       el("small", "muted", o.items.map((i) => i.name + " " + (i.sleeve === "short" ? "แขนสั้น" : "แขนยาว") + " " + i.size + "×" + i.qty).join(", ")), el("br"), el("small", "", "โทร " + o.phone));
     g.append(more);
-    const acts = el("div", "acts"), secondaryActs = el("div", "order-secondary");
-    const primaryMove = queue === "pickup" ? "ส่งมอบแล้ว" : o.moves.find((to) => ["ชำระแล้ว", "ส่งมอบแล้ว"].includes(to));
-    for (const to of o.moves) {
-      if (to === "ส่งมอบแล้ว" && (o.delivery === "ship" || o.fulfillmentStatus !== "ready_pickup")) continue;
-      if (queue === "pickup" && to !== "ส่งมอบแล้ว") continue; // pickup queue: one hand-over button (paid, or รับเงินและส่งมอบ)
-      const isOther = to === "ยกเลิก" || to === "รอโอน" || to === "ส่งร้านแล้ว";
-      const style = to === "ยกเลิก" ? "secondary danger-text" : to === primaryMove ? "" : "secondary";
-      const bt = el("button", style, btnLabel(o, to)); bt.type = "button"; bt.onclick = () => move(o, to); (isOther ? secondaryActs : acts).append(bt);
-    }
+    // One main action per card, named for the next step; everything else waits under "ตัวเลือกอื่น".
+    const acts = el("div", "acts"), otherActs = el("div", "acts other-acts"), st = stepOf(o);
+    const handOver = o.delivery !== "ship" && o.fulfillmentStatus === "ready_pickup" && o.moves.includes("ส่งมอบแล้ว");
+    const main = handOver ? "ส่งมอบแล้ว" : st === "pay" && o.moves.includes("ชำระแล้ว") ? "ชำระแล้ว" : null;
+    const moveBtn = (to, style, label) => { const bt = el("button", style, label || btnLabel(o, to)); bt.type = "button"; bt.onclick = () => move(o, to); return bt; };
+    if (main) acts.append(moveBtn(main, "", main === "ส่งมอบแล้ว" && o.status !== "จ่ายหน้างาน" ? "บันทึกส่งมอบ" : null));
     if (o.fulfillmentStatus === "ready_ship") { const a = el("a", "btn", "เปิดคิวจัดส่ง"); a.href = "/admin/shipping/?queue=ready&includeTest=0"; acts.append(a); }
-    if ((o.status === "ส่งร้านแล้ว" && o.fulfillmentStatus !== "ready_ship" && o.fulfillmentStatus !== "ready_pickup") || (o.status === "จ่ายหน้างาน" && o.fulfillmentStatus !== "ready_pickup")) { const a = el("a", "btn secondary", "ดูการผลิตและรับของ"); a.href = "/admin/production/?" + new URLSearchParams({round:o.roundId || o.round || current,includeTest:filters.get("includeTest") === "1" ? "1" : "0"}); acts.append(a); }
-    g.append(acts); if (secondaryActs.childElementCount) g.append(secondaryActs); li.append(g); ul.append(li);
+    if (st === "making") { const a = el("a", "btn secondary", "ดูรอบนี้ในหน้ารับของ"); a.href = "/admin/production/?" + new URLSearchParams({ round: o.roundId || o.round || current, includeTest: "0" }); acts.append(a); }
+    if (st === "done" && o.delivery === "ship" && o.fulfillmentStatus === "shipped") { const a = el("a", "btn secondary", "ดูเลขพัสดุ"); a.href = "/admin/shipping/?tab=shipped"; acts.append(a); }
+    if (queue !== "pickup") for (const to of o.moves) {
+      if (to === main) continue;
+      if (to === "ส่งมอบแล้ว") continue; // hand-over only from the main button, once the order is ready to pick up
+      otherActs.append(moveBtn(to, to === "ยกเลิก" ? "secondary danger-text" : "secondary"));
+    }
+    if (acts.childElementCount) g.append(acts);
+    if (otherActs.childElementCount) { const d = el("details", "order-more"); d.append(el("summary", "", "ตัวเลือกอื่น"), otherActs); g.append(d); }
+    li.append(g); ul.append(li);
   }
   $("nsum").textContent = notifs.length ? notifs.length + " รายการ (รอส่ง/ล้มเหลว) · ส่งอัตโนมัติและลองใหม่เมื่อล้มเหลว" : "ไม่มีรายการค้าง";
   $("notificationSummary").textContent = "การแจ้งเตือนออเดอร์ · " + (notifs.length ? "ค้าง " + notifs.length + " รายการ" : "ไม่มีรายการค้าง");
