@@ -48,8 +48,15 @@ export async function senderResponse(env) { return json({ ok: true, sender: awai
 
 export async function labelOrders(url, env) {
   const q = clean(url.searchParams.get("q") ?? "", 60) ?? "", printed = url.searchParams.get("printed");
+  // Shipping tabs: todo = paid, complete and not yet handed to the carrier; shipped = done; notready = waiting on payment or goods.
+  // No view keeps the old full list. queue=ready is the overview card's link and means the same as view=todo.
+  const view = url.searchParams.get("queue") === "ready" ? "todo" : url.searchParams.get("view");
+  const NOT_READY = `NOT (${READY_TO_SHIP}) AND s.shipped_at IS NULL`;
+  // An order that already has a tracking number (e.g. written on the parcel by hand) is past printing even with no print mark.
+  const HANDLED = "(COALESCE(s.label_printed_count,0)>0 OR s.tracking_no IS NOT NULL)";
+  const views = { todo: READY_TO_SHIP, print: `${READY_TO_SHIP} AND NOT ${HANDLED}`, send: `${READY_TO_SHIP} AND ${HANDLED}`, shipped: "s.shipped_at IS NOT NULL", notready: NOT_READY };
   const where = ["o.delivery='ship'", "o.fulfillment_status!='cancelled'"], args = [];
-  if (url.searchParams.get("queue") === "ready") where.push(READY_TO_SHIP);
+  if (views[view]) where.push(views[view]);
   if (url.searchParams.get("includeTest") === "0") where.push("o.is_test=0");
   if (q) { where.push("(o.order_no LIKE ? ESCAPE '\\' OR a.recipient LIKE ? ESCAPE '\\')"); args.push(like(q), like(q)); }
   if (printed === "0") where.push("COALESCE(s.label_printed_count,0)=0");
@@ -59,8 +66,13 @@ export async function labelOrders(url, env) {
             COALESCE(s.label_printed_count,0) AS printedCount, s.provider, s.tracking_no AS trackingNo, s.shipped_at AS shippedAt,
             a.phone || '|' || a.postal_code AS recipientKey
      FROM orders o JOIN shipping_addresses a ON a.order_id=o.id LEFT JOIN shipments s ON s.order_id=o.id
-     WHERE ${where.join(" AND ")} ORDER BY o.id DESC LIMIT 100`).bind(...args).all();
-  return json({ ok: true, orders: results });
+     WHERE ${where.join(" AND ")} ORDER BY ${view === "shipped" ? "s.shipped_at DESC, o.id DESC" : "o.id DESC"} LIMIT 100`).bind(...args).all();
+  const test = url.searchParams.get("includeTest") === "0" ? " AND o.is_test=0" : "";
+  const count = (cond) => `(SELECT COUNT(*) FROM orders o JOIN shipping_addresses a ON a.order_id=o.id LEFT JOIN shipments s ON s.order_id=o.id
+    WHERE o.delivery='ship' AND o.fulfillment_status!='cancelled'${test} AND ${cond})`;
+  const counts = await env.ORDERS_DB.prepare(`SELECT ${count(views.print)} AS toPrint, ${count(views.send)} AS toSend,
+      ${count(views.shipped)} AS shipped, ${count(NOT_READY)} AS notready`).first();
+  return json({ ok: true, view: views[view] ? view : "all", orders: results, counts });
 }
 
 export async function labelData(request, env) {

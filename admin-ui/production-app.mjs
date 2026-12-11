@@ -1,5 +1,7 @@
 import { $, api, notice, el } from "./common.mjs";
 import { startAutoRefresh, trackInteraction, store } from "./autorefresh.mjs";
+import { mountWorkflowBar } from "./workflow-bar.mjs";
+import { loadReceivePool } from "./receive-count.mjs";
 const SL = { short: "แขนสั้น", long: "แขนยาว" }, hhmm = () => new Date().toLocaleTimeString("th-TH", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
 let rounds = [], data = null, busy = false, refresher;
 const q = () => new URLSearchParams({ round: $("round").value, includeTest: $("test").checked ? "1" : "0" });
@@ -115,7 +117,7 @@ $("receiptForm").onsubmit = async (event) => {
   try {
     const result = await api("/api/admin/production/receipts", { method: "POST", body: { round: receipt.round, includeTest: receipt.includeTest, lines } });
     $("receiptDialog").close();
-    await load();
+    await reloadAll();
     notice($("notice"), "บันทึกรับเพิ่ม " + result.pieces + " ตัวแล้ว");
   } catch (error) { notice($("receiptError"), error.userMessage || error.message, true); }
   finally { $("receiptSave").disabled = false; }
@@ -126,15 +128,20 @@ async function move(round, from, to, expected, row) {
   const actual = from === "produced" && to === "received" ? expected - (row?.partial ?? data?.totals.partial ?? 0) : expected;
   if (!(await ask("เปลี่ยนสถานะการผลิต", (row ? row.productName + " " + SL[row.sleeve] + " " + row.size + " · " : "ทั้งล็อต · ") + actual + " ชิ้น: " + name[from] + " → " + name[to]))) return;
   busy = true;
-  try { await api("/api/admin/production/items-status", { method: "POST", body: { round, from, to, expected, includeTest: $("test").checked, ...(row ? { product: row.product, sleeve: row.sleeve, size: row.size } : {}) } }); busy = false; await load(); }
+  try { await api("/api/admin/production/items-status", { method: "POST", body: { round, from, to, expected, includeTest: $("test").checked, ...(row ? { product: row.product, sleeve: row.sleeve, size: row.size } : {}) } }); busy = false; await reloadAll(); }
   catch (e) { busy = false; notice($("notice"), e.userMessage || "ทำรายการไม่ได้ (" + (e.code || e.message) + ")", true); await load({ quiet: true }); }
 }
 const includeTest = new URLSearchParams(location.search).get("includeTest");
 $("test").checked = (includeTest ?? store.get("norx-include-test")) === "1";
-$("test").onchange = () => { store.set("norx-include-test", $("test").checked ? "1" : "0"); load(); };
+let redrawBar = () => {};
+// After any receipt the lot table, the counted-receive list and the step counts all change together.
+const reloadAll = async () => { await load(); await loadReceivePool($("test").checked, reloadAll); await redrawBar(); };
+$("test").onchange = () => { store.set("norx-include-test", $("test").checked ? "1" : "0"); reloadAll(); };
 $("round").onchange = () => { store.set("norx-prod-round", $("round").value); load(); };
 $("csv").onclick = () => { location.href = "/api/admin/production/summary.csv?" + q(); };
 $("print").onclick = () => window.print(); $("showFresh").onclick = () => load();
 const interacting = trackInteraction(() => $("dlg").open || $("receiptDialog").open);
 await load();
+redrawBar = await mountWorkflowBar($("workflowBar"), "receive");
+await loadReceivePool($("test").checked, reloadAll);
 refresher = startAutoRefresh({ pulse: () => api("/api/admin/pulse"), reload: load, interacting, onPending: (v) => { $("fresh").hidden = !v; }, onError: () => { $("live").textContent = "เชื่อมต่อไม่ได้ จะลองใหม่อัตโนมัติ"; } });

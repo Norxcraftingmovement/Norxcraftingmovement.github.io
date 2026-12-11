@@ -2,6 +2,8 @@ import { $, api, notice, el, errText } from "./common.mjs";
 import { loadAssets, buildLabel, renderA6, renderA4Sheets, renderA5Sheets, canvasToPng, canvasesToPdf, download, printCanvases } from "./label-canvas.mjs";
 import { SIZES } from "./label-layout.mjs";
 import { canonicalCarrier, checkTracking } from "./carriers.mjs";
+import { store } from "./autorefresh.mjs";
+import { mountWorkflowBar } from "./workflow-bar.mjs";
 // A format warning never blocks: the first submit shows it, a second submit of the SAME values goes through.
 let acknowledged = "";
 const needsAck = (key, warnings) => { if (!warnings.length || acknowledged === key) return false; acknowledged = key; return true; };
@@ -16,18 +18,38 @@ const boxMates = (o) => readyForBatch(o) && o.recipientKey ? orders.filter((x) =
 const thDate = (d) => { const [y, m, day] = String(d).split("-").map(Number); return y ? new Date(Date.UTC(y, m - 1, day)).toLocaleDateString("th-TH", { day: "numeric", month: "short", timeZone: "UTC" }) : d; };
 const lastCarrier = { get: () => { try { return localStorage.getItem("norx-last-carrier") || ""; } catch { return ""; } }, set: (v) => { try { localStorage.setItem("norx-last-carrier", v); } catch {} } };
 const filters = new URLSearchParams(location.search);
-if (filters.get("queue") === "ready") $("readyQueue").hidden = false;
+// Tabs follow the real work: print the label, take the box to the carrier, then it is done. Orders not paid or not received
+// yet sit apart so they are never mistaken for work to do now.
+const TABS = [
+  ["print", "รอพิมพ์ป้าย", { view: "print" }, "toPrint", "จ่ายแล้วและของครบ เลือกออเดอร์ → ตรวจป้าย → พิมพ์"],
+  ["send", "พิมพ์แล้ว · รอนำส่ง", { view: "send" }, "toSend", "พิมพ์ป้ายแล้วหรือมีเลขพัสดุแล้ว นำไปส่งที่ขนส่ง ได้เลขแล้วเลือกออเดอร์ → “ส่งแล้ว · บันทึกจัดส่ง”"],
+  ["shipped", "ส่งแล้ว", { view: "shipped" }, "shipped", "ส่งแล้ว เรียงล่าสุดก่อน · ใช้ “แก้เลขพัสดุ” ถ้าพิมพ์ผิด"],
+  ["notready", "ยังไม่พร้อม", { view: "notready" }, "notready", "ยังไม่ชำระหรือยังรับของจากร้านไม่ครบ · พิมพ์ป้ายล่วงหน้าได้ แต่ยังบันทึกส่งไม่ได้"],
+];
+let tab = TABS.some(([k]) => k === filters.get("tab")) ? filters.get("tab") : null, counts = null, redrawBar = () => {};
+const includeTest = () => (filters.get("includeTest") ?? store.get("norx-include-test")) === "1";
+function drawTabs() {
+  $("shipTabs").replaceChildren(...TABS.map(([key, label, , countKey]) => {
+    const b = el("button", "secondary ship-tab", label + (counts ? " " + counts[countKey] : "")); b.type = "button";
+    b.setAttribute("aria-pressed", String(key === tab));
+    b.onclick = () => { if (tab === key) return; tab = key; sel.clear(); const u = new URL(location.href); u.searchParams.delete("queue"); u.searchParams.set("tab", key); history.replaceState(null, "", u); loadOrders(); };
+    return b;
+  }));
+  $("tabHint").textContent = TABS.find(([k]) => k === tab)?.[4] ?? "";
+}
 
 async function loadOrders() {
-  const p = new URLSearchParams({ q: $("q").value, printed: $("printed").value });
-  if (filters.get("queue") === "ready") {
-    p.set("queue", "ready");
-    p.set("includeTest", filters.get("includeTest") === "1" ? "1" : "0");
-  }
-  try { orders = (await api("/api/admin/labels/orders?" + p)).orders; } catch (e) { notice($("notice"), errText(e), true); return; }
+  const pick = () => new URLSearchParams({ q: $("q").value, includeTest: includeTest() ? "1" : "0", ...TABS.find(([k]) => k === (tab ?? "print"))[2] });
+  let result;
+  try {
+    result = await api("/api/admin/labels/orders?" + pick());
+    // First visit: open the first tab that has work (labels to print, then boxes to take to the carrier).
+    if (!tab) { tab = result.counts.toPrint || !result.counts.toSend ? "print" : "send"; if (tab !== "print") result = await api("/api/admin/labels/orders?" + pick()); }
+  } catch (e) { notice($("notice"), errText(e), true); return; }
+  orders = result.orders; counts = result.counts; drawTabs(); void redrawBar();
   for (const i of [...sel]) if (!orders.some((o) => o.id === i)) sel.delete(i);
   const ul = $("list"); ul.replaceChildren();
-  if (!orders.length) ul.append(el("li", "muted", "ไม่พบออเดอร์ที่ต้องจัดส่ง"));
+  if (!orders.length) ul.append(el("li", "muted", $("q").value ? "ไม่พบออเดอร์ที่ค้นหาในแท็บนี้" : { print: "ไม่มีป้ายรอพิมพ์", send: "ไม่มีกล่องรอนำส่ง", shipped: "ยังไม่มีพัสดุที่ส่งแล้ว", notready: "ไม่มีออเดอร์ที่รอชำระหรือรอของ" }[tab]));
   for (const o of orders) {
     const li = el("li"), cb = el("input"); cb.type = "checkbox"; cb.checked = sel.has(o.id); cb.id = "o" + o.id;
     cb.addEventListener("change", () => { cb.checked ? sel.add(o.id) : sel.delete(o.id); changed(); });
@@ -207,8 +229,7 @@ $("batchForm").onsubmit = async (event) => {
 $("all").addEventListener("click", () => { for (const o of orders) sel.add(o.id); for (const cb of $("list").querySelectorAll("input")) cb.checked = true; changed(); });
 $("none").addEventListener("click", () => { sel.clear(); for (const cb of $("list").querySelectorAll("input")) cb.checked = false; changed(); });
 $("q").addEventListener("input", () => { clearTimeout(timer); timer = setTimeout(loadOrders, 250); });
-$("printed").addEventListener("change", loadOrders);
 for (const r of document.querySelectorAll('input[name="fmt"]')) r.addEventListener("change", changed);
 $("slot").addEventListener("change", changed);
 $("slotA5").addEventListener("change", changed);
-(async () => { await loadAssets(); await loadOrders(); })().catch((e) => notice($("notice"), errText(e), true));
+(async () => { redrawBar = await mountWorkflowBar($("workflowBar"), "ship"); await loadAssets(); await loadOrders(); })().catch((e) => notice($("notice"), errText(e), true));

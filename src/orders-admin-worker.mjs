@@ -83,6 +83,14 @@ const routes = [
     return api.json({ ok: true, ...(out ?? {}) });
   }],
   ["GET", /^\/api\/admin\/dashboard$/, "api", async (r, env) => api.json({ ok: true, ...(await svc.dashboard(env, { includeTest: new URL(r.url).searchParams.get("includeTest") === "1" })) })],
+  // Receive by count across lots, the packing list and the step-bar counts (receive → pack → ship / pick-up).
+  ["GET", /^\/api\/admin\/receive\/pool$/, "api", async (r, env) => api.json({ ok: true, ...(await svc.receivePool(env, new URL(r.url).searchParams.get("includeTest") === "1")) })],
+  ["POST", /^\/api\/admin\/receive\/counted$/, "write", async (r, env, a) => {
+    const b = await r.json().catch(() => null); if (!b) return api.json({ ok: false, error: "BAD_REQUEST" }, 400);
+    return api.json({ ok: true, ...(await svc.receiveCounted(env, a, { lines: b.lines, includeTest: b.includeTest === true })) });
+  }],
+  ["GET", /^\/api\/admin\/packing$/, "api", async (r, env) => api.json({ ok: true, ...(await svc.packingList(env, { includeTest: new URL(r.url).searchParams.get("includeTest") === "1" })) })],
+  ["GET", /^\/api\/admin\/workflow\/counts$/, "api", async (r, env) => api.json({ ok: true, ...(await svc.workflowCounts(env, { includeTest: new URL(r.url).searchParams.get("includeTest") === "1" })) })],
   ["GET", /^\/api\/admin\/production\/summary$/, "api", async (r, env) => { const q = new URL(r.url).searchParams; return api.json({ ok: true, ...(await svc.productionSummary(env, { round: q.get("round") || "", includeTest: q.get("includeTest") === "1" })) }); }],
   ["GET", /^\/api\/admin\/production\/summary\.csv$/, "api", async (r, env) => { const q = new URL(r.url).searchParams; const csv = svc.productionCsv(await svc.productionSummary(env, { round: q.get("round") || "", includeTest: q.get("includeTest") === "1" })); return csvResponse(csv, "NORX-production-" + (q.get("round") || "all") + ".csv"); }],
   ["POST", /^\/api\/admin\/production\/items-status$/, "write", async (r, env, a) => { const b = await r.json().catch(() => null); if (!b) return api.json({ ok: false, error: "BAD_REQUEST" }, 400); return api.json({ ok: true, ...(await svc.setItemsStatus(env, a, { round: String(b.round || ""), from: b.from, to: b.to, product: b.product || null, sleeve: b.sleeve || null, size: b.size || null, expected: b.expected, includeTest: b.includeTest !== false })) }); }],
@@ -116,6 +124,7 @@ const routes = [
   ["PUT", /^\/api\/admin\/settings\/rolling$/, "write", (r, env, a) => api.putRolling(r, env, a)],
   ["GET", /^\/admin\/orders\/?$/, "page", () => page("orders.html")],
   ["GET", /^\/admin\/shipping\/?$/, "page", () => page("shipping.html")],
+  ["GET", /^\/admin\/packing\/?$/, "page", () => page("packing.html")],
   ["GET", /^\/admin\/settings\/?$/, "page", () => page("settings.html")],
   ["GET", /^\/admin\/assets\/([A-Za-z0-9._-]+)$/, "asset", (r, env, a, m) => (m[1] in assets && !m[1].endsWith(".html") ? asset(m[1]) : reply("NOT_FOUND", 404))],
 ];

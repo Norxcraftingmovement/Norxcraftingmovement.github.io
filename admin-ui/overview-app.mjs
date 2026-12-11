@@ -1,5 +1,6 @@
 import { $, api, notice, el } from "./common.mjs";
 import { startAutoRefresh, trackInteraction, store } from "./autorefresh.mjs";
+import { mountWorkflowBar } from "./workflow-bar.mjs";
 
 const PHASE = { draft: "ฉบับร่าง", scheduled: "ตั้งเวลาเปิด", accepting: "เปิดรับ", closed: "ปิดรับแล้ว", sent: "ส่งร้านแล้ว" };
 const dateTime = new Intl.DateTimeFormat("th-TH", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Bangkok" });
@@ -144,11 +145,12 @@ async function load({ quiet = false } = {}) {
 }
 
 $("test").checked = store.get("norx-include-test") === "1";
+let redrawBar = () => {};
 $("test").onchange = () => {
   store.set("norx-include-test", $("test").checked ? "1" : "0");
-  load();
+  load(); void redrawBar();
 };
-$("refresh").onclick = () => load();
+$("refresh").onclick = () => { load(); void redrawBar(); };
 $("showFresh").onclick = () => load();
 refresher = startAutoRefresh({
   pulse: () => api("/api/admin/pulse"),
@@ -158,3 +160,4 @@ refresher = startAutoRefresh({
   onError: () => { $("live").textContent = "เชื่อมต่อไม่ได้ จะลองใหม่อัตโนมัติ"; },
 });
 await load();
+redrawBar = await mountWorkflowBar($("workflowBar"), "");

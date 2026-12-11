@@ -1,0 +1,81 @@
+// Packing sheet: one place to see, per delivery method, which customer gets which model, size and quantity, plus the total
+// to pick. Read-only: ticking an item is a private checklist on this device and never changes an order.
+import { $, api, el, notice } from "./common.mjs";
+import { store } from "./autorefresh.mjs";
+import { mountWorkflowBar } from "./workflow-bar.mjs";
+const SL = { short: "แขนสั้น", long: "แขนยาว" };
+const VIA = [["all", "ทั้งหมด"], ["ship", "จัดส่ง"], ["city", "นัดรับในเมือง"], ["event", "รับที่งาน"]];
+const SIZE_ORDER = ["XS", "S", "M", "L", "XL", "2XL", "XXL", "3XL", "XXXL", "4XL", "5XL"];
+const rank = (s) => { const i = SIZE_ORDER.indexOf(String(s).toUpperCase()); return i < 0 ? 99 : i; };
+const baht = (n) => Number(n).toLocaleString("th-TH");
+let orders = [], via = new URLSearchParams(location.search).get("via") || "all", redrawBar = () => {};
+const ticks = { key: "norx-pack-ticks", get() { try { return new Set(JSON.parse(sessionStorage.getItem(this.key) || "[]")); } catch { return new Set(); } }, save(s) { try { sessionStorage.setItem(this.key, JSON.stringify([...s])); } catch {} } };
+
+function drawFilter() {
+  const counts = Object.fromEntries(VIA.map(([k]) => [k, shown(k).length]));
+  $("deliveryFilter").replaceChildren(...VIA.map(([key, label]) => {
+    const b = el("button", "secondary filter-chip", label + " " + counts[key]); b.type = "button";
+    b.setAttribute("aria-pressed", String(key === via));
+    b.onclick = () => { via = key; const u = new URL(location.href); u.searchParams.set("via", key); history.replaceState(null, "", u); draw(); };
+    return b;
+  }));
+}
+const shown = (key = via) => orders.filter((o) => (key === "all" || o.delivery === key) && (!$("readyOnly").checked || o.ready));
+
+function draw() {
+  drawFilter();
+  const list = shown(), label = VIA.find(([k]) => k === via)?.[1] ?? "";
+  $("sumScope").textContent = "· " + label + " · " + list.length + " ออเดอร์";
+  // Pick totals count only pieces already in hand.
+  const sum = new Map();
+  for (const o of list) for (const it of o.items) {
+    if (!it.received) continue;
+    const key = [it.product, it.fitName, it.sleeve, it.size].join("|");
+    sum.set(key, { ...it, n: (sum.get(key)?.n ?? 0) + it.received });
+  }
+  const rows = [...sum.values()].sort((a, b) => a.product.localeCompare(b.product, "th") || a.sleeve.localeCompare(b.sleeve) || rank(a.size) - rank(b.size));
+  const box = $("pickSummary"); box.replaceChildren();
+  if (!rows.length) box.append(el("p", "muted", "ไม่มีของที่ต้องหยิบในตัวกรองนี้"));
+  else {
+    const table = el("table", "pick-table"), body = el("tbody");
+    const head = el("thead"), hr = el("tr"); for (const h of ["รุ่น / ทรง", "แขน", "ไซส์", "จำนวน"]) hr.append(el("th", h === "จำนวน" ? "num" : "", h)); head.append(hr);
+    for (const r of rows) { const tr = el("tr"); tr.append(el("td", "", r.product + " · " + r.fitName), el("td", "", SL[r.sleeve]), el("td", "", r.size), el("td", "num", String(r.n))); body.append(tr); }
+    const tr = el("tr", "total"), c = el("th", "", "รวม"); c.colSpan = 3; tr.append(c, el("td", "num", String(rows.reduce((n, r) => n + r.n, 0)))); body.append(tr);
+    table.append(head, body); box.append(table);
+  }
+  const done = ticks.get(), host = $("packList"); host.replaceChildren();
+  if (!list.length) host.append(el("p", "muted", $("readyOnly").checked ? "ยังไม่มีออเดอร์ที่ของครบในตัวกรองนี้" : "ไม่มีออเดอร์ที่รับของแล้วรอแพ็ก"));
+  for (const o of list) {
+    const card = el("article", "pack-card" + (o.ready ? "" : " pack-short")), title = el("h3", "", o.orderNo);
+    title.append(el("span", "tag", VIA.find(([k]) => k === o.delivery)?.[1] ?? o.delivery));
+    if (o.isTest) title.append(el("span", "tag", "ทดสอบ"));
+    title.append(el("span", o.ready ? "tag ship-done" : "tag ship-wait", o.ready ? "ของครบ" : "ขาด " + o.missing + " ตัว"));
+    if (o.delivery === "ship" && o.printedCount) title.append(el("span", "tag", "พิมพ์ป้ายแล้ว"));
+    card.append(title, el("p", "pack-who", (o.delivery === "ship" ? o.recipient || o.customer : o.customer) + " · " + o.round));
+    if (o.paymentStatus === "deferred_on_site") card.append(el("p", "pack-pay", "เก็บเงินหน้างาน " + baht(o.total) + " บาท"));
+    const mates = o.delivery === "ship" && o.recipientKey ? list.filter((x) => x !== o && x.recipientKey === o.recipientKey) : [];
+    if (mates.length) card.append(el("p", "muted", "รวมกล่องได้กับ " + mates.map((m) => m.orderNo).join(", ")));
+    const ul = el("ul", "pack-items");
+    o.items.forEach((it, i) => {
+      const li = el("li"), id = "t-" + o.orderNo + "-" + i, cb = el("input"); cb.type = "checkbox"; cb.id = id; cb.checked = done.has(id);
+      cb.onchange = () => { const s = ticks.get(); cb.checked ? s.add(id) : s.delete(id); ticks.save(s); };
+      const lab = el("label", "", it.product + " · " + it.fitName + " · " + SL[it.sleeve] + " · ไซส์ " + it.size + " × " + it.qty); lab.htmlFor = id;
+      if (it.received < it.qty) lab.append(el("span", "muted", " (ได้แล้ว " + it.received + ")"));
+      li.append(cb, lab); ul.append(li);
+    });
+    card.append(ul); host.append(card);
+  }
+}
+
+async function load() {
+  const includeTest = $("test").checked;
+  $("pickupLink").href = "/admin/orders/?queue=pickup&includeTest=" + (includeTest ? "1" : "0");
+  try { orders = (await api("/api/admin/packing?includeTest=" + (includeTest ? "1" : "0"))).orders; draw(); notice($("notice"), ""); }
+  catch (e) { notice($("notice"), e.userMessage || "โหลดข้อมูลไม่ได้ (" + (e.code || e.message) + ")", true); }
+}
+$("test").checked = store.get("norx-include-test") === "1";
+$("test").onchange = async () => { store.set("norx-include-test", $("test").checked ? "1" : "0"); await load(); await redrawBar(); };
+$("readyOnly").onchange = draw;
+$("print").onclick = () => window.print();
+await load();
+redrawBar = await mountWorkflowBar($("workflowBar"), "pack");

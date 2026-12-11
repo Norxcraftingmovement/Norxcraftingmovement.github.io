@@ -1,0 +1,15 @@
+<!doctype html><html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>NORX | เตรียมแพ็ก</title><link rel="stylesheet" href="/admin/assets/style.css?v=batch-operations"></head>
+<body class="packing-surface"><a class="skip" href="#main">ข้ามไปเนื้อหา</a><!--NAV-->
+<main id="main" class="packing-page"><h1>เตรียมแพ็ก</h1>
+<nav id="workflowBar" class="workflow-bar noprint" aria-label="ขั้นงานหลังร้านส่งของ"></nav>
+<p class="muted noprint">ออเดอร์ที่รับของแล้วแต่ยังไม่ส่งหรือยังไม่ส่งมอบ แยกตามวิธีรับ · ติ๊กไว้ตอนหยิบของได้ (เก็บในเครื่องนี้เท่านั้น ไม่เปลี่ยนสถานะ)</p>
+<div id="notice" class="notice" role="status" hidden></div>
+<section class="panel noprint" aria-label="ตัวกรอง">
+<div class="row packing-filters" id="deliveryFilter" role="group" aria-label="วิธีรับสินค้า"></div>
+<div class="row"><label class="inline"><input type="checkbox" id="readyOnly" checked> เฉพาะออเดอร์ที่ของครบ</label><label class="inline"><input type="checkbox" id="test"> รวมออเดอร์ทดสอบ</label><button type="button" class="secondary" id="print">พิมพ์ใบเตรียมแพ็ก</button></div>
+</section>
+<section class="panel mt2" aria-labelledby="sumH"><h2 id="sumH">ยอดรวมที่ต้องหยิบ <span id="sumScope" class="muted"></span></h2><div id="pickSummary" class="pick-summary"></div></section>
+<section class="panel mt2" aria-labelledby="listH"><h2 id="listH">รายการแพ็กตามออเดอร์</h2><div id="packList" class="pack-list"></div>
+<div class="row noprint mt" id="packNext"><a class="btn secondary" href="/admin/shipping/">ไปพิมพ์ป้ายและส่งพัสดุ</a><a class="btn secondary" id="pickupLink" href="/admin/orders/?queue=pickup">เปิดคิวนัดรับ</a></div></section>
+</main>
+<script type="module" src="/admin/assets/packing-app.mjs?v=packing-1211"></script></body></html>

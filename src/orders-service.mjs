@@ -492,6 +492,85 @@ export async function receivePartial(env, actor, { round, lines, includeTest = f
   return { pieces };
 }
 
+// ---- Receive by count (all lots at once) ----
+// The shop delivers bundles split only by model and sleeve, often mixing lots. The owner sorts by size, counts, and types ONE
+// number per product + fit + sleeve + size. The page fills the oldest lot first (order by round, then order time) and sends the
+// resulting per-line receipts here. Goods in hand mean the shop finished them, so lines still "batched" (at the shop) are accepted too.
+export async function receivePool(env, includeTest) {
+  const lines = await rowsOf(env.ORDERS_DB.prepare(`SELECT i.id, o.order_no AS orderNo, r.code AS round, r.name AS roundName, i.product_name AS product,
+      i.fit_name AS fitName, i.sleeve, i.size, i.qty, i.received_qty AS received, i.production_status AS status, o.delivery
+    FROM order_items i JOIN orders o ON o.id=i.order_id JOIN rounds r ON r.id=o.round_id
+    WHERE r.status='sent' AND (${RECEIPT_ORDER}) AND i.production_status IN ('batched','produced')
+      AND i.received_qty<i.qty AND (?1=1 OR o.is_test=0)
+    ORDER BY r.id, o.created_at, o.id, i.id`).bind(includeTest ? 1 : 0));
+  return { lines };
+}
+
+export async function receiveCounted(env, actor, { lines, includeTest = false, now = Date.now() }) {
+  if (!Array.isArray(lines) || !lines.length || lines.length > 200 ||
+      lines.some(l => !l || ![l.id, l.expected, l.add].every(Number.isSafeInteger) || l.id < 1 || l.expected < 0 || l.add < 1 || l.expected + l.add > 99) ||
+      new Set(lines.map(l => l.id)).size !== lines.length) throw new UserError("ตรวจจำนวนที่รับและรายการที่เลือก (สูงสุด 200 แถว)");
+  const db = env.ORDERS_DB, input = J(lines.map(({ id, expected, add }) => ({ id, expected, add }))), at = iso(now);
+  const valid = `SELECT i.id FROM json_each(?1) x JOIN order_items i ON i.id=json_extract(x.value,'$.id')
+    JOIN orders o ON o.id=i.order_id JOIN rounds r ON r.id=o.round_id
+    WHERE r.status='sent' AND (${RECEIPT_ORDER}) AND (?2=1 OR o.is_test=0)
+      AND i.production_status IN ('batched','produced') AND i.received_qty=json_extract(x.value,'$.expected')
+      AND i.received_qty+json_extract(x.value,'$.add')<=i.qty`;
+  const add = "(SELECT json_extract(value,'$.add') FROM json_each(?1) WHERE json_extract(value,'$.id')=order_items.id)";
+  const complete = "NOT EXISTS (SELECT 1 FROM order_items i WHERE i.order_id=o.id AND i.production_status!='received')";
+  const result = await db.batch([
+    db.prepare(`WITH eligible AS MATERIALIZED (${valid})
+      UPDATE order_items SET received_qty=received_qty+${add},
+      production_status=CASE WHEN received_qty+${add}=qty THEN 'received' ELSE 'produced' END
+      WHERE id IN (SELECT id FROM eligible) AND (SELECT COUNT(*) FROM eligible)=?3`).bind(input, includeTest ? 1 : 0, lines.length),
+    // Same rule as the per-lot receipt: an order whose every line is now received moves to the ship or pickup queue.
+    db.prepare(`UPDATE orders AS o SET fulfillment_status=CASE WHEN o.delivery='ship' THEN 'ready_ship' ELSE 'ready_pickup' END,
+        status_updated_at=?2,status_updated_by=?3,updated_at=?2
+      WHERE changes()>0 AND o.id IN (SELECT i.order_id FROM json_each(?1) x JOIN order_items i ON i.id=json_extract(x.value,'$.id'))
+        AND (${RECEIPT_ORDER}) AND o.fulfillment_status NOT IN ('ready_ship','ready_pickup') AND ${complete}`).bind(input, at, actor),
+  ]);
+  if (result[0].meta.changes !== lines.length) throw new UserError("ยอดรอรับเปลี่ยนไปแล้ว กรุณาโหลดหน้าใหม่แล้วนับใส่อีกครั้ง");
+  const pieces = lines.reduce((sum, line) => sum + line.add, 0);
+  await audit(env, actor, "production.counted_receipt", "all", null, { lines: JSON.parse(input), pieces });
+  return { pieces, ready: result[1].meta.changes };
+}
+
+// ---- Packing list: orders with goods in hand, not yet shipped or handed over ----
+export async function packingList(env, { includeTest = false } = {}) {
+  const db = env.ORDERS_DB;
+  const orders = await rowsOf(db.prepare(`SELECT o.id, o.order_no AS orderNo, r.code AS round, o.customer_name AS customer, o.delivery,
+      o.payment_status AS paymentStatus, o.fulfillment_status AS fulfillmentStatus, o.total_baht AS total, o.is_test AS isTest,
+      a.recipient, a.phone || '|' || a.postal_code AS recipientKey, COALESCE(s.label_printed_count,0) AS printedCount, s.tracking_no AS trackingNo
+    FROM orders o JOIN rounds r ON r.id=o.round_id LEFT JOIN shipping_addresses a ON a.order_id=o.id LEFT JOIN shipments s ON s.order_id=o.id
+    WHERE (${RECEIPT_ORDER}) AND (?1=1 OR o.is_test=0)
+      AND EXISTS (SELECT 1 FROM order_items i WHERE i.order_id=o.id AND (i.received_qty>0 OR i.production_status='received'))
+    ORDER BY r.id, o.created_at, o.id`).bind(includeTest ? 1 : 0));
+  const items = orders.length ? await rowsOf(db.prepare(`SELECT i.order_id AS orderId, i.product_name AS product, i.fit_name AS fitName, i.sleeve, i.size, i.qty,
+      CASE WHEN i.production_status='received' THEN i.qty ELSE i.received_qty END AS received
+    FROM order_items i WHERE i.order_id IN (SELECT value FROM json_each(?1)) ORDER BY i.order_id, i.product_name, i.sleeve, i.size`).bind(J(orders.map((o) => o.id)))) : [];
+  const byOrder = new Map(orders.map((o) => [o.id, []]));
+  for (const it of items) { const { orderId, ...rest } = it; byOrder.get(orderId)?.push(rest); }
+  return { orders: orders.map(({ id, ...o }) => {
+    const list = byOrder.get(id) ?? [];
+    const missing = list.reduce((n, it) => n + it.qty - it.received, 0);
+    return { ...o, recipientKey: o.delivery === "ship" ? o.recipientKey : null, items: list, missing, ready: missing === 0 };
+  }) };
+}
+
+// ---- Counts for the step bar shown on the daily pages (receive → pack → ship / pick-up) ----
+export async function workflowCounts(env, { includeTest = false } = {}) {
+  const db = env.ORDERS_DB, t = includeTest ? 1 : 0, one = (sql) => db.prepare(sql).bind(t).first();
+  const [receive, pack, ship, pickup] = await Promise.all([
+    one(`SELECT COALESCE(SUM(i.qty-i.received_qty),0) n FROM order_items i JOIN orders o ON o.id=i.order_id JOIN rounds r ON r.id=o.round_id
+      WHERE r.status='sent' AND (${RECEIPT_ORDER}) AND i.production_status IN ('batched','produced') AND (?1=1 OR o.is_test=0)`),
+    one(`SELECT COUNT(*) n FROM orders o LEFT JOIN shipments s ON s.order_id=o.id WHERE (?1=1 OR o.is_test=0)
+      AND ((${READY_TO_SHIP}) OR (${READY_TO_PICK_UP}))`),
+    one(`SELECT COUNT(*) n FROM orders o JOIN shipping_addresses a ON a.order_id=o.id LEFT JOIN shipments s ON s.order_id=o.id WHERE (?1=1 OR o.is_test=0) AND ${READY_TO_SHIP}`),
+    one(`SELECT COUNT(*) n FROM orders o WHERE (?1=1 OR o.is_test=0) AND ${READY_TO_PICK_UP}`),
+  ]);
+  return { receive: receive.n, pack: pack.n, ship: ship.n, pickup: pickup.n };
+}
+
 export async function setItemsStatus(env, actor, { round, from, to, product = null, sleeve = null, size = null, expected, includeTest = true, now = Date.now() }) {
   if (!(ITEM_MOVES[from] || []).includes(to)) throw new UserError("เปลี่ยนสถานะการผลิตจาก " + from + " เป็น " + to + " ไม่ได้");
   if (sleeve && !["short", "long"].includes(sleeve)) throw new UserError("แขนไม่ถูกต้อง");
