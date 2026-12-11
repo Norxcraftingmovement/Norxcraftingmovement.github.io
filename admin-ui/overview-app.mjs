@@ -40,7 +40,8 @@ function renderRounds(round, production, scope) {
   const batch = roundPanel("รอบที่พร้อมส่งร้าน");
   if (production.length) {
     const list = el("ul", "dashboard-round-list");
-    for (const r of production) {
+    for (const [i, r] of production.entries()) {
+      if (i === 5) { const li = el("li", "muted", "และอีก " + (production.length - 5) + " รอบ"); li.append(document.createTextNode(" "), link("ดูทั้งหมด", "/admin/orders/")); list.append(li); break; }
       const item = el("li");
       item.append(link(r.name + " · " + number.format(r.pieces) + " ตัว", "/admin/production/?" + new URLSearchParams({ round: r.code, ...scope })));
       list.append(item);
@@ -81,11 +82,25 @@ function renderFlow(d, scope) {
     const row = el("div", "flow-chart-row"), meter = el("meter"); meter.min = 0; meter.max = max; meter.value = n; meter.setAttribute("aria-label", label + " " + n + " ตัว");
     row.append(el("span", "", label), meter, el("strong", "", number.format(n) + " ตัว")); return row;
   }));
-  $("factoryLots").replaceChildren(...lots.map(r => {
+  // Only lots that still need receiving get a card (oldest first, 3 visible); lots already fully received shrink to
+  // one line that leads to packing, so the page stays short however many rounds are open.
+  const lotCard = (r) => {
     const section = el("section", "factory-lot"); section.append(el("h3", "", r.name + " · " + r.code), el("p", "", r.orders + " ออเดอร์ · " + r.pieces + " ตัว"));
     section.append(el("p", "muted", "อยู่ที่ร้าน " + r.atFactory + " · ผลิตเสร็จรอรับ " + r.waitingReceipt + " · รับแล้ว " + r.received));
-    section.append(link(r.atFactory + r.waitingReceipt > 0 ? "ดูล็อตและรับสินค้า" : "ดูสินค้าที่รับแล้ว", "/admin/production/?" + new URLSearchParams({round:r.code,...scope}), "btn")); return section;
-  }));
+    section.append(link("ดูล็อตและรับสินค้า", "/admin/production/?" + new URLSearchParams({round:r.code,...scope}), "btn")); return section;
+  };
+  const open = lots.filter(r => r.atFactory + r.waitingReceipt > 0), done = lots.filter(r => r.atFactory + r.waitingReceipt === 0);
+  const parts = open.slice(0, 3).map(lotCard);
+  if (open.length > 3) {
+    const more = el("details", "factory-more"); more.append(el("summary", "", "ดูอีก " + (open.length - 3) + " ล็อต"), ...open.slice(3).map(lotCard)); parts.push(more);
+  }
+  if (done.length) {
+    const line = el("p", "factory-done");
+    line.append(document.createTextNode("รับครบแล้ว รอแพ็ก/ส่งมอบ " + done.length + " รอบ · " + number.format(done.reduce((n, r) => n + r.received, 0)) + " ตัว "),
+      link("ไปเตรียมแพ็ก", "/admin/packing/"));
+    parts.push(line);
+  }
+  $("factoryLots").replaceChildren(...parts);
 }
 
 function renderDashboard(d, includeTest) {

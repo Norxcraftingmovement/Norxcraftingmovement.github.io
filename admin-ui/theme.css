@@ -318,3 +318,5 @@ a.dashboard-queue-content:hover .dashboard-arrow{background:transparent}
 .pickup-items{margin:4px 0 8px;overflow-wrap:anywhere}.pickup-card .row{gap:8px}
 .packing-page,.pickup-page{overflow-wrap:anywhere}
 .done-toggle{margin:8px 0}.production-item.row-done,#rows tr.row-done{opacity:.7}
+.factory-more,.factory-done{grid-column:1/-1}.factory-more summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-weight:700}.factory-more .factory-lot{margin-left:0}.factory-done{margin:0;padding:12px 0;border-top:1px solid var(--line)}.factory-done a{margin-left:4px}
+.step-tabs{gap:8px;margin:8px 0}.step-tabs[hidden]{display:none!important}ul.list li.step-head{font-weight:700;padding:12px 0 4px;border-bottom:2px solid var(--line);color:var(--earth)}.order-items summary{min-height:40px;display:flex;align-items:center;cursor:pointer;font-size:14px}

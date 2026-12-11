@@ -13,6 +13,17 @@ let rounds = [], orders = [], current = "", busy = false, errs = 0, roundDetails
 const filters = new URLSearchParams(location.search);
 const queue = filters.get("queue");
 const filteredQueue = ["review", "unpaid", "pickup"].includes(queue);
+// Orders by what has to happen next, so a phone shows the open work first and finished orders stay out of the way.
+const STEPS = [["open", "ยังไม่เสร็จ"], ["pay", "รอตรวจเงิน"], ["toshop", "รอส่งร้าน"], ["making", "กำลังผลิต"], ["ready", "พร้อมส่ง/นัดรับ"], ["done", "เสร็จแล้ว"]];
+function stepOf(o) {
+  if (o.status === "ยกเลิก" || o.status === "ส่งมอบแล้ว" || ["shipped", "completed", "cancelled"].includes(o.fulfillmentStatus)) return "done";
+  if (["pending", "slip_received"].includes(o.paymentStatus)) return "pay";
+  if (["ready_ship", "ready_pickup"].includes(o.fulfillmentStatus)) return "ready";
+  if (["in_production", "qc"].includes(o.fulfillmentStatus)) return "making";
+  return "toshop";
+}
+let step = STEPS.some(([k]) => k === filters.get("step")) ? filters.get("step") : "open";
+const inStep = (o, key = step) => (key === "open" ? stepOf(o) !== "done" : stepOf(o) === key);
 function orderListUrl() {
   const query = new URLSearchParams();
   if (current) query.set("round", current);
@@ -83,15 +94,34 @@ function draw(notifs, lat, ready = lastR) {
     box.append(acts); if (s.pieces) box.append(el("pre", "shop", r.shopText));
   }
   const q = $("q").value.trim().toLowerCase(), f = $("status").value, ul = $("orders"); ul.replaceChildren();
-  const shown = orders.filter((o) => (!f || o.status === f) && (!q || (o.id + " " + o.name + " " + o.phone).toLowerCase().includes(q)));
-  if (!shown.length) ul.append(el("li", "muted", "ไม่พบออเดอร์"));
+  const base = orders.filter((o) => (!f || o.status === f) && (!q || (o.id + " " + o.name + " " + o.phone).toLowerCase().includes(q)));
+  // Tabs apply to the full list only; a search or a dashboard queue looks across every step.
+  const useTabs = !filteredQueue && !q;
+  $("stepTabs").hidden = !useTabs;
+  if (useTabs) $("stepTabs").replaceChildren(...STEPS.map(([key, label]) => {
+    const n = base.filter((o) => inStep(o, key)).length, btn = el("button", "secondary filter-chip", label + " " + n); btn.type = "button";
+    btn.setAttribute("aria-pressed", String(key === step));
+    btn.onclick = () => { step = key; const u = new URL(location.href); u.searchParams.set("step", key); history.replaceState(null, "", u); draw(lastN, lastL); };
+    return btn;
+  }));
+  const rankOf = (o) => STEPS.findIndex(([k]) => k === stepOf(o));
+  const shown = useTabs ? base.filter((o) => inStep(o)) : base;
+  if (useTabs && step === "open") shown.sort((a, b) => rankOf(a) - rankOf(b)); // stable: newest first inside each step
+  if (!shown.length) ul.append(el("li", "muted", useTabs && step === "open" ? "ไม่มีออเดอร์ค้าง ทุกออเดอร์เสร็จแล้ว" : "ไม่พบออเดอร์"));
+  let lastStep = null;
   for (const o of shown) {
+    if (useTabs && step === "open" && stepOf(o) !== lastStep) { lastStep = stepOf(o); ul.append(el("li", "step-head", STEPS.find(([k]) => k === lastStep)[1])); }
     const li = el("li"), g = el("div", "grow"), t = el("strong", "", o.id); const b = el("span", "badge " + (CLS[o.status] || ""), o.status);
     g.append(t, b, el("span", "tag", o.roundId)); if (o.isTest) g.append(el("span", "tag", "ทดสอบ"));
     // The status badge says "ส่งร้านแล้ว" from the factory until delivery (V1 status), so name the shipping step separately.
     if (o.delivery === "ship" && o.fulfillmentStatus === "shipped") g.append(el("span", "tag", "จัดส่งแล้ว")); else if (o.delivery === "ship" && o.fulfillmentStatus === "ready_ship") g.append(el("span", "tag", "รอส่งพัสดุ")); if (o.payment?.legacyPayee && o.status === "รอโอน") g.append(el("span", "tag", "QR บัญชีเดิม"));
-    g.append(el("br"), document.createTextNode(o.name + " · " + o.phone + " · " + ({ city: "นัดรับในเมือง", event: "รับที่งาน", ship: "จัดส่ง" }[o.delivery])), el("br"),
-      el("small", "muted", o.items.map((i) => i.name + " " + (i.sleeve === "short" ? "แขนสั้น" : "แขนยาว") + " " + i.size + "×" + i.qty).join(", ")), el("br"), el("b", "", baht(o.total) + (o.shipping ? " (รวมส่ง " + baht(o.shipping) + ")" : "")));
+    // Glance line: who, how they receive it, how much and how many pieces; the item list and phone open on tap.
+    const pieces = o.items.reduce((n, i) => n + i.qty, 0);
+    g.append(el("br"), document.createTextNode(o.name + " · " + ({ city: "นัดรับในเมือง", event: "รับที่งาน", ship: "จัดส่ง" }[o.delivery])), el("br"),
+      el("b", "", baht(o.total) + (o.shipping ? " (รวมส่ง " + baht(o.shipping) + ")" : "") + " · " + pieces + " ตัว"));
+    const more = el("details", "order-items"); more.append(el("summary", "", "ดูรายการสินค้าและเบอร์โทร"),
+      el("small", "muted", o.items.map((i) => i.name + " " + (i.sleeve === "short" ? "แขนสั้น" : "แขนยาว") + " " + i.size + "×" + i.qty).join(", ")), el("br"), el("small", "", "โทร " + o.phone));
+    g.append(more);
     const acts = el("div", "acts"), secondaryActs = el("div", "order-secondary");
     const primaryMove = queue === "pickup" ? "ส่งมอบแล้ว" : o.moves.find((to) => ["ชำระแล้ว", "ส่งมอบแล้ว"].includes(to));
     for (const to of o.moves) {
