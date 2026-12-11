@@ -93,3 +93,7 @@ body.v9-skin .facts dd{text-align:start}
 body.v9-skin .map{font-weight:700}
 body.v9-skin .detail-head .button:not(.registration-submit),body.v9-skin .hero .button:not(.registration-submit),body.v9-skin .hero .cta{background:#EEEAE1;border-color:#EEEAE1;color:#161512}
 body.v9-skin .hero .button.ghost{background:transparent;color:#EEEAE1;border-color:#EEEAE1}
+body.v9-skin .community .cta{background:#EEEAE1;border-color:#EEEAE1;color:#161512}
+body.v9-skin .community .cta:hover{background:#fff;border-color:#fff;color:#161512}
+body.v9-skin .community a.run-link{background:transparent;border-color:#EEEAE1;color:#EEEAE1}
+body.v9-skin .community a.run-link:hover{background:#EEEAE1;color:#161512}
