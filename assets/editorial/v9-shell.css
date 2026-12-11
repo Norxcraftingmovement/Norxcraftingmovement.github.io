@@ -99,3 +99,5 @@ body.v9-skin .community a.run-link{background:transparent;border-color:#EEEAE1;c
 body.v9-skin .community a.run-link:hover{background:#EEEAE1;color:#161512}
 .hdr .hr{display:flex;align-items:center;gap:8px}
 @media (min-width:1024px){.ft .grid>div:first-child{grid-column:1/-1}.ft .grid>div:not(:first-child),.ft .grid>nav{grid-column:1/-1}.ft .grid>nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:40px;max-width:900px;margin-top:56px}}
+body.v9-skin .ft .cbox{border:0;padding:0;margin-top:40px;max-width:30rem}
+.ft .cbox a{white-space:nowrap}.ft .cbox a .nw{display:contents}
