@@ -103,3 +103,5 @@ body.v9-skin .ft .cbox{border:0;padding:0;margin-top:40px;max-width:30rem}
 .ft .cbox a{white-space:nowrap}.ft .cbox a .nw{display:contents}
 .hnav a[aria-current="page"]{text-decoration:underline;text-underline-offset:6px;text-decoration-thickness:2px}
 .mfoot a{white-space:nowrap}.mfoot a .nw{display:contents}
+@media (min-width:1024px){html body .ft .grid>nav.fnav{grid-template-columns:repeat(4,minmax(0,1fr));max-width:1100px}}
+html body .ft .cbox{border:0;padding:0;margin-top:40px;max-width:30rem}
