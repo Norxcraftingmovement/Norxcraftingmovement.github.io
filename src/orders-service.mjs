@@ -46,7 +46,24 @@ export async function loadConfigRolling(env, now, store) {
   let config = await loadConfig(env);
   const src = store?.rolling ? core.rollingSource(config, now) : null;
   if (!src) return config;
-  const n = core.weeklySuccessor(src), at = (x) => iso(Date.parse(x));
+  const at = (x) => iso(Date.parse(x));
+  if (src.state === "open") {
+    // No real orders (test, cancelled and refunded orders don't count) → extend this round instead of opening the next one.
+    // The closes_at guard makes concurrent requests extend it once.
+    const x = core.extendedRound(src, now);
+    const res = await env.ORDERS_DB.prepare(
+      `UPDATE rounds SET closes_at=?1, payment_due_at=?2, deliveries=?3, ready_text=?4 WHERE id=?5 AND status='open' AND closes_at=?6
+       AND NOT EXISTS (SELECT 1 FROM orders WHERE round_id=?5 AND is_test=0 AND payment_status NOT IN ('cancelled','refunded') AND fulfillment_status<>'cancelled')`)
+      .bind(at(x.closesAt), at(x.paymentDue), J(x.deliveries), x.readyText, src.dbId, src.closesAt).run();
+    if (res?.meta?.changes) {
+      await audit(env, "system", "round.extend", src.id, { closesAt: src.closesAt, paymentDue: src.paymentDue }, { closesAt: at(x.closesAt), paymentDue: at(x.paymentDue) });
+      return loadConfig(env);
+    }
+    config = await loadConfig(env);
+    const again = core.rollingSource(config, now);
+    if (!again || again.dbId !== src.dbId) return config; // another request already extended it
+  }
+  const n = core.weeklySuccessor(src);
   await env.ORDERS_DB.prepare(
     `INSERT OR IGNORE INTO rounds(code,name,opens_at,closes_at,payment_due_at,shipping_baht,supplier_shipping_baht,deliveries,ready_text,status,successor_of)
      VALUES ('ROUND-'||printf('%03d',(SELECT COALESCE(MAX(CAST(SUBSTR(code,7) AS INTEGER)),0)+1 FROM rounds)),?1,?2,?3,?4,?5,?6,?7,?8,'open',?9)`)

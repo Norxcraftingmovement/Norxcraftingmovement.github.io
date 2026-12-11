@@ -67,6 +67,14 @@ export function weeklySuccessor(round, opts) {
     shipping: round.shipping, supplierShipping: round.supplierShipping, deliveries: (round.deliveries || []).filter((d) => d !== "event"), readyText: readyEstimate(cut, o.minDays, o.maxDays),
   };
 }
+// Owner rule: a round that closed with no real orders is not followed by a new round; its cut-off moves to the next Sunday
+// instead, so empty rounds don't pile up. The cut-off is counted from now when the round closed long ago. 'event' is dropped, as for a successor.
+export function extendedRound(round, t, opts) {
+  const o = Object.assign({ minDays: 7, maxDays: 15 }, opts || {});
+  const cut = nextSundayCutoff(Math.max(Date.parse(round.closesAt) + 1000, t));
+  const gap = round.paymentDue && Date.parse(round.paymentDue) >= Date.parse(round.closesAt) ? Date.parse(round.paymentDue) - Date.parse(round.closesAt) : 3606e4;
+  return { closesAt: bkk(cut), paymentDue: bkk(cut + gap), deliveries: (round.deliveries || []).filter((d) => d !== "event"), readyText: readyEstimate(cut, o.minDays, o.maxDays) };
+}
 export function rollingSource(c, t) {
   if (currentRound(c, t) || nextRound(c, t)) return null;
   const r = c.rounds.filter((x) => x.state !== "draft" && x.closesAt).sort((a, b) => Date.parse(b.closesAt) - Date.parse(a.closesAt))[0];

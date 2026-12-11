@@ -129,6 +129,7 @@ test("public config: V1 shape the storefront (shop.js) reads; no secrets (test k
 });
 test("weekly rolling rounds: successor created once (even under concurrency), V1 naming/dates, 'event' dropped",async()=>{
   const {env,sqlite}=await setupV1({rolling:true});
+  await svc.submitOrder(env,orderInput({roundId:"ROUND-002"}),{now:T0+8*DAY}); // round 2 has a real order, so it is followed, not extended
   const after=T0+20*DAY; // both seeded rounds closed long ago
   const cs=await Promise.all(Array.from({length:8},()=>svc.publicConfig(env,after)));
   assert.equal(count(sqlite,"rounds"),3);
@@ -139,6 +140,32 @@ test("weekly rolling rounds: successor created once (even under concurrency), V1
   assert.equal(r.ready_text,expect.readyText);assert.ok(cs.every(c=>c.ok));
   // not rolling → nothing created
   const off=await setupV1({rolling:false});await svc.publicConfig(off.env,after);assert.equal(count(off.sqlite,"rounds"),2);
+});
+test("weekly rolling rounds: a round that closed with no real orders is extended to the next Sunday instead (once, audited); test/cancelled orders don't count",async()=>{
+  const {env,sqlite}=await setupV1({rolling:true});
+  const after=T0+20*DAY; // round 2 closed a week ago with no orders
+  const cs=await Promise.all(Array.from({length:8},()=>svc.publicConfig(env,after)));
+  assert.equal(count(sqlite,"rounds"),2,"no new round");
+  const r=sqlite.prepare("SELECT * FROM rounds WHERE code='ROUND-002'").get();
+  const want=core.nextSundayCutoff(after);
+  assert.equal(r.closes_at,new Date(want).toISOString());assert.ok(Date.parse(r.closes_at)>after);
+  assert.equal(Date.parse(r.payment_due_at)-Date.parse(r.closes_at),T0+14*DAY-(T0+13*DAY+86340e3),"payment gap kept");
+  assert.equal(r.name,"รอบ 2");assert.equal(r.status,"open");assert.equal(r.deliveries,'["city","ship"]');assert.match(r.ready_text,/^สินค้าพร้อมประมาณ /);
+  assert.ok(cs.every(c=>c.ok&&c.round&&c.round.id==="ROUND-002"),"storefront takes orders in the extended round");
+  assert.equal(count(sqlite,"audit_log","action='round.extend'"),1,"extended once, audited");
+  const o=await svc.submitOrder(env,orderInput({roundId:"ROUND-002"}),{now:after});assert.equal(o.roundId,"ROUND-002");
+  // a round holding only test, cancelled or refunded orders still counts as empty
+  const t=await setupV1({rolling:true});
+  for(const k of [1,2,3])await svc.submitOrder(t.env,orderInput({roundId:"ROUND-002"}),{now:T0+8*DAY});
+  const ids=t.sqlite.prepare("SELECT id FROM orders ORDER BY id").all().map(x=>x.id);
+  t.sqlite.prepare("UPDATE orders SET is_test=1 WHERE id=?").run(ids[0]);
+  t.sqlite.prepare("UPDATE orders SET payment_status='cancelled',fulfillment_status='cancelled' WHERE id=?").run(ids[1]);
+  t.sqlite.prepare("UPDATE orders SET payment_status='refunded' WHERE id=?").run(ids[2]);
+  await svc.publicConfig(t.env,after);
+  assert.equal(count(t.sqlite,"rounds"),2);assert.equal(t.sqlite.prepare("SELECT closes_at c FROM rounds WHERE code='ROUND-002'").get().c,new Date(want).toISOString());
+  // a round the owner closed by hand is followed by a new round as before
+  const m=await setupV1({rolling:true});m.sqlite.exec("UPDATE rounds SET status='closed' WHERE code='ROUND-002'");
+  await svc.publicConfig(m.env,after);assert.equal(count(m.sqlite,"rounds"),3);
 });
 test("round codes keep V1 sequence (ROUND-NNN) when created from admin; overlap/validation rules",async()=>{
   const {env,sqlite}=await setupV1();
