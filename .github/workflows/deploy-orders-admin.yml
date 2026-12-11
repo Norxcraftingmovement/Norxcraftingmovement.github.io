@@ -6,14 +6,21 @@
 #   3. Job "deploy" waits in the protected environment `orders-admin-production`.
 #      The owner gets a "Review deployments" request in the GitHub app and presses Approve (or Reject).
 #   4. After Approve: upload a new version of norx-orders and switch 100% of traffic to it.
+#   5. Then replace ONLY the code of the shop Worker norx-orders-public (the one behind /api/orders), so the shop runs
+#      the same round rules as Admin. Its settings stay exactly as they are in Cloudflare: database, rate limit,
+#      e-mail notification, cron, variables and compatibility date are not sent and not changed
+#      (Cloudflare API "Replace Worker script content without touching config or metadata").
 #
 # Safety
 #   - The Cloudflare token is an ENVIRONMENT secret of `orders-admin-production`, so it is unreachable until Approve.
 #     If the environment or secret is missing, the job stops before anything is uploaded.
 #   - Only the Worker norx-orders is touched. Routes, dashboard variables and secrets are kept (keep_vars, no routes).
 #   - Same settings as the hand-run packages used on 11 Dec 2026 (D1 ORDERS_DB only, compatibility date 2026-11-26).
-#   - Rollback: Cloudflare dashboard > Workers > norx-orders > Deployments > previous version > Deploy,
-#     or push the previous commit to `deploy/orders-admin` and approve again.
+#   - The shop step first checks, read-only, that norx-orders-public exists with its bindings ORDERS_DB, ORDERS_LIMITER
+#     and EMAIL and its cron; if not, or if the token cannot reach it, it stops and the shop is left unchanged.
+#     It prints binding names and types only (never the notification address), and checks them again afterwards.
+#   - Rollback: Cloudflare dashboard > Workers > norx-orders (or norx-orders-public) > Deployments > previous version
+#     > Deploy, or push the previous commit to `deploy/orders-admin` and approve again.
 name: Deploy Orders Admin (norx-orders)
 
 on:
@@ -29,6 +36,8 @@ concurrency:
 
 env:
   WORKER_NAME: norx-orders
+  SHOP_WORKER_NAME: norx-orders-public
+  SHOP_CONFIG_FILE: wrangler.orders-public.jsonc
   CONFIG_FILE: wrangler.orders-admin.ci.jsonc
   WRANGLER_VERSION: "4"
   WRANGLER_SEND_METRICS: "false"
@@ -54,6 +63,11 @@ jobs:
         run: node .github/scripts/write-orders-admin-config.mjs "$CONFIG_FILE"
       - name: Bundle the Worker (dry run, nothing uploaded)
         run: npx -y "wrangler@${WRANGLER_VERSION}" deploy --dry-run --outdir .ci-bundle -c "$CONFIG_FILE"
+      - name: Bundle the shop Worker (dry run, nothing uploaded)
+        run: |
+          npx -y "wrangler@${WRANGLER_VERSION}" deploy --dry-run --env="" --outdir .ci-shop -c "$SHOP_CONFIG_FILE"
+          test -s .ci-shop/orders-public-worker.js
+          test "$(ls .ci-shop/*.js | wc -l)" = "1"
 
   deploy:
     name: Deploy norx-orders (waits for owner approval)
@@ -108,9 +122,77 @@ jobs:
           VERSION_ID: ${{ steps.upload.outputs.version_id }}
           MSG: ${{ steps.upload.outputs.message }}
         run: npx -y "wrangler@${WRANGLER_VERSION}" versions deploy "${VERSION_ID}@100%" -y -c "$CONFIG_FILE" --message "$MSG"
+      - name: "Shop: check norx-orders-public in Cloudflare (read-only)"
+        id: shopcheck
+        run: |
+          API="https://api.cloudflare.com/client/v4/accounts/${CLOUDFLARE_ACCOUNT_ID}/workers/scripts/${SHOP_WORKER_NAME}"
+          get() { curl -sS -H "Authorization: Bearer ${CLOUDFLARE_API_TOKEN}" "$API/$1"; }
+          SETTINGS="$(get settings)"
+          if [ "$(printf '%s' "$SETTINGS" | jq -r '.success')" != "true" ]; then
+            printf '%s' "$SETTINGS" | jq -c '.errors' || true
+            echo "::error::Cannot read ${SHOP_WORKER_NAME} (the token may not cover it). Admin is deployed; the shop is unchanged."
+            exit 1
+          fi
+          BINDINGS="$(printf '%s' "$SETTINGS" | jq -c '[.result.bindings[] | {name, type}] | sort_by(.name)')"
+          echo "Bindings now (names and types only): $BINDINGS"
+          for want in 'ORDERS_DB d1' 'ORDERS_LIMITER ratelimit' 'EMAIL send_email'; do
+            set -- $want
+            if ! printf '%s' "$BINDINGS" | jq -e --arg n "$1" --arg t "$2" 'any(.[]; .name == $n and .type == $t)' >/dev/null; then
+              echo "::error::${SHOP_WORKER_NAME} has no binding $1 ($2). Stopped; the shop is unchanged."
+              exit 1
+            fi
+          done
+          CRONS="$(get schedules | jq -c '[.result.schedules[].cron] | sort')"
+          echo "Cron now: $CRONS"
+          if [ "$CRONS" != '["* * * * *"]' ]; then
+            echo "::error::Unexpected cron on ${SHOP_WORKER_NAME}. Stopped; the shop is unchanged."
+            exit 1
+          fi
+          BEFORE="$(get deployments | jq -r '.result.deployments | sort_by(.created_on) | last | .versions[0].version_id // empty')"
+          echo "Live version before (rollback target): ${BEFORE:-unknown}"
+          echo "bindings=$BINDINGS" >> "$GITHUB_OUTPUT"
+          echo "before=$BEFORE" >> "$GITHUB_OUTPUT"
+      - name: "Shop: bundle the new code"
+        run: |
+          npx -y "wrangler@${WRANGLER_VERSION}" deploy --dry-run --env="" --outdir .ci-shop -c "$SHOP_CONFIG_FILE"
+          test -s .ci-shop/orders-public-worker.js
+          test "$(ls .ci-shop/*.js | wc -l)" = "1"
+      - name: "Shop: replace the code only (settings untouched)"
+        run: |
+          API="https://api.cloudflare.com/client/v4/accounts/${CLOUDFLARE_ACCOUNT_ID}/workers/scripts/${SHOP_WORKER_NAME}"
+          OUT="$(curl -sS -X PUT "$API/content" -H "Authorization: Bearer ${CLOUDFLARE_API_TOKEN}" \
+            -F 'metadata={"main_module":"orders-public-worker.js"};type=application/json' \
+            -F 'orders-public-worker.js=@.ci-shop/orders-public-worker.js;type=application/javascript+module')"
+          if [ "$(printf '%s' "$OUT" | jq -r '.success')" != "true" ]; then
+            printf '%s' "$OUT" | jq -c '.errors' || true
+            echo "::error::Shop code upload failed. Admin is deployed; the shop is unchanged."
+            exit 1
+          fi
+          echo "Shop code replaced."
+      - name: "Shop: check again (read-only)"
+        id: shopafter
+        env:
+          BINDINGS_BEFORE: ${{ steps.shopcheck.outputs.bindings }}
+          BEFORE: ${{ steps.shopcheck.outputs.before }}
+        run: |
+          API="https://api.cloudflare.com/client/v4/accounts/${CLOUDFLARE_ACCOUNT_ID}/workers/scripts/${SHOP_WORKER_NAME}"
+          get() { curl -sS -H "Authorization: Bearer ${CLOUDFLARE_API_TOKEN}" "$API/$1"; }
+          AFTER_B="$(get settings | jq -c '[.result.bindings[] | {name, type}] | sort_by(.name)')"
+          CRONS="$(get schedules | jq -c '[.result.schedules[].cron] | sort')"
+          DEP="$(get deployments | jq -c '.result.deployments | sort_by(.created_on) | last | .versions')"
+          NOW="$(printf '%s' "$DEP" | jq -r '.[0].version_id // empty')"
+          echo "Bindings after: $AFTER_B"; echo "Cron after: $CRONS"; echo "Live versions now: $DEP"
+          echo "now=$NOW" >> "$GITHUB_OUTPUT"
+          [ "$AFTER_B" = "$BINDINGS_BEFORE" ] || { echo "::error::Shop bindings changed. Check Cloudflare now; rollback version: $BEFORE"; exit 1; }
+          [ "$CRONS" = '["* * * * *"]' ] || { echo "::error::Shop cron changed. Check Cloudflare now; rollback version: $BEFORE"; exit 1; }
+          [ -n "$NOW" ] && [ "$NOW" != "$BEFORE" ] || { echo "::error::No new shop version is live. Check Cloudflare; rollback version: $BEFORE"; exit 1; }
+          [ "$(printf '%s' "$DEP" | jq -r 'length')" = "1" ] && [ "$(printf '%s' "$DEP" | jq -r '.[0].percentage')" = "100" ] \
+            || { echo "::error::New shop version is not at 100%. Check Cloudflare; rollback version: $BEFORE"; exit 1; }
       - name: Summary
         env:
           VERSION_ID: ${{ steps.upload.outputs.version_id }}
+          SHOP_NOW: ${{ steps.shopafter.outputs.now }}
+          SHOP_BEFORE: ${{ steps.shopcheck.outputs.before }}
         run: |
           {
             echo "### norx-orders deployed"
@@ -118,4 +200,9 @@ jobs:
             echo "- Cloudflare version: \`${VERSION_ID}\`"
             echo "- Git commit: \`${GITHUB_SHA}\`"
             echo "- Rollback: Cloudflare dashboard > norx-orders > Deployments > previous version > Deploy"
+            echo ""
+            echo "### norx-orders-public (shop) code replaced, settings untouched"
+            echo ""
+            echo "- Cloudflare version now: \`${SHOP_NOW}\`"
+            echo "- Rollback: Cloudflare dashboard > norx-orders-public > Deployments > \`${SHOP_BEFORE}\` > Deploy"
           } >> "$GITHUB_STEP_SUMMARY"
