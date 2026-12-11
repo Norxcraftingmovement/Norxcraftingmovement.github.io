@@ -1,0 +1,29 @@
+/* [Claude] Events page layout on top of events.css and v9-shell.css */
+body.v9-skin .hero{grid-template-columns:minmax(0,58fr) minmax(0,42fr)}
+body.v9-skin .hero-copy{padding-block:clamp(32px,4.5vw,64px)}
+body.v9-skin .hero h1{font-size:clamp(52px,7.5vw,112px)}
+body.v9-skin .hero-photo{height:clamp(300px,30vw,440px);object-position:center 22%}
+body.v9-skin .event.next,body.v9-skin .event.past{display:grid;align-items:center;justify-content:normal}
+body.v9-skin .event.next{grid-template-columns:200px minmax(0,1fr) auto;gap:20px 32px}
+body.v9-skin .event.past{grid-template-columns:96px minmax(0,1fr) auto;gap:14px 24px;padding-block:18px}
+body.v9-skin .ev-ph{display:block;width:100%;height:auto;object-fit:cover;background:#d9d4c8}
+body.v9-skin .event.next .ev-ph{aspect-ratio:4/5}
+body.v9-skin .event.past .ev-ph{aspect-ratio:1/1}
+body.v9-skin .event.next .ev-tx p{margin:6px 0 0}
+body.v9-skin .event.next .ev-tx .meta{margin:0 0 8px}
+body.v9-skin .event.past h3{font-size:clamp(22px,2.6vw,34px)}
+body.v9-skin .event.past .ev-tx p{margin:6px 0 0}
+body.v9-skin .event.past .ev-tx .meta{margin:0 0 6px}
+body.v9-skin .archive-sub{margin-top:44px;font-size:clamp(20px,2.4vw,28px);letter-spacing:-.02em}
+body.v9-skin .archive .button.ghost:not(.registration-submit){background:transparent;color:#161512;border-color:#161512;min-height:44px;padding:0 18px;font-size:14px}
+body.v9-skin .archive .button.ghost:not(.registration-submit):hover{background:#161512;color:#EEEAE1}
+body.v9-skin .archive .button.all{margin-top:32px}
+@media (max-width:660px){
+body.v9-skin .hero-copy{padding-block:28px}
+body.v9-skin .hero-photo{height:clamp(200px,52vw,280px);object-position:center 18%}
+body.v9-skin .event.next{grid-template-columns:minmax(0,1fr);gap:16px}
+body.v9-skin .event.next .ev-ph{aspect-ratio:4/3}
+body.v9-skin .event.next .button{justify-self:start}
+body.v9-skin .event.past{grid-template-columns:72px minmax(0,1fr);gap:12px 16px}
+body.v9-skin .event.past .button{grid-column:2;justify-self:start}
+}
