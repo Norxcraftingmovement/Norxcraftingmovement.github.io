@@ -325,3 +325,18 @@ a.dashboard-queue-content:hover .dashboard-arrow{background:transparent}
 .orders-page .other-acts{margin-top:6px}.orders-page .other-acts button{min-height:40px;font-size:13px}
 .orders-page .acts a.btn{display:inline-flex;align-items:center;min-height:44px;border-radius:999px;padding:8px 18px;font-size:14px}
 @media (max-width:640px){.orders-page .acts > button,.orders-page .acts > a.btn{flex:1 1 100%;justify-content:center}}
+/* Status chips and tabs on every page: the chosen one is filled dark with white text, the others stay light with dark text */
+button.filter-chip,button.ship-tab{background:#fffc;color:#20211f;border:1px solid #cfc6b8;font-weight:500}
+button.filter-chip:hover:not(:disabled),button.ship-tab:hover:not(:disabled){background:#fff;color:#20211f;border-color:#8d8478}
+button.filter-chip[aria-pressed=true],button.ship-tab[aria-pressed=true],button.filter-chip[aria-pressed=true]:hover,button.ship-tab[aria-pressed=true]:hover{background:#20211f;color:#fff;border-color:#20211f;font-weight:700}
+/* Order and pick-up card buttons: every button the same width, whatever its label */
+.orders-page .acts{display:grid;grid-template-columns:repeat(auto-fill,200px);gap:8px;align-items:stretch}
+.orders-page .acts > button,.orders-page .acts > a.btn{width:100%;min-height:44px;justify-content:center;text-align:center;white-space:normal;margin:0;flex:none}
+.pickup-card .row{display:grid;grid-template-columns:repeat(auto-fill,200px);gap:8px}
+.pickup-card .row > button,.pickup-card .row > a.btn{width:100%;min-height:44px;display:inline-flex;align-items:center;justify-content:center;text-align:center;margin:0}
+@media (max-width:640px){.orders-page .acts,.pickup-card .row{grid-template-columns:repeat(auto-fit,minmax(140px,1fr))}}
+/* No browser blue anywhere: no blue flash on tap, ticks and focus rings in the page's own dark/earth colours */
+html{-webkit-tap-highlight-color:transparent}
+input[type=checkbox],input[type=radio]{accent-color:#20211f}
+button:focus,a:focus,summary:focus,input:focus,select:focus,textarea:focus{outline-color:var(--earth)}
+button:focus:not(:focus-visible),a:focus:not(:focus-visible),summary:focus:not(:focus-visible){outline:none}

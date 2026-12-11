@@ -16,7 +16,7 @@ function drawFilter() {
   $("deliveryFilter").replaceChildren(...VIA.map(([key, label]) => {
     const b = el("button", "secondary filter-chip", label + " " + counts[key]); b.type = "button";
     b.setAttribute("aria-pressed", String(key === via));
-    b.onclick = () => { via = key; const u = new URL(location.href); u.searchParams.set("via", key); history.replaceState(null, "", u); draw(); };
+    b.onclick = () => { via = key === via ? "all" : key; const u = new URL(location.href); u.searchParams.set("via", via); history.replaceState(null, "", u); draw(); }; // tap the chosen chip again: back to all
     return b;
   }));
 }

@@ -111,7 +111,8 @@ function draw(notifs, lat, ready = lastR) {
   if (useTabs) $("stepTabs").replaceChildren(...STEPS.map(([key, label]) => {
     const n = base.filter((o) => inStep(o, key)).length, btn = el("button", "secondary filter-chip", label + " " + n); btn.type = "button";
     btn.setAttribute("aria-pressed", String(key === step));
-    btn.onclick = () => { step = key; const u = new URL(location.href); u.searchParams.set("step", key); history.replaceState(null, "", u); draw(lastN, lastL); };
+    btn.onclick = () => { step = key === step ? "open" : key; const u = new URL(location.href); u.searchParams.set("step", step); // tap the chosen tab again: back to ยังไม่เสร็จ
+      history.replaceState(null, "", u); draw(lastN, lastL); };
     return btn;
   }));
   const rankOf = (o) => STEPS.findIndex(([k]) => k === stepOf(o));

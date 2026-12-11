@@ -32,7 +32,7 @@ function drawTabs() {
   $("shipTabs").replaceChildren(...TABS.map(([key, label, , countKey]) => {
     const b = el("button", "secondary ship-tab", label + (counts ? " " + counts[countKey] : "")); b.type = "button";
     b.setAttribute("aria-pressed", String(key === tab));
-    b.onclick = () => { if (tab === key) return; tab = key; sel.clear(); const u = new URL(location.href); u.searchParams.delete("queue"); u.searchParams.set("tab", key); history.replaceState(null, "", u); loadOrders(); };
+    b.onclick = () => { const first = TABS[0][0], next = tab === key ? first : key; if (next === tab) return; tab = next; /* tap the chosen tab again: back to the first tab */ sel.clear(); const u = new URL(location.href); u.searchParams.delete("queue"); u.searchParams.set("tab", tab); history.replaceState(null, "", u); loadOrders(); };
     return b;
   }));
   $("tabHint").textContent = TABS.find(([k]) => k === tab)?.[4] ?? "";
