@@ -6,9 +6,10 @@ let bg=getComputedStyle(document.body).backgroundColor;const L=lum(bg);
 if(h.classList.contains('ink')){if(L===null||L<.5)bg='#EEEAE1';}else if(L===null||L>.5){bg='#161512';}
 h.style.setProperty('--hsolid',bg);h.style.setProperty('--hbgc',cs.backgroundColor);h.style.setProperty('--hbgi',cs.backgroundImage);
 let sp=null;if(inFlow){sp=document.createElement('div');sp.className='hdr-space';sp.setAttribute('aria-hidden','true');h.parentNode.insertBefore(sp,h);}
-const size=()=>root.style.setProperty('--hdr-h',h.offsetHeight+'px');
+let anim=0;const size=()=>{if(anim||h.classList.contains('sm'))return;root.style.setProperty('--hdr-h',h.offsetHeight+'px');};
 size();h.classList.add('hfx');root.classList.add('hfx-on');
 if('ResizeObserver'in window)new ResizeObserver(size).observe(h);else addEventListener('resize',size);
 const D=64;let t=false;
-const set=()=>{t=false;const p=Math.min(1,Math.max(0,(window.scrollY||0)/D));h.style.setProperty('--hp',p.toFixed(3));};
+const set=()=>{t=false;const y=window.scrollY||0,p=Math.min(1,Math.max(0,y/D));h.style.setProperty('--hp',p.toFixed(3));
+const sm=h.classList.contains('sm');if(!sm&&y>32){h.classList.add('sm');}else if(sm&&y<8){h.classList.remove('sm');clearTimeout(anim);anim=setTimeout(()=>{anim=0;size();},350);}};
 addEventListener('scroll',()=>{if(!t){t=true;requestAnimationFrame(set);}},{passive:true});set();})();
