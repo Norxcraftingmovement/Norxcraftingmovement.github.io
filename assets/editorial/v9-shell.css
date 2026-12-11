@@ -102,3 +102,4 @@ body.v9-skin .community a.run-link:hover{background:#EEEAE1;color:#161512}
 body.v9-skin .ft .cbox{border:0;padding:0;margin-top:40px;max-width:30rem}
 .ft .cbox a{white-space:nowrap}.ft .cbox a .nw{display:contents}
 .hnav a[aria-current="page"]{text-decoration:underline;text-underline-offset:6px;text-decoration-thickness:2px}
+.mfoot a{white-space:nowrap}.mfoot a .nw{display:contents}
