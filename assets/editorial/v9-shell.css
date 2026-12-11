@@ -112,4 +112,5 @@ html body .hdr.bar.ink .logo img{filter:brightness(0)}
 html body .hdr.bar.ink .hnav a{color:#161512}
 html body .hdr.bar.ink .hb{border-color:#161512;background:transparent;color:#161512}
 html body .hdr.bar.ink .hb.on{background:#161512;color:#EEEAE1}
+html body .hdr .hnav a[aria-current]{border-bottom-color:transparent}
 /* [Claude] header-blend end */
