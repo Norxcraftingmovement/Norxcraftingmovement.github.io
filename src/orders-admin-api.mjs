@@ -56,7 +56,8 @@ export async function labelOrders(url, env) {
   if (printed === "1") where.push("COALESCE(s.label_printed_count,0)>0");
   const { results } = await env.ORDERS_DB.prepare(
     `SELECT o.id, o.order_no AS orderNo, o.is_test AS isTest, o.payment_status AS paymentStatus, o.fulfillment_status AS fulfillmentStatus, a.recipient,
-            COALESCE(s.label_printed_count,0) AS printedCount, s.provider, s.tracking_no AS trackingNo, s.shipped_at AS shippedAt
+            COALESCE(s.label_printed_count,0) AS printedCount, s.provider, s.tracking_no AS trackingNo, s.shipped_at AS shippedAt,
+            a.phone || '|' || a.postal_code AS recipientKey
      FROM orders o JOIN shipping_addresses a ON a.order_id=o.id LEFT JOIN shipments s ON s.order_id=o.id
      WHERE ${where.join(" AND ")} ORDER BY o.id DESC LIMIT 100`).bind(...args).all();
   return json({ ok: true, orders: results });
@@ -103,19 +104,28 @@ export async function putAddress(request, env, actor, orderId) {
   return json({ ok: true });
 }
 
+// Combined box (owner 11 Dec 2026): orders going to the SAME recipient may be packed in one parcel and share one tracking
+// number. "Same recipient" = same phone AND same postal code on the shipping address. A missing address never matches.
+// Any other reuse of a number is still refused (case-insensitive), so a typo cannot silently attach a parcel to a stranger.
+const sameRecipient = (x, y) => `COALESCE(${x}.phone=${y}.phone AND ${x}.postal_code=${y}.postal_code, 0)`;
+const COMBINE_RULE = " (ใช้เลขเดียวกันได้เฉพาะออเดอร์ที่รวมกล่องส่งผู้รับคนเดียวกัน: เบอร์โทรและรหัสไปรษณีย์ตรงกัน)";
+
 // Provider and tracking number only (R5 fix). The shipped DATE is not set here: an order counts as shipped, and leaves the
-// ready-to-ship queue, only through the batch "บันทึกจัดส่ง", which also moves its status to shipped. A stored date is never
-// changed or cleared from this form, so correcting a tracking number after shipping still works (send no date, or the same one).
+// ready-to-ship queue, only through "ส่งแล้ว · บันทึกจัดส่ง" (shipBatch, one or many orders), which also moves its status
+// to shipped. A stored date is never changed or cleared from this form, so correcting a tracking number after shipping
+// still works (send no date, or the same one).
 export async function putShipment(request, env, actor, orderId) {
   const b = await body(request); if (!b) return bad("BAD_REQUEST");
   const provider = clean(b.provider ?? "", 40) ?? "", tracking = clean(b.trackingNo ?? "", 40) ?? "", date = b.shippedAt ?? null;
   if (provider.length > 40 || !/^[A-Za-z0-9-]{0,40}$/.test(tracking) || (date !== null && !/^\d{4}-\d{2}-\d{2}$/.test(date))) return bad("INVALID_SHIPMENT");
   if (!(await env.ORDERS_DB.prepare("SELECT 1 AS x FROM orders WHERE id=?1").bind(orderId).first())) return bad("NOT_FOUND", 404);
   const before = await env.ORDERS_DB.prepare("SELECT provider,tracking_no,shipped_at FROM shipments WHERE order_id=?1").bind(orderId).first();
-  if (date !== null && date !== (before?.shipped_at ?? null)) throw new UserError('วันที่ส่งกำหนดได้เฉพาะตอนกด "บันทึกจัดส่ง" (หลายรายการ) เพราะต้องเปลี่ยนสถานะออเดอร์เป็นจัดส่งแล้วพร้อมกัน');
-  // Same rule as the batch: one tracking number belongs to one order (checked case-insensitively).
-  const taken = tracking && await env.ORDERS_DB.prepare("SELECT o.order_no AS orderNo FROM shipments s JOIN orders o ON o.id=s.order_id WHERE upper(s.tracking_no)=upper(?1) AND s.order_id<>?2 LIMIT 1").bind(tracking, orderId).first();
-  if (taken) throw new UserError("เลขพัสดุนี้ผูกกับออเดอร์ " + taken.orderNo + " แล้ว");
+  if (date !== null && date !== (before?.shipped_at ?? null)) throw new UserError('วันที่ส่งกำหนดได้เฉพาะตอนกด "ส่งแล้ว · บันทึกจัดส่ง" เพราะต้องเปลี่ยนสถานะออเดอร์เป็นจัดส่งแล้วพร้อมกัน');
+  // Same rule as the batch: a number belongs to one order, or to orders combined in one box for the same recipient.
+  const taken = tracking && await env.ORDERS_DB.prepare(`SELECT o.order_no AS orderNo FROM shipments s JOIN orders o ON o.id=s.order_id
+     LEFT JOIN shipping_addresses other ON other.order_id=s.order_id LEFT JOIN shipping_addresses mine ON mine.order_id=?2
+     WHERE upper(s.tracking_no)=upper(?1) AND s.order_id<>?2 AND ${sameRecipient("other", "mine")}=0 LIMIT 1`).bind(tracking, orderId).first();
+  if (taken) throw new UserError("เลขพัสดุนี้ผูกกับออเดอร์ " + taken.orderNo + " แล้ว" + COMBINE_RULE);
   await env.ORDERS_DB.prepare(`INSERT INTO shipments(order_id,provider,tracking_no) VALUES (?1,?2,?3)
      ON CONFLICT(order_id) DO UPDATE SET provider=excluded.provider, tracking_no=excluded.tracking_no`)
     .bind(orderId, provider || null, tracking || null).run();
@@ -135,22 +145,31 @@ export async function shipBatch(request, env, actor, now = Date.now()) {
     return { order, carrier, tracking };
   });
   if (new Set(rows.map(r => r.order)).size !== rows.length) throw new UserError("เลขออเดอร์ซ้ำในชุด");
-  if (new Set(rows.map(r => r.tracking)).size !== rows.length) throw new UserError("เลขพัสดุซ้ำในชุด");
+  // The same number twice in one batch is a combined box: allowed only for the same recipient (checked in SQL below).
   const date = b.shippedAt;
   const parsed = typeof date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(date) ? new Date(date + "T00:00:00Z") : null;
   if (!parsed || !Number.isFinite(+parsed) || parsed.toISOString().slice(0, 10) !== date) throw new UserError("วันที่ส่งไม่ถูกต้อง");
   const db = env.ORDERS_DB, input = JSON.stringify(rows), at = new Date(now).toISOString();
   const requested = `SELECT json_extract(value,'$.order') AS order_no,
     json_extract(value,'$.carrier') AS carrier,json_extract(value,'$.tracking') AS tracking FROM json_each(?1)`;
+  // A row is refused when its order is not ready to ship, or its number is shared (in this batch or with an order already
+  // saved) by an order going to a DIFFERENT recipient. Re-checked inside the write batch, so a change in between aborts it.
+  const clash = (from, where) => `EXISTS (SELECT 1 FROM ${from} WHERE ${where} AND ${sameRecipient("other", "mine")}=0)`;
+  const inBatch = clash(`requested q2 LEFT JOIN orders o2 ON o2.order_no=q2.order_no LEFT JOIN shipping_addresses other ON other.order_id=o2.id`,
+    "q2.tracking=q.tracking AND q2.order_no<>q.order_no");
+  const saved = clash(`shipments s LEFT JOIN shipping_addresses other ON other.order_id=s.order_id`, "upper(s.tracking_no)=q.tracking AND s.order_id<>o.id");
   const invalid = `WITH requested AS (${requested})
-    SELECT q.order_no, CASE WHEN o.id IS NULL THEN 'order' ELSE 'tracking' END AS reason
+    SELECT q.order_no, CASE WHEN o.id IS NULL THEN 'order' WHEN ${inBatch} THEN 'batch' ELSE 'tracking' END AS reason
     FROM requested q LEFT JOIN orders o ON o.order_no=q.order_no AND o.delivery='ship'
       AND o.payment_status='confirmed' AND o.fulfillment_status='ready_ship'
       AND EXISTS (SELECT 1 FROM shipping_addresses a WHERE a.order_id=o.id)
       AND NOT EXISTS (SELECT 1 FROM shipments s WHERE s.order_id=o.id AND s.shipped_at IS NOT NULL)
-    WHERE o.id IS NULL OR EXISTS (SELECT 1 FROM shipments s WHERE upper(s.tracking_no)=q.tracking AND s.order_id<>o.id)`;
+    LEFT JOIN shipping_addresses mine ON mine.order_id=o.id
+    WHERE o.id IS NULL OR ${saved} OR ${inBatch}`;
   const issue = await db.prepare(invalid + " LIMIT 1").bind(input).first();
-  if (issue) throw new UserError(issue.order_no + (issue.reason === "tracking" ? " ใช้เลขพัสดุที่ผูกกับออเดอร์อื่นแล้ว" : " ไม่อยู่ในคิวพร้อมจัดส่ง"));
+  if (issue) throw new UserError(issue.order_no + (issue.reason === "order" ? " ไม่อยู่ในคิวพร้อมจัดส่ง"
+    : issue.reason === "batch" ? " ใช้เลขพัสดุซ้ำกับออเดอร์อื่นในชุดนี้ที่ผู้รับไม่ตรงกัน" + COMBINE_RULE
+    : " ใช้เลขพัสดุที่ผูกกับออเดอร์อื่นแล้ว" + COMBINE_RULE));
   // Keep what each order had BEFORE this batch overwrites it (a mistyped number must stay traceable).
   const previous = (await db.prepare(`WITH requested AS (${requested}) SELECT o.order_no AS order_no, s.provider AS provider, s.tracking_no AS tracking FROM requested q JOIN orders o ON o.order_no=q.order_no JOIN shipments s ON s.order_id=o.id`).bind(input).all()).results ?? [];
   try {

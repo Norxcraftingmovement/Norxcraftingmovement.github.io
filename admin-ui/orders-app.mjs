@@ -87,7 +87,9 @@ function draw(notifs, lat, ready = lastR) {
   if (!shown.length) ul.append(el("li", "muted", "ไม่พบออเดอร์"));
   for (const o of shown) {
     const li = el("li"), g = el("div", "grow"), t = el("strong", "", o.id); const b = el("span", "badge " + (CLS[o.status] || ""), o.status);
-    g.append(t, b, el("span", "tag", o.roundId)); if (o.isTest) g.append(el("span", "tag", "ทดสอบ")); if (o.payment?.legacyPayee && o.status === "รอโอน") g.append(el("span", "tag", "QR บัญชีเดิม"));
+    g.append(t, b, el("span", "tag", o.roundId)); if (o.isTest) g.append(el("span", "tag", "ทดสอบ"));
+    // The status badge says "ส่งร้านแล้ว" from the factory until delivery (V1 status), so name the shipping step separately.
+    if (o.delivery === "ship" && o.fulfillmentStatus === "shipped") g.append(el("span", "tag", "จัดส่งแล้ว")); else if (o.delivery === "ship" && o.fulfillmentStatus === "ready_ship") g.append(el("span", "tag", "รอส่งพัสดุ")); if (o.payment?.legacyPayee && o.status === "รอโอน") g.append(el("span", "tag", "QR บัญชีเดิม"));
     g.append(el("br"), document.createTextNode(o.name + " · " + o.phone + " · " + ({ city: "นัดรับในเมือง", event: "รับที่งาน", ship: "จัดส่ง" }[o.delivery])), el("br"),
       el("small", "muted", o.items.map((i) => i.name + " " + (i.sleeve === "short" ? "แขนสั้น" : "แขนยาว") + " " + i.size + "×" + i.qty).join(", ")), el("br"), el("b", "", baht(o.total) + (o.shipping ? " (รวมส่ง " + baht(o.shipping) + ")" : "")));
     const acts = el("div", "acts"), secondaryActs = el("div", "order-secondary");

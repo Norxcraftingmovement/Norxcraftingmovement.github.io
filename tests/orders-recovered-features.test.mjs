@@ -90,6 +90,8 @@ test("batch shipping: only ready-to-ship orders, real date, unique numbers; mark
   assert.deepEqual(st(sqlite,a.id),{p:"confirmed",f:"ready_ship"});
   const post=async body=>{const r=await call(worker,env,ctx,"/api/admin/shipments/batch",{method:"POST",body});return {status:r.status,...(await r.json())}};
   const row=(o,t)=>({orderNo:o.id,provider:"Flash Express",trackingNo:t});
+  // b goes to a DIFFERENT recipient (another synthetic phone), so sharing a number with a is refused (combined box needs the same recipient)
+  sqlite.prepare("UPDATE shipping_addresses SET phone='0899999999' WHERE order_id=(SELECT id FROM orders WHERE order_no=?)").run(b.id);
   assert.match((await post({rows:[row(a,"TH0123456789AA")],shippedAt:"2026-02-30"})).message,/วันที่ส่งไม่ถูกต้อง/);
   assert.match((await post({rows:[row(a,"TH0123456789AA"),row(a,"TH0123456789AB")],shippedAt:"2026-12-12"})).message,/เลขออเดอร์ซ้ำ/);
   assert.match((await post({rows:[row(a,"TH0123456789AA"),row(b,"TH0123456789AA")],shippedAt:"2026-12-12"})).message,/เลขพัสดุซ้ำ/);
@@ -108,6 +110,33 @@ test("batch shipping: only ready-to-ship orders, real date, unique numbers; mark
   assert.match((await post({rows:[row(a,"TH0123456789AC")],shippedAt:"2026-12-12"})).message,/ไม่อยู่ในคิวพร้อมจัดส่ง/,"already shipped");
   assert.match((await post({rows:[row(b,"TH0123456789AA")],shippedAt:"2026-12-12"})).message,/ผูกกับออเดอร์อื่นแล้ว/);
   assert.equal(st(sqlite,b.id).f,"ready_ship");
+});
+
+test("combined box: orders for the same recipient (phone + postal code) share one tracking number, in one batch or later; other recipients are still refused",async()=>{
+  const {env,ctx,sqlite,orders:[a,b,c,d]}=await sentRound({ship:true,count:4});
+  await receiveAll(env,8);
+  const post=async body=>{const r=await call(worker,env,ctx,"/api/admin/shipments/batch",{method:"POST",body});return {status:r.status,...(await r.json())}};
+  const put=async(o,t)=>{const id=sqlite.prepare("SELECT id FROM orders WHERE order_no=?").get(o.id).id;const r=await call(worker,env,ctx,"/api/admin/orders/"+id+"/shipment",{method:"PUT",body:{provider:"Flash Express",trackingNo:t}});return {status:r.status,...(await r.json())}};
+  const row=(o,t)=>({orderNo:o.id,provider:"Flash Express",trackingNo:t});
+  const addr=(o,phone,zip)=>sqlite.prepare("UPDATE shipping_addresses SET phone=?,postal_code=? WHERE order_id=(SELECT id FROM orders WHERE order_no=?)").run(phone,zip,o.id);
+  // a, b: same recipient · c: same phone, other postal code · d: other phone, same postal code (all SYNTHETIC)
+  addr(a,"0800000000","57000");addr(b,"0800000000","57000");addr(c,"0800000000","50000");addr(d,"0811111111","57000");
+  for(const other of [c,d]){
+    const r=await post({rows:[row(a,"TH0123456789CB"),row(other,"TH0123456789CB")],shippedAt:"2026-12-11"});
+    assert.equal(r.status,400);assert.match(r.message,/ผู้รับไม่ตรงกัน/);
+  }
+  assert.equal(sqlite.prepare("SELECT COUNT(*) n FROM orders WHERE fulfillment_status='shipped'").get().n,0,"refused batches change nothing");
+  // a number typed earlier on a (no date) can be typed on b too, but not on c or d
+  assert.equal((await put(a,"TH0123456789CB")).status,200);
+  assert.equal((await put(b,"th0123456789cb")).status,200);
+  for(const other of [c,d]){const r=await put(other,"TH0123456789CB");assert.equal(r.status,400);assert.match(r.message,/รวมกล่อง/);}
+  // one batch, one parcel number for a + b: both shipped on the same date
+  assert.deepEqual(await post({rows:[row(a,"TH0123456789CB"),row(b,"TH0123456789CB")],shippedAt:"2026-12-11"}),{status:200,ok:true,shipped:2});
+  for(const o of [a,b])assert.equal(st(sqlite,o.id).f,"shipped");
+  assert.deepEqual(sqlite.prepare("SELECT upper(tracking_no) t,shipped_at s FROM shipments WHERE upper(tracking_no)='TH0123456789CB' ORDER BY order_id").all().map(r=>({...r})),[{t:"TH0123456789CB",s:"2026-12-11"},{t:"TH0123456789CB",s:"2026-12-11"}]);
+  // once a + b are shipped, c and d still cannot reuse that number
+  for(const other of [c,d]){const r=await post({rows:[row(other,"TH0123456789CB")],shippedAt:"2026-12-11"});assert.equal(r.status,400);assert.match(r.message,/ผูกกับออเดอร์อื่นแล้ว/);}
+  for(const o of [c,d])assert.equal(st(sqlite,o.id).f,"ready_ship");
 });
 
 test("synthetic seed orders (TEST- ids) can be handled from the Admin; other id shapes are still not routed (R5)",async()=>{

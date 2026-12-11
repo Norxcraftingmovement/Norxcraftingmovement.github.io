@@ -2,7 +2,7 @@
 <body class="shipping-surface"><a class="skip" href="#main">ข้ามไปเนื้อหา</a>
 <!--NAV-->
 <main id="main" class="shipping-page"><h1>จัดส่งและใบจ่าหน้า</h1><p class="muted">การพิมพ์หรือส่งออกใบจ่าหน้า <b>ไม่เปลี่ยนสถานะ</b>ออเดอร์เป็นจัดส่งแล้ว</p>
-<section class="flow-guide" aria-label="ขั้นตอนการทำงาน"><p>เลือกออเดอร์ → ตรวจของและพิมพ์ป้าย → ส่งให้ขนส่ง → ใส่เลขพัสดุและยืนยันส่ง</p><a href="/admin/orders/?queue=pickup&includeTest=0">ลูกค้านัดรับ: เปิดคิวส่งมอบ</a></section>
+<section class="flow-guide" aria-label="ขั้นตอนการทำงาน"><p>เลือกออเดอร์ → ตรวจของ พิมพ์ป้ายแปะหน้ากล่อง → นำไปส่งที่ขนส่ง → ได้เลขพัสดุแล้วกด “ส่งแล้ว · บันทึกจัดส่ง”</p><a href="/admin/orders/?queue=pickup&includeTest=0">ลูกค้านัดรับ: เปิดคิวส่งมอบ</a></section>
 <div id="notice" class="notice" role="status" hidden></div>
 <div class="grid shipping-workspace">
 <section class="panel" aria-labelledby="oh"><h2 id="oh">ออเดอร์ที่ต้องจัดส่ง</h2>
@@ -16,21 +16,22 @@
 <div id="slotRow" hidden><label class="f" for="slot">เริ่มวางที่ช่อง (ใช้กระดาษที่เคยพิมพ์ไปบางช่องแล้ว)</label><select id="slot"><option value="0">ช่อง 1 (บนซ้าย)</option><option value="1">ช่อง 2 (บนขวา)</option><option value="2">ช่อง 3 (ล่างซ้าย)</option><option value="3">ช่อง 4 (ล่างขวา)</option></select></div>
 <div id="warn" class="notice err" role="alert" hidden></div>
 <canvas id="preview" width="10" height="10" aria-label="ตัวอย่างใบจ่าหน้า"></canvas>
-<div class="row shipping-print-actions"><button type="button" id="print" disabled>พิมพ์</button><button type="button" class="secondary" id="edit" disabled>แก้ที่อยู่</button></div><details class="section-details shipping-downloads"><summary>ดาวน์โหลดไฟล์ใบจ่าหน้า</summary><div class="row"><button type="button" class="secondary" id="pdf" disabled>ส่งออก PDF</button><button type="button" class="secondary" id="png" disabled>ส่งออก PNG 300 PPI</button></div></details><section class="shipping-record" aria-labelledby="shipmentHeading"><h3 id="shipmentHeading">เลขพัสดุและการส่งของ</h3><p class="muted shipping-hint">กรอกเลขพัสดุไว้ก่อนได้ เมื่อส่งของแล้วจึงบันทึกการจัดส่ง</p><div class="row"><button type="button" class="secondary" id="ship" disabled>กรอกเลขพัสดุ</button><button type="button" id="shipBatch" disabled>บันทึกจัดส่งหลายรายการ</button></div></section>
+<div class="row shipping-print-actions"><button type="button" id="print" disabled>พิมพ์</button><button type="button" class="secondary" id="edit" disabled>แก้ที่อยู่</button></div><details class="section-details shipping-downloads"><summary>ดาวน์โหลดไฟล์ใบจ่าหน้า</summary><div class="row"><button type="button" class="secondary" id="pdf" disabled>ส่งออก PDF</button><button type="button" class="secondary" id="png" disabled>ส่งออก PNG 300 PPI</button></div></details><section class="shipping-record" aria-labelledby="shipmentHeading"><h3 id="shipmentHeading">ส่งของแล้ว</h3><p class="muted shipping-hint">ส่งที่ขนส่งแล้วได้เลขพัสดุ: เลือกออเดอร์ที่ส่ง (1 หรือหลายออเดอร์) แล้วกดปุ่มนี้ ใส่เลขพัสดุ ระบบบันทึกว่าจัดส่งแล้วและเอาออกจากคิวรอส่ง · ออเดอร์ที่รวมกล่องส่งผู้รับคนเดียวกันใช้เลขเดียวกันได้</p><div class="row"><button type="button" id="shipBatch" disabled>ส่งแล้ว · บันทึกจัดส่ง</button><button type="button" class="secondary" id="ship" disabled>แก้เลขพัสดุ</button></div></section>
 <div id="afterPrint" class="notice" hidden>พิมพ์เรียบร้อยหรือไม่? <button type="button" class="secondary" id="markPrinted">บันทึกว่าพิมพ์แล้ว</button> <button type="button" class="secondary" id="dismissPrint">ไม่ต้องบันทึก</button></div>
 </section></div></main>
 <dialog id="addrDlg" aria-labelledby="addrH"><form method="dialog" id="addrForm" novalidate><h2 id="addrH">แก้ที่อยู่จัดส่ง</h2><p class="muted" id="addrOrder"></p>
 <label class="f" for="aName">ชื่อผู้รับ</label><input id="aName" maxlength="100"><label class="f" for="aPhone">เบอร์โทร</label><input id="aPhone" inputmode="tel" maxlength="20">
 <label class="f" for="aAddr">ที่อยู่ (ต้องมีรหัสไปรษณีย์ 5 หลัก)</label><textarea id="aAddr" maxlength="500"></textarea><div id="aErr" class="notice err" hidden></div>
 <div class="row"><button type="submit" id="aSave" value="save">บันทึกและแก้ในใบจ่าหน้า</button><button type="button" class="secondary" id="aCancel">ยกเลิก</button></div></form></dialog>
-<dialog id="shipDlg" aria-labelledby="shipH"><form method="dialog" id="shipForm" novalidate><h2 id="shipH">เลขพัสดุ</h2><p class="muted" id="shipOrder"></p>
+<dialog id="shipDlg" aria-labelledby="shipH"><form method="dialog" id="shipForm" novalidate><h2 id="shipH">แก้เลขพัสดุ</h2><p class="muted" id="shipOrder"></p>
 <datalist id="carrierList"><option value="Flash Express"><option value="ไปรษณีย์ไทย"></datalist>
 <label class="f" for="sProv">บริษัทขนส่ง</label><input id="sProv" maxlength="40" list="carrierList" autocomplete="off"><label class="f" for="sTrack">เลขพัสดุ</label><input id="sTrack" maxlength="40" autocapitalize="characters">
-<p class="muted">บันทึกเฉพาะบริษัทขนส่งและเลขพัสดุ ไม่เปลี่ยนสถานะออเดอร์และไม่ถือว่าส่งแล้ว · เมื่อส่งของแล้วให้ใช้ปุ่ม "บันทึกจัดส่งหลายรายการ" เพื่อระบุวันที่ส่งและเปลี่ยนสถานะเป็นจัดส่งแล้ว</p><div id="sErr" class="notice err" hidden></div>
+<p class="muted">ใช้แก้เลขพัสดุที่บันทึกไว้ เช่นพิมพ์ผิด · ปุ่มนี้<b>ไม่</b>บันทึกว่าส่งแล้ว ถ้าเพิ่งส่งของ ให้ปิดหน้านี้แล้วกด “ส่งแล้ว · บันทึกจัดส่ง” แทน ออเดอร์จึงจะออกจากคิวรอส่ง</p><p id="shipNotYet" class="notice" hidden>ออเดอร์นี้ยังไม่ได้บันทึกว่าส่งแล้ว ถ้าส่งของแล้ว ให้ใช้ “ส่งแล้ว · บันทึกจัดส่ง”</p><div id="sErr" class="notice err" hidden></div>
 <div class="row"><button type="submit" value="save">บันทึก</button><button type="button" class="secondary" id="sCancel">ยกเลิก</button></div></form></dialog>
 <div id="printArea" aria-hidden="true"></div>
 <dialog id="batchDialog" aria-labelledby="batchTitle"><form id="batchForm">
-<h2 id="batchTitle">บันทึกพัสดุที่ส่งแล้ว</h2>
+<h2 id="batchTitle">ส่งแล้ว · บันทึกจัดส่ง</h2>
+<p class="muted">ใส่เลขพัสดุที่ได้จากขนส่ง แล้วกดยืนยัน ออเดอร์จะเป็น “จัดส่งแล้ว” และออกจากคิวรอส่ง · ออเดอร์ที่ขึ้นป้าย “รวมกล่อง” ใส่เลขเดียวกันได้ พิมพ์แถวเดียว ระบบเติมแถวที่รวมกล่องให้</p>
 <label class="f" for="batchCarrier">บริษัทขนส่งของชุดนี้</label><input id="batchCarrier" required maxlength="40" list="carrierList" autocomplete="off">
 <label class="f" for="batchDate">วันที่ส่ง</label><input id="batchDate" required type="date">
 <label class="f" for="batchPaste">วางเลขออเดอร์กับเลขพัสดุจากตาราง (ไม่บังคับ)</label>
@@ -40,4 +41,4 @@
 <div id="batchError" class="notice err" hidden></div>
 <div class="row"><button type="submit" id="batchSave">ยืนยันจัดส่ง</button><button type="button" class="secondary" id="batchClose">ปิด</button></div>
 </form></dialog>
-<script type="module" src="/admin/assets/shipping-app.mjs?v=batch-operations"></script></body></html>
+<script type="module" src="/admin/assets/shipping-app.mjs?v=ship-flow-1211"></script></body></html>
