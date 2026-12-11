@@ -97,3 +97,5 @@ body.v9-skin .community .cta{background:#EEEAE1;border-color:#EEEAE1;color:#1615
 body.v9-skin .community .cta:hover{background:#fff;border-color:#fff;color:#161512}
 body.v9-skin .community a.run-link{background:transparent;border-color:#EEEAE1;color:#EEEAE1}
 body.v9-skin .community a.run-link:hover{background:#EEEAE1;color:#161512}
+.hdr .hr{display:flex;align-items:center;gap:8px}
+@media (min-width:1024px){.ft .grid>div:first-child{grid-column:1/-1}.ft .grid>div:not(:first-child),.ft .grid>nav{grid-column:1/-1}.ft .grid>nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:40px;max-width:900px;margin-top:56px}}
