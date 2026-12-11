@@ -1,0 +1,93 @@
+.hdr{background:linear-gradient(to bottom,rgba(22,21,18,.7),rgba(22,21,18,0))}
+@font-face{font-family:'Arimo';font-style:normal;font-weight:400;font-display:swap;src:url(/assets/fonts/Arimo-Regular-latin.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:'Arimo';font-style:normal;font-weight:700;font-display:swap;src:url(/assets/fonts/Arimo-Bold-latin.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:'Cousine';font-style:normal;font-weight:700;font-display:swap;src:url(/assets/fonts/Cousine-Bold-latin.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:'Noto Sans Thai';font-style:normal;font-weight:400;font-display:swap;src:url(/assets/fonts/NotoSansThai-Regular-thai.woff2) format('woff2');unicode-range:U+0E01-0E5B,U+200C-200D,U+25CC}
+@font-face{font-family:'Noto Sans Thai';font-style:normal;font-weight:700;font-display:swap;src:url(/assets/fonts/NotoSansThai-Bold-thai.woff2) format('woff2');unicode-range:U+0E01-0E5B,U+200C-200D,U+25CC}
+@font-face{font-family:'Noto Sans Thai';font-style:normal;font-weight:400;font-display:swap;src:url(/assets/fonts/NotoSansThai-Regular-latin.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:'Noto Sans Thai';font-style:normal;font-weight:700;font-display:swap;src:url(/assets/fonts/NotoSansThai-Bold-latin.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+.menu,.menu *,.ft,.ft *{box-sizing:border-box}
+.menu p,.menu ul,.ft p,.ft ul{margin:0}
+.hb{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border:1px solid #EEEAE1;border-radius:999px;background:rgba(22,21,18,.45);color:#EEEAE1;text-decoration:none;font:inherit;font-size:14px;font-weight:700;white-space:nowrap;cursor:pointer}
+.hb.on{background:#EEEAE1;color:#161512}
+.menu{position:absolute;z-index:40;top:0;left:0;right:0;min-height:844px;background:#161512;color:#EEEAE1;font-family:'Arimo','Noto Sans Thai',Arial,sans-serif;font-size:16px;line-height:1.6}
+.menu .in{max-width:1200px;margin:0 auto;padding:18px 20px 48px}
+.menu .top{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.menu .top img{display:block;width:96px;height:32px;object-fit:contain;object-position:left center}
+.mlist{list-style:none;padding:0;margin-top:32px !important;border-top:1px solid #4A4740}
+.mlist>li{padding:14px 0 10px;border-bottom:1px solid #4A4740}
+.mbig{display:flex;align-items:center;width:100%;min-height:52px;padding:0;border:0;background:none;color:#EEEAE1;text-align:left;text-decoration:none;font:inherit;font-size:36px;font-weight:700;letter-spacing:-.04em;line-height:1.1;text-transform:uppercase;cursor:pointer}
+.msub{display:flex;flex-wrap:wrap;column-gap:20px}
+.msub a,.msub button{display:inline-flex;align-items:center;min-height:44px;padding:0;border:0;background:none;color:#CFC9BC;font:inherit;font-size:15px;font-weight:700;text-decoration:none;cursor:pointer}
+.mfoot{margin-top:28px;display:flex;flex-wrap:wrap;gap:8px}
+.mfoot a{display:inline-flex;align-items:center;min-height:48px;padding:0 18px;border:1px solid #EEEAE1;border-radius:999px;color:#EEEAE1;text-decoration:none;font-size:15px;font-weight:700}
+.mfoot a.on{background:#EEEAE1;color:#161512}
+.ft{background:#161512;color:#EEEAE1;padding:48px 0 40px}
+.ft .in{max-width:1200px;margin:0 auto;padding:0 20px}
+.ft .lab{font-family:'Cousine','Noto Sans Thai',monospace;font-size:12px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:#CFC9BC}
+.ft .root{margin-top:10px;font-size:34px;font-weight:700;letter-spacing:-.07em;text-transform:uppercase;line-height:.92}
+.ft .cbox{margin-top:28px;padding:20px;border:1px solid #4A4740}
+.ft .cbox a{margin-top:12px;display:inline-flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px;max-width:100%;padding:9px 13px;border:1px solid currentColor;border-radius:3px;background:transparent;color:#EEEAE1;text-decoration:none;font-weight:700;font-size:14px;line-height:1.35}
+.ft .cbox a:hover{background:#EEEAE1;color:#161512}
+.ft .cbox a:focus-visible{outline:2px solid #EEEAE1;outline-offset:3px}
+.fbot{margin-top:40px;padding-top:20px;border-top:1px solid #4A4740;display:flex;justify-content:space-between;align-items:flex-end;gap:16px}
+.fbot img{display:block;width:120px;height:40px;object-fit:contain;object-position:left bottom}
+.fbot p{font-family:'Cousine','Noto Sans Thai',monospace;font-size:12px;font-weight:700;letter-spacing:.13em;text-transform:uppercase;line-height:1.5;color:#CFC9BC;text-align:right}
+@media (min-width:1024px){.menu .in,.ft .in{padding-left:40px;padding-right:40px}.menu .in{padding-top:20px}.ft .grid{display:grid;grid-template-columns:4fr 8fr;gap:48px}}
+.menu .mbig{font-size:clamp(24px,calc(7 * 1vw),32px);min-height:44px}
+.menu .mlist>li{padding:9px 0}
+.menu .msub a,.menu .msub button{font-size:14px}
+.menu .msecondary{min-height:44px;font-size:16px;display:inline-flex;align-items:center;color:#EEEAE1}
+.hdr{position:absolute;z-index:5;top:0;left:0;right:0}
+.hdr.bar{position:relative;background:#161512}
+.hdr .in{max-width:1200px;margin:0 auto;padding:18px 20px;display:flex;justify-content:space-between;align-items:center;gap:12px}
+.logo{display:block;flex:none}
+.logo img{width:96px;height:32px;object-fit:contain;object-position:left center}
+.hnav{display:none}
+.hnav a{display:inline-flex;align-items:center;min-height:44px;padding:0 12px;color:#EEEAE1;text-decoration:none;font-size:15px;font-weight:700}
+@media (min-width:1024px){.hdr .in{padding:20px 40px}.hnav{display:flex}.mbtn{display:none !important}}
+.norx-skip{position:fixed!important;z-index:9999;top:8px;left:8px;padding:12px 16px;background:#161512;color:#EEEAE1!important;transform:translateY(-180%);border:2px solid #EEEAE1;text-decoration:underline}
+.norx-skip:focus{transform:none}
+@media (min-width:1024px){.hdr .hnav{display:flex!important}.hdr .mbtn{display:none!important}}
+@media (max-width:1023.98px){.hdr .hnav{display:none!important}.hdr .mbtn{display:inline-flex!important}}
+body.norx-lock{overflow:hidden}
+.hb .cc{margin-left:4px}
+.menu{position:fixed!important;inset:0;min-height:0!important;overflow-y:auto;overscroll-behavior:contain}
+.menu[hidden]{display:none!important}
+.menu .mfoot{margin-top:28px;display:flex;flex-wrap:wrap;gap:4px 24px}
+/* [Claude] header balance: same side margin left and right, larger logo (home + story) */
+html body .hdr .logo img{width:48px;height:44px;object-fit:contain;object-position:left center}
+@media (max-width:1023.98px){html body .hdr .in{max-width:none;padding-inline:20px}}
+@media (min-width:1024px){html body .hdr .in{max-width:none;padding-inline:clamp(32px,4vw,72px)}html body .hdr .logo img{width:62px;height:56px}}
+@media (max-width:1023.98px){html body .ft .in{padding-left:20px!important;padding-right:20px!important}}
+/* [Claude] v9 shell for older pages: dark header bar, v9 menu and footer, cream skin (candidate) */
+html body{--edge:20px;--maxw:1600px}
+@media (min-width:1024px){html body{--edge:clamp(32px,4vw,72px)}html body .hdr .in,html body .ft .in{max-width:var(--maxw)!important;margin-left:auto!important;margin-right:auto!important;padding-left:var(--edge)!important;padding-right:var(--edge)!important}}
+html body .hdr.bar{position:relative;z-index:5;background:#161512}
+.nw{white-space:nowrap}.th0{letter-spacing:0!important}
+.hdr,.menu,.ft{font-family:'Arimo','Noto Sans Thai',Arial,sans-serif;line-height:1.6}
+.hdr *,.hdr{box-sizing:border-box}
+.hdr img,.menu img,.ft img{display:block}
+.fnav{margin-top:32px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:16px;row-gap:24px}
+.fnav .h{font-size:14px;font-weight:700;color:#CFC9BC}
+.fnav ul{list-style:none;padding:0;margin-top:6px}
+.fnav a,.fnav button{display:flex;align-items:center;min-height:44px;padding:0;border:0;background:none;color:#EEEAE1;text-align:left;text-decoration:none;font:inherit;font-size:15px;cursor:pointer}
+@media (min-width:1024px){.fnav{margin-top:0;grid-template-columns:repeat(3,minmax(0,1fr))}}
+body.v9-skin{--ink:#161512;--paper:#EEEAE1;--stone:#E3DED3;--line:#C9C3B7;--muted:#7A756B;--accent:#161512;--action:#161512;--action-hover:#4A4740;background:#EEEAE1;color:#161512;font-family:'Arimo','Noto Sans Thai',Arial,sans-serif}
+body.v9-skin .mono,body.v9-skin .eyebrow{font-family:'Cousine','Noto Sans Thai',monospace}
+body.v9-skin h1,body.v9-skin h2,body.v9-skin h3{font-family:'Arimo','Noto Sans Thai',Arial,sans-serif;font-weight:700;text-wrap:balance}
+body.v9-skin .button,body.v9-skin .cta,body.v9-skin a.run-link,body.v9-skin a.next-run{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 20px;border:1px solid #161512;border-radius:999px;background:#161512;color:#EEEAE1;text-decoration:none;font-weight:700;font-size:15px;letter-spacing:0;text-transform:none}
+body.v9-skin .button.ghost{background:transparent;color:#161512}
+body.v9-skin .button:hover,body.v9-skin .cta:hover{background:#4A4740;border-color:#4A4740;color:#EEEAE1}
+body.v9-skin a[aria-current]{border-bottom-color:#161512}
+body.v9-skin .button:not(.registration-submit){border-radius:999px;background:#161512;border-color:#161512;color:#EEEAE1;padding:0 22px;gap:8px;font-size:15px}
+body.v9-skin .registration-submit{border-radius:999px;font-family:'Arimo','Noto Sans Thai',Arial,sans-serif}
+body.v9-skin .registration-submit:not(:disabled){background:#161512;color:#EEEAE1}
+body.v9-skin .registration-message a{font-variant-emoji:text}
+body.v9-skin .registration-status{border-left-color:#161512}
+/* detail and schedule lists: label on the left, value left-aligned; stacked on phones so Thai lines do not split oddly */
+body.v9-skin .facts div{display:grid;grid-template-columns:minmax(6.5rem,11rem) minmax(0,1fr);gap:4px 20px;align-items:baseline}
+body.v9-skin .facts dt{white-space:nowrap}
+body.v9-skin .facts dd{text-align:start}
+@media (max-width:660px){body.v9-skin .facts div{grid-template-columns:1fr;gap:2px}body.v9-skin .facts dt{font-size:14px;color:#4A4740}}
+body.v9-skin .map{font-weight:700}
