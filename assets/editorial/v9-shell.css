@@ -105,3 +105,11 @@ body.v9-skin .ft .cbox{border:0;padding:0;margin-top:40px;max-width:30rem}
 .mfoot a{white-space:nowrap}.mfoot a .nw{display:contents}
 @media (min-width:1024px){html body .ft .grid>nav.fnav{grid-template-columns:repeat(4,minmax(0,1fr));max-width:1100px}}
 html body .ft .cbox{border:0;padding:0;margin-top:40px;max-width:30rem}
+/* [Claude] header-blend start */
+html body .hdr.bar.clear,html body .hdr.bar.ink{background:transparent}
+html body .hdr.bar.over{position:absolute;top:0;left:0;right:0;z-index:5;background:linear-gradient(to bottom,rgba(22,21,18,.62),rgba(22,21,18,0))}
+html body .hdr.bar.ink .logo img{filter:brightness(0)}
+html body .hdr.bar.ink .hnav a{color:#161512}
+html body .hdr.bar.ink .hb{border-color:#161512;background:transparent;color:#161512}
+html body .hdr.bar.ink .hb.on{background:#161512;color:#EEEAE1}
+/* [Claude] header-blend end */
