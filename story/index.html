@@ -224,6 +224,16 @@ dialog.lb::backdrop{background:#0E0D0B}
 .cd-unit small{font-size:11px;color:#4A4740}
 .cd-note{display:block;flex-basis:100%;font-size:13px;color:#4A4740}
 
+/* [Claude] header balance: same side margin left and right, larger logo (home + story) */
+html body .hdr .logo img{width:48px;height:44px;object-fit:contain;object-position:left center}
+@media (max-width:1023.98px){
+ html body .hdr .in{max-width:none;padding-inline:20px}
+}
+@media (min-width:1024px){
+ html body .hdr .in{max-width:none;padding-inline:clamp(32px,4vw,72px)}
+ html body .hdr .logo img{width:62px;height:56px}
+}
+
 </style>
 </head>
 <body>

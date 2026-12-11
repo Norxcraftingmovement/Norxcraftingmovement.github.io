@@ -665,6 +665,34 @@ html body .fl .fh .go>a.btn.solid[href="#next"]:hover::after{transform:translate
 @media (max-width:1023.98px){ html body .fl .fh .go>a.btn.solid[href="#next"]{max-width:none} html body .fl .fh .go{padding-inline:20px} }
 @media (min-width:1024px){ html body .fl .fh .go>a.btn.solid[href="#next"]{max-width:440px;min-height:60px;font-size:17px;padding:0 8px} }
 @media (prefers-reduced-motion:reduce){ html body .fl .fh .go>a.btn.solid[href="#next"]::after,html body .fl .fh .go>a.btn.solid[href="#next"]::before{transition:none} }
+/* [Claude] header balance: same side margin left and right, larger logo (home + story) */
+html body .hdr .logo img{width:48px;height:44px;object-fit:contain;object-position:left center}
+@media (max-width:1023.98px){
+ html body .hdr .in{max-width:none;padding-inline:20px}
+}
+@media (min-width:1024px){
+ html body .hdr .in{max-width:none;padding-inline:clamp(32px,4vw,72px)}
+ html body .hdr .logo img{width:62px;height:56px}
+}
+
+/* [Claude] hero lockup: NORX, CRAFTING MOVEMENT, tagline and NEXT RUN bar share one width.
+   Arimo Bold "NORX" at letter-spacing -.05em: ink starts .067em into the box and is 2.663em wide. */
+@media (min-width:1024px){
+ html body .fl .fh{--edge:clamp(32px,4vw,72px);--lock:calc(2.663 * var(--hero-word-size))}
+ html body .fl .fh .word{left:calc(100% - var(--edge) - var(--lock) - .067 * var(--hero-word-size));right:auto;transform:none;max-width:none;width:max-content}
+ html body .fl .fh .tx{left:auto;right:var(--edge);width:var(--lock)}
+ html body .fl .fh .cm{left:0;max-width:none;white-space:nowrap}
+ html body .fl .fh .go{display:block}
+ html body .fl .fh .go>a.btn.solid[href="#next"]{display:flex;width:100%;max-width:none}
+}
+@media (max-width:1023.98px){
+ html body .fl .fh{--hero-mobile-word:min(calc((100cqw - 40px) / 2.663),170px)}
+ html body .fl .fh .word{left:calc(50% - 1.3985 * var(--hero-mobile-word));right:auto;transform:none;max-width:none;width:max-content}
+ html body .fl .fh .cm{left:50%;max-width:none;white-space:nowrap}
+ html body .fl .fh .go{display:block;padding-inline:0;margin-left:auto;margin-right:auto;width:min(calc(100% - 40px),calc(2.663 * var(--hero-mobile-word)))}
+ html body .fl .fh .go>a.btn.solid[href="#next"]{display:flex;width:100%}
+}
+
 </style>
 </head>
 <body>
