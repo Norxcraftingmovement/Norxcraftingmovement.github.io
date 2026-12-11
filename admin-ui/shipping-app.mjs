@@ -21,10 +21,10 @@ const filters = new URLSearchParams(location.search);
 // Tabs follow the real work: print the label, take the box to the carrier, then it is done. Orders not paid or not received
 // yet sit apart so they are never mistaken for work to do now.
 const TABS = [
-  ["print", "รอพิมพ์ป้าย", { view: "print" }, "toPrint", "จ่ายแล้วและของครบ เลือกออเดอร์ → ตรวจป้าย → พิมพ์"],
-  ["send", "พิมพ์แล้ว · รอนำส่ง", { view: "send" }, "toSend", "พิมพ์ป้ายแล้วหรือมีเลขพัสดุแล้ว นำไปส่งที่ขนส่ง ได้เลขแล้วเลือกออเดอร์ → “ส่งแล้ว · บันทึกจัดส่ง”"],
-  ["shipped", "ส่งแล้ว", { view: "shipped" }, "shipped", "ส่งแล้ว เรียงล่าสุดก่อน · ใช้ “แก้เลขพัสดุ” ถ้าพิมพ์ผิด"],
-  ["notready", "ยังไม่พร้อม", { view: "notready" }, "notready", "ยังไม่ชำระหรือยังรับของจากร้านไม่ครบ · พิมพ์ป้ายล่วงหน้าได้ แต่ยังบันทึกส่งไม่ได้"],
+  ["print", "รอพิมพ์ใบปะหน้า", { view: "print" }, "toPrint", "จ่ายแล้วและของครบ เลือกออเดอร์แล้วพิมพ์"],
+  ["send", "รอนำไปส่ง", { view: "send" }, "toSend", "นำกล่องไปส่ง ได้เลขแล้วเลือกออเดอร์ กดบันทึกจัดส่ง"],
+  ["shipped", "ส่งแล้ว", { view: "shipped" }, "shipped", "ส่งล่าสุดอยู่บน เลขผิดแก้ได้ที่ “แก้เลขพัสดุ”"],
+  ["notready", "ยังไม่พร้อม", { view: "notready" }, "notready", "ยังไม่จ่ายหรือของยังไม่ครบ พิมพ์ใบปะหน้าไว้ก่อนได้ แต่ยังบันทึกจัดส่งไม่ได้"],
 ];
 let tab = TABS.some(([k]) => k === filters.get("tab")) ? filters.get("tab") : null, counts = null, redrawBar = () => {};
 const includeTest = () => false; // test orders never show on the live admin
@@ -51,7 +51,7 @@ async function loadOrders() {
   for (const i of [...sel]) if (!orders.some((o) => o.id === i)) sel.delete(i);
   const ul = $("list"); ul.replaceChildren();
   if (tab === "none") { /* nothing chosen: the hint under the tabs says what to do */ }
-  else if (!orders.length) ul.append(el("li", "muted", $("q").value ? "ไม่พบออเดอร์ที่ค้นหาในแท็บนี้" : { print: "ไม่มีป้ายรอพิมพ์", send: "ไม่มีกล่องรอนำส่ง", shipped: "ยังไม่มีพัสดุที่ส่งแล้ว", notready: "ไม่มีออเดอร์ที่รอชำระหรือรอของ" }[tab]));
+  else if (!orders.length) ul.append(el("li", "muted", $("q").value ? "ไม่พบออเดอร์ที่ค้นหาในขั้นนี้" : { print: "ไม่มีใบปะหน้ารอพิมพ์", send: "ไม่มีกล่องรอนำส่ง", shipped: "ยังไม่มีพัสดุที่ส่งแล้ว", notready: "ไม่มีออเดอร์ที่รอชำระหรือรอของ" }[tab]));
   for (const o of orders) {
     const li = el("li"), cb = el("input"); cb.type = "checkbox"; cb.checked = sel.has(o.id); cb.id = "o" + o.id;
     cb.addEventListener("change", () => { cb.checked ? sel.add(o.id) : sel.delete(o.id); changed(); });
@@ -89,10 +89,10 @@ async function refresh() {
   const version = selectionVersion;
   $("count").textContent = "เลือก " + sel.size + " รายการ";
   $("reviewSelected").hidden = !sel.size || reviewing;
-  $("reviewSelected").textContent = "ตรวจป้ายที่เลือก " + sel.size + " รายการ";
+  $("reviewSelected").textContent = "ตรวจใบปะหน้าที่เลือก " + sel.size + " รายการ";
   const has = sel.size > 0; $("slotRow").hidden = fmt() !== "A4"; $("slotRowA5").hidden = fmt() !== "A5";
   const selected = orders.filter((o) => sel.has(o.id));
-  $("selectionHint").textContent = !selected.length ? "เลือกออเดอร์เพื่อดูตัวอย่างใบจ่าหน้า" : selected.length > 50 ? "เลือกได้สูงสุด 50 ออเดอร์ต่อการบันทึกจัดส่งหนึ่งครั้ง" : !selected.every(readyForBatch) ? "เตรียมใบจ่าหน้าได้ แต่ยังบันทึกส่งไม่ได้: ต้องชำระแล้ว รับสินค้าครบ และยังไม่ส่ง" : selected.length > 1 ? "พร้อมจัดส่ง " + selected.length + " ออเดอร์ · ส่งของแล้วกด “ส่งแล้ว · บันทึกจัดส่ง”" : "พร้อมจัดส่ง · ตรวจที่อยู่และใบจ่าหน้าก่อนพิมพ์ · ส่งของแล้วกด “ส่งแล้ว · บันทึกจัดส่ง”";
+  $("selectionHint").textContent = !selected.length ? "เลือกออเดอร์เพื่อดูตัวอย่างใบปะหน้า" : selected.length > 50 ? "เลือกได้สูงสุด 50 ออเดอร์ต่อการบันทึกจัดส่งหนึ่งครั้ง" : !selected.every(readyForBatch) ? "เตรียมใบปะหน้าได้ แต่ยังบันทึกจัดส่งไม่ได้: ต้องชำระแล้ว รับสินค้าครบ และยังไม่ส่ง" : selected.length > 1 ? "พร้อมจัดส่ง " + selected.length + " ออเดอร์ ส่งของแล้วกดบันทึกจัดส่ง" : "พร้อมจัดส่ง ตรวจที่อยู่ก่อนพิมพ์ ส่งของแล้วกดบันทึกจัดส่ง";
   const c = $("preview"); c.getContext("2d").clearRect(0, 0, c.width, c.height);
   if (!has) { layouts = []; for (const b of ["png", "pdf", "print"]) $(b).disabled = true; notice($("warn"), ""); return; }
   let labels; try { labels = await fetchLabels(version); } catch (e) { if (version === selectionVersion) notice($("notice"), errText(e), true); return; }
@@ -152,7 +152,7 @@ $("shipForm").addEventListener("submit", async (ev) => {
   const provider = canonicalCarrier($("sProv").value), trackingNo = $("sTrack").value.trim().toUpperCase();
   $("sProv").value = provider; $("sTrack").value = trackingNo;
   const check = checkTracking(provider, trackingNo);
-  if (needsAck(["one", id, provider, trackingNo].join("|"), check.warnings)) { notice($("sErr"), "⚠ " + check.warnings[0] + " — ตรวจกับฉลากอีกครั้ง ถ้าถูกต้องแล้วกด \"บันทึก\" อีกครั้งเพื่อยืนยัน", true); return; }
+  if (needsAck(["one", id, provider, trackingNo].join("|"), check.warnings)) { notice($("sErr"), "⚠ " + check.warnings[0] + " — ตรวจกับเลขบนกล่องอีกครั้ง ถ้าถูกต้องแล้วกด \"บันทึก\" อีกครั้งเพื่อยืนยัน", true); return; }
   // No date here (R5): "shipped" is only recorded by the batch save.
   try { await api(`/api/admin/orders/${id}/shipment`, { method: "PUT", body: { provider, trackingNo } }); data.delete(id); $("shipDlg").close(); await loadOrders(); } catch (e) { notice($("sErr"), errText(e), true); }
 });
@@ -212,7 +212,7 @@ $("batchForm").onsubmit = async (event) => {
   for (const [i, field] of [...batchInputs.values()].entries()) field.value = rows[i].trackingNo;
   const flagged = rows.map((r) => ({ r, c: checkTracking(provider, r.trackingNo) })).filter((x) => !x.c.ok);
   if (needsAck(["batch", provider, ...rows.map((r) => r.orderNo + "=" + r.trackingNo)].join("|"), flagged)) {
-    notice($("batchError"), "⚠ เลขพัสดุที่ผิดรูปแบบ: " + flagged.map(({ r, c }) => r.orderNo + " (" + r.trackingNo + ") — " + c.warnings[0]).join(" · ") + " — ตรวจกับกล่อง/ฉลากอีกครั้ง ถ้าถูกต้องแล้วกดบันทึกอีกครั้งเพื่อยืนยัน", true);
+    notice($("batchError"), "⚠ เลขพัสดุที่ผิดรูปแบบ: " + flagged.map(({ r, c }) => r.orderNo + " (" + r.trackingNo + ") — " + c.warnings[0]).join(" · ") + " — ตรวจกับเลขบนกล่องอีกครั้ง ถ้าถูกต้องแล้วกดบันทึกอีกครั้งเพื่อยืนยัน", true);
     return;
   }
   $("batchSave").disabled = true;

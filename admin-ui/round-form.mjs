@@ -35,6 +35,6 @@ export function roundBody(f, id = null) {
   if (deliveries.includes("event") && (eventName.length < 1 || eventName.length > 120)) return { error: "กรุณาใส่ชื่อกิจกรรมสำหรับตัวเลือก \"รับที่งาน\" (ไม่เกิน 120 ตัวอักษร)" };
   const ship = Number(f.shipping), sup = Number(f.supplierShipping);
   if (String(f.shipping ?? "").trim() === "" || !Number.isSafeInteger(ship) || ship < 0 || ship > 1000) return { error: "ค่าส่งลูกค้าต้องเป็นเลขจำนวนเต็ม 0–1,000 บาท" };
-  if (String(f.supplierShipping ?? "").trim() === "" || !Number.isSafeInteger(sup) || sup < 0 || sup > 5000) return { error: "ค่าส่งร้านต้องเป็นเลขจำนวนเต็ม 0–5,000 บาท" };
+  if (String(f.supplierShipping ?? "").trim() === "" || !Number.isSafeInteger(sup) || sup < 0 || sup > 5000) return { error: "ค่าส่งจากโรงงานต้องเป็นเลขจำนวนเต็ม 0–5,000 บาท" };
   return { body: { ...(id ? { id } : {}), name, opensAt: f.opensAt, closesAt: f.closesAt, paymentDue: f.paymentDue, deliveries, eventName, shipping: ship, supplierShipping: sup, readyText: String(f.readyText ?? "").trim().slice(0, 120) } };
 }

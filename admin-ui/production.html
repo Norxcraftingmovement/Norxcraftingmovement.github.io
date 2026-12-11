@@ -1,24 +1,24 @@
-<!doctype html><html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>NORX | สรุปการผลิต</title><link rel="stylesheet" href="/admin/assets/style.css?v=batch-operations"></head>
+<!doctype html><html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>NORX | รับของ</title><link rel="stylesheet" href="/admin/assets/style.css?v=batch-operations"></head>
 <body class="production-surface"><a class="skip" href="#main">ข้ามไปเนื้อหา</a><!--NAV-->
-<main id="main" class="production-page"><h1>การผลิตและรับสินค้า</h1>
-<nav id="workflowBar" class="workflow-bar noprint" aria-label="ขั้นงานหลังร้านส่งของ"></nav>
+<main id="main" class="production-page"><h1>รับของ</h1>
+<nav id="workflowBar" class="workflow-bar noprint" aria-label="ขั้นงานหลังโรงงานส่งของ"></nav>
 <p class="muted"><span id="live" role="status" aria-live="polite">กำลังโหลด…</span></p>
-<section class="flow-guide" aria-label="ขั้นตอนการทำงาน"><p>เลือกล็อต → บันทึกผลิตเสร็จเมื่อร้านยืนยัน → ตรวจและรับจำนวนที่ได้จริง</p><a href="/admin/shipping/?queue=ready&includeTest=0">ไปคิวพร้อมจัดส่ง</a></section>
+<section class="flow-guide" aria-label="ขั้นตอนการทำงาน"><p>โรงงานแจ้งผลิตเสร็จแล้ว นับของที่ได้จริงแล้วบันทึกรับ</p><a href="/admin/shipping/?queue=ready&includeTest=0">ไปหน้าส่งพัสดุ</a></section>
 <div id="notice" class="notice" role="status" hidden></div><div id="fresh" class="notice" hidden>มีการเปลี่ยนแปลงใหม่ <button type="button" class="secondary small" id="showFresh">แสดงเลย</button></div>
-<section class="panel noprint receive-count" id="receive" aria-labelledby="rh"><h2 id="rh">รับของตามที่นับได้ (รวมทุกล็อต)</h2>
-<p class="muted">แยกของตามรุ่น แขน และไซส์ นับแล้วใส่จำนวนช่องเดียวต่อไซส์ ระบบแบ่งให้ล็อตเก่าและออเดอร์ที่สั่งก่อนก่อน แล้วให้ตรวจก่อนบันทึก</p>
+<section class="panel noprint receive-count" id="receive" aria-labelledby="rh"><h2 id="rh">รับของตามที่นับได้ (ทุกรอบ)</h2>
+<p class="muted">นับแยกรุ่น แขน และไซส์ แล้วใส่จำนวน ระบบแบ่งให้รอบเก่าและออเดอร์ที่สั่งก่อน</p>
 <p id="receiveTotal" class="receive-total" role="status"></p>
 <div id="receiveGroups" class="receive-groups"></div>
 <div id="receiveError" class="notice err" role="alert" hidden></div>
 <div class="row"><button type="button" class="secondary" id="receiveCheck" hidden>ตรวจก่อนบันทึก</button></div>
 <div id="receivePreview" class="receive-preview" aria-live="polite"></div>
 <div class="row"><button type="button" id="receiveSave" hidden>ยืนยันรับของ</button></div></section>
-<section class="panel mt2 noprint" aria-labelledby="fh"><h2 id="fh">เลือกล็อตที่ทำงาน</h2>
+<section class="panel mt2 noprint" aria-labelledby="fh"><h2 id="fh">เลือกรอบ</h2>
 <div class="row"><label for="round" class="f lab">รอบ</label><select id="round" class="auto"></select></div><details class="section-details"><summary>ตัวเลือกและส่งออก</summary><div class="row"><input type="checkbox" id="test" hidden>
 <button type="button" id="csv" class="secondary">ส่งออก CSV</button><button type="button" id="print" class="secondary">พิมพ์</button></div></details></section>
 <section class="panel mt2 noprint" aria-labelledby="bh"><h2 id="bh">สถานะสินค้าและรับของ</h2><p class="muted" id="batchHint"></p><div class="acts" id="batch"></div><div class="stats production-progress" id="stats"></div><div id="lotChoices" class="lot-choices"></div><div id="deliveryNext" class="row"></div></section>
 <section class="panel mt2" aria-labelledby="th2"><h2 id="th2">ยอดสั่งผลิต <span id="title" class="muted"></span></h2>
-<p class="muted small-note">ยอดผลิต = ชำระแล้ว + จ่ายหน้างาน · "รอโอน" แสดงไว้ดูเท่านั้น ไม่นับเป็นยอดผลิต</p>
+<p class="muted small-note">ยอดผลิตนับเฉพาะชำระแล้วและจ่ายหน้างาน รอโอนยังไม่นับ</p>
 <label class="inline done-toggle noprint" id="doneToggle" hidden><input type="checkbox" id="showDone"> แสดงรายการที่รับครบแล้ว <span id="doneCount"></span></label><div id="mobileItems" class="mobile-production noprint"></div><p class="table-help noprint">แสดงรายการและปุ่มทำงานแยกแต่ละรุ่น/ไซส์บนมือถือ</p><div class="tablewrap production-table" tabindex="0" role="region" aria-label="รายละเอียดสินค้าแยกรุ่นและไซส์"><table id="tbl"><caption class="sr">สรุปยอดผลิตตามรอบ Collection รุ่น แขน ไซส์ และสถานะการชำระเงิน</caption>
 <thead><tr><th scope="col">รอบ</th><th scope="col">Collection</th><th scope="col">รุ่น / ทรง</th><th scope="col">แขน</th><th scope="col">ไซส์</th><th scope="col" class="num">ผลิต</th><th scope="col" class="num">ชำระแล้ว</th><th scope="col" class="num">จ่ายหน้างาน</th><th scope="col" class="num">รอโอน</th><th scope="col" class="num noprint">สถานะการผลิต</th><th scope="col" class="noprint">ทำรายการ</th></tr></thead>
 <tbody id="rows"></tbody><tfoot id="foot"></tfoot></table></div></section>
@@ -32,4 +32,4 @@
 <p id="receiptTotal" role="status"></p><div id="receiptError" class="notice err" hidden></div>
 <div class="row"><button type="submit" id="receiptSave">บันทึกรับของ</button><button type="button" class="secondary" id="receiptClose">ปิด</button></div>
 </form></dialog>
-<script type="module" src="/admin/assets/production-app.mjs?v=receive-tidy-2-1211"></script></body></html>
+<script type="module" src="/admin/assets/production-app.mjs?v=words-1-1211"></script></body></html>

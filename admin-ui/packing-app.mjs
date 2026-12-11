@@ -50,7 +50,7 @@ function draw() {
     const g = groups.get(key); g.sizes.push(r); g.n += r.n;
   }
   const box = $("pickSummary"); box.replaceChildren();
-  if (!rows.length) box.append(el("p", "muted", "ไม่มีของที่ต้องหยิบในตัวกรองนี้"));
+  if (!rows.length) box.append(el("p", "muted", "ไม่มีเสื้อรอแพ็กในวิธีรับนี้"));
   else {
     const ul = el("ul", "pick-groups");
     for (const g of groups.values()) {
@@ -64,13 +64,13 @@ function draw() {
     box.append(ul, total);
   }
   const done = ticks.get(), host = $("packList"); host.replaceChildren();
-  if (!list.length) host.append(el("p", "muted", $("readyOnly").checked ? "ยังไม่มีออเดอร์ที่ของครบในตัวกรองนี้" : "ไม่มีออเดอร์ที่รับของแล้วรอแพ็ก"));
+  if (!list.length) host.append(el("p", "muted", $("readyOnly").checked ? "ยังไม่มีออเดอร์ที่ของครบในวิธีรับนี้" : "ไม่มีออเดอร์ที่รับของแล้วรอแพ็ก"));
   for (const o of list) {
     const card = el("article", "pack-card" + (o.ready ? "" : " pack-short")), title = el("h3", "", o.orderNo);
     title.append(el("span", "tag", VIA.find(([k]) => k === o.delivery)?.[1] ?? o.delivery));
     if (o.isTest) title.append(el("span", "tag", "ทดสอบ"));
     title.append(el("span", o.ready ? "tag ship-done" : "tag ship-wait", o.ready ? "ของครบ" : "ขาด " + o.missing + " ตัว"));
-    if (o.delivery === "ship" && o.printedCount) title.append(el("span", "tag", "พิมพ์ป้ายแล้ว"));
+    if (o.delivery === "ship" && o.printedCount) title.append(el("span", "tag", "พิมพ์ใบปะหน้าแล้ว"));
     card.append(title, el("p", "pack-who", (o.delivery === "ship" ? o.recipient || o.customer : o.customer) + " · " + o.round));
     if (o.paymentStatus === "deferred_on_site") card.append(el("p", "pack-pay", "เก็บเงินหน้างาน " + baht(o.total) + " บาท"));
     const mates = o.delivery === "ship" && o.recipientKey ? list.filter((x) => x !== o && x.recipientKey === o.recipientKey) : [];
@@ -96,6 +96,8 @@ async function load() {
 $("test").checked = false; // test orders never show on the live admin
 $("test").onchange = async () => { store.set("norx-include-test", $("test").checked ? "1" : "0"); await load(); await redrawBar(); };
 $("readyOnly").onchange = draw;
-$("print").onclick = () => window.print();
+// Printing can't open inside a home-screen app or a chat app's browser (LINE, Facebook, Instagram): say so instead of doing nothing.
+const cantPrint = () => navigator.standalone === true || matchMedia("(display-mode: standalone)").matches || /\bLine\/|FBAN|FBAV|Instagram/i.test(navigator.userAgent);
+$("print").onclick = () => { if (cantPrint()) { $("printHint").textContent = "พิมพ์จากแอปนี้ไม่ได้ เปิดใน Safari หรือ Chrome หรือบนคอม แล้วกดอีกครั้ง"; $("printHint").classList.add("print-warn"); return; } window.print(); };
 await load();
 redrawBar = await mountWorkflowBar($("workflowBar"), "pack");

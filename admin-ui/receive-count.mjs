@@ -21,7 +21,7 @@ export async function loadReceivePool(withTest, onSaved) {
   }
   groups = [...byKey.values()].sort((a, b) => a.product.localeCompare(b.product, "th") || a.fitName.localeCompare(b.fitName, "th") || a.sleeve.localeCompare(b.sleeve) || sizeRank(a.size) - sizeRank(b.size));
   plan = null; $("receivePreview").replaceChildren(); $("receiveSave").hidden = true; notice($("receiveError"), "");
-  $("receiveTotal").textContent = pool.length ? "รอรับทั้งหมด " + groups.reduce((n, g) => n + g.waiting, 0) + " ตัว จาก " + new Set(pool.map((l) => l.round)).size + " ล็อต" : "ไม่มีของรอรับจากร้าน";
+  $("receiveTotal").textContent = pool.length ? "รอรับทั้งหมด " + groups.reduce((n, g) => n + g.waiting, 0) + " ตัว จาก " + new Set(pool.map((l) => l.round)).size + " รอบ" : "ไม่มีของรอรับจากโรงงาน";
   $("receiveCheck").hidden = !pool.length;
   box.replaceChildren();
   let heading = "";
@@ -61,9 +61,9 @@ function preview() {
   out.append(el("p", "receive-summary", "จะบันทึกรับ " + pieces + " ตัว · ออเดอร์ครบพร้อมแพ็ก " + complete.length + " · ยังไม่ครบ " + partial.length));
   const list = (title, rows) => { if (!rows.length) return; const d = el("div", "receive-list"); d.append(el("h4", "", title)); const ul = el("ul"); for (const r of rows) ul.append(el("li", "", r)); d.append(ul); out.append(d); };
   const via = { ship: "จัดส่ง", city: "นัดรับในเมือง", event: "รับที่งาน" };
-  list("ครบแล้ว ไปเตรียมแพ็กได้", complete.map(([no, o]) => no + " · " + o.round + " · " + (via[o.delivery] ?? o.delivery)));
+  list("ครบแล้ว ไปแพ็กได้", complete.map(([no, o]) => no + " · " + o.round + " · " + (via[o.delivery] ?? o.delivery)));
   list("ยังไม่ครบ (บันทึกส่วนที่ได้ไว้ก่อน)", partial.map(([no, o]) => no + " · " + o.short.join(", ")));
-  list("ของเกินจากที่รอรับ (ระบบไม่บันทึก ตรวจกับร้านอีกครั้ง)", extras);
+  list("ของเกินจากที่รอรับ (ไม่บันทึก ตรวจกับโรงงานอีกครั้ง)", extras);
   plan = [...add].map(([id, n]) => ({ id, expected: pool.find((l) => l.id === id).received, add: n }));
   $("receiveSave").hidden = false; $("receiveSave").textContent = "ยืนยันรับของ " + pieces + " ตัว";
   out.scrollIntoView({ block: "nearest" });

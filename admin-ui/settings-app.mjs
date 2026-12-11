@@ -9,7 +9,7 @@ async function preview() {
 }
 (async () => {
   await loadAssets();
-  try { const { sender } = await api("/api/admin/settings/sender"); if (sender) for (const k of f) $(k).value = sender[k] ?? ""; else notice($("notice"), "ยังไม่ได้ตั้งค่าผู้ส่ง — กรอกข้อมูลแล้วกดบันทึกก่อนพิมพ์ใบจ่าหน้า"); } catch (e) { notice($("notice"), errText(e), true); }
+  try { const { sender } = await api("/api/admin/settings/sender"); if (sender) for (const k of f) $(k).value = sender[k] ?? ""; else notice($("notice"), "ยังไม่ได้ตั้งค่าผู้ส่ง — กรอกข้อมูลแล้วกดบันทึกก่อนพิมพ์ใบปะหน้า"); } catch (e) { notice($("notice"), errText(e), true); }
   for (const k of f) $(k).addEventListener("input", preview);
   $("form").addEventListener("submit", async (ev) => {
     ev.preventDefault(); $("save").disabled = true;

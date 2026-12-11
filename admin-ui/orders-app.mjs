@@ -1,10 +1,12 @@
 import { $, api, notice, el } from "./common.mjs";
 import { startAutoRefresh, trackInteraction } from "./autorefresh.mjs";
 import { DELIVERY_OPTIONS, defaultRound, roundToForm, roundBody, toLocalInput } from "./round-form.mjs";
-const TH_PHASE = { draft: "ฉบับร่าง", scheduled: "ตั้งเวลาเปิด", accepting: "กำลังเปิดรับ", closed: "ปิดรับแล้ว", sent: "ส่งร้านแล้ว" };
-const BTN = { "ชำระแล้ว": "ยืนยันรับเงิน", "จ่ายหน้างาน": "จ่ายหน้างาน", "รอโอน": "กลับเป็นรอโอน", "ยกเลิก": "ยกเลิก", "ส่งมอบแล้ว": "ส่งมอบแล้ว", "ส่งร้านแล้ว": "ย้อนเป็นส่งร้านแล้ว" };
+const TH_PHASE = { draft: "ยังไม่เปิดรับ", scheduled: "ตั้งเวลาเปิด", accepting: "กำลังเปิดรับ", closed: "ปิดรับแล้ว", sent: "ส่งโรงงานแล้ว" };
+const BTN = { "ชำระแล้ว": "ยืนยันรับเงิน", "จ่ายหน้างาน": "จ่ายหน้างาน", "รอโอน": "กลับเป็นรอโอน", "ยกเลิก": "ยกเลิก", "ส่งมอบแล้ว": "ลูกค้ารับแล้ว", "ส่งร้านแล้ว": "ย้อนเป็นส่งโรงงานแล้ว" };
 // A39: an on-site order is paid AT the hand-over — one button records the money (on_site) and the delivery together.
-const btnLabel = (o, to) => (o.status === "จ่ายหน้างาน" && to === "ส่งมอบแล้ว" ? "รับเงินและส่งมอบ" : BTN[to] || to);
+const btnLabel = (o, to) => (o.status === "จ่ายหน้างาน" && to === "ส่งมอบแล้ว" ? "รับเงิน ลูกค้ารับแล้ว" : BTN[to] || to);
+// Order status values stay as stored; only what the screen says changes.
+const statusWord = (s) => ({ "ส่งร้านแล้ว": "ส่งโรงงานแล้ว", "ส่งมอบแล้ว": "ลูกค้ารับแล้ว" })[s] || s;
 const CLS = { "รอโอน": "pending", "ชำระแล้ว": "paid", "ส่งร้านแล้ว": "paid", "ส่งมอบแล้ว": "paid", "จ่ายหน้างาน": "later", "ยกเลิก": "cancel" };
 const baht = (n) => Number(n).toLocaleString("th-TH") + " บาท";
 const hhmm = () => new Date().toLocaleTimeString("th-TH", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
@@ -14,7 +16,7 @@ const filters = new URLSearchParams(location.search);
 const queue = filters.get("queue");
 const filteredQueue = ["review", "unpaid", "pickup"].includes(queue);
 // Orders by what has to happen next, so a phone shows the open work first and finished orders stay out of the way.
-const STEPS = [["open", "ยังไม่เสร็จ"], ["pay", "รอตรวจเงิน"], ["toshop", "รอส่งร้าน"], ["making", "กำลังผลิต"], ["ready", "พร้อมส่ง/นัดรับ"], ["done", "เสร็จแล้ว"]];
+const STEPS = [["open", "ยังไม่เสร็จ"], ["pay", "ตรวจยอดโอน"], ["toshop", "รอส่งโรงงาน"], ["making", "กำลังผลิต"], ["ready", "พร้อมส่ง/นัดรับ"], ["done", "เสร็จแล้ว"]];
 function stepOf(o) {
   if (o.status === "ยกเลิก" || o.status === "ส่งมอบแล้ว" || ["shipped", "completed", "cancelled"].includes(o.fulfillmentStatus)) return "done";
   if (["pending", "slip_received"].includes(o.paymentStatus)) return "pay";
@@ -28,11 +30,11 @@ const inStep = (o, key = step) => (key === "open" ? stepOf(o) !== "done" : stepO
 function stepTag(o) {
   const st = stepOf(o);
   if (o.status === "ยกเลิก" || o.fulfillmentStatus === "cancelled") return ["ยกเลิกแล้ว", "cancel"];
-  if (st === "done") return [o.delivery === "ship" ? "จัดส่งแล้ว" : "ส่งมอบแล้ว", "paid"];
+  if (st === "done") return [o.delivery === "ship" ? "จัดส่งแล้ว" : "ลูกค้ารับแล้ว", "paid"];
   if (st === "pay") return [o.paymentStatus === "slip_received" ? "รอตรวจสลิป" : "รอโอน", "pending"];
   if (st === "ready") return [o.fulfillmentStatus === "ready_ship" ? "รอส่งพัสดุ" : "รอนัดรับ", o.status === "จ่ายหน้างาน" ? "later" : "paid"];
   if (st === "making") return ["กำลังผลิต", "paid"];
-  return ["รอส่งร้าน", "paid"];
+  return ["รอส่งโรงงาน", "paid"];
 }
 function orderListUrl() {
   const query = new URLSearchParams();
@@ -81,7 +83,7 @@ function draw(notifs, lat, ready = lastR) {
   $("ready").textContent = ready ? (ready.ready ? "ช่องทางแจ้งเตือน: ตั้งค่าครบ (" + ready.mode + ") · ยังไม่ยืนยันการส่งถึงผู้รับ" : "ช่องทางแจ้งเตือน: ยังไม่พร้อม — " + (ready.missing || []).join(", ")) : "";
   const sel = $("round"); sel.replaceChildren(...rounds.slice().reverse().map((r) => { const o = el("option", "", r.name + " (" + r.id + ") · " + TH_PHASE[r.phase]); o.value = r.id; return o; })); sel.value = current;
   {
-    const all = el("option", "", "ทุกรอบ · ไม่ซ่อนล็อตเก่า");
+    const all = el("option", "", "ทุกรอบ รวมรอบเก่า");
     all.value = "";
     sel.prepend(all);
     sel.value = current;
@@ -98,8 +100,8 @@ function draw(notifs, lat, ready = lastR) {
     if (r.state === "draft" || r.state === "closed") if (r.phase !== "closed" || r.state === "closed") add("เปิดรับ", () => roundOp(r, "open", "เปิดรับรอบนี้?"));
     if (r.state === "open" && r.phase === "accepting") add("ปิดรับตอนนี้", () => roundOp(r, "close", "ปิดรับรอบนี้ตอนนี้?"));
     if (r.phase === "closed" && s.pendingOrders) add("ยกเลิกออเดอร์ที่ไม่โอน (" + s.pendingOrders + ")", () => roundOp(r, "cancel-unpaid", "ยกเลิกออเดอร์รอโอน " + s.pendingOrders + " รายการ?", { expected: s.pendingOrders }));
-    if (r.phase === "closed" && s.pieces) add("ตัดยอดส่งร้าน (" + s.pieces + " ตัว)", () => roundOp(r, "send-to-shop", "ตัดยอดส่งร้าน " + s.pieces + " ตัว? หลังจากนี้เปลี่ยนสถานะรอโอน/ชำระ/ยกเลิกไม่ได้", { expectedPieces: s.pieces }), false);
-    if (s.pieces) { add("คัดลอกข้อความส่งร้าน", async () => { try { await navigator.clipboard.writeText(r.shopText); notice($("notice"), "คัดลอกแล้ว"); } catch { notice($("notice"), "คัดลอกไม่ได้ เลือกข้อความด้านล่างเอง", true); } }); }
+    if (r.phase === "closed" && s.pieces) add("ส่งยอดให้โรงงาน (" + s.pieces + " ตัว)", () => roundOp(r, "send-to-shop", "ส่งยอด " + s.pieces + " ตัวให้โรงงาน? หลังจากนี้แก้สถานะรอโอน ชำระแล้ว หรือยกเลิก ไม่ได้", { expectedPieces: s.pieces }), false);
+    if (s.pieces) { add("คัดลอกข้อความส่งโรงงาน", async () => { try { await navigator.clipboard.writeText(r.shopText); notice($("notice"), "คัดลอกแล้ว"); } catch { notice($("notice"), "คัดลอกไม่ได้ เลือกข้อความด้านล่างเอง", true); } }); }
     if (r.state !== "sent") add("แก้ไขรอบนี้", () => openRoundDialog(r));
     box.append(acts); if (s.pieces) box.append(el("pre", "shop", r.shopText));
   }
@@ -126,7 +128,7 @@ function draw(notifs, lat, ready = lastR) {
     if (useTabs && step === "open" && stepOf(o) !== lastStep) { lastStep = stepOf(o); ul.append(el("li", "step-head", STEPS.find(([k]) => k === lastStep)[1])); }
     const li = el("li"), g = el("div", "grow"), t = el("strong", "", o.id); const [stepText, stepCls] = stepTag(o); const b = el("span", "badge " + stepCls, stepText);
     g.append(t, b, el("span", "tag", o.roundId)); if (o.isTest) g.append(el("span", "tag", "ทดสอบ"));
-    if (o.status === "จ่ายหน้างาน" && stepOf(o) !== "done") g.append(el("span", "tag", "เก็บเงินตอนส่งมอบ"));
+    if (o.status === "จ่ายหน้างาน" && stepOf(o) !== "done") g.append(el("span", "tag", "เก็บเงินตอนลูกค้ารับ"));
     if (o.payment?.legacyPayee && o.status === "รอโอน") g.append(el("span", "tag", "QR บัญชีเดิม"));
     // Glance line: who, how they receive it, how much and how many pieces; the item list and phone open on tap.
     const pieces = o.items.reduce((n, i) => n + i.qty, 0);
@@ -140,8 +142,8 @@ function draw(notifs, lat, ready = lastR) {
     const handOver = o.delivery !== "ship" && o.fulfillmentStatus === "ready_pickup" && o.moves.includes("ส่งมอบแล้ว");
     const main = handOver ? "ส่งมอบแล้ว" : st === "pay" && o.moves.includes("ชำระแล้ว") ? "ชำระแล้ว" : null;
     const moveBtn = (to, style, label) => { const bt = el("button", style, label || btnLabel(o, to)); bt.type = "button"; bt.onclick = () => move(o, to); return bt; };
-    if (main) acts.append(moveBtn(main, "", main === "ส่งมอบแล้ว" && o.status !== "จ่ายหน้างาน" ? "บันทึกส่งมอบ" : null));
-    if (o.fulfillmentStatus === "ready_ship") { const a = el("a", "btn", "เปิดคิวจัดส่ง"); a.href = "/admin/shipping/?queue=ready&includeTest=0"; acts.append(a); }
+    if (main) acts.append(moveBtn(main, "", main === "ส่งมอบแล้ว" && o.status !== "จ่ายหน้างาน" ? "ลูกค้ารับแล้ว" : null));
+    if (o.fulfillmentStatus === "ready_ship") { const a = el("a", "btn", "ไปหน้าส่งพัสดุ"); a.href = "/admin/shipping/?queue=ready&includeTest=0"; acts.append(a); }
     if (st === "making") { const a = el("a", "btn secondary", "ดูรอบนี้ในหน้ารับของ"); a.href = "/admin/production/?" + new URLSearchParams({ round: o.roundId || o.round || current, includeTest: "0" }); acts.append(a); }
     if (st === "done" && o.delivery === "ship" && o.fulfillmentStatus === "shipped") { const a = el("a", "btn secondary", "ดูเลขพัสดุ"); a.href = "/admin/shipping/?tab=shipped"; acts.append(a); }
     if (queue !== "pickup") for (const to of o.moves) {
@@ -171,7 +173,7 @@ async function move(o, to) {
   if ((to === "ชำระแล้ว" || to === "ส่งมอบแล้ว") && o.status !== "ส่งร้านแล้ว") {
     amount = await ask({ title: btnLabel(o, to) + " " + o.id, text: "ยอดที่ต้องได้รับ " + baht(o.total) + " — พิมพ์ยอดที่ได้รับจริงเพื่อยืนยัน" + (o.payment?.legacyPayee ? "  ⚠ QR ของออเดอร์นี้ออกให้บัญชีผู้รับเดิม (" + (o.payment.payeeMasked || "") + " · " + (o.payment.payeeName || "") + ") — ตรวจเงินเข้าบัญชีนั้น ไม่ใช่บัญชีปัจจุบัน" : ""), label: "ยอดที่ได้รับ (บาท)", label2: to === "ชำระแล้ว" ? "เลขอ้างอิงรายการโอนจากรายการเดินบัญชี (ไม่บังคับ — ใช้กันยืนยันซ้ำ)" : "", validate: (v) => (Number(v) === o.total ? "" : "ยอดไม่ตรงกับยอดออเดอร์") });
     if (amount === null) return; amount = Number(amount);
-  } else if (!(await ask({ title: btnLabel(o, to) + " " + o.id + "?", text: o.status + " → " + to }))) return;
+  } else if (!(await ask({ title: btnLabel(o, to) + " " + o.id + "?", text: "จาก " + statusWord(o.status) + " เป็น " + statusWord(to) }))) return;
   try { await api("/api/admin/orders/" + encodeURIComponent(o.id) + "/status", { method: "POST", body: { from: o.status, to, amount, ...(askExtra ? { bankTxnRef: askExtra } : {}) } }); await load(); } catch (e) { notice($("notice"), msg(e), true); await load({ quiet: true }); }
   finally { askPending = false; }
 }
@@ -209,10 +211,10 @@ $("roundForm").onsubmit = async (ev) => {
     const res = await api("/api/admin/rounds", { method: "POST", body });
     if (!editingRound && $("rOpenNow").checked) {
       try { await api("/api/admin/rounds/" + res.id + "/open", { method: "POST", body: {} }); }
-      catch (e) { current = res.id; $("roundDlg").close(); await load(); notice($("notice"), "สร้างรอบแล้ว (ฉบับร่าง) แต่เปิดรับไม่สำเร็จ: " + msg(e), true); return; }
+      catch (e) { current = res.id; $("roundDlg").close(); await load(); notice($("notice"), "สร้างรอบแล้ว แต่ยังเปิดรับไม่สำเร็จ: " + msg(e), true); return; }
     }
     current = res.id; $("roundDlg").close(); await load();
-    notice($("notice"), (editingRound ? "บันทึกการแก้ไขรอบแล้ว" : $("rOpenNow").checked ? (body.opensAt > toLocalInput(Date.now()) ? "สร้างรอบแล้ว ระบบจะเปิดรับเองเมื่อถึงเวลาที่ตั้งไว้" : "สร้างและเปิดรับรอบแล้ว") : "สร้างรอบแล้ว (ฉบับร่าง) — กด \"เปิดรับ\" เมื่อพร้อม"));
+    notice($("notice"), (editingRound ? "บันทึกการแก้ไขรอบแล้ว" : $("rOpenNow").checked ? (body.opensAt > toLocalInput(Date.now()) ? "สร้างรอบแล้ว ระบบจะเปิดรับเองเมื่อถึงเวลาที่ตั้งไว้" : "สร้างและเปิดรับรอบแล้ว") : "สร้างรอบแล้ว กด \"เปิดรับ\" เมื่อพร้อม"));
   } catch (e) { notice($("rErr"), msg(e), true); }
   finally { $("rSave").disabled = false; }
 };
@@ -252,7 +254,7 @@ window.addEventListener("hashchange", revealNotificationQueue);
 revealNotificationQueue();
 if (filteredQueue) {
   $("reviewQueue").hidden = false;
-  $("reviewQueueText").textContent = { review: "เฉพาะออเดอร์ที่ส่งหลักฐานแล้ว", unpaid: "ออเดอร์ที่ยังไม่ได้ยืนยันการชำระ", pickup: "เฉพาะออเดอร์ที่ของครบและรอลูกค้ามารับ" }[queue];
+  $("reviewQueueText").textContent = { review: "เฉพาะออเดอร์ที่ส่งสลิปแล้ว", unpaid: "ออเดอร์ที่ยังไม่ได้ตรวจยอดโอน", pickup: "เฉพาะออเดอร์ที่ของครบและรอลูกค้ามารับ" }[queue];
   $("status").hidden = true;
   $("csv").hidden = true;
 }

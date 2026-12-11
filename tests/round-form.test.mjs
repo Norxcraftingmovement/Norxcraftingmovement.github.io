@@ -36,7 +36,7 @@ test("form values become the request body; what the server would reject is caugh
   assert.match(bad({ paymentDue: "2026-12-06T10:00" }), /กำหนดโอนต้องไม่ก่อน/);
   assert.match(bad({ deliveries: [] }), /วิธีรับสินค้า/);
   assert.match(bad({ shipping: "" }), /ค่าส่งลูกค้า/); assert.match(bad({ shipping: "1001" }), /ค่าส่งลูกค้า/); assert.match(bad({ shipping: "5.5" }), /ค่าส่งลูกค้า/);
-  assert.match(bad({ supplierShipping: "-1" }), /ค่าส่งร้าน/);
+  assert.match(bad({ supplierShipping: "-1" }), /ค่าส่งจากโรงงาน/);
 });
 
 test("END TO END with the real service: the body the form builds creates a draft round with the right Bangkok times; editing it keeps the id; the form round-trips an existing round", async () => {

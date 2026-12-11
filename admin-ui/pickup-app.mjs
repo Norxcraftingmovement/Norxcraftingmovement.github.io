@@ -30,7 +30,7 @@ function draw() {
   $("count").textContent = "· " + list.length + " ออเดอร์";
   host.replaceChildren();
   if (!list.length) {
-    host.append(el("p", "muted", orders.length ? "ไม่พบออเดอร์ในตัวกรองนี้" : "ไม่มีออเดอร์รอส่งมอบ"));
+    host.append(el("p", "muted", orders.length ? "ไม่มีออเดอร์ในวิธีรับนี้" : "ไม่มีออเดอร์รอลูกค้ารับ"));
     const a = el("a", "btn secondary", "ไปหน้าเตรียมแพ็ก"); a.href = "/admin/packing/"; host.append(a);
     return;
   }
@@ -39,13 +39,13 @@ function draw() {
     title.append(el("span", "tag", o.delivery === "event" ? "รับที่งาน" : "นัดรับในเมือง"));
     if (o.isTest) title.append(el("span", "tag", "ทดสอบ"));
     card.append(title, el("p", "pack-who", o.name + " · " + o.roundId));
-    if (collect(o)) card.append(el("p", "pack-pay", "เก็บเงินตอนส่งมอบ " + baht(o.total)));
+    if (collect(o)) card.append(el("p", "pack-pay", "เก็บเงินตอนลูกค้ารับ " + baht(o.total)));
     const pieces = o.items.reduce((n, i) => n + i.qty, 0);
     card.append(el("p", "pickup-items", pieces + " ตัว: " + o.items.map((i) => i.name + " " + SL[i.sleeve] + " " + i.size + " ×" + i.qty).join(", ")));
     const row = el("div", "row");
     if (o.moves.includes("ส่งมอบแล้ว")) {
-      const b = el("button", "", collect(o) ? "รับเงินและส่งมอบ" : "บันทึกส่งมอบ"); b.type = "button"; b.onclick = () => handOver(o); row.append(b);
-    } else row.append(el("p", "muted", "ส่งมอบจากหน้านี้ไม่ได้ ดูในหน้าออเดอร์"));
+      const b = el("button", "", collect(o) ? "รับเงิน ลูกค้ารับแล้ว" : "ลูกค้ารับแล้ว"); b.type = "button"; b.onclick = () => handOver(o); row.append(b);
+    } else row.append(el("p", "muted", "บันทึกจากหน้านี้ไม่ได้ ดูในหน้าออเดอร์"));
     if (o.phone) { const tel = el("a", "btn secondary", "โทรหาลูกค้า"); tel.href = "tel:" + String(o.phone).replace(/[^0-9+]/g, ""); row.append(tel); }
     card.append(row); host.append(card);
   }
@@ -55,8 +55,8 @@ function draw() {
 function confirmHandOver(o) {
   return new Promise((resolve) => {
     const typed = typedAmount(o);
-    $("dlgT").textContent = (collect(o) ? "รับเงินและส่งมอบ " : "ส่งมอบ ") + o.id;
-    $("dlgP").textContent = typed ? "ยอดที่ต้องได้รับ " + baht(o.total) + " — พิมพ์ยอดที่ได้รับจริงเพื่อยืนยัน" : o.name + " · ส่งมอบของครบแล้ว?";
+    $("dlgT").textContent = (collect(o) ? "รับเงิน ลูกค้ารับแล้ว " : "ลูกค้ารับแล้ว ") + o.id;
+    $("dlgP").textContent = typed ? "ยอดที่ต้องได้รับ " + baht(o.total) + " — พิมพ์ยอดที่ได้รับจริงเพื่อยืนยัน" : o.name + " รับของครบแล้ว?";
     $("dlgIn").hidden = !typed; $("dlgInput").value = ""; notice($("dlgErr"), "");
     let settled = false;
     const done = (v) => { if (settled) return; settled = true; $("dlg").close(); resolve(v); };
@@ -79,7 +79,7 @@ async function handOver(o) {
   try {
     await api("/api/admin/orders/" + encodeURIComponent(o.id) + "/status", { method: "POST", body: { from: o.status, to: "ส่งมอบแล้ว", ...(typedAmount(o) ? { amount } : {}) } });
     busy = false; await load(); await redrawBar();
-    notice($("notice"), "บันทึกส่งมอบ " + o.id + " แล้ว");
+    notice($("notice"), "บันทึกว่า " + o.id + " ลูกค้ารับแล้ว");
   } catch (e) { busy = false; notice($("notice"), msg(e), true); await load(); }
 }
 

@@ -2,7 +2,7 @@ import { $, api, notice, el } from "./common.mjs";
 import { startAutoRefresh, trackInteraction, store } from "./autorefresh.mjs";
 import { mountWorkflowBar } from "./workflow-bar.mjs";
 
-const PHASE = { draft: "ฉบับร่าง", scheduled: "ตั้งเวลาเปิด", accepting: "เปิดรับ", closed: "ปิดรับแล้ว", sent: "ส่งร้านแล้ว" };
+const PHASE = { draft: "ยังไม่เปิดรับ", scheduled: "ตั้งเวลาเปิด", accepting: "เปิดรับ", closed: "ปิดรับแล้ว", sent: "ส่งโรงงานแล้ว" };
 const dateTime = new Intl.DateTimeFormat("th-TH", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Bangkok" });
 const time = new Intl.DateTimeFormat("th-TH", { timeStyle: "medium", timeZone: "Asia/Bangkok" });
 const number = new Intl.NumberFormat("th-TH");
@@ -37,7 +37,7 @@ function renderRounds(round, production, scope) {
     sales.append(el("p", "muted", "ยังไม่มีรอบรับออเดอร์"));
   }
 
-  const batch = roundPanel("รอบที่พร้อมส่งร้าน");
+  const batch = roundPanel("รอบที่พร้อมส่งโรงงาน");
   if (production.length) {
     const list = el("ul", "dashboard-round-list");
     for (const [i, r] of production.entries()) {
@@ -75,8 +75,8 @@ function queueCard(title, count, unit, detail, href, label) {
 function renderFlow(d, scope) {
   const lots = d.factory ?? [], sum = key => lots.reduce((n, r) => n + r[key], 0);
   const waiting = sum("atFactory") + sum("waitingReceipt");
-  $("flowSummary").textContent = waiting ? "รอของจากร้าน " + number.format(waiting) + " ตัว · " + lots.filter(r => r.atFactory + r.waitingReceipt > 0).length + " ล็อต" : lots.length ? "รับของแล้ว ตรวจคิวจัดส่งและนัดรับด้านล่าง" : "ยังไม่มีสินค้าค้างกับร้าน · ดูรอบรับออเดอร์และงานถัดไปด้านล่าง";
-  const values = [["ก่อนส่งร้าน", d.readyForProduction.pieces], ["อยู่ที่ร้าน", sum("atFactory")], ["ผลิตเสร็จ รอรับ", sum("waitingReceipt")], ["รับแล้ว รอส่งมอบ", sum("received")]];
+  $("flowSummary").textContent = waiting ? "รอของจากโรงงาน " + number.format(waiting) + " ตัว จาก " + lots.filter(r => r.atFactory + r.waitingReceipt > 0).length + " รอบ" : lots.length ? "รับของครบแล้ว งานถัดไปอยู่ด้านล่าง" : "ไม่มีของค้างที่โรงงาน งานถัดไปอยู่ด้านล่าง";
+  const values = [["ยังไม่ส่งโรงงาน", d.readyForProduction.pieces], ["อยู่ที่โรงงาน", sum("atFactory")], ["ผลิตเสร็จ รอรับ", sum("waitingReceipt")], ["รับแล้ว รอส่งลูกค้า", sum("received")]];
   const max = Math.max(1, ...values.map(([, n]) => n));
   $("flowChart").replaceChildren(...values.map(([label, n]) => {
     const row = el("div", "flow-chart-row"), meter = el("meter"); meter.min = 0; meter.max = max; meter.value = n; meter.setAttribute("aria-label", label + " " + n + " ตัว");
@@ -86,17 +86,17 @@ function renderFlow(d, scope) {
   // one line that leads to packing, so the page stays short however many rounds are open.
   const lotCard = (r) => {
     const section = el("section", "factory-lot"); section.append(el("h3", "", r.name + " · " + r.code), el("p", "", r.orders + " ออเดอร์ · " + r.pieces + " ตัว"));
-    section.append(el("p", "muted", "อยู่ที่ร้าน " + r.atFactory + " · ผลิตเสร็จรอรับ " + r.waitingReceipt + " · รับแล้ว " + r.received));
-    section.append(link("ดูล็อตและรับสินค้า", "/admin/production/?" + new URLSearchParams({round:r.code,...scope}), "btn")); return section;
+    section.append(el("p", "muted", "อยู่ที่โรงงาน " + r.atFactory + " · ผลิตเสร็จรอรับ " + r.waitingReceipt + " · รับแล้ว " + r.received));
+    section.append(link("ดูรอบนี้และรับของ", "/admin/production/?" + new URLSearchParams({round:r.code,...scope}), "btn")); return section;
   };
   const open = lots.filter(r => r.atFactory + r.waitingReceipt > 0), done = lots.filter(r => r.atFactory + r.waitingReceipt === 0);
   const parts = open.slice(0, 3).map(lotCard);
   if (open.length > 3) {
-    const more = el("details", "factory-more"); more.append(el("summary", "", "ดูอีก " + (open.length - 3) + " ล็อต"), ...open.slice(3).map(lotCard)); parts.push(more);
+    const more = el("details", "factory-more"); more.append(el("summary", "", "ดูอีก " + (open.length - 3) + " รอบ"), ...open.slice(3).map(lotCard)); parts.push(more);
   }
   if (done.length) {
     const line = el("p", "factory-done");
-    line.append(document.createTextNode("รับครบแล้ว รอแพ็ก/ส่งมอบ " + done.length + " รอบ · " + number.format(done.reduce((n, r) => n + r.received, 0)) + " ตัว "),
+    line.append(document.createTextNode("รับครบแล้ว รอแพ็ก " + done.length + " รอบ · " + number.format(done.reduce((n, r) => n + r.received, 0)) + " ตัว "),
       link("ไปเตรียมแพ็ก", "/admin/packing/"));
     parts.push(line);
   }
@@ -116,11 +116,11 @@ function renderDashboard(d, includeTest) {
   renderFlow(d, scope);
   $("cards").replaceChildren(
     paymentReview
-      ? queueCard("ตรวจชำระ", paymentReview, "รายการ", "ออเดอร์ที่ส่งหลักฐานแล้ว", reviewUrl, "เปิดคิวตรวจชำระ")
-      : queueCard("รอโอน", pending, "รายการ", "ยังไม่มีหลักฐานชำระในระบบ", unpaidUrl, "ดูออเดอร์รอโอน"),
-    queueCard("ตรวจยอดก่อนส่งร้าน", pieces, "ตัว", pieces ? "จาก " + number.format(production.length) + " รอบที่ปิดรับ" : "ยังไม่มียอดพร้อมส่งร้าน", productionUrl || (pieces ? "#rounds" : ""), productionUrl ? "ดูยอดแยกไซส์" : "เลือกรอบที่พร้อมส่งร้าน"),
-    queueCard("เตรียมจัดส่ง", readyToShip, "พัสดุ", readyToShip ? "มีที่อยู่จัดส่งและพร้อมดำเนินการ" : "ยังไม่มีพัสดุพร้อมส่ง", shipmentUrl, "เปิดคิวจัดส่ง"),
-    queueCard("รอลูกค้ามารับ", readyToPickUp, "ออเดอร์", "นัดรับในเมืองหรือรับที่งาน", "/admin/pickup/?" + new URLSearchParams({ ...scope }), "เปิดคิวนัดรับ"),
+      ? queueCard("ตรวจยอดโอน", paymentReview, "รายการ", "ลูกค้าส่งสลิปแล้ว", reviewUrl, "ไปตรวจยอดโอน")
+      : queueCard("รอโอน", pending, "รายการ", "ยังไม่ได้ส่งสลิป", unpaidUrl, "ดูออเดอร์รอโอน"),
+    queueCard("ส่งยอดให้โรงงาน", pieces, "ตัว", pieces ? "จาก " + number.format(production.length) + " รอบที่ปิดรับ" : "ยังไม่มียอดรอส่ง", productionUrl || (pieces ? "#rounds" : ""), productionUrl ? "ดูยอดแยกไซส์" : "เลือกรอบ"),
+    queueCard("เตรียมจัดส่ง", readyToShip, "พัสดุ", readyToShip ? "ของครบ พร้อมแพ็กส่ง" : "ยังไม่มีพัสดุพร้อมส่ง", shipmentUrl, "ไปหน้าส่งพัสดุ"),
+    queueCard("รอลูกค้ามารับ", readyToPickUp, "ออเดอร์", "นัดรับในเมืองหรือรับที่งาน", "/admin/pickup/?" + new URLSearchParams({ ...scope }), "ไปหน้านัดรับ"),
   );
   const alerts = $("alerts");
   alerts.replaceChildren();

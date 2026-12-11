@@ -20,12 +20,12 @@ async function load({ quiet = false } = {}) {
     if (!d.rows.length) { const tr = el("tr"), td = el("td", "muted", "ยังไม่มีรายการ"); td.colSpan = 11; tr.append(td); tb.append(tr); }
     const doneN = d.rows.filter(isDone).length;
     $("doneCount").textContent = "(" + doneN + " รายการ)"; $("doneToggle").hidden = !doneN;
-    if (d.rows.length && !showDone() && d.rows.every(isDone)) { const tr = el("tr"), td = el("td", "muted", "ทุกรายการในตัวเลือกนี้รับครบแล้ว"); td.colSpan = 11; tr.append(td); tb.append(tr); }
+    if (d.rows.length && !showDone() && d.rows.every(isDone)) { const tr = el("tr"), td = el("td", "muted", "รับครบทุกรายการแล้ว"); td.colSpan = 11; tr.append(td); tb.append(tr); }
     for (const r of d.rows) {
       if (isDone(r) && !showDone()) continue;
       const tr = el("tr", isDone(r) ? "row-done" : ""); tr.append(el("td", "", r.round), el("td", "", r.collection), el("td", "", r.productName + " · " + r.fitName), el("td", "", SL[r.sleeve]), el("td", "", r.size), num(r.production, "strong"), num(r.paid), num(r.deferred), num(r.pending, "muted"));
       // st.produced counts every piece on lines still "produced" (the bulk actions guard on that number); r.partial = pieces of those lines already received.
-      const st = r.status, waiting = st.produced - r.partial, td = el("td", "num noprint", "ส่งร้าน " + st.batched + " · ผลิตเสร็จ (รอรับ) " + waiting + " · รับแล้ว " + (st.received + r.partial)); tr.append(td);
+      const st = r.status, waiting = st.produced - r.partial, td = el("td", "num noprint", "อยู่ที่โรงงาน " + st.batched + " · ผลิตเสร็จรอรับ " + waiting + " · รับแล้ว " + (st.received + r.partial)); tr.append(td);
       const act = el("td", "noprint"), rd = rounds.find((x) => x.id === r.round);
       if (rd && rd.state === "sent") { if (st.batched) act.append(btn("ผลิตเสร็จ " + st.batched, () => move(r.round, "batched", "produced", st.batched, r))); if (st.produced) act.append(btn("รับของ " + waiting, () => move(r.round, "produced", "received", st.produced, r))); }
       tr.append(act); tb.append(tr);
@@ -39,32 +39,32 @@ async function load({ quiet = false } = {}) {
 const btn = (t, f, reverse = false) => { const b = el("button", reverse ? "secondary small secondary-operation" : "secondary small", t); b.type = "button"; b.onclick = f; return b; };
 function drawBatch(d) {
   const r = rounds.find((x) => x.id === $("round").value), s = d.totals.status, partial = d.totals.partial ?? 0, box = $("batch"), st = $("stats"); box.replaceChildren(); st.replaceChildren();
-  for (const [k, v] of [["รอตัดยอดส่งร้าน", s.pending], ["ส่งร้าน · กำลังผลิต", s.batched], ["ผลิตเสร็จ · รอรับ", s.produced - partial], ["รับของแล้ว", s.received + partial]]) { const x = el("div", "stat", k); x.append(el("b", "", String(v))); st.append(x); }
+  for (const [k, v] of [["ยังไม่ส่งโรงงาน", s.pending], ["อยู่ที่โรงงาน", s.batched], ["ผลิตเสร็จ รอรับ", s.produced - partial], ["รับของแล้ว", s.received + partial]]) { const x = el("div", "stat", k); x.append(el("b", "", String(v))); st.append(x); }
   $("lotChoices").replaceChildren(); $("deliveryNext").replaceChildren();
-  if (s.received + partial > 0) for (const [title, href] of [["จัดส่งทางขนส่ง", "/admin/shipping/?queue=ready&includeTest=" + ($("test").checked ? "1" : "0")], ["ส่งมอบให้ลูกค้านัดรับ", "/admin/pickup/?includeTest=" + ($("test").checked ? "1" : "0")]]) { const a = el("a", "btn secondary", title); a.href = href; $("deliveryNext").append(a); }
+  if (s.received + partial > 0) for (const [title, href] of [["ไปหน้าส่งพัสดุ", "/admin/shipping/?queue=ready&includeTest=" + ($("test").checked ? "1" : "0")], ["ไปหน้านัดรับ", "/admin/pickup/?includeTest=" + ($("test").checked ? "1" : "0")]]) { const a = el("a", "btn secondary", title); a.href = href; $("deliveryNext").append(a); }
   if (!r) {
-    $("batchHint").textContent = "เลือกล็อตด้านล่างเพื่อติดตามหรือรับสินค้า · จำนวนรวมทุกล็อตอยู่ด้านบน";
+    $("batchHint").textContent = "เลือกรอบด้านล่างเพื่อดูหรือรับของ";
     for (const rd of rounds.filter(r => r.state === "sent")) {
       const rows = d.rows.filter(x => x.round === rd.id), count = rows.reduce((n, x) => n + x.status.batched + x.status.produced - x.partial, 0);
       if (!rows.some(x => x.production > 0) || count <= 0) continue;
-      $("lotChoices").append(btn(rd.name + " · รอของ " + count + " ตัว · ดูล็อต", () => { $("round").value = rd.id; $("round").onchange(); }));
+      $("lotChoices").append(btn(rd.name + " · รอของ " + count + " ตัว", () => { $("round").value = rd.id; $("round").onchange(); }));
     }
-    if (!$("lotChoices").childElementCount) $("lotChoices").append(el("p", "muted", "ทุกล็อตที่ส่งร้านรับของครบแล้ว"));
+    if (!$("lotChoices").childElementCount) $("lotChoices").append(el("p", "muted", "รับของครบทุกรอบแล้ว"));
     return;
   }
   if (r.state !== "sent") {
-    $("batchHint").textContent = "รอบนี้ยังไม่ได้ตัดยอดส่งร้าน";
-    const link = el("a", "btn secondary", "จัดการรอบและส่งยอดร้าน");
+    $("batchHint").textContent = "รอบนี้ยังไม่ได้ส่งยอดให้โรงงาน";
+    const link = el("a", "btn secondary", "ไปส่งยอดให้โรงงาน");
     link.href = "/admin/orders/?" + new URLSearchParams({ round: r.id });
     box.append(link);
     return;
   }
-  $("batchHint").textContent = "ทำตามของที่เกิดขึ้นจริง: ร้านยืนยันผลิตเสร็จ → รับของครบหรือรับบางส่วน → จัดส่ง/นัดรับ";
-  if (s.batched) box.append(btn("ผลิตเสร็จทั้งล็อต (" + s.batched + " ชิ้น)", () => move(r.id, "batched", "produced", s.batched)));
+  $("batchHint").textContent = "กดผลิตเสร็จเมื่อโรงงานแจ้ง แล้วกดรับของเมื่อของมาถึง";
+  if (s.batched) box.append(btn("ผลิตเสร็จทั้งรอบ (" + s.batched + " ตัว)", () => move(r.id, "batched", "produced", s.batched)));
   if (s.produced) box.append(
-    btn("รับของจากโรงงานทั้งล็อต (" + (s.produced-partial) + " ตัว)", () => move(r.id, "produced", "received", s.produced)),
+    btn("รับของครบทั้งรอบ (" + (s.produced-partial) + " ตัว)", () => move(r.id, "produced", "received", s.produced)),
     btn("รับของไม่ครบ", () => openReceipt(r.id)),
-    btn("ย้อนเป็นส่งร้านแล้ว (" + s.produced + ")", () => move(r.id, "produced", "batched", s.produced), true),
+    btn("ย้อนเป็นอยู่ที่โรงงาน (" + s.produced + ")", () => move(r.id, "produced", "batched", s.produced), true),
   );
   if (s.received) box.append(btn("ย้อนเป็นผลิตเสร็จ (" + s.received + ")", () => move(r.id, "received", "produced", s.received), true));
   const reverse = [...box.querySelectorAll(".secondary-operation")];
@@ -72,17 +72,17 @@ function drawBatch(d) {
 }
 function drawMobile(d) {
   const host = $("mobileItems"); host.replaceChildren();
-  if (!d.rows.length) { host.append(el("p", "muted", "ยังไม่มีสินค้าในล็อตนี้")); return; }
-  if (!showDone() && d.rows.every(isDone)) { host.append(el("p", "muted", "ทุกรายการในตัวเลือกนี้รับครบแล้ว · ไปเตรียมแพ็กต่อได้")); return; }
+  if (!d.rows.length) { host.append(el("p", "muted", "ยังไม่มีสินค้าในรอบนี้")); return; }
+  if (!showDone() && d.rows.every(isDone)) { host.append(el("p", "muted", "รับครบทุกรายการแล้ว ไปแพ็กต่อได้")); return; }
   for (const r of d.rows) {
     if (isDone(r) && !showDone()) continue;
     const row = el("article", "production-item" + (isDone(r) ? " row-done" : "")), st = r.status, rd = rounds.find(x => x.id === r.round);
     const h = el("h3", "", r.productName + " · " + r.fitName); if (isDone(r)) h.append(el("span", "tag ship-done", "รับครบแล้ว"));
     row.append(h, el("p", "", r.round + " · " + SL[r.sleeve] + " · ไซส์ " + r.size), el("strong", "", "ยอดผลิต " + r.production + " ตัว"));
-    row.append(el("p", "muted", "อยู่ที่ร้าน " + st.batched + " · รอรับ " + (st.produced-r.partial) + " · รับแล้ว " + (st.received+r.partial)));
+    row.append(el("p", "muted", "อยู่ที่โรงงาน " + st.batched + " · รอรับ " + (st.produced-r.partial) + " · รับแล้ว " + (st.received+r.partial)));
     if (r.pending) row.append(el("p", "muted", "รอโอน " + r.pending + " ตัว · ยังไม่รวมยอดผลิต"));
     if (rd?.state === "sent") {
-      if (st.batched) row.append(btn("ร้านผลิตเสร็จ " + st.batched + " ตัว", () => move(r.round,"batched","produced",st.batched,r)));
+      if (st.batched) row.append(btn("ผลิตเสร็จ " + st.batched + " ตัว", () => move(r.round,"batched","produced",st.batched,r)));
       if (st.produced) row.append(btn("รับครบรายการนี้ " + (st.produced-r.partial) + " ตัว", () => move(r.round,"produced","received",st.produced,r)));
     }
     host.append(row);
@@ -134,10 +134,10 @@ $("receiptForm").onsubmit = async (event) => {
   finally { $("receiptSave").disabled = false; }
 };
 async function move(round, from, to, expected, row) {
-  const name = { batched: "ส่งร้านแล้ว", produced: "ผลิตเสร็จ", received: "รับของแล้ว" };
+  const name = { batched: "อยู่ที่โรงงาน", produced: "ผลิตเสร็จ", received: "รับของแล้ว" };
   if (busy) return;
   const actual = from === "produced" && to === "received" ? expected - (row?.partial ?? data?.totals.partial ?? 0) : expected;
-  if (!(await ask("เปลี่ยนสถานะการผลิต", (row ? row.productName + " " + SL[row.sleeve] + " " + row.size + " · " : "ทั้งล็อต · ") + actual + " ชิ้น: " + name[from] + " → " + name[to]))) return;
+  if (!(await ask("เปลี่ยนสถานะการผลิต", (row ? row.productName + " " + SL[row.sleeve] + " " + row.size + " · " : "ทั้งรอบ · ") + actual + " ตัว จาก " + name[from] + " เป็น " + name[to]))) return;
   busy = true;
   try { await api("/api/admin/production/items-status", { method: "POST", body: { round, from, to, expected, includeTest: $("test").checked, ...(row ? { product: row.product, sleeve: row.sleeve, size: row.size } : {}) } }); busy = false; await reloadAll(); }
   catch (e) { busy = false; notice($("notice"), e.userMessage || "ทำรายการไม่ได้ (" + (e.code || e.message) + ")", true); await load({ quiet: true }); }
