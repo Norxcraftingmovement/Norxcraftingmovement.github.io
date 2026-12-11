@@ -18,7 +18,8 @@ test("help page: static, script-free, keeps the order rules from the cart page",
 
 test("help page: linked from the homepage and included in both storefront builds", () => {
   const home = read("index.html");
-  assert.match(home, /<a class="trust-link" href="help\/"/);
-  assert.match(home, /<a href="help\/" data-internal>HELP<\/a>/);
+  // v9 editorial home: how-to-order section, menu and footer all link the help page
+  assert.match(home, /<a class="arrow" href="\/help\/" data-internal/);
+  assert.match(home, /<a href="\/help\/" data-internal>วิธีสั่งซื้อ<\/a>/);
   assert.match(read("scripts/build-cloudflare.mjs"), /'help'/);
 });

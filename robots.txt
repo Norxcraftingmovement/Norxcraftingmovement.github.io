@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://norxcraftingmovement.com/sitemap.xml

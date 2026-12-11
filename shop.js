@@ -53,7 +53,7 @@ function render(){
 function showError(m){$('formError').hidden=false;$('formError').textContent=m;}
 function fail(e){busy=false;$('orderFields').disabled=false;$('submitButton').textContent='ลองบันทึกอีกครั้ง';showError((e&&e.message)||'ยังยืนยันการบันทึกไม่ได้ กรุณาลองบันทึกอีกครั้งก่อนโอนเงิน');}
 function success(r){saved=true;busy=false;$('orderFields').disabled=true;$('submitButton').textContent='บันทึกแล้ว';$('savedCustomer').textContent='ชื่อผู้สั่งซื้อ: '+r.name;$('savedOrder').textContent='เลขออเดอร์ '+r.id+' · '+r.items.map(i=>{const p=product(i.product);return (p?p.short:i.product)+' '+sleeveName(i.sleeve)+' '+i.size+' × '+i.qty;}).join(', ');$('payTotal').textContent=money(r.total);$('payDue').textContent=thDate(r.paymentDue);cart=[];saveCart();render();$('payment').hidden=false;if($('mobileBar'))$('mobileBar').hidden=true;$('payment').scrollIntoView({behavior:'smooth',block:'start'});if(r.payment&&window.NORX_PAY_RENDER){try{window.NORX_PAY_RENDER(r);}catch(e){}}}
-function closed(msg,badge){for(const b of document.querySelectorAll('[data-open-badge]'))b.textContent=badge||'ปิดรับสั่งจอง';const a=$('availability');if(a){a.hidden=false;a.textContent=msg;}if($('orderFields'))$('orderFields').disabled=true;if($('mobileBar'))$('mobileBar').hidden=true;}
+function closed(msg,badge){for(const b of document.querySelectorAll('[data-open-badge]'))b.textContent=badge||'ปิดรับพรีออเดอร์';const a=$('availability');if(a){a.hidden=false;a.textContent=msg;}if($('orderFields'))$('orderFields').disabled=true;if($('mobileBar'))$('mobileBar').hidden=true;}
 function wireForm(){
  const form=$('orderForm');if(!form)return;
  $('delivery').addEventListener('change',render);
@@ -104,5 +104,5 @@ const lookbook=$('lookbook');
 if(lookbook)lookbook.addEventListener('toggle',()=>{const c=$('lookbookContent'),s=$('lookbookStatus');if(!lookbook.open||c.firstElementChild)return;s.hidden=false;s.textContent='กำลังโหลดภาพ…';fetch(PAGE.lookbook).then(r=>{if(!r.ok)throw 0;return r.text();}).then(h=>{c.innerHTML=h;s.hidden=true;}).catch(()=>{s.textContent='โหลดภาพไม่สำเร็จ ลองพับแล้วเปิดอีกครั้ง';});});
 keepTest();wireForm();
 const cbtn=$('checkoutBtn');if(cbtn)cbtn.addEventListener('click',e=>{if(!cart.length){e.preventDefault();const a=$('availability');if(a&&ROUND){a.hidden=false;a.textContent='ยังไม่มีเสื้อในตะกร้า กด + เลือกไซส์ก่อน';}}});
-fetch(API).then(r=>r.json()).then(start).catch(err=>{closed('โหลดข้อมูลรอบสั่งซื้อไม่ได้ ลองรีเฟรชหน้า หรือทักเพจ NORX');console.error(err);});
+fetch(API).then(r=>r.json()).then(start).catch(err=>{closed('โหลดข้อมูลรอบพรีออเดอร์ไม่ได้ ลองรีเฟรชหน้า หรือทักเพจ NORX');console.error(err);});
 })();
