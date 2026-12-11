@@ -19,7 +19,7 @@
 <section class="panel mt2 noprint" aria-labelledby="bh"><h2 id="bh">สถานะสินค้าและรับของ</h2><p class="muted" id="batchHint"></p><div class="acts" id="batch"></div><div class="stats production-progress" id="stats"></div><div id="lotChoices" class="lot-choices"></div><div id="deliveryNext" class="row"></div></section>
 <section class="panel mt2" aria-labelledby="th2"><h2 id="th2">ยอดสั่งผลิต <span id="title" class="muted"></span></h2>
 <p class="muted small-note">ยอดผลิต = ชำระแล้ว + จ่ายหน้างาน · "รอโอน" แสดงไว้ดูเท่านั้น ไม่นับเป็นยอดผลิต</p>
-<div id="mobileItems" class="mobile-production noprint"></div><p class="table-help noprint">แสดงรายการและปุ่มทำงานแยกแต่ละรุ่น/ไซส์บนมือถือ</p><div class="tablewrap production-table" tabindex="0" role="region" aria-label="รายละเอียดสินค้าแยกรุ่นและไซส์"><table id="tbl"><caption class="sr">สรุปยอดผลิตตามรอบ Collection รุ่น แขน ไซส์ และสถานะการชำระเงิน</caption>
+<label class="inline done-toggle noprint" id="doneToggle" hidden><input type="checkbox" id="showDone"> แสดงรายการที่รับครบแล้ว <span id="doneCount"></span></label><div id="mobileItems" class="mobile-production noprint"></div><p class="table-help noprint">แสดงรายการและปุ่มทำงานแยกแต่ละรุ่น/ไซส์บนมือถือ</p><div class="tablewrap production-table" tabindex="0" role="region" aria-label="รายละเอียดสินค้าแยกรุ่นและไซส์"><table id="tbl"><caption class="sr">สรุปยอดผลิตตามรอบ Collection รุ่น แขน ไซส์ และสถานะการชำระเงิน</caption>
 <thead><tr><th scope="col">รอบ</th><th scope="col">Collection</th><th scope="col">รุ่น / ทรง</th><th scope="col">แขน</th><th scope="col">ไซส์</th><th scope="col" class="num">ผลิต</th><th scope="col" class="num">ชำระแล้ว</th><th scope="col" class="num">จ่ายหน้างาน</th><th scope="col" class="num">รอโอน</th><th scope="col" class="num noprint">สถานะการผลิต</th><th scope="col" class="noprint">ทำรายการ</th></tr></thead>
 <tbody id="rows"></tbody><tfoot id="foot"></tfoot></table></div></section>
 
@@ -32,4 +32,4 @@
 <p id="receiptTotal" role="status"></p><div id="receiptError" class="notice err" hidden></div>
 <div class="row"><button type="submit" id="receiptSave">บันทึกรับของ</button><button type="button" class="secondary" id="receiptClose">ปิด</button></div>
 </form></dialog>
-<script type="module" src="/admin/assets/production-app.mjs?v=receive-count-1211"></script></body></html>
+<script type="module" src="/admin/assets/production-app.mjs?v=receive-tidy-1211"></script></body></html>

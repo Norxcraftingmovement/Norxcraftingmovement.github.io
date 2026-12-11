@@ -314,3 +314,7 @@ a.dashboard-queue-content:hover .dashboard-arrow{background:transparent}
 }
 @media print{.workflow-bar,.packing-page .noprint{display:none!important}.pack-card{border-color:#999}.pack-items input{display:none}.pack-items li::before{content:"☐";margin-right:6px}}
 .receive-count [hidden]{display:none!important}
+.pick-groups{list-style:none;padding:0;margin:0}.pick-group{padding:10px 0;border-bottom:1px solid var(--line)}.pick-head{display:flex;justify-content:space-between;gap:12px;align-items:baseline}.pick-head strong{min-width:0;overflow-wrap:anywhere}.pick-n{white-space:nowrap;font-weight:700;font-variant-numeric:tabular-nums}.pick-sizes{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.pick-size{border:1px solid var(--line);border-radius:6px;padding:2px 8px;background:#fff;font-variant-numeric:tabular-nums}.pick-total{margin:10px 0 0;text-align:right}
+.pickup-items{margin:4px 0 8px;overflow-wrap:anywhere}.pickup-card .row{gap:8px}
+.packing-page,.pickup-page{overflow-wrap:anywhere}
+.done-toggle{margin:8px 0}.production-item.row-done,#rows tr.row-done{opacity:.7}

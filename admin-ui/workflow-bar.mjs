@@ -6,7 +6,7 @@ const STEPS = [
   ["receive", "รับของ", "/admin/production/#receive", "ตัว"],
   ["pack", "เตรียมแพ็ก", "/admin/packing/", "ออเดอร์"],
   ["ship", "ส่งพัสดุ", "/admin/shipping/", "กล่อง"],
-  ["pickup", "นัดรับ", "/admin/orders/?queue=pickup", "ออเดอร์"],
+  ["pickup", "นัดรับ", "/admin/pickup/", "ออเดอร์"],
 ];
 export async function mountWorkflowBar(host, current) {
   if (!host) return () => {};
@@ -16,7 +16,7 @@ export async function mountWorkflowBar(host, current) {
     try { counts = await api("/api/admin/workflow/counts?includeTest=" + (includeTest ? "1" : "0")); } catch { /* the bar still links each step */ }
     host.replaceChildren(...STEPS.map(([key, label, href, unit], i) => {
       const a = el("a", "workflow-step");
-      a.href = href + (key === "pickup" ? "&includeTest=" + (includeTest ? "1" : "0") : "");
+      a.href = href + (key === "pickup" ? "?includeTest=" + (includeTest ? "1" : "0") : "");
       if (key === current) a.setAttribute("aria-current", "step");
       const n = counts ? counts[key] : null;
       a.classList.toggle("has-work", n > 0);

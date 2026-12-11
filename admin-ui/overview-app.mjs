@@ -105,7 +105,7 @@ function renderDashboard(d, includeTest) {
       : queueCard("รอโอน", pending, "รายการ", "ยังไม่มีหลักฐานชำระในระบบ", unpaidUrl, "ดูออเดอร์รอโอน"),
     queueCard("ตรวจยอดก่อนส่งร้าน", pieces, "ตัว", pieces ? "จาก " + number.format(production.length) + " รอบที่ปิดรับ" : "ยังไม่มียอดพร้อมส่งร้าน", productionUrl || (pieces ? "#rounds" : ""), productionUrl ? "ดูยอดแยกไซส์" : "เลือกรอบที่พร้อมส่งร้าน"),
     queueCard("เตรียมจัดส่ง", readyToShip, "พัสดุ", readyToShip ? "มีที่อยู่จัดส่งและพร้อมดำเนินการ" : "ยังไม่มีพัสดุพร้อมส่ง", shipmentUrl, "เปิดคิวจัดส่ง"),
-    queueCard("รอลูกค้ามารับ", readyToPickUp, "ออเดอร์", "นัดรับในเมืองหรือรับที่งาน", "/admin/orders/?" + new URLSearchParams({ queue: "pickup", ...scope }), "เปิดคิวนัดรับ"),
+    queueCard("รอลูกค้ามารับ", readyToPickUp, "ออเดอร์", "นัดรับในเมืองหรือรับที่งาน", "/admin/pickup/?" + new URLSearchParams({ ...scope }), "เปิดคิวนัดรับ"),
   );
   const alerts = $("alerts");
   alerts.replaceChildren();

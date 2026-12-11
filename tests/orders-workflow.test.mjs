@@ -100,7 +100,7 @@ test("shipping tabs: print / send / shipped / not ready, with counts; old list a
 test("workflow routes: owner only, writes need same origin, packing page served", async () => {
   const { env, ctx } = await twoLots();
   const stranger = { access: { aud: "aud", getIdentity: async () => ({ email: "someone@example.test" }) } };
-  for (const path of ["/api/admin/receive/pool", "/api/admin/packing", "/api/admin/workflow/counts", "/admin/packing/"])
+  for (const path of ["/api/admin/receive/pool", "/api/admin/packing", "/api/admin/workflow/counts", "/admin/packing/", "/admin/pickup/"])
     assert.equal((await call(worker, env, stranger, path)).status, 403, path);
   assert.equal((await call(worker, env, stranger, "/api/admin/receive/counted", { method: "POST", body: { lines: [] } })).status, 403);
   const cross = await worker.fetch(new Request("https://orders.test/api/admin/receive/counted", { method: "POST", headers: { "Content-Type": "application/json", Origin: "https://evil.test" }, body: "{}" }), env, ctx);
@@ -108,6 +108,10 @@ test("workflow routes: owner only, writes need same origin, packing page served"
   const page = await call(worker, env, ctx, "/admin/packing/");
   assert.equal(page.status, 200); const html = await page.text();
   assert.match(html, /เตรียมแพ็ก/); assert.match(html, /aria-current="page"/);
+  const pick = await call(worker, env, ctx, "/admin/pickup/");
+  assert.equal(pick.status, 200); const pickHtml = await pick.text();
+  assert.match(pickHtml, /ส่งมอบนัดรับ/); assert.match(pickHtml, /pickup-app\.mjs/);
+  assert.equal((await call(worker, env, ctx, "/admin/assets/pickup-app.mjs")).status, 200);
   const pool = await (await call(worker, env, ctx, "/api/admin/receive/pool")).json();
   assert.equal(pool.lines.length, 4);
   const saved = await (await call(worker, env, ctx, "/api/admin/receive/counted", { method: "POST", body: { lines: [{ id: pool.lines[0].id, expected: 0, add: 2 }] } })).json();

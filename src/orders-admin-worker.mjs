@@ -125,6 +125,7 @@ const routes = [
   ["GET", /^\/admin\/orders\/?$/, "page", () => page("orders.html")],
   ["GET", /^\/admin\/shipping\/?$/, "page", () => page("shipping.html")],
   ["GET", /^\/admin\/packing\/?$/, "page", () => page("packing.html")],
+  ["GET", /^\/admin\/pickup\/?$/, "page", () => page("pickup.html")],
   ["GET", /^\/admin\/settings\/?$/, "page", () => page("settings.html")],
   ["GET", /^\/admin\/assets\/([A-Za-z0-9._-]+)$/, "asset", (r, env, a, m) => (m[1] in assets && !m[1].endsWith(".html") ? asset(m[1]) : reply("NOT_FOUND", 404))],
 ];

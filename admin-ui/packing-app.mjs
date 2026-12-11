@@ -34,14 +34,26 @@ function draw() {
     sum.set(key, { ...it, n: (sum.get(key)?.n ?? 0) + it.received });
   }
   const rows = [...sum.values()].sort((a, b) => a.product.localeCompare(b.product, "th") || a.sleeve.localeCompare(b.sleeve) || rank(a.size) - rank(b.size));
+  // One line per model and sleeve with its sizes side by side: short enough to read on a phone and to print.
+  const groups = new Map();
+  for (const r of rows) {
+    const key = r.product + "|" + r.fitName + "|" + r.sleeve;
+    if (!groups.has(key)) groups.set(key, { title: r.product + " · " + r.fitName + " · " + SL[r.sleeve], sizes: [], n: 0 });
+    const g = groups.get(key); g.sizes.push(r); g.n += r.n;
+  }
   const box = $("pickSummary"); box.replaceChildren();
   if (!rows.length) box.append(el("p", "muted", "ไม่มีของที่ต้องหยิบในตัวกรองนี้"));
   else {
-    const table = el("table", "pick-table"), body = el("tbody");
-    const head = el("thead"), hr = el("tr"); for (const h of ["รุ่น / ทรง", "แขน", "ไซส์", "จำนวน"]) hr.append(el("th", h === "จำนวน" ? "num" : "", h)); head.append(hr);
-    for (const r of rows) { const tr = el("tr"); tr.append(el("td", "", r.product + " · " + r.fitName), el("td", "", SL[r.sleeve]), el("td", "", r.size), el("td", "num", String(r.n))); body.append(tr); }
-    const tr = el("tr", "total"), c = el("th", "", "รวม"); c.colSpan = 3; tr.append(c, el("td", "num", String(rows.reduce((n, r) => n + r.n, 0)))); body.append(tr);
-    table.append(head, body); box.append(table);
+    const ul = el("ul", "pick-groups");
+    for (const g of groups.values()) {
+      const li = el("li", "pick-group"), head = el("div", "pick-head");
+      head.append(el("strong", "", g.title), el("span", "pick-n", g.n + " ตัว"));
+      const sizes = el("div", "pick-sizes");
+      for (const r of g.sizes) sizes.append(el("span", "pick-size", r.size + " × " + r.n));
+      li.append(head, sizes); ul.append(li);
+    }
+    const total = el("p", "pick-total"); total.append(el("strong", "", "รวมทั้งหมด " + rows.reduce((n, r) => n + r.n, 0) + " ตัว"));
+    box.append(ul, total);
   }
   const done = ticks.get(), host = $("packList"); host.replaceChildren();
   if (!list.length) host.append(el("p", "muted", $("readyOnly").checked ? "ยังไม่มีออเดอร์ที่ของครบในตัวกรองนี้" : "ไม่มีออเดอร์ที่รับของแล้วรอแพ็ก"));
@@ -69,7 +81,7 @@ function draw() {
 
 async function load() {
   const includeTest = $("test").checked;
-  $("pickupLink").href = "/admin/orders/?queue=pickup&includeTest=" + (includeTest ? "1" : "0");
+  $("pickupLink").href = "/admin/pickup/?includeTest=" + (includeTest ? "1" : "0");
   try { orders = (await api("/api/admin/packing?includeTest=" + (includeTest ? "1" : "0"))).orders; draw(); notice($("notice"), ""); }
   catch (e) { notice($("notice"), e.userMessage || "โหลดข้อมูลไม่ได้ (" + (e.code || e.message) + ")", true); }
 }
