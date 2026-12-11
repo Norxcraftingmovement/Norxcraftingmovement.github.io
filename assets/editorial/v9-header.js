@@ -4,7 +4,7 @@ const root=document.documentElement,cs=getComputedStyle(h),inFlow=cs.position!==
 const lum=c=>{const m=(c||'').match(/[\d.]+/g);if(!m||m.length<3||(m.length>3&&+m[3]===0))return null;return(.299*m[0]+.587*m[1]+.114*m[2])/255;};
 let bg=getComputedStyle(document.body).backgroundColor;const L=lum(bg);
 if(h.classList.contains('ink')){if(L===null||L<.5)bg='#EEEAE1';}else if(L===null||L>.5){bg='#161512';}
-h.style.setProperty('--hsolid',bg);
+h.style.setProperty('--hsolid',bg);h.style.setProperty('--hbgc',cs.backgroundColor);h.style.setProperty('--hbgi',cs.backgroundImage);
 let sp=null;if(inFlow){sp=document.createElement('div');sp.className='hdr-space';sp.setAttribute('aria-hidden','true');h.parentNode.insertBefore(sp,h);}
 const size=()=>root.style.setProperty('--hdr-h',h.offsetHeight+'px');
 size();h.classList.add('hfx');root.classList.add('hfx-on');
