@@ -4,375 +4,684 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="color-scheme" content="light">
+<meta name="theme-color" content="#161512">
 <title>NORX : Crafting Movement — Rooted in Chiang Rai</title>
 <meta name="description" content="NORX : Crafting Movement · Rooted in Chiang Rai · Road · Trail · Community · เสื้อ Home Terrain (Drop 03) และ Woven Stride (Drop 02)">
+<link rel="canonical" href="https://norxcraftingmovement.com/">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://norxcraftingmovement.com/">
 <meta property="og:title" content="NORX : Crafting Movement — Rooted in Chiang Rai">
 <meta property="og:description" content="Road · Trail · Community · เสื้อ Home Terrain (Drop 03) และ Woven Stride (Drop 02)">
-<meta property="og:image" content="https://norxcraftingmovement.com/assets/og/og-home.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
-<meta property="og:type" content="website">
-<link rel="preload" as="image" href="assets/homepage/hero-anc-9381-960.jpg" imagesrcset="assets/homepage/hero-anc-9381-720.jpg 720w, assets/homepage/hero-anc-9381-960.jpg 960w, assets/homepage/hero-anc-9381-1440.jpg 1440w" imagesizes="(max-width:660px) 100vw, 54vw">
+<meta property="og:image" content="https://norxcraftingmovement.com/assets/og/og-home.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/assets/logo.png" type="image/png">
+<link rel="preload" as="image" href="/assets/editorial/hero-forest-run-1280.jpg" imagesrcset="/assets/editorial/hero-forest-run-800.jpg 800w, /assets/editorial/hero-forest-run-1280.jpg 1280w, /assets/editorial/hero-forest-run-1672.jpg 1672w" imagesizes="(max-width: 1023px) 210vw, 100vw" fetchpriority="high">
+<link rel="preload" href="/assets/fonts/Arimo-Bold-latin.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="/assets/fonts/NotoSansThai-Bold-thai.woff2" as="font" type="font/woff2" crossorigin>
 <style>
-:root{--ink:#1a1a18;--paper:#f2efe7;--stone:#e8e4d9;--muted:#a7a59d;--accent:#b85e38;--action:#b04922;--action-hover:#9e3f1c}
-*{box-sizing:border-box}
-html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
-body{margin:0;font-family:Arial,"Noto Sans Thai","Sukhumvit Set","Thonburi",Tahoma,sans-serif;background:var(--paper);color:var(--ink)}
-a{color:inherit;text-decoration:none}
-a:focus-visible,button:focus-visible{outline:2px solid var(--accent);outline-offset:4px}
-img{display:block;width:100%;object-fit:cover}
-.mono{font-family:"Courier New",monospace;font-size:11px;letter-spacing:.13em;text-transform:uppercase;font-weight:700}
-.skip{position:absolute;left:-9999px;top:8px;background:var(--paper);color:var(--ink);padding:10px 14px;z-index:20}.skip:focus{left:8px}
-/* header */
-.header{height:88px;padding:0 5.6vw;background:var(--ink);color:var(--paper);display:flex;align-items:center;justify-content:space-between;gap:30px}
-.logo{display:inline-flex;align-items:center;min-height:44px}.logo img{width:61px;height:auto;object-fit:contain}
-.nav{display:flex;gap:33px;align-items:center}
-.nav a{font-size:12px;font-weight:700;letter-spacing:.06em;display:inline-flex;align-items:center;min-height:44px}
-.nav a:hover,.cart:hover{color:#fff}
-.cart{font-weight:700;font-size:12px;letter-spacing:.06em;border:1px solid #b4b1a5;padding:12px 18px;min-height:44px;display:inline-flex;align-items:center;white-space:nowrap}
-.subnav{display:none}
-/* hero */
-.hero{display:grid;grid-template-columns:.92fr 1.08fr;min-height:630px;background:var(--ink);color:var(--paper);position:relative}
-.hero-copy{padding:62px 6vw 42px;display:flex;flex-direction:column;justify-content:center;position:relative}
-.eyebrow{color:#b7b4a7;letter-spacing:.16em;font:700 12px "Courier New",monospace}
-.hero h1{font-size:clamp(54px,5.45vw,100px);line-height:.88;letter-spacing:-.075em;margin:26px 0 24px;font-weight:900}
-.hero p{font-size:15px;line-height:1.7;margin:0 0 30px;color:#c8c6bd;max-width:360px}
-.cta{background:var(--action);color:var(--paper);padding:15px 20px;font-size:14px;font-weight:700;display:inline-flex;align-items:center;justify-content:space-between;gap:30px;max-width:250px;min-height:48px}
-.cta:hover{background:var(--action-hover);color:var(--paper)}
-.hero-media{position:relative;overflow:hidden;min-height:630px}
-.hero-media>img{position:absolute;inset:0;width:100%;height:100%;object-position:50% 53%}
-.hero-meta{position:absolute;bottom:25px;right:28px;padding:8px 10px;background:#151513cc;color:#f4f1e8;font-size:10px;letter-spacing:.12em}
-.hero-index{position:absolute;bottom:28px;left:6vw;color:#a4a198}
-/* sale state strip (dynamic, from shop.js) */
-.round{border-bottom:1px solid #cec8ba;padding:16px 5.6vw;background:var(--stone);font-size:12px;line-height:1.5}
-.round-main{display:flex;align-items:center;justify-content:space-between;gap:12px 24px;flex-wrap:wrap}
-.round-left{display:flex;align-items:center;gap:10px 20px;flex-wrap:wrap}
-.round strong{letter-spacing:.04em}
-.badge{font-weight:700;letter-spacing:.04em}
-.round-link{color:#423f38;font-weight:700;white-space:nowrap;text-decoration:underline;text-underline-offset:3px;display:inline-flex;align-items:center;min-height:44px}
-.countdown{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.countdown[hidden]{display:none}
-.cd-label{font-size:11px;font-weight:700;letter-spacing:.06em;color:#5f5c53}
-.cd-row{display:inline-flex;gap:6px}
-.cd-unit{display:inline-flex;align-items:baseline;gap:3px;border:1px solid var(--ink);padding:4px 7px;background:var(--paper)}
-.cd-note{display:block;flex-basis:100%;font-size:11px;color:#5f5c53;margin-top:2px}
-.cd-unit b{font-size:15px;font-variant-numeric:tabular-nums}.cd-unit small{font-size:10px;color:#5f5c53}
-.timeline{display:flex;gap:6px 22px;flex-wrap:wrap;margin:10px 0 0;padding:10px 0 0;border-top:1px solid #cfcabd;font-size:11px;color:#4d4a42}
-.timeline b{font-weight:700;color:var(--ink);margin-right:6px}
-.status{margin:10px 0 0;font-size:12px}.status[hidden]{display:none}
-.test-note{margin:10px 0 0;border:1px dashed #8a877d;padding:8px 10px;font-size:11px}.test-note[hidden]{display:none}
-/* sections */
-.section{padding:62px 5.6vw 66px}
-.section-head{display:flex;align-items:flex-end;justify-content:space-between;gap:24px;margin-bottom:26px}
-.section-head h2,.roots h2{font-size:clamp(43px,5.5vw,78px);line-height:.91;letter-spacing:-.07em;margin:10px 0 0;font-weight:900}
-.section-head p{max-width:290px;line-height:1.6;font-size:13px;margin:0}
-.cards{display:grid;grid-template-columns:1fr 1fr;gap:16px}
-.card{min-width:0;display:block}
-.card-image{aspect-ratio:1.23;position:relative;overflow:hidden;background:#ccc}
-.card-image img{width:100%;height:100%;object-position:50% 43%;transition:transform .4s}
-.card-image .tag{position:absolute;top:16px;left:16px;background:var(--paper);padding:8px 10px}
-.card-body{padding:22px 0 16px;border-bottom:1px solid var(--ink);display:grid;grid-template-columns:1fr;gap:8px}
-.card h3{margin:0;font-size:clamp(23px,3.3vw,46px);line-height:1;letter-spacing:-.05em}
-.card p{margin:7px 0 0;font-size:13px;line-height:1.45}
-.card .price{font-weight:700}.card .price:empty{display:none}
-.product-cta{display:inline-flex;align-items:center;margin-top:10px;padding:9px 11px;min-height:44px;font-size:12px;line-height:1.35;background:var(--action);color:var(--paper);font-weight:700}.card:hover .product-cta{background:var(--action-hover)}
-.card:hover img,.tile:hover img{transform:scale(1.025)}
-.notice{margin:28px 0 0;font-size:12px;line-height:1.7;color:#4d4a42;border-left:2px solid var(--ink);padding:2px 0 2px 14px;max-width:640px}
-.trust{background:var(--stone);padding:34px 5.6vw 36px}
-.trust h2.mono{margin:0 0 18px;color:#58554c}
-.trust-list{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0 28px}
-.trust-list li{border-top:1px solid var(--ink);padding:14px 0 4px;display:flex;flex-direction:column;gap:6px}
-.trust-list .mono{color:#8a877d}
-.trust-list b{font-size:15px;letter-spacing:-.01em}
-.trust-list li>span:last-child{font-size:13px;line-height:1.6;color:#4d4a42}
-.trust-link{display:inline-flex;align-items:center;gap:6px;margin-top:20px;min-height:44px;font-size:13px;font-weight:700;border-bottom:1px solid var(--ink)}
-@media(max-width:860px){.trust-list{grid-template-columns:repeat(2,minmax(0,1fr));row-gap:14px}}
-@media(max-width:480px){.trust{padding:28px 18px 30px}.trust-list{grid-template-columns:1fr;row-gap:4px}}
-.notice a{text-decoration:underline;text-underline-offset:3px}
-.movement{background:var(--paper);color:var(--ink);padding:58px 5.6vw 65px;border-top:1px solid #cfc9bc}
-.movement .section-head p{color:#58554c}
-.tile{position:relative;aspect-ratio:1.10;overflow:hidden;margin:0}
-.tile img{height:100%;object-position:50% 45%;transition:transform .4s}
-.tile:after{content:'';position:absolute;inset:0;background:linear-gradient(0deg,#0009,transparent 60%)}
-.tile .caption{z-index:1;position:absolute;left:24px;bottom:24px;color:#fff}
-.tile h3{font-size:clamp(37px,5vw,66px);margin:4px 0 0;line-height:1;letter-spacing:-.06em}
-.roots{display:grid;grid-template-columns:1fr 1fr;background:var(--stone);min-height:450px}
-.roots-photo{position:relative;overflow:hidden;min-height:460px}
-.roots-photo img{position:absolute;height:100%;width:100%;object-position:50% 50%}
-.roots-text{padding:59px 6vw;display:flex;flex-direction:column;justify-content:center}
-.roots-text p{max-width:430px;font-size:15px;line-height:1.9;margin:25px 0 0}
-.roots-text h2{font-size:clamp(45px,5.5vw,78px)}
-.footer{background:var(--ink);color:var(--paper);padding:40px 5.6vw;display:flex;justify-content:space-between;align-items:flex-end;gap:16px}
-.footer img{width:76px;height:auto;object-fit:contain}
-.footer .mono{line-height:1.6;color:#b7b4a7}
-.footer p{margin:0;font-size:12px;text-align:right;line-height:1.6}
-.footer a{display:inline-flex;align-items:center;min-height:44px;text-decoration:underline;text-underline-offset:3px}
-@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.card img,.tile img{transition:none}.card:hover img,.tile:hover img{transform:none}}
-@media(max-width:860px){.nav{gap:20px}}
-@media(max-width:660px){
- .header{height:70px;padding:0 18px;gap:12px}.logo img{width:49px}
- .nav{display:none}
- .cart{padding:9px 12px;font-size:11px}
- .subnav{display:flex;background:var(--ink);border-top:1px solid #34342f;padding:0 18px;gap:0;justify-content:space-between}
- .subnav a{color:#d9d6cc;font-size:11px;font-weight:700;letter-spacing:.06em;min-height:44px;display:inline-flex;align-items:center}
- .hero{display:flex;flex-direction:column-reverse;min-height:0}
- .hero-media{min-height:0;height:420px;max-height:56svh}
- .hero-media>img{object-position:50% 48%}
- .hero-copy{padding:30px 19px 34px;justify-content:flex-start}
- .hero h1{font-size:clamp(54px,16vw,88px);margin:14px 0 16px;line-height:.89}
- .hero p{font-size:13px;margin:0 0 20px;line-height:1.6}
- .hero-index{display:none}.hero-meta{bottom:12px;right:12px}
- .cta{padding:12px 15px;min-height:48px;max-width:220px}
- .round{padding:12px 18px;font-size:11px}
- .section,.movement{padding:38px 18px 44px}
- .section-head{display:block;margin-bottom:20px}.section-head h2{font-size:47px}.section-head p{margin:13px 0 0;max-width:100%}
- .cards{gap:12px}.card-image{aspect-ratio:.78}
- .card-image .tag{top:8px;left:8px;padding:6px;letter-spacing:.06em;font-size:9px}
- .card-body{padding:12px 0 14px}.card h3{font-size:23px;line-height:.98}.card p{font-size:11px;line-height:1.5}.product-cta{padding:7px 8px;font-size:10px}
- .tile{aspect-ratio:.83}.tile .caption{left:12px;bottom:12px}.tile .caption .mono{font-size:8px}.tile h3{font-size:36px}
- .roots{display:flex;flex-direction:column}.roots-photo{min-height:0;height:380px}.roots-text{padding:42px 18px 46px}.roots h2{font-size:55px}.roots-text p{font-size:14px;margin-top:20px}
- .footer{padding:30px 18px;gap:10px}.footer img{width:60px}.footer .mono{font-size:9px}.footer p{font-size:10px}
+body{margin:0;background:#EEEAE1}
+@media print{@page{margin: 0.5cm;}figure,table{break-inside: avoid;}#dc-root,#dc-root > .sc-host{height: auto;}*,*::before,*::after{print-color-adjust: exact;-webkit-print-color-adjust: exact;backdrop-filter: none !important;-webkit-backdrop-filter: none !important;animation-delay: -99s !important;animation-duration: .001s !important;animation-iteration-count: 1 !important;animation-fill-mode: both !important;animation-play-state: running !important;transition-duration: 0s !important;}}
+.soon{color:#8a8578!important;cursor:not-allowed;pointer-events:none;text-decoration:none!important;opacity:.85}
+.soon small{font-size:.72em;letter-spacing:.04em;margin-left:.5em;white-space:nowrap}
+.btn.soon,.hb.soon{background:#d9d5ca!important;border-color:#d9d5ca!important;color:#7d786c!important}
+.hnav .soon{display:inline-flex;flex-direction:column;align-items:flex-start;justify-content:center;min-height:44px;padding:0 10px;font-size:15px;font-weight:700;white-space:nowrap}
+.hnav .soon small,.jump .soon small{display:block;margin:0;font-size:10px;font-weight:400}
+.jump .soon{display:inline-flex;flex-direction:column}
+.mbig.soon{display:flex;flex-direction:row;align-items:baseline}
+.hdr{background:linear-gradient(to bottom,rgba(22,21,18,.7),rgba(22,21,18,0))}
+.soon-wrap{position:relative;display:block;cursor:not-allowed;pointer-events:none}
+.soon-band{position:absolute;left:0;right:0;bottom:0;padding:8px 12px;background:rgba(21,20,17,.78);color:#efeadf;font:700 12px/1.2 Cousine,monospace;letter-spacing:.14em;text-align:center}
+.fl .mut,.fl .small,.fl dd,#from-theong p,#how dd{line-height:1.7}
+.fl .sec{padding-top:72px!important;padding-bottom:0!important}
+#from-theong,#how{padding:72px 0 0!important}
+.fl #about{padding-bottom:80px!important}
+#how dt{font-size:15px!important}
+#how dd{font-size:17px!important}
+#how .arrow,#about .arrow{border:1px solid currentColor;border-radius:999px;padding:0 20px;min-height:48px;text-decoration:none!important;display:inline-flex;align-items:center}
+.fl .fn .lines{grid-template-columns:1fr!important;row-gap:0!important;border-top:1px solid #B9B3A6}
+.fl .fn .lines>div{display:grid;grid-template-columns:104px minmax(0,1fr);column-gap:12px;padding:12px 0;border-bottom:1px solid #B9B3A6}
+.fl .fn .lines>div:nth-child(1) dd,.fl .fn .lines>div:nth-child(2) dd{font-size:18px;font-weight:700}
+.fl .fn .lines dd{line-height:1.6}
+.fl .fn .act .btn{width:100%;min-height:52px}
+.fl #shop .prod .im{aspect-ratio:1/1}
+.fl #shop .prod+.prod{margin-top:48px}
+.fl #shop .prod .price{font-size:18px}
+.fl #shop .prod .meta .arrow{display:flex!important;justify-content:center;width:100%;min-height:52px;margin-top:12px;border:1px solid #161512;border-radius:999px;text-decoration:none!important;background:#161512;color:#EEEAE1}
+@media (min-width:1024px){
+#from-theong,#how{padding:104px 0 0!important}
+.fl .sec{padding-top:104px!important}
+.fl #about{padding-bottom:104px!important}
+#from-theong>div{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);column-gap:clamp(48px,calc(7 * 1vw),112px);max-width:1280px!important;padding:0 40px!important;align-items:start}
+#from-theong>div>.k,#from-theong>div>h2{grid-column:1}
+#from-theong>div>.k{grid-row:1}
+#from-theong>div>h2{grid-row:2 / span 2;font-size:clamp(48px,calc(5.4 * 1vw),76px)!important;line-height:1!important}
+#from-theong>div>p:not(.k){grid-column:2;max-width:36rem!important;margin-top:0!important;font-size:18px!important}
+#from-theong>div>p:nth-of-type(2){grid-row:2}
+#from-theong>div>p:nth-of-type(3){grid-row:3;margin-top:20px!important}
+#how>div{max-width:1280px!important;padding:0 40px!important}
+.fl .head.pad{padding-left:0!important;padding-right:0!important}
+#how dl{grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:24px 40px!important;margin-top:40px!important}
+.fl .fn .lines{grid-template-columns:1fr 1fr!important;column-gap:40px!important;border-top:0}
+.fl .fn .lines>div{display:block;border-bottom:0;padding:0 0 20px}
+.fl .fn .lines dt{margin-bottom:4px}
+.fl .fn .lines>div:nth-child(1) dd,.fl .fn .lines>div:nth-child(2) dd{font-size:22px;line-height:1.4}
+.fl .fn .lines dd{font-size:17px}
+.fl .fn .when{font-size:30px!important;padding-top:28px!important}
+.fl .fn h2{grid-column:1/span 7!important}
+.fl .fn .info{grid-column:1/span 7!important}
+.fl .fn .pic .im{grid-column:8/span 5!important;grid-row:2/span 2}
+.fl .fn .act .btn{width:auto;min-width:280px}
+.fl #shop .prod .im{aspect-ratio:4/5}
+.fl #shop .prod .meta .arrow{width:auto;min-width:200px;display:inline-flex!important}
 }
-@media(max-width:370px){.hero h1{font-size:52px}.section-head h2{font-size:42px}.roots h2{font-size:48px}.card h3{font-size:20px}.tile h3{font-size:30px}}
+#shop .head p:not(.k){font-size:15px!important;line-height:1.7!important}
+.fl .fn .lines>div{grid-template-columns:124px minmax(0,1fr)}
+.fl .fn .pic .im{width:100%!important;margin-left:0!important}
+.fl .sec{border-top:1px solid #CFC9BC}
+.fl .fh+.jump,.fl .fh{border-top:0}
+.fl #shop .prod{display:grid;grid-template-columns:minmax(0,1fr);position:relative}
+.fl #shop .prod h3{grid-area:1/1;align-self:end;z-index:2;margin:0!important;padding:0 20px 22px!important;color:#EEEAE1!important;pointer-events:none}
+.fl #shop .prod h3 *{color:inherit!important}
+.fl .k,.fl .rc .d,.fl .rc .f,.fl .rc .badge{font-size:14px!important}
+.fl #shop .prod .im,.fl #shop .prod.r .im{grid-area:1/1;width:100%!important;margin-left:0!important;aspect-ratio:4/5!important;position:relative}
+.fl #shop .prod .im::after{content:"";position:absolute;inset:0;background:linear-gradient(to top,rgba(22,21,18,.72) 0,rgba(22,21,18,0) 46%)}
+.fl #shop .prod .meta{grid-area:2/1}
+.fl #shop .prod+.prod{margin-top:40px}
+@media (min-width:1024px){
+.fl .sec{padding-top:128px!important}
+.fl .fn .pic .im{grid-column:7/span 6!important}
+.fl .fn h2,.fl .fn .info{grid-column:1/span 6!important}
+.fl #shop .prod h3{padding:0 28px 28px!important}
+.fl #shop .prod .meta{padding-left:0}
+}
+.fr .rail>div .im{aspect-ratio:1/1!important;height:auto!important}
+.fr .rail>div:nth-child(2) .im img{object-position:50% 40%!important}
+#from-theong h2,#shop-h,#how-h,#runs-h,#about-h,#next-h{font-size:clamp(46px,calc(13.4 * 1vw),118px)!important;line-height:.86!important;letter-spacing:-.065em!important}
+.ft .root{font-size:clamp(52px,calc(14 * 1vw),110px);line-height:.86}
+.fl .fn h2{font-size:clamp(64px,calc(19 * 1vw),150px)!important}
+@media (min-width:1024px){
+#from-theong h2,#shop-h,#how-h,#runs-h,#about-h{font-size:clamp(96px,calc(11.4 * 1vw),184px)!important;line-height:.82!important}
+.fl .fn h2,#next-h{font-size:clamp(104px,calc(12.4 * 1vw),200px)!important;line-height:.8!important}
+.fl .sec{padding-top:152px!important}
+#from-theong,#how{padding-top:152px!important}
+#from-theong>div{grid-template-columns:repeat(12,minmax(0,1fr))!important;column-gap:24px!important}
+#from-theong>div>.k{grid-column:1/-1!important;grid-row:1!important}
+#from-theong>div>h2{grid-column:1/-1!important;grid-row:2!important;margin-bottom:56px!important}
+#from-theong>div>p:not(.k){grid-column:7/span 5!important;max-width:none!important}
+#from-theong>div>p:nth-of-type(2){grid-row:3!important}
+#from-theong>div>p:nth-of-type(3){grid-row:4!important;margin-top:20px!important}
+.fs .head,.fr .head{grid-column:1/-1!important}
+.fs .head.pad{padding-bottom:24px}
+.fs .list{margin-top:56px!important;row-gap:0!important;align-items:start}
+.fl #shop .list{display:grid!important;grid-template-columns:repeat(12,minmax(0,1fr))!important}
+.fl #shop .list>.prod{grid-column:1/span 6!important;margin-top:0!important}
+.fl #shop .list>.prod.r{grid-column:7/span 6!important;margin-top:0!important}
+.fl #shop .list{column-gap:32px!important}
+.fs .prod h3{font-size:clamp(56px,calc(6.6 * 1vw),108px)!important;line-height:.84!important;padding:0 28px 30px!important}
+.fs .prod.r h3{font-size:clamp(56px,calc(6.6 * 1vw),108px)!important;padding:0 28px 30px!important}
+#how>div{max-width:1280px!important}
+#how dl{margin-top:72px!important;border-top:1px solid #B9B3A6;padding-top:28px}
+.fr .rail{display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr));gap:20px;overflow:visible!important;align-items:start!important;margin-top:72px!important;padding:0 40px!important}
+.fr .rail>div{flex:none;max-width:none;min-width:0}
+.fr .rail>div:nth-child(1){margin-top:0}
+.fr .more{margin-top:56px!important}
+.fa .row{max-width:1280px!important;display:grid!important;grid-template-columns:repeat(12,minmax(0,1fr));column-gap:24px;padding:0 40px!important}
+.fa .t{display:contents!important}
+.fa .t>.k{grid-column:1/-1;grid-row:1}
+.fa .t>h2{grid-column:1/-1;grid-row:2;margin-bottom:56px!important}
+.fa .t>.say{grid-column:1/span 5;grid-row:3;align-self:start;font-size:clamp(26px,calc(2.4 * 1vw),34px)!important}
+.fa .im{grid-column:7/span 6!important;grid-row:3/span 2!important;margin:0!important;aspect-ratio:3/2;align-self:start}
+.fa .pts{grid-column:1/span 5!important;grid-row:4;margin-top:40px!important;align-self:start}
+.ft .grid{grid-template-columns:repeat(12,minmax(0,1fr))!important}
+.ft .grid>div:first-child{grid-column:1/-1}
+.ft .grid>div:not(:first-child),.ft .grid>nav{grid-column:1/-1}
+.ft .grid>nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:40px;max-width:900px;margin-top:56px}
+#from-theong{padding-bottom:40px!important}
+.ft .root{font-size:clamp(96px,calc(12.4 * 1vw),190px);margin-bottom:8px}
+.ft .cbox{margin-top:40px;max-width:30rem}
+}
+@font-face{font-family:'Arimo';font-style:normal;font-weight:400;font-display:swap;src:url(/assets/fonts/Arimo-Regular-latin.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:'Arimo';font-style:normal;font-weight:700;font-display:swap;src:url(/assets/fonts/Arimo-Bold-latin.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:'Cousine';font-style:normal;font-weight:700;font-display:swap;src:url(/assets/fonts/Cousine-Bold-latin.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:'Noto Sans Thai';font-style:normal;font-weight:400;font-display:swap;src:url(/assets/fonts/NotoSansThai-Regular-thai.woff2) format('woff2');unicode-range:U+0E01-0E5B,U+200C-200D,U+25CC}
+@font-face{font-family:'Noto Sans Thai';font-style:normal;font-weight:700;font-display:swap;src:url(/assets/fonts/NotoSansThai-Bold-thai.woff2) format('woff2');unicode-range:U+0E01-0E5B,U+200C-200D,U+25CC}
+@font-face{font-family:'Noto Sans Thai';font-style:normal;font-weight:400;font-display:swap;src:url(/assets/fonts/NotoSansThai-Regular-latin.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:'Noto Sans Thai';font-style:normal;font-weight:700;font-display:swap;src:url(/assets/fonts/NotoSansThai-Bold-latin.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+body{margin:0;background:#161512}
+.pg{position:relative;background:#EEEAE1;color:#161512;font-family:'Arimo','Noto Sans Thai',Arial,sans-serif;font-size:16px;line-height:1.6;overflow-x:hidden}
+.pg *,.pg *::before,.pg *::after{box-sizing:border-box}
+.pg img{display:block;max-width:100%;height:auto}
+.pg a{color:inherit}
+.pg a.hb{color:#EEEAE1}
+.pg a.hb.on{color:#161512}
+.pg button{font:inherit;cursor:pointer}
+.pg h1,.pg h2,.pg h3,.pg p,.pg ul,.pg ol,.pg dl,.pg dd,.pg figure{margin:0}
+.wrap{max-width:1200px;margin:0 auto;padding:0 20px}
+.edge{max-width:1200px;margin:0 auto}
+.mono{font-family:'Cousine','Noto Sans Thai',monospace;font-size:12px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;line-height:1.5}
+.disp{font-weight:700;letter-spacing:-.07em;text-transform:uppercase;line-height:.92}
+.h2{margin-top:8px !important;font-size:42px}
+.mut{color:#4A4740}
+.dark{background:#161512;color:#EEEAE1}
+.dark .mut{color:#CFC9BC}
+.small{font-size:14px;line-height:1.6}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 20px;border:1px solid currentColor;border-radius:999px;background:transparent;color:inherit;text-decoration:none;font-weight:700;font-size:15px;line-height:1.25;text-align:center}
+.btn.solid{background:#161512;border-color:#161512;color:#EEEAE1}
+.btn.light{background:#EEEAE1;border-color:#EEEAE1;color:#161512}
+.btn.wide{display:flex;width:100%;min-height:56px;font-size:16px}
+.btn:disabled{background:transparent;border:1px dashed #7A756B;color:#4A4740;cursor:not-allowed}
+.dark .btn:disabled{color:#CFC9BC}
+.lnk{display:inline-flex;align-items:center;min-height:44px;padding:0;border:0;background:none;color:inherit;font-weight:700;font-size:15px;text-decoration:underline;text-underline-offset:3px}
+.hdr{position:absolute;z-index:5;top:0;left:0;right:0}
+.hdr.bar{position:relative;background:#161512}
+.hdr .in{max-width:1200px;margin:0 auto;padding:18px 20px;display:flex;justify-content:space-between;align-items:center;gap:12px}
+.logo{display:block;flex:none}
+.logo img{width:96px;height:32px;object-fit:contain;object-position:left center}
+.hr{display:flex;align-items:center;gap:8px}
+.hnav{display:none}
+.hnav a{display:inline-flex;align-items:center;min-height:44px;padding:0 12px;color:#EEEAE1;text-decoration:none;font-size:15px;font-weight:700}
+@media (min-width:1024px){
+.wrap{padding:0 40px}
+.edge{padding:0 40px}
+.hdr .in{padding:20px 40px}
+.hnav{display:flex}
+.mbtn{display:none !important}
+}
+.menu,.menu *,.ft,.ft *{box-sizing:border-box}
+.menu p,.menu ul,.ft p,.ft ul{margin:0}
+.hb{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border:1px solid #EEEAE1;border-radius:999px;background:rgba(22,21,18,.45);color:#EEEAE1;text-decoration:none;font:inherit;font-size:14px;font-weight:700;white-space:nowrap;cursor:pointer}
+.hb.on{background:#EEEAE1;color:#161512}
+.menu{position:absolute;z-index:40;top:0;left:0;right:0;min-height:844px;background:#161512;color:#EEEAE1;font-family:'Arimo','Noto Sans Thai',Arial,sans-serif;font-size:16px;line-height:1.6}
+.menu .in{max-width:1200px;margin:0 auto;padding:18px 20px 48px}
+.menu .top{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.menu .top img{display:block;width:96px;height:32px;object-fit:contain;object-position:left center}
+.mlist{list-style:none;padding:0;margin-top:32px !important;border-top:1px solid #4A4740}
+.mlist>li{padding:14px 0 10px;border-bottom:1px solid #4A4740}
+.mbig{display:flex;align-items:center;width:100%;min-height:52px;padding:0;border:0;background:none;color:#EEEAE1;text-align:left;text-decoration:none;font:inherit;font-size:36px;font-weight:700;letter-spacing:-.04em;line-height:1.1;text-transform:uppercase;cursor:pointer}
+.msub{display:flex;flex-wrap:wrap;column-gap:20px}
+.msub a,.msub button{display:inline-flex;align-items:center;min-height:44px;padding:0;border:0;background:none;color:#CFC9BC;font:inherit;font-size:15px;font-weight:700;text-decoration:none;cursor:pointer}
+.mfoot{margin-top:28px;display:flex;flex-wrap:wrap;gap:8px}
+.mfoot a{display:inline-flex;align-items:center;min-height:48px;padding:0 18px;border:1px solid #EEEAE1;border-radius:999px;color:#EEEAE1;text-decoration:none;font-size:15px;font-weight:700}
+.mfoot a.on{background:#EEEAE1;color:#161512}
+.ft{background:#161512;color:#EEEAE1;padding:48px 0 40px}
+.ft .in{max-width:1200px;margin:0 auto;padding:0 20px}
+.ft .lab{font-family:'Cousine','Noto Sans Thai',monospace;font-size:12px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:#CFC9BC}
+.ft .root{margin-top:10px;font-size:34px;font-weight:700;letter-spacing:-.07em;text-transform:uppercase;line-height:.92}
+.ft .cbox{margin-top:28px;padding:20px;border:1px solid #4A4740}
+.ft .cbox a{margin-top:12px;display:inline-flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px;max-width:100%;padding:9px 13px;border:1px solid currentColor;border-radius:3px;background:transparent;color:#EEEAE1;text-decoration:none;font-weight:700;font-size:14px;line-height:1.35}
+.ft .cbox a:hover{background:#EEEAE1;color:#161512}
+.ft .cbox a:focus-visible{outline:2px solid #EEEAE1;outline-offset:3px}
+.fnav{margin-top:32px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:16px;row-gap:24px}
+.fnav .h{font-size:14px;font-weight:700;color:#CFC9BC}
+.fnav ul{list-style:none;padding:0;margin-top:6px}
+.fnav a,.fnav button{display:flex;align-items:center;min-height:44px;padding:0;border:0;background:none;color:#EEEAE1;text-align:left;text-decoration:none;font:inherit;font-size:15px;cursor:pointer}
+.fbot{margin-top:40px;padding-top:20px;border-top:1px solid #4A4740;display:flex;justify-content:space-between;align-items:flex-end;gap:16px}
+.fbot img{display:block;width:120px;height:40px;object-fit:contain;object-position:left bottom}
+.fbot p{font-family:'Cousine','Noto Sans Thai',monospace;font-size:12px;font-weight:700;letter-spacing:.13em;text-transform:uppercase;line-height:1.5;color:#CFC9BC;text-align:right}
+@media (min-width:1024px){
+.menu .in,.ft .in{padding-left:40px;padding-right:40px}
+.menu .in{padding-top:20px}
+.ft .grid{display:grid;grid-template-columns:4fr 8fr;gap:48px}
+.fnav{margin-top:0;grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+.hero{position:relative;height:844px;background:#161512;color:#EEEAE1;overflow:hidden}
+.hero .ph{position:absolute;inset:0}
+.hero .ph img{width:100%;height:100%;object-fit:cover}
+.hero .sh{position:absolute;inset:0;background:linear-gradient(to bottom,rgba(22,21,18,.55) 0,rgba(22,21,18,0) 18%,rgba(22,21,18,0) 36%,rgba(22,21,18,.96) 100%)}
+.hero .tx{position:absolute;left:20px;right:20px;bottom:28px}
+.hero h1{font-weight:700;text-transform:uppercase;line-height:1}
+.big{display:block;font-size:clamp(84px,calc(28 * 1vw),112px);letter-spacing:-.04em;line-height:.85}
+.cm{display:block;margin-top:12px;font-size:clamp(16px,calc(5.3 * 1vw),21px);letter-spacing:.14em}
+.lead{margin-top:20px !important;font-size:24px;font-weight:700;line-height:1.3}
+.tag{margin-top:2px !important;font-size:16px;color:#CFC9BC}
+.cta{margin-top:20px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.cta .main{grid-column:1/-1;min-height:52px;font-size:16px}
+.shop{padding:56px 0 64px}
+.shop .head{padding:0 20px}
+.cards{margin-top:24px;display:grid;gap:40px}
+.pc .im{display:block;aspect-ratio:4/5;overflow:hidden;background:#DDD8CC}
+.pc .im img{width:100%;height:100%;object-fit:cover}
+.pc .meta{padding:16px 20px 0}
+.pc h3{margin-top:6px;font-size:34px}
+.price{margin-top:8px !important;font-weight:700}
+.pc .btn{margin-top:14px}
+.next{padding:56px 0 64px}
+.next .head{padding:0 20px 20px}
+.nx .ph{position:relative}
+.nx .ph img{width:100%;aspect-ratio:4/5;object-fit:cover}
+.nx .gr{position:absolute;inset:0;background:linear-gradient(to bottom,rgba(22,21,18,0) 58%,rgba(22,21,18,.9) 100%)}
+.nx .cap{position:absolute;left:20px;right:20px;bottom:20px}
+.nx h2{font-size:46px}
+.when{margin-top:8px !important;font-size:18px;font-weight:700}
+.nx .info{padding:20px 20px 0}
+.facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));border-top:1px solid #4A4740}
+.facts>div{padding:12px 12px 12px 0;border-bottom:1px solid #4A4740;min-width:0}
+.facts>div:nth-child(even){padding:12px 0 12px 12px;border-left:1px solid #4A4740}
+.facts dt{font-size:14px;font-weight:700;color:#CFC9BC}
+.facts dd{margin-top:2px;font-size:16px;line-height:1.45}
+.runs{position:relative;padding:56px 0 48px;border-top:1px solid #2E2C28}
+.runs .head{padding:0 20px}
+.rail{margin-top:20px;display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;padding:0 20px 8px;scroll-padding-left:20px;scrollbar-width:none}
+.rail>div{flex:0 0 76%;max-width:320px;scroll-snap-align:start}
+.rc{display:block;width:100%;padding:0;border:0;background:none;color:inherit;text-align:left;cursor:pointer}
+.rc .im{display:block;position:relative;aspect-ratio:4/5;overflow:hidden;background:#2A2824}
+.rc .im img{width:100%;height:100%;object-fit:cover}
+.badge{position:absolute;top:10px;right:10px;padding:4px 10px;border-radius:999px;background:rgba(22,21,18,.78);color:#EEEAE1;font-size:12px;font-weight:700}
+.rc .d{display:block;margin-top:12px;font-size:14px;color:#CFC9BC}
+.rc .t{display:block;margin-top:2px;font-size:20px;font-weight:700;line-height:1.25}
+.rc .f{display:block;margin-top:6px;font-size:14px;line-height:1.5;color:#CFC9BC}
+.runs .more{padding:8px 20px 0;display:flex;flex-wrap:wrap;column-gap:20px;align-items:center}
+.lb{position:absolute;inset:0;z-index:20;background:#0E0D0B;color:#EEEAE1;display:flex;flex-direction:column;padding:20px 20px 24px}
+.lb .top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.lb .stage{position:relative;flex:1;min-height:320px;margin-top:16px}
+.lb .stage img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+.lb .bar{margin-top:12px;display:flex;justify-content:space-between;align-items:center;gap:12px}
+.ib{width:48px;height:48px;border:1px solid currentColor;border-radius:999px;background:transparent;color:inherit;font-size:22px;line-height:1;display:inline-flex;align-items:center;justify-content:center;flex:none}
+.about{padding:64px 0}
+.about .grid{display:grid;gap:16px}
+.rows{margin-top:8px;border-top:1px solid #B9B3A6}
+.rows>div{display:grid;grid-template-columns:104px minmax(0,1fr);gap:12px;padding:14px 0;border-bottom:1px solid #B9B3A6}
+.rows dt{font-size:14px;font-weight:700;line-height:1.5;color:#4A4740}
+.rows dd{font-size:16px;line-height:1.5}
+@media (min-width:1024px){
+.hero{height:760px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+.hero .ph{position:relative;grid-column:2;grid-row:1}
+.hero .sh{display:none}
+.hero .tx{position:relative;grid-column:1;grid-row:1;left:auto;right:auto;bottom:auto;align-self:end;padding:0 40px 56px}
+.big{font-size:clamp(96px,calc(12 * 1vw),160px)}
+.cta{max-width:440px}
+.shop .head,.next .head,.runs .head{padding:0}
+.cards{grid-template-columns:repeat(2,minmax(0,1fr));gap:24px}
+.pc .meta{padding:16px 0 0}
+.nx{display:grid;grid-template-columns:5fr 7fr;gap:40px;align-items:start}
+.nx .info{padding:0}
+.rail>div{flex-basis:40%}
+.rail{padding:0 40px 8px;scroll-padding-left:40px}
+.runs .more{padding:8px 40px 0}
+.rail>div{flex-basis:23.5%}
+.rail{padding:0 max(40px,calc((100% - 1120px) / 2)) 8px}
+.runs .more{max-width:1200px;margin:0 auto}
+.about .grid{grid-template-columns:5fr 7fr;gap:48px}
+.lb .stage{min-height:480px}
+}
+.fl{background:#EEEAE1}
+.fl .x{mix-blend-mode:normal;color:#161512}
+.fl .k{font-family:'Cousine','Noto Sans Thai',monospace;font-size:12px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;line-height:1.5;color:#4A4740}
+.fl .disp2{font-weight:700;letter-spacing:-.06em;text-transform:uppercase;line-height:.88}
+.fl .sec{padding-top:112px}
+.fl .pad{padding:0 20px}
+.fl .arrow{display:inline-flex;align-items:center;gap:6px;min-height:44px;font-weight:700;font-size:15px;text-decoration:underline;text-underline-offset:4px}
+.fh .ph img{width:100%;aspect-ratio:2/3;object-fit:cover}
+.fh .word{position:relative;z-index:2;margin:-.52em 0 0 !important;padding:0 12px;font-size:clamp(104px,calc(33 * 1vw),132px);font-weight:700;letter-spacing:-.05em;line-height:.8;text-transform:uppercase}
+.fh .tx{padding:18px 20px 0}
+.fh .cm{font-size:15px;font-weight:700;letter-spacing:.2em;text-transform:uppercase}
+.fh .lead{margin-top:28px !important;font-size:26px;font-weight:700;line-height:1.3}
+.fh .tag{margin-top:2px !important;color:#4A4740}
+.fh .go{margin-top:24px}
+.fh .jump{margin-top:6px;display:flex;flex-wrap:wrap;column-gap:24px}
+.fs .list{margin-top:40px}
+.prod+.prod{margin-top:72px}
+.prod .im{display:block;width:84%;aspect-ratio:4/5;overflow:hidden;background:#DDD8CC}
+.prod.r .im{width:72%;margin-left:auto}
+.prod .im img{width:100%;height:100%;object-fit:cover}
+.prod h3{position:relative;z-index:2;margin:0 0 -.5em !important;padding:0 20px;font-size:clamp(46px,calc(13.5 * 1vw),56px)}
+.prod .meta{padding:14px 20px 0}
+.prod .price{margin-top:6px !important;font-weight:700}
+.fn .pic{position:relative;margin-top:24px}
+.fn .pic .im{width:80%;margin-left:auto;aspect-ratio:4/5;overflow:hidden}
+.fn .pic img{width:100%;height:100%;object-fit:cover}
+.fn h2{position:absolute;z-index:2;left:20px;bottom:20px;font-size:clamp(58px,calc(17.5 * 1vw),72px)}
+.fn .when{padding:18px 20px 0;font-size:20px;font-weight:700;line-height:1.4}
+.fn .lines{margin-top:20px !important;padding:0 20px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:20px;row-gap:16px}
+.fn .lines dt{font-size:14px;font-weight:700;color:#4A4740}
+.fn .lines dd{font-size:16px;line-height:1.45}
+.fn .act{padding:24px 20px 0}
+.fr .rail{margin-top:28px;align-items:flex-start}
+.fr .rail>div:nth-child(even){padding-top:0}
+.fr .rc .im{background:#DDD8CC}
+.fr .rc .d,.fr .rc .f{color:#4A4740}
+.fr .more{padding:8px 20px 0;display:flex;flex-wrap:wrap;column-gap:20px;align-items:center}
+.fa{padding-bottom:112px}
+.fa .say{margin-top:20px !important;font-size:clamp(24px,calc(7 * 1vw),30px);font-weight:700;line-height:1.35}
+.fa .im{width:68%;margin:40px 0 0 auto;aspect-ratio:3/2;overflow:hidden}
+.fa .im img{width:100%;height:100%;object-fit:cover}
+.fa .pts{margin-top:28px !important;display:grid;gap:20px}
+.fa .pts dd{margin-top:4px}
+.fl .ft .cbox{border:0;padding:0}
+@media (min-width:1024px){
+.fl .pad{padding:0 40px}
+.fl .row{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));column-gap:24px;max-width:1280px;margin:0 auto;padding:0 40px}
+.fl .hdr .hnav a{color:#161512}
+.fl .hdr .hb{border-color:#161512;color:#161512;background:transparent}
+.fh{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);grid-template-rows:1fr auto}
+.fh .ph{grid-column:1;grid-row:1/span 2}
+.fh .word{grid-column:1/-1;grid-row:1;align-self:end;margin:0 0 0 calc(41.666% - 120px) !important;padding:0;font-size:clamp(150px,calc(17 * 1vw),240px)}
+.fh .tx{grid-column:2;grid-row:2;padding:20px 40px 48px 48px}
+.fs .head,.fr .head{grid-column:1/span 8}
+.fs .list{grid-column:1/-1;display:grid;grid-template-columns:repeat(12,minmax(0,1fr));column-gap:24px}
+.prod{grid-column:1/span 6}
+.prod.r{grid-column:8/span 5;margin-top:220px}
+.prod+.prod{margin-top:220px}
+.prod .im,.prod.r .im{width:100%;margin:0}
+.prod h3{padding:0;font-size:clamp(56px,calc(6 * 1vw),80px)}
+.prod .meta{padding:16px 0 0}
+.fn .head{grid-column:1/-1}
+.fn .info{grid-column:1/span 5;grid-row:2;align-self:end}
+.fn .pic{grid-column:6/span 7;grid-row:2;margin-top:24px}
+.fn .pic .im{width:100%}
+.fn h2{left:-34%;top:40px;bottom:auto;font-size:clamp(80px,calc(10 * 1vw),136px)}
+.fn .when,.fn .lines,.fn .act{padding-left:0;padding-right:0}
+.fr .rail{padding:0 40px 8px;scroll-padding-left:40px}
+.fr .rail>div{flex-basis:40%}
+.fr .more{padding:8px 40px 0}
+.fa .t{grid-column:1/span 7}
+.fa .im{grid-column:9/span 4;grid-row:1/span 2;width:100%;margin:160px 0 0}
+.fa .pts{grid-column:1/span 6}
+.fr .rail>div{flex-basis:23.5%}
+.fr .rail{padding:0 max(40px,calc((100% - 1200px) / 2)) 8px}
+.fr .more{max-width:1280px;margin:0 auto}
+.fl .fh .word{margin:0 0 0 calc(41.666% - 85px) !important;font-size:clamp(145px,calc(16 * 1vw),225px)}
+.fl .prod h3{color:#161512;mix-blend-mode:normal;margin:0 0 20px !important;line-height:.92}
+.fl .fn .row{align-items:start}
+.fl .fn .pic{display:contents}
+.fl .fn h2{position:static;grid-column:1/span 5;grid-row:2;align-self:start;mix-blend-mode:normal;color:#161512;font-size:clamp(72px,calc(8 * 1vw),112px);margin:24px 0 0 !important;line-height:.92}
+.fl .fn .pic .im{grid-column:6/span 7;grid-row:2/span 2;margin-top:24px;margin-left:0}
+.fl .fn .info{grid-column:1/span 5;grid-row:3;align-self:start}
+.fl .fn .when{padding-top:24px}
+}
+@media (max-width:1023.98px){
+.fl .fh .word{margin:-.28em 0 0 !important;font-size:clamp(100px,calc(31 * 1vw),125px);padding-inline:14px}
+.fl .prod h3{color:#161512;mix-blend-mode:normal;margin:0 0 16px !important;line-height:.92}
+}
+.pg .hnav a{padding-inline:8px;white-space:nowrap}
+.menu .mbig{font-size:clamp(24px,calc(7 * 1vw),32px);min-height:44px}
+.menu .mlist>li{padding:9px 0}
+.menu .msub a,.menu .msub button{font-size:14px}
+.menu .msecondary{min-height:44px;font-size:16px;display:inline-flex;align-items:center;color:#EEEAE1}
+@media (min-width:1024px){
+.pg .hnav a{padding-inline:10px}
+}
+:focus-visible{outline:2px solid #A4623B;outline-offset:4px}
+.fl .utility{padding-top:88px}
+.fl .utility .intro{font-size:16px;color:#4A4740;margin-top:12px}
+.fl .utility .heading{font-size:clamp(34px,calc(9 * 1vw),58px);margin-top:8px !important;line-height:1.1;letter-spacing:-.04em}
+.fl .utility .inner{width:100%;max-width:1200px;margin:0 auto;padding:0 20px}
+.fl .utility .photo-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:32px;margin-top:28px}
+.fl .utility .photo-grid article{min-width:0}
+.fl .utility .photo-grid img{width:100%;aspect-ratio:3/2;object-fit:cover}
+.fl .utility .photo-grid .meta{padding-top:12px}
+.fl .utility .photo-grid h3{font-size:20px;line-height:1.35;margin-top:4px;font-weight:700}
+.fl .utility .photo-grid p{font-size:14px;color:#4A4740;margin-top:5px}
+.fl .utility .preview-note{font-size:13px;color:#4A4740;margin-top:12px}
+.fl .utility .linkrow{margin-top:20px}
+.fl .utility .rule{border-top:1px solid #B9B3A6;padding-top:28px}
+.fl .calendar-grid{margin-top:24px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.fl .calendar-grid label{display:flex;flex-direction:column;gap:5px;font-size:13px;font-weight:700}
+.fl .calendar-grid select{width:100%;border:1px solid #8D897F;background:transparent;min-height:44px;padding:0 8px;color:#4A4740;border-radius:4px;font:inherit;font-size:15px;opacity:1}
+.fl .calendar-grid select:disabled{cursor:default}
+.fl .calendar-empty{margin-top:20px;border-top:1px solid #B9B3A6;padding:14px 0;font-size:15px}
+.fl .library-grid{margin-top:20px;display:grid;gap:0}
+.fl .library-types{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:16px}
+.fl .library-types span{font-size:14px;font-weight:700}
+.fl .library-grid article{display:grid;grid-template-columns:100px minmax(0,1fr);gap:14px;align-items:start;padding:16px 0;border-top:1px solid #B9B3A6}
+.fl .library-grid img{width:100%;aspect-ratio:4/5;object-fit:cover}
+.fl .library-grid h3{font-size:18px;line-height:1.4;margin-top:4px}
+.fl .library-grid .meta{font-size:13px;color:#4A4740}
+.fl .fh .jump{column-gap:20px}
+@media (min-width:1024px){
+.fl .utility .inner{padding-inline:40px}
+.fl .utility .photo-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:48px}
+.fl #routes .photo-grid article:nth-child(2){margin-top:0}
+.fl .calendar-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
+.fl .library-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:24px}
+.fl .library-grid article{grid-template-columns:1fr;gap:12px}
+.fl .library-grid img{aspect-ratio:4/3}
+}
+.fl .fh{position:relative}
+.fl .fh .ph{position:relative}
+.fl .fh .ph img{width:100%;aspect-ratio:2/3;object-fit:cover;object-position:29% 50% !important}
+.fl .fh .word{position:absolute;top:auto;bottom:auto;left:0;right:0;z-index:2;margin:0 !important;padding:0 10px;font-size:clamp(96px,calc(31.5 * 1vw),170px);text-align:center;line-height:.8}
+.fl .fh .ph{grid-column:1;grid-row:1}
+.fl .fh .word{top:calc(calc(100 * 1vw) * 1.5 - clamp(104px,calc(33 * 1vw),180px) - 28px)}
+.fl .fh .tx{position:relative;grid-column:1;grid-row:2;padding:18px 20px 0}
+@media (min-width:1024px){
+.fl .fh{display:block;background:#161512;color:#EEEAE1;overflow:hidden;isolation:isolate}
+.fl .fh .ph img{aspect-ratio:16/9;object-position:center center !important}
+.fl .fh .word{top:40%;left:32%;right:auto;bottom:auto;font-size:clamp(160px,calc(17 * 1vw),265px);text-align:left;padding:0}
+.fl .fh .tx{position:absolute;left:48%;right:5%;top:64%;bottom:auto;padding:0}
+.fl .fh .lead{margin-top:15px !important;font-size:clamp(20px,calc(2 * 1vw),30px)}
+.fl .fh .tag{color:#EEEAE1}
+.fl .fh .go{margin-top:16px}
+.fl .fh .btn.solid{background:#EEEAE1;border-color:#EEEAE1;color:#161512}
+.fl .fh .arrow{color:#EEEAE1;min-height:36px}
+}
+@media (max-width:1023.98px){
+.fl .fh{display:block}
+.fl .fh .word{font-size:clamp(96px,calc(31.5 * 1vw),170px)}
+}
+.fl .hdr .hnav a{color:#EEEAE1}
+.fl .hdr .hb{color:#EEEAE1;border-color:#EEEAE1;background:rgba(22,21,18,.45)}
+@media (min-width:1024px){
+.fl .fh{--hero-word-size:clamp(138px,calc(14.4 * 1vw),235px)}
+.fl .fh .word{top:33%;left:51%;right:4%;font-size:var(--hero-word-size)}
+.fl .fh .tx{top:calc(33% + .8 * var(--hero-word-size) + 16px);left:51%;right:4%}
+}
+@media (max-width:1023.98px){
+.fl .fh{container-type:inline-size;--hero-mobile-h:calc(100cqw * 1.5);--hero-mobile-word:clamp(96px,calc(31.5 * 1vw),170px)}
+.fl .fh .word{top:calc(var(--hero-mobile-h) - 64px - .8 * var(--hero-mobile-word));font-size:var(--hero-mobile-word)}
+.fl .fh .tx{position:static}
+.fl .fh .cm{position:absolute;top:calc(var(--hero-mobile-h) - 52px);left:0;right:0;text-align:center;color:#EEEAE1;mix-blend-mode:normal;text-shadow:0 1px 5px #161512,0 0 12px rgba(22,21,18,.65);line-height:1.3;z-index:2}
+.fl .fh .lead{margin-top:0 !important}
+}
+.fl .fh .lead{line-height:1.4;letter-spacing:normal}
+.fl .fh .go>a.btn.solid[href="#next"]{
+ position:relative;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:2px;
+ width:100%;max-width:320px;min-height:64px;padding:10px 49px;text-align:center;
+ font-size:18px;line-height:1.35;white-space:normal;overflow-wrap:anywhere;
+ border:1px solid rgba(238,234,225,.78);border-radius:999px;background:linear-gradient(135deg,#25231F,#161512 80%);color:#F5F2EB;
+ box-shadow:0 0 8px rgba(238,234,225,.25),0 0 24px rgba(238,234,225,.15),inset 0 0 12px rgba(238,234,225,.06)
+}
+.fl .fh .go>a.btn.solid[href="#next"]::before{content:"NEXT RUN";font-size:11px;font-weight:700;letter-spacing:.13em;color:#C9C3B7;line-height:1.2}
+.fl .fh .go>a.btn.solid[href="#next"]::after{content:"→";position:absolute;right:14px;top:50%;transform:translateY(-50%);font:400 36px/1 Arial,sans-serif;color:#F5F2EB}
+@supports(clip-path:polygon(0 0,100% 0,100% 100%,0 100%)){
+ .fl .fh .go>a.btn.solid[href="#next"]::after{content:"";width:30px;height:22px;background:currentColor;clip-path:polygon(0 44%,79% 44%,57% 15%,64% 5%,100% 50%,64% 95%,57% 85%,79% 56%,0 56%)}
+}
+.fl .fh .go>a.btn.solid[href="#next"]:focus-visible{opacity:1!important;transform:none!important;outline:2px solid #EEEAE1;outline-offset:4px}
+.fl .fh .jump{margin:0;padding:24px 20px 16px;background:#EEEAE1;color:#161512;text-align:left;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 16px}
+.fl .fh .jump::before{content:"สำรวจ NORX";grid-column:1/-1;font-size:13px;letter-spacing:normal;font-weight:700;color:#4A4740;padding-bottom:10px}
+.fl .fh .jump .arrow{color:#161512;min-height:46px;padding:7px 0;border-top:1px solid #C9C3B7;font-size:15px;font-weight:600;text-decoration:none;line-height:1.45;overflow-wrap:anywhere}
+.fl .fh .jump .arrow:focus-visible{outline:2px solid #161512;outline-offset:2px}
+.fl .utility .heading{line-height:1.25;letter-spacing:normal}
+.fl .fh[data-editor-tone=dark] .jump .arrow{color:#161512!important}
+.fl .fh[data-editor-tone=dark] .go>a.btn.solid[href="#next"]::before{color:#4A4740}
+.fl .fh[data-editor-tone=dark] .go>a.btn.solid[href="#next"]::after{color:#161512}
+.fl .fh[data-editor-tone=light] .go>a.btn.solid[href="#next"]:focus-visible{outline-color:#A4623B}
+@media (min-width:1024px){
+.fl .fh{container-type:inline-size;--hero-word-size:clamp(138px,calc(13.2 * 1vw),220px)}
+.fl .fh .word{top:18cqw;text-align:center}
+.fl .fh .tx{top:calc(18cqw + .8 * var(--hero-word-size) + 14px);text-align:center}
+.fl .fh .lead{font-size:clamp(25px,calc(2.35 * 1vw),36px);line-height:1.3;margin-top:15px !important}
+.fl .fh .tag{font-size:clamp(16px,calc(1.3 * 1vw),19px);line-height:1.5;margin-top:4px !important}
+.fl .fh .go{margin-top:20px;display:flex;justify-content:center}
+.fl .fh .go>a.btn.solid[href="#next"]{max-width:clamp(300px,calc(25 * 1vw),350px);min-height:64px;font-size:19px}
+.fl .fh .go>a.btn.solid[href="#next"]::before{font-size:12px}
+.fl .fh .jump{grid-template-columns:repeat(6,minmax(0,1fr));padding:28px max(40px,calc((100% - 1200px)/2)) 22px;column-gap:20px}
+.fl .fh .jump::before{font-size:14px}
+.fl .fh .jump .arrow{font-size:16px;min-height:48px}
+}
+@media (max-width:1023.98px){
+.fl .fh{--hero-mobile-h:clamp(300px,min(114cqw,calc(62 * 1svh)),520px);background:#161512;color:#EEEAE1;isolation:isolate}
+.fl .fh .ph img{height:var(--hero-mobile-h);aspect-ratio:auto;display:block}
+.fl .fh .ph::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(180deg,transparent 38%,rgba(22,21,18,.14) 62%,#161512 100%)}
+.fl .fh .tx{padding:0;text-align:center}
+.fl .fh .lead{padding-inline:20px;font-size:clamp(19px,calc(5.7 * 1vw),24px)}
+.fl .fh .tag{padding-inline:20px;color:#D8D3C8;font-size:14px}
+.fl .fh .go{margin:14px 0 30px;padding-inline:20px;display:flex;justify-content:center}
+}
+@keyframes norxNextRunReveal{from{transform:translateY(var(--norx-reveal-distance,18px));opacity:.55}to{transform:translateY(0);opacity:1}}
+@media (min-width:1024px){
+@media(prefers-reduced-motion:no-preference){
+ .fl .fh .go>a.btn.solid[href="#next"]{animation:norxNextRunReveal .62s cubic-bezier(.22,.72,.25,1) .16s both}
+ .fl .fh .go>a.btn.solid[href="#next"]{--norx-reveal-distance:10px;animation-duration:.5s}
+}
+}
+@media (max-width:1023.98px){
+@media(prefers-reduced-motion:no-preference){
+ .fl .fh .go>a.btn.solid[href="#next"]{animation:norxNextRunReveal .62s cubic-bezier(.22,.72,.25,1) .16s both}
+ 
+}
+}
+.fl .fh .cm{font-size:calc(.218 * var(--hero-lockup-size));letter-spacing:.05em;line-height:1.08;white-space:normal;overflow-wrap:anywhere;width:max-content;max-width:calc(100% - 24px)}
+@media (min-width:1024px){
+.fl .fh{--hero-lockup-size:var(--hero-word-size);--hero-lockup-top:min(18cqw,calc(40 * 1svh))}
+.fl .fh .word{top:var(--hero-lockup-top);left:73.5%;right:auto;width:max-content;max-width:45%;padding:0;transform:translateX(-50%)}
+.fl .fh .tx{top:calc(var(--hero-lockup-top) + .8 * var(--hero-word-size) + 12px)}
+.fl .fh .cm{margin-inline:auto;position:relative;left:calc(.025 * var(--hero-lockup-size))}
+.fl .fh .jump{display:none}
+}
+@media (max-width:1023.98px){
+.fl .fh{--hero-lockup-size:var(--hero-mobile-word)}
+.fl .fh .word{left:50%;right:auto;width:max-content;max-width:calc(100% - 20px);padding:0;transform:translateX(-50%)}
+.fl .fh .cm{left:calc(50% + .025 * var(--hero-lockup-size));right:auto;transform:translateX(-50%)}
+}
+.fl .fh .lead{font-size:clamp(22px,calc(.225 * var(--hero-lockup-size)),48px);line-height:1.35}
+.fl .fh .tag{font-size:clamp(15px,calc(.13 * var(--hero-lockup-size)),25px);line-height:1.5}
+.fl .fh .go>a.btn.solid[href="#next"]{max-width:calc(2.60 * var(--hero-lockup-size));min-height:68px;font-size:clamp(19px,calc(.185 * var(--hero-lockup-size)),26px);line-height:1.35}
+.fl .fh .go>a.btn.solid[href="#next"]::before{font-size:clamp(11px,calc(.095 * var(--hero-lockup-size)),14px)}
+@media (min-width:1024px){
+.fl .fh{--hero-lockup-top:min(18cqw,calc(38 * 1svh))}
+.fl .fh .go>a.btn.solid[href="#next"]{min-height:72px}
+}
+@media (max-width:1023.98px){
+.fl .fh .lead,.fl .fh .tag{padding-inline:12px}
+.fl .fh .go{padding-inline:12px}
+}
+.fl .fh .word{color:#EEEAE1;opacity:1;mix-blend-mode:difference}
+@media (min-width:1024px){
+.fl .fn .row{grid-template-rows:auto min-content 1fr}
+}
+@media (max-width:1023.98px){
+.fl .fn h2{left:calc(20% + 14px);right:14px;bottom:20px;font-size:clamp(52px,calc(15.5 * 1vw),72px);mix-blend-mode:normal;color:#FFFFFF;text-shadow:0 2px 8px rgba(0,0,0,.45)}
+}
+.fl #runs .rail{align-items:flex-start;gap:12px;scrollbar-width:thin;scrollbar-color:#B9B3A6 transparent}
+.fl #runs .rail>div{padding-top:0}
+.fl #runs .rc .d{font-size:13px;line-height:1.5}
+.fl #runs .rc .t{line-height:1.3}
+.fl #runs .rc .f{font-size:14px;line-height:1.5}
+.fl #routes .photo-grid{align-items:start}
+.fl #routes .photo-grid article{margin:0}
+.fl #routes .photo-grid article>a{display:block}
+.fl #routes .photo-grid .meta>p:last-child{font-size:15px;line-height:1.6}
+@media (min-width:1024px){
+.fl #runs .rail{width:100%;max-width:1280px;margin-inline:auto;padding-inline:40px;scroll-padding-left:40px;gap:16px}
+.fl #runs .rail>div{flex-basis:calc((100% - 64px)/5);max-width:none;min-width:0}
+.fl #runs .rc .t{font-size:18px;min-height:2.6em}
+.fl #runs .rc .f{margin-top:4px}
+.fl #runs .runs-swipe{display:none}
+.fl #routes .inner{max-width:1280px}
+.fl #routes .photo-grid{gap:32px}
+}
+.fl #shop .prod .im{width:calc(100% - 40px);margin:0 20px;aspect-ratio:4/5}
+.fl #shop .prod .meta{padding:14px 20px 0}
+.fl #shop .prod h3{color:#161512;mix-blend-mode:normal}
+@media (min-width:1024px){
+.fl #shop .list{grid-template-columns:repeat(2,minmax(0,1fr));gap:24px;align-items:start}
+.fl #shop .prod,.fl #shop .prod.r{grid-column:auto;margin:0;min-width:0}
+.fl #shop .prod .im{width:100%;margin:0}
+.fl #shop .prod .meta{padding:16px 0 0}
+.fl #shop .list{gap:32px}
+}
+.fl #library .library-types a{font-size:14px;font-weight:700;text-decoration:underline;min-height:44px;display:inline-flex;align-items:center}
+.fl #library .library-grid article>a{display:block}
+.fl #library .library-grid h3 a{color:inherit}
+.fl #library .library-graphic{display:grid!important;place-content:center;aspect-ratio:4/5;background:#161512;color:#EEEAE1;font:700 22px Cousine,monospace;line-height:1.1;text-decoration:none;text-align:center}
+.fl #library .library-grid img{display:block}
+@media (min-width:1024px){
+.fl #library .library-graphic{aspect-ratio:4/3;font-size:clamp(32px,calc(5 * 1vw),64px)}
+}
+.norx-skip{position:fixed!important;z-index:9999;top:8px;left:8px;padding:12px 16px;background:#161512;color:#EEEAE1!important;transform:translateY(-180%);border:2px solid #EEEAE1;text-decoration:underline}
+.norx-skip:focus{transform:none}
+a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:2px solid #a85829;outline-offset:3px}
+.norx-related{display:flex;flex-wrap:wrap;gap:8px 18px;margin:24px auto;padding:16px 20px;max-width:1120px;border-top:1px solid #bcb6aa;font-size:15px;font-weight:700}
+.norx-related a{display:inline-flex;align-items:center;min-height:44px;color:inherit;text-underline-offset:3px}
+.norx-real-filters{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:16px 0}
+.norx-real-filters label{font-weight:700;font-size:14px;display:grid;gap:6px}
+.norx-real-filters select{background:transparent;color:#161512;border:1px solid #7a756b;min-height:44px;padding:8px;max-width:100%;font:inherit}
+@media (min-width:1024px){
+.hdr .hnav{display:flex!important}
+.hdr .mbtn{display:none!important}
+}
+@media (max-width:1023.98px){
+.norx-real-filters{grid-template-columns:repeat(2,minmax(0,1fr))}
+.norx-related{padding-inline:0;margin-inline:20px}
+.hdr .hnav{display:none!important}
+.hdr .mbtn{display:inline-flex!important}
+}
+/* ---- added when turning the v9 boards into pages ---- */
+.norx-alias{display:block;height:0;overflow:hidden}
+body.norx-lock{overflow:hidden}
+.hb .cc{margin-left:4px}
+.menu{position:fixed!important;inset:0;min-height:0!important;overflow-y:auto;overscroll-behavior:contain}
+.menu[hidden]{display:none!important}
+.menu .mfoot{margin-top:28px;display:flex;flex-wrap:wrap;gap:4px 24px}
+dialog.lb{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;border:0;box-sizing:border-box;font-family:'Arimo','Noto Sans Thai',Arial,sans-serif}
+dialog.lb:not([open]){display:none}
+dialog.lb::backdrop{background:#0E0D0B}
+.lb .k{margin:0;font-size:14px;color:#CFC9BC}
+.lb .lbt{margin:2px 0 0;font-size:22px;font-weight:700;line-height:1.25}
+.lb .cap{margin:10px 0 0;font-size:14px;line-height:1.5;color:#CFC9BC;text-align:center}
+.lb .count{font-size:14px;color:#CFC9BC;font-variant-numeric:tabular-nums}
+.lb .hb{background:transparent}
+.norx-roundbox{margin-top:16px}
+.norx-roundbox [data-open-badge]{margin:0;font-size:14px;font-weight:700}
+.norx-roundbox #availability{margin:8px 0 0;font-weight:700}
+.norx-roundbox #availability[hidden],.norx-roundbox #testNote[hidden]{display:none}
+.norx-roundbox #testNote{margin:8px 0 0;padding:8px 10px;border:1px dashed #8a877d;font-size:13px}
+.countdown{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:8px}
+.countdown[hidden]{display:none}
+.cd-label{font-size:13px;font-weight:700;color:#4A4740}
+.cd-row{display:inline-flex;gap:4px}
+.cd-unit{display:inline-flex;align-items:baseline;gap:3px;border:1px solid #161512;padding:4px 6px}
+.cd-unit b{font-size:15px;font-variant-numeric:tabular-nums}
+.cd-unit small{font-size:11px;color:#4A4740}
+.cd-note{display:block;flex-basis:100%;font-size:13px;color:#4A4740}
 
-/* Responsive readability and uncropped apparel photography */
-.arrow-icon{display:inline-block;width:.85em;height:.85em;flex:none;vertical-align:-.04em}.cart .arrow-icon,.round-link .arrow-icon{margin-left:4px}
-@font-face{font-family:"NORX Thai";src:url('assets/fonts/NotoSansThai-Regular.woff2') format('woff2');font-weight:400;font-style:normal;font-display:swap;unicode-range:U+0E00-0E7F}
-@font-face{font-family:"NORX Thai";src:url('assets/fonts/NotoSansThai-Bold.woff2') format('woff2');font-weight:700;font-style:normal;font-display:swap;unicode-range:U+0E00-0E7F}
-body{font-family:"NORX Thai",Arial,Helvetica,"Noto Sans Thai","Sukhumvit Set","Thonburi",Tahoma,sans-serif;font-size:16px;line-height:1.6}
-.hero{grid-template-columns:minmax(0,.92fr) minmax(0,1.08fr)}
-.hero-copy,.roots-text{min-width:0}
-.hero h1{font-size:clamp(40px,5.45vw,100px);line-height:.92;letter-spacing:-.06em}
-.hero p{font-size:16px;line-height:1.6}
-.cta{font-size:16px}
-.round{font-size:14px;line-height:1.6}
-.round-left{min-width:0}
-.round-link{min-height:44px}
-.timeline{font-size:13px}
-.status{font-size:14px}
-.test-note{font-size:13px}
-.section-head h2,.roots h2{line-height:.96;letter-spacing:-.055em}
-.section-head p{max-width:320px;line-height:1.7;font-size:14px}
-.cards,.roots{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
-#collections .card-image{aspect-ratio:4/5;background:var(--stone)}
-#collections .card-image img{object-fit:contain;object-position:center;transform:none;transition:none}
-#collections .card:hover .card-image img{transform:none}
-.card p{font-size:15px;line-height:1.65}
-.card .price{font-size:16px}
-.product-cta{min-height:48px;font-size:14px;line-height:1.45}
-.notice{font-size:14px}
-.footer p{font-size:13px;overflow-wrap:anywhere;min-width:0}
-@media(max-width:660px){
- .subnav a{font-size:12px}
- .hero-media{height:clamp(250px,44svh,420px);max-height:none}
- .hero-copy{padding:24px 18px 28px}
- .hero h1{font-size:clamp(40px,14vw,76px);line-height:.94}
- .hero p{font-size:14px;margin-bottom:18px}
- .cta{width:100%;max-width:320px}
- .round{font-size:13px}
- .section-head h2{font-size:clamp(36px,10.8vw,47px)}
- .section-head p{max-width:100%}
- #collections .cards{gap:16px}
- .card-image .tag{top:12px;left:12px;padding:7px 9px;font-size:11px;letter-spacing:.08em}
- .card-body{padding:15px 0 20px}
- .card h3{font-size:clamp(24px,7.5vw,32px);line-height:1.08}
- .card p{font-size:14px;line-height:1.65}
- .product-cta{padding:10px 12px;font-size:14px}
- .footer{gap:12px;align-items:flex-start}
- .footer .mono{font-size:10px}
- .footer p{font-size:12px}
-}
-@media(max-width:480px){
- #collections .cards{grid-template-columns:minmax(0,1fr);gap:28px}
- #collections .product-cta{display:flex;justify-content:space-between;width:100%;margin-top:12px}
- .roots h2{font-size:clamp(38px,12vw,52px)}
- .tile h3{font-size:clamp(26px,8.4vw,36px)}
- .footer{flex-wrap:wrap}
- .footer p{text-align:left}
-}
-@media(max-width:350px){.subnav a{font-size:11px}.cd-unit{padding:4px 5px}.cd-row{gap:4px}.hero h1{letter-spacing:-.055em}.tile .caption{left:8px;bottom:10px}}
-/* community: past runs */
-.community{background:var(--ink);color:var(--paper);padding:62px 5.6vw 70px}
-.community .section-head p{color:#c8c6bd}
-.community .mono{color:#b7b4a7}
-.run-info .mono{font-family:inherit;font-size:13px;letter-spacing:.02em;text-transform:none}
-.run{display:grid;grid-template-columns:minmax(0,.72fr) minmax(0,2fr);gap:28px;padding:30px 0;border-top:1px solid #3a3935}
-.run h3{font-size:clamp(30px,3.4vw,48px);line-height:1.02;letter-spacing:-.05em;margin:10px 0 12px;font-weight:900}
-.run-info p{margin:0;font-size:15px;line-height:1.7;color:#d6d3c9;max-width:320px}
-.run-info .run-credit{margin-top:14px;font-size:13px;color:var(--muted)}
-.run-gallery{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;align-content:start}
-.run-gallery figure,.race-photos figure{margin:0;overflow:hidden;background:#2a2926}
-.run-gallery figure{grid-column:span 2;aspect-ratio:1}
-.run-gallery figure:nth-child(-n+2){grid-column:span 3;aspect-ratio:1}
-.run-gallery.n4 figure:nth-child(n+3){grid-column:span 3;aspect-ratio:3/2}
-.run-gallery img,.race-photos img{height:100%}
-.run-gallery.n1{grid-template-columns:minmax(0,1fr);max-width:340px}
-.run-gallery.n1 figure{grid-column:auto;aspect-ratio:auto}.run-gallery.n1 img{height:auto;object-fit:contain}
-.zoom{display:block;height:100%;cursor:zoom-in}
-.zoom:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
-.lightbox{border:0;padding:0;margin:auto;max-width:100vw;max-height:100vh;width:100vw;height:100vh;background:transparent;color:var(--paper)}
-.lightbox::backdrop{background:#000e}
-.lightbox[open]{display:flex;align-items:center;justify-content:center;flex-direction:column}
-.lightbox img{width:auto;height:auto;max-width:94vw;max-height:84vh;object-fit:contain}
-.lb-cap{margin:12px 16px 0;font-size:14px;line-height:1.5;text-align:center;color:#d6d3c9;max-width:680px}
-.lb-btn{position:fixed;background:#1a1a18cc;color:var(--paper);border:1px solid #55544d;width:48px;height:48px;font-size:28px;line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:center}
-.lb-btn:hover{background:#000}.lb-btn:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-.lb-close{top:14px;right:14px}.lb-prev{left:14px;top:50%;transform:translateY(-50%)}.lb-next{right:14px;top:50%;transform:translateY(-50%)}
-.race-list{list-style:none;margin:0;padding:0;display:grid;align-content:start;gap:18px}
-.race-list li{border-top:1px solid #3a3935;padding-top:14px}.race-list li:last-child{border-top:0;padding-top:0}
-.race-list h4{margin:0 0 4px;font-size:clamp(20px,2vw,26px);letter-spacing:-.03em;font-weight:900}
-.race-list p{margin:0;font-size:14px;line-height:1.6;color:#c8c6bd}
-.run-gallery:focus-visible{outline:2px solid var(--accent);outline-offset:4px}
-.raced-head{margin-top:14px;padding-top:30px;border-top:1px solid #3a3935}
-.raced-head h3{font-size:clamp(24px,2.6vw,34px);line-height:1.2;margin:8px 0 18px;letter-spacing:-.03em}
-.raced{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px}
-.race-photos{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
-.race-photos figure{aspect-ratio:4/5}
-.race h4{margin:14px 0 4px;font-size:clamp(20px,2vw,26px);letter-spacing:-.03em;font-weight:900}
-.race p{margin:0;font-size:14px;line-height:1.6;color:#c8c6bd}
-.next-run{display:flex;align-items:center;justify-content:space-between;gap:24px 40px;flex-wrap:wrap;border:1px solid #4a4943;border-left:3px solid var(--accent);padding:24px 28px;margin:0 0 8px}
-.next-run h3{font-size:clamp(26px,3vw,40px);line-height:1.05;letter-spacing:-.04em;margin:8px 0 8px;font-weight:900}
-.next-run p{margin:0;max-width:520px;font-size:15px;line-height:1.7;color:#d6d3c9}
-.next-run .cta,.run-shop .cta{flex:none}
-.next-run-text{flex:1 1 360px;min-width:0}.next-run-text .cta{margin-top:14px}
-.next-run-photos{flex:1 1 300px;max-width:460px}
-.run-facts{list-style:none;margin:0 0 12px;padding:0;display:flex;flex-wrap:wrap;gap:6px}
-.run-facts li{border:1px solid #55544d;padding:3px 8px;font-size:12px;font-weight:700;letter-spacing:.03em;color:var(--paper)}
-.run-link{display:flex;width:fit-content;max-width:100%;align-items:center;gap:6px;min-height:44px;margin-top:6px;font-size:14px;font-weight:700;color:var(--paper);text-decoration:underline;text-underline-offset:4px}
-.run-link:hover{color:#fff}
-.race .run-link{margin-top:2px}
-.run-shop{margin-top:44px;padding-top:30px;border-top:1px solid #3a3935;display:flex;align-items:center;justify-content:space-between;gap:18px 40px;flex-wrap:wrap}
-.run-shop p{margin:0;font-size:clamp(18px,2vw,24px);line-height:1.5;font-weight:700;max-width:560px}
-@media(max-width:660px){
- .next-run{padding:20px 18px}
- .next-run .cta,.run-shop .cta{width:100%;max-width:none}
- .community{padding:38px 18px 44px}
- .run{grid-template-columns:minmax(0,1fr);gap:16px;padding:24px 0}
- .run-gallery{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:78%;overflow-x:auto;scroll-snap-type:x mandatory;margin:0 -18px;padding:0 18px 4px;scroll-padding:0 18px}
- .run-gallery figure,.run-gallery figure:nth-child(-n+2),.run-gallery.n4 figure:nth-child(n+3){grid-column:auto;aspect-ratio:4/5;scroll-snap-align:start}
- .run-gallery.n1{margin:0;padding:0;overflow:visible;grid-auto-columns:100%}
- .run-gallery.n1 figure{aspect-ratio:auto}
- .raced{grid-template-columns:minmax(0,1fr);gap:28px}
-}
-
-/* UX quick wins: shared menu, second hero action, clickable tiles, footer links, readable sizes */
-.hero-actions{display:flex;flex-wrap:wrap;gap:12px}
-.cta-alt{background:transparent;border:1px solid #f2efe7;color:#f2efe7}.cta-alt:hover{background:#f2efe7;color:#1a1a18}
-a.tile{display:block;color:#fff;text-decoration:none}
-.tile-more{display:inline-block;margin-top:10px;font-size:14px;font-weight:700;border-bottom:1px solid currentColor}
-a.tile:focus-visible{outline:3px solid #b04922;outline-offset:3px}
-.foot-links{display:flex;flex-wrap:wrap;gap:4px 22px;align-self:center}
-.foot-links a{font-size:13px;font-weight:700;letter-spacing:.06em;text-decoration:none!important;display:inline-flex;align-items:center;gap:5px;min-height:44px}
-.foot-links a:hover{color:#fff}
-.mono{font-size:12px}
-@media(max-width:660px){
- .hero-actions{flex-direction:column;gap:10px}.hero-actions .cta{max-width:none;width:100%}
- .mono,.tile .caption .mono,.footer .mono{font-size:12px}
- .round,.cd-label,.cd-note,.timeline{font-size:13px}
- .card-image .tag{font-size:12px}
- .run-facts li{font-size:13px}
- .footer{flex-direction:column;align-items:flex-start}
- .footer p{font-size:13px;text-align:left}
-}
-
-/* round 2: home shows the latest runs, full archive lives on /community/ */
-.see-all{display:flex;align-items:center;justify-content:space-between;gap:16px 40px;flex-wrap:wrap;margin-top:8px;padding-top:30px;border-top:1px solid #3a3935}
-.see-all p{margin:0;font-size:16px;line-height:1.6;color:#d6d3c9}
-.community-page .section-head h1{font-size:clamp(43px,5.5vw,78px);line-height:.96;letter-spacing:-.055em;margin:10px 0 0;font-weight:900}
-@media(max-width:660px){.see-all .cta{width:100%;max-width:none}}
 </style>
-<style>.hero h1.brandmark{font-size:clamp(88px,30vw,170px)!important;letter-spacing:-.04em!important;line-height:.85!important}.hero h1.brandmark span{display:block;font-size:.185em;letter-spacing:.2em;white-space:nowrap;font-weight:700;margin-top:.55em;line-height:1}</style></head>
+</head>
 <body>
-<a class="skip" href="#collections">ข้ามไปที่คอลเลกชัน</a>
-<header class="header">
- <a class="logo" href="./" data-internal aria-label="NORX หน้าแรก"><img src="assets/logo.png" alt="NORX Crafting Movement" width="66" height="60"></a>
- <nav class="nav" aria-label="เมนูหลัก"><a href="#collections">SHOP</a><a href="events/" data-internal>EVENTS</a><a href="community/">COMMUNITY</a><a href="#roots">ABOUT</a></nav>
- <a class="cart" href="cart/" data-internal aria-label="ตะกร้า">CART (<span data-cart-count>0</span>) <svg class="arrow-icon" viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 13 13 3M5 3h8v8"/></svg></a>
-</header>
-<nav class="subnav" aria-label="เมนูหลัก (มือถือ)"><a href="#collections">SHOP</a><a href="events/" data-internal>EVENTS</a><a href="community/">COMMUNITY</a><a href="#roots">ABOUT</a></nav>
-<main id="top">
-<section class="hero" aria-label="NORX Crafting Movement">
- <div class="hero-copy">
-  <div class="eyebrow">ROOTED IN CHIANG RAI.</div>
-  <h1 class="brandmark">NORX<span>CRAFTING MOVEMENT</span></h1>
-  <p>ROAD · TRAIL · COMMUNITY</p>
-  <div class="hero-actions"><a href="#collections" class="cta">เลือกเสื้อ <span aria-hidden="true"><svg class="arrow-icon" viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 13 13 3M5 3h8v8"/></svg></span></a><a href="events/" class="cta cta-alt" data-internal>นัดวิ่งครั้งถัดไป <span aria-hidden="true"><svg class="arrow-icon" viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 13 13 3M5 3h8v8"/></svg></span></a></div>
-  <span class="hero-index mono" aria-hidden="true">01 — NORX / CHIANG RAI</span>
- </div>
- <div class="hero-media">
-  <img src="assets/homepage/hero-anc-9381-960.jpg" srcset="assets/homepage/hero-anc-9381-720.jpg 720w, assets/homepage/hero-anc-9381-960.jpg 960w, assets/homepage/hero-anc-9381-1440.jpg 1440w" sizes="(max-width:660px) 100vw, 54vw" width="1440" height="1800" alt="นักวิ่ง NORX บนเส้นทางในป่า" fetchpriority="high">
-  <span class="hero-meta mono">MOVEMENT IS PROOF.</span>
- </div>
-</section>
-
-<section class="round" aria-label="สถานะพรีออเดอร์">
- <div class="round-main">
-  <div class="round-left"><span class="badge" data-open-badge>PREORDER</span></div>
-  <a class="round-link" href="#collections">ดูเสื้อ <svg class="arrow-icon" viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 13 13 3M5 3h8v8"/></svg></a>
- </div>
- <div id="availability" class="status" role="status">กำลังโหลดรอบสั่งซื้อ…</div>
- <div id="testNote" class="test-note" hidden>โหมดทดสอบ · ออเดอร์นี้ไม่ใช่ออเดอร์จริง</div>
- <div class="timeline" aria-label="กำหนดการพรีออเดอร์"><span><b>เปิดรับสั่งจอง</b><span id="tOpen">—</span></span><span><b>ปิดรับสั่งจอง</b><span id="tClose">—</span></span><span><b>โอนและส่งสลิปภายใน</b><span id="tDue">—</span></span></div>
-</section>
-
-<section class="section" id="collections">
- <div class="section-head"><div><span class="mono">01 / APPAREL</span><h2>CURRENT<br>COLLECTIONS.</h2></div><p>เลือกเสื้อที่เหมาะกับการเคลื่อนไหวของคุณ<br>สั่งรวมหลายรุ่นในตะกร้าเดียว โอนครั้งเดียว</p></div>
- <div class="cards">
-  <a class="card" href="home-terrain/" data-internal><div class="card-image"><img src="assets/drop03-card.jpg" width="900" height="1125" alt="เสื้อ NORX Drop 03 Home Terrain" loading="lazy" decoding="async"><span class="tag mono">DROP 03</span></div><div class="card-body"><div><h3>HOME TERRAIN.</h3><p>Boxy fit · XS–2XL<br><span class="price" data-price="drop03"></span><br><span class="product-cta">ดูรายละเอียดและเลือกไซส์ <span aria-hidden="true">&nbsp;<svg class="arrow-icon" viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 13 13 3M5 3h8v8"/></svg></span></span></p></div></div></a>
-  <a class="card" href="woven-stride/" data-internal><div class="card-image"><img src="assets/drop02/ANC_9514.jpg" width="960" height="1200" alt="เสื้อ NORX Drop 02 Woven Stride สีขาว" loading="lazy" decoding="async"><span class="tag mono">DROP 02</span></div><div class="card-body"><div><h3>WOVEN STRIDE.</h3><p>Regular fit · XXS–6XL<br><span class="price" data-price="drop02"></span><br><span class="product-cta">ดูรายละเอียดและเลือกไซส์ <span aria-hidden="true">&nbsp;<svg class="arrow-icon" viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 13 13 3M5 3h8v8"/></svg></span></span></p></div></div></a>
- </div>
- <p class="notice">รับเองไม่มีค่าส่ง · จัดส่งคิดค่าส่งครั้งเดียวต่อออเดอร์ แม้ซื้อหลายรุ่น<br>ส่งชื่อและสลิปยืนยันโอนทางแชทเพจ <a href="https://www.facebook.com/profile.php?id=61587303667289" target="_blank" rel="noopener noreferrer">NORX : Crafting Movement</a> เท่านั้น</p>
-</section>
-
-<section class="trust" id="how-to-order" aria-labelledby="trust-title">
- <h2 class="mono" id="trust-title">HOW PREORDER WORKS</h2>
- <ul class="trust-list">
-  <li><span class="mono">01</span><b>ผลิตตามจำนวนสั่ง</b><span>เปิดรับเป็นรอบ ผลิตเท่าที่สั่งจริง</span></li>
-  <li><span class="mono">02</span><b>ตะกร้าเดียว โอนครั้งเดียว</b><span>สั่งรวมหลายรุ่นได้ในออเดอร์เดียว</span></li>
-  <li><span class="mono">03</span><b>รับเองไม่มีค่าส่ง</b><span>จัดส่งคิดค่าส่งครั้งเดียวต่อออเดอร์</span></li>
-  <li><span class="mono">04</span><b>ยืนยันผ่านแชทเพจ</b><span>ส่งชื่อและสลิปทางแชทเพจ NORX เท่านั้น</span></li>
- </ul>
- <a class="trust-link" href="help/" data-internal>วิธีสั่งซื้อ ไซส์ และเงื่อนไขทั้งหมด <svg class="arrow-icon" viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 13 13 3M5 3h8v8"/></svg></a>
-</section>
-
-<section class="movement" id="movement">
- <div class="section-head"><div><span class="mono">02 / MOVEMENT</span><h2>THE WAY<br>WE MOVE.</h2></div><p>FROM THE ROAD TO THE TRAIL.<br>Find your pace, find your people.</p></div>
- <div class="cards">
-  <a class="tile" href="community/" aria-label="ดูงานวิ่งถนนและงานวิ่งในเมือง"><img src="assets/run.jpg" width="800" height="1001" alt="นักวิ่ง NORX บนถนน" loading="lazy" decoding="async"><div class="caption"><span class="mono">01 / MOVEMENT</span><h3>ROAD.</h3><span class="tile-more">ดูงานวิ่ง →</span></div></a>
-  <a class="tile" href="community/" aria-label="ดูงานวิ่งเทรล"><img src="assets/homepage/trail-anc-9518-640.jpg" srcset="assets/homepage/trail-anc-9518-640.jpg 640w, assets/homepage/trail-anc-9518-1012.jpg 1012w" sizes="(max-width:660px) 50vw, 45vw" width="1012" height="1800" alt="นักวิ่ง NORX กระโดดบนเส้นทางเทรลในป่า" loading="lazy" decoding="async"><div class="caption"><span class="mono">02 / MOVEMENT</span><h3>TRAIL.</h3><span class="tile-more">ดูงานวิ่ง →</span></div></a>
- </div>
-</section>
-
-<section class="community" id="community">
- <div class="section-head"><div><span class="mono">03 / COMMUNITY</span><h2>RUNS WE<br>HOSTED.</h2></div><p>งานวิ่งที่ NORX ชวนทุกคนออกมาวิ่งด้วยกันในเชียงราย<br>Find your pace, find your people.</p></div>
- <aside class="next-run" aria-label="งานวิ่งถัดไป"><div class="next-run-text"><span class="mono">NEXT RUN · 13 DEC 2026</span><h3>NORX × SUPERSPORTS.</h3><p>MOVE KIDS · Community Trail ประมาณ 14K วิ่งไปส่งมอบอุปกรณ์กีฬาให้เด็กบนดอย</p><a class="run-link" href="https://www.facebook.com/share/p/1F4XZhQ1kZ/" target="_blank" rel="noopener noreferrer">ดูภาพ TEST ROUTE บน Facebook <svg class="arrow-icon" viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 13 13 3M5 3h8v8"/></svg></a><a class="cta" href="events/move-kids-2026/">ดูรายละเอียด MOVE KIDS <span aria-hidden="true"><svg class="arrow-icon" viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 13 13 3M5 3h8v8"/></svg></span></a></div><div class="race-photos next-run-photos"><figure><a class="zoom" href="assets/community/supersports-01.jpg" aria-label="ดูภาพเต็ม: นักวิ่งปีนหน้าผาหินบนเส้นทางทดสอบ"><img src="assets/community/supersports-01-640.jpg" srcset="assets/community/supersports-01-640.jpg 512w, assets/community/supersports-01.jpg 959w" sizes="(max-width:660px) 30vw, 15vw" width="959" height="1200" alt="นักวิ่งปีนหน้าผาหินบนเส้นทางทดสอบ" loading="lazy" decoding="async"></a></figure><figure><a class="zoom" href="assets/community/supersports-02.jpg" aria-label="ดูภาพเต็ม: นักวิ่งยืนมองทะเลหมอกบนเส้นทางทดสอบ"><img src="assets/community/supersports-02-640.jpg" srcset="assets/community/supersports-02-640.jpg 511w, assets/community/supersports-02.jpg 959w" sizes="(max-width:660px) 30vw, 15vw" width="959" height="1200" alt="นักวิ่งยืนมองทะเลหมอกบนเส้นทางทดสอบ" loading="lazy" decoding="async"></a></figure><figure><a class="zoom" href="assets/community/supersports-03.jpg" aria-label="ดูภาพเต็ม: ทะเลหมอกในหุบเขาบนเส้นทาง NORX × SUPERSPORTS"><img src="assets/community/supersports-03-640.jpg" srcset="assets/community/supersports-03-640.jpg 512w, assets/community/supersports-03.jpg 959w" sizes="(max-width:660px) 30vw, 15vw" width="959" height="1200" alt="ทะเลหมอกในหุบเขาบนเส้นทาง NORX × SUPERSPORTS" loading="lazy" decoding="async"></a></figure></div></aside>
- <article class="run" id="mae-mon-17k"><div class="run-info"><span class="mono">1 พ.ย. 2026 · ดอยแม่มอญ, เชียงราย</span><h3>MAE MON MOVEMENT 17K.</h3><ul class="run-facts"><li>17K</li><li>Run to Share</li><li>NORX × Lactasoy Original</li></ul><p>17 กิโลเมตรที่แม่มอญ กับเรื่องราวดี ๆ ระหว่างทาง ไม่ได้ออกไปแค่วิ่งด้วยกัน แต่ส่งต่อบางสิ่งให้น้อง ๆ ที่ศูนย์พัฒนาเด็กเล็กบ้านแม่มอญ</p><a class="run-link" href="https://www.facebook.com/share/p/19e3H9jJRi/" target="_blank" rel="noopener noreferrer">ดูภาพทั้งหมดบน Facebook <svg class="arrow-icon" viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 13 13 3M5 3h8v8"/></svg></a><p class="run-credit">ภาพ: STORY CRAFT by ALFA TEAM</p></div><div class="run-gallery n5" tabindex="0" role="group" aria-label="ภาพจากงาน MAE MON MOVEMENT 17K"><figure><a class="zoom" href="assets/community/maemonfb-01.jpg" aria-label="ดูภาพเต็ม: นักวิ่งในชุดกล้วยวิ่งบนถนนในหมู่บ้านแม่มอญ"><img src="assets/community/maemonfb-01-640.jpg" srcset="assets/community/maemonfb-01-640.jpg 640w, assets/community/maemonfb-01.jpg 1200w" sizes="(max-width:660px) 78vw, 33vw" width="1200" height="1200" alt="นักวิ่งในชุดกล้วยวิ่งบนถนนในหมู่บ้านแม่มอญ" loading="lazy" decoding="async"></a></figure><figure><a class="zoom" href="assets/community/maemonfb-02.jpg" aria-label="ดูภาพเต็ม: ภาพมุมสูงแถวนักวิ่งบนเส้นทางดินกลางป่า"><img src="assets/community/maemonfb-02-640.jpg" srcset="assets/community/maemonfb-02-640.jpg 640w, assets/community/maemonfb-02.jpg 1200w" sizes="(max-width:660px) 78vw, 33vw" width="1200" height="1200" alt="ภาพมุมสูงแถวนักวิ่งบนเส้นทางดินกลางป่า" loading="lazy" decoding="async"></a></figure><figure><a class="zoom" href="assets/community/maemonfb-03.jpg" aria-label="ดูภาพเต็ม: รูปหมู่นักวิ่งกับน้อง ๆ หน้าศูนย์พัฒนาเด็กเล็กบ้านแม่มอญ"><img src="assets/community/maemonfb-03-640.jpg" srcset="assets/community/maemonfb-03-640.jpg 640w, assets/community/maemonfb-03.jpg 1200w" sizes="(max-width:660px) 78vw, 22vw" width="1200" height="800" alt="รูปหมู่นักวิ่งกับน้อง ๆ หน้าศูนย์พัฒนาเด็กเล็กบ้านแม่มอญ" loading="lazy" decoding="async"></a></figure><figure><a class="zoom" href="assets/community/maemonfb-04.jpg" aria-label="ดูภาพเต็ม: นักวิ่งวิ่งข้ามทุ่งหญ้า หนึ่งคนแบกกล่อง Lactasoy"><img src="assets/community/maemonfb-04-640.jpg" srcset="assets/community/maemonfb-04-640.jpg 640w, assets/community/maemonfb-04.jpg 1200w" sizes="(max-width:660px) 78vw, 22vw" width="1200" height="800" alt="นักวิ่งวิ่งข้ามทุ่งหญ้า หนึ่งคนแบกกล่อง Lactasoy" loading="lazy" decoding="async"></a></figure><figure><a class="zoom" href="assets/community/maemonfb-05.jpg" aria-label="ดูภาพเต็ม: นักวิ่งยืนดื่มนมพักบนเนินเขา"><img src="assets/community/maemonfb-05-640.jpg" srcset="assets/community/maemonfb-05-640.jpg 640w, assets/community/maemonfb-05.jpg 1200w" sizes="(max-width:660px) 78vw, 22vw" width="1200" height="800" alt="นักวิ่งยืนดื่มนมพักบนเนินเขา" loading="lazy" decoding="async"></a></figure></div></article>
- <article class="run" id="teaw-waed-thoeng-ep5"><div class="run-info"><span class="mono">17 ต.ค. 2026 · อำเภอเทิง</span><h3>เตว แวด เทิง EP.5</h3><ul class="run-facts"><li>Evening Run</li><li>Road · City Run</li></ul><p>เย็นวันเสาร์ที่เมืองเทิง จากริมแม่น้ำอิง ขึ้นไปชมเมืองที่พระธาตุจอมจ้อ ก่อนกลับลงมาตอนแสงสุดท้ายหายไปและไฟริมทางเริ่มสว่าง</p><a class="run-link" href="https://www.facebook.com/share/p/19LcVeoqNj/" target="_blank" rel="noopener noreferrer">ดูภาพทั้งหมดบน Facebook <svg class="arrow-icon" viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 13 13 3M5 3h8v8"/></svg></a></div><div class="run-gallery n5" tabindex="0" role="group" aria-label="ภาพจากงาน เตว แวด เทิง EP.5"><figure><a class="zoom" href="assets/community/ep5-01.jpg" aria-label="ดูภาพเต็ม: เด็กในเสื้อวิ่งสีชมพูยืนหน้าบันไดขึ้นพระธาตุ"><img src="assets/community/ep5-01-640.jpg" srcset="assets/community/ep5-01-640.jpg 427w, assets/community/ep5-01.jpg 800w" sizes="(max-width:660px) 78vw, 33vw" width="800" height="1200" alt="เด็กในเสื้อวิ่งสีชมพูยืนหน้าบันไดขึ้นพระธาตุ" loading="lazy" decoding="async"></a></figure><figure><a class="zoom" href="assets/community/ep5-02.jpg" aria-label="ดูภาพเต็ม: นักวิ่งกระโดดบนสะพานที่ประดับไฟยามค่ำ"><img src="assets/community/ep5-02-640.jpg" srcset="assets/community/ep5-02-640.jpg 427w, assets/community/ep5-02.jpg 800w" sizes="(max-width:660px) 78vw, 33vw" width="800" height="1200" alt="นักวิ่งกระโดดบนสะพานที่ประดับไฟยามค่ำ" loading="lazy" decoding="async"></a></figure><figure><a class="zoom" href="assets/community/ep5-03.jpg" aria-label="ดูภาพเต็ม: นักวิ่งวิ่งผ่านแถวร้านค้าริมทาง"><img src="assets/community/ep5-03-640.jpg" srcset="assets/community/ep5-03-640.jpg 640w, assets/community/ep5-03.jpg 1200w" sizes="(max-width:660px) 78vw, 22vw" width="1200" height="800" alt="นักวิ่งวิ่งผ่านแถวร้านค้าริมทาง" loading="lazy" decoding="async"></a></figure><figure><a class="zoom" href="assets/community/ep5-04.jpg" aria-label="ดูภาพเต็ม: กลุ่มนักวิ่งวิ่งเลียบแม่น้ำอิงตอนเย็น"><img src="assets/community/ep5-04-640.jpg" srcset="assets/community/ep5-04-640.jpg 640w, assets/community/ep5-04.jpg 1200w" sizes="(max-width:660px) 78vw, 22vw" width="1200" height="800" alt="กลุ่มนักวิ่งวิ่งเลียบแม่น้ำอิงตอนเย็น" loading="lazy" decoding="async"></a></figure><figure><a class="zoom" href="assets/community/ep5-05.jpg" aria-label="ดูภาพเต็ม: นักวิ่งเดินใต้ไฟริมทางหลังพระอาทิตย์ตก"><img src="assets/community/ep5-05-640.jpg" srcset="assets/community/ep5-05-640.jpg 640w, assets/community/ep5-05.jpg 1200w" sizes="(max-width:660px) 78vw, 22vw" width="1200" height="800" alt="นักวิ่งเดินใต้ไฟริมทางหลังพระอาทิตย์ตก" loading="lazy" decoding="async"></a></figure></div></article>
- <article class="run" id="sunday-coffee-run"><div class="run-info"><span class="mono">4 ต.ค. 2026 · La Malila Coffee</span><h3>SUNDAY COFFEE RUN.</h3><ul class="run-facts"><li>Coffee Run</li><li>Community Run</li></ul><p>Sunday Coffee Run จบที่ La Malila Coffee วิ่งด้วยกัน แล้วนั่งกาแฟคุยกันต่อ</p><a class="run-link" href="https://www.facebook.com/share/p/1BV2Fvsx34/" target="_blank" rel="noopener noreferrer">ดูภาพทั้งหมดบน Facebook <svg class="arrow-icon" viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 13 13 3M5 3h8v8"/></svg></a></div><div class="run-gallery n5" tabindex="0" role="group" aria-label="ภาพจากงาน SUNDAY COFFEE RUN"><figure><a class="zoom" href="assets/community/coffee-01.jpg" aria-label="ดูภาพเต็ม: นักวิ่งคุกเข่ายื่นดอกไม้ให้เพื่อนในร้านกาแฟ"><img src="assets/community/coffee-01-640.jpg" srcset="assets/community/coffee-01-640.jpg 640w, assets/community/coffee-01.jpg 1200w" sizes="(max-width:660px) 78vw, 33vw" width="1200" height="1200" alt="นักวิ่งคุกเข่ายื่นดอกไม้ให้เพื่อนในร้านกาแฟ" loading="lazy" decoding="async"></a></figure><figure><a class="zoom" href="assets/community/coffee-02.jpg" aria-label="ดูภาพเต็ม: นักวิ่งนั่งพักในร้าน La Malila Coffee"><img src="assets/community/coffee-02-640.jpg" srcset="assets/community/coffee-02-640.jpg 640w, assets/community/coffee-02.jpg 864w" sizes="(max-width:660px) 78vw, 33vw" width="864" height="864" alt="นักวิ่งนั่งพักในร้าน La Malila Coffee" loading="lazy" decoding="async"></a></figure><figure><a class="zoom" href="assets/community/coffee-03.jpg" aria-label="ดูภาพเต็ม: รูปหมู่นักวิ่งในร้านกาแฟ"><img src="assets/community/coffee-03-640.jpg" srcset="assets/community/coffee-03-640.jpg 640w, assets/community/coffee-03.jpg 1200w" sizes="(max-width:660px) 78vw, 22vw" width="1200" height="800" alt="รูปหมู่นักวิ่งในร้านกาแฟ" loading="lazy" decoding="async"></a></figure><figure><a class="zoom" href="assets/community/coffee-04.jpg" aria-label="ดูภาพเต็ม: นักวิ่งโพสท่าสนุก ๆ หน้าร้านกาแฟ"><img src="assets/community/coffee-04-640.jpg" srcset="assets/community/coffee-04-640.jpg 640w, assets/community/coffee-04.jpg 960w" sizes="(max-width:660px) 78vw, 22vw" width="960" height="640" alt="นักวิ่งโพสท่าสนุก ๆ หน้าร้านกาแฟ" loading="lazy" decoding="async"></a></figure><figure><a class="zoom" href="assets/community/coffee-05.jpg" aria-label="ดูภาพเต็ม: แก้วกาแฟเย็นกับดอกกุหลาบบนโต๊ะ"><img src="assets/community/coffee-05-640.jpg" srcset="assets/community/coffee-05-640.jpg 640w, assets/community/coffee-05.jpg 1015w" sizes="(max-width:660px) 78vw, 22vw" width="1015" height="677" alt="แก้วกาแฟเย็นกับดอกกุหลาบบนโต๊ะ" loading="lazy" decoding="async"></a></figure></div></article>
- <div class="see-all"><p>ทั้งหมด 7 งานที่ NORX จัด · 5 สนามที่ทีมลงวิ่ง · 2 งานที่ไปเป็นสตาฟ</p><a class="cta" href="community/">ดูกิจกรรมทั้งหมด <span aria-hidden="true"><svg class="arrow-icon" viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 13 13 3M5 3h8v8"/></svg></span></a></div>
- <div class="run-shop"><p>เสื้อ NORX ทำมาเพื่อการเคลื่อนไหวแบบนี้ จากถนนในเมืองถึงเส้นทางเทรล</p><a class="cta" href="#collections">เลือกเสื้อ <span aria-hidden="true"><svg class="arrow-icon" viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 13 13 3M5 3h8v8"/></svg></span></a></div>
- <dialog class="lightbox" id="lightbox" aria-label="ภาพเต็ม"><img alt=""><p class="lb-cap"></p><button type="button" class="lb-btn lb-close" aria-label="ปิด">×</button><button type="button" class="lb-btn lb-prev" aria-label="ภาพก่อนหน้า">‹</button><button type="button" class="lb-btn lb-next" aria-label="ภาพถัดไป">›</button></dialog>
- <script>(()=>{const d=document.getElementById('lightbox');if(!d||!d.showModal)return;
-const im=d.querySelector('img'),cap=d.querySelector('.lb-cap');let set=[],i=0;
-const show=()=>{const a=set[i];im.src=a.href;im.alt=a.querySelector('img').alt;cap.textContent=im.alt+'  ('+(i+1)+'/'+set.length+')';};
-document.getElementById('community').addEventListener('click',e=>{const a=e.target.closest('a.zoom');if(!a)return;e.preventDefault();
-set=[...a.closest('.run-gallery,.race-photos').querySelectorAll('a.zoom')];i=set.indexOf(a);show();d.showModal();});
+<div class="pg fl"><a class="norx-skip" href="#norx-main">ข้ามไปเนื้อหา</a><header class="hdr"><div class="in"><a class="logo" href="/" aria-label="NORX หน้าแรก"><img decoding="async" data-f="cefa1554" src="/assets/editorial/logo-white.png" alt="NORX Crafting Movement" width="96" height="32"></a><div class="hr"><nav class="hnav" aria-label="เมนูหลัก"><a href="/#next">กิจกรรม NORX</a><a href="/#shop">Shop</a></nav><a class="hb" href="/cart/" data-internal>ตะกร้า<span class="cc">(<span data-cart-count>0</span>)</span></a><button type="button" class="hb mbtn" aria-expanded="false" aria-controls="norx-menu">เมนู</button></div></div></header><div class="menu" id="norx-menu" role="dialog" aria-modal="true" aria-label="เมนู" hidden><div class="in">
+<div class="top"><a href="/" data-internal aria-label="NORX หน้าแรก"><img src="/assets/editorial/logo-white.png" alt="NORX Crafting Movement" width="96" height="32"></a><button type="button" class="hb mclose">ปิด</button></div>
+<ul class="mlist">
+<li><a class="mbig" href="/#next">กิจกรรม NORX</a><div class="msub"><a href="/events/" data-internal>กิจกรรมทั้งหมด</a><a href="/#runs">กิจกรรมที่ผ่านมา</a><a href="/community/">ภาพกิจกรรม</a></div></li>
+<li><a class="mbig" href="/#shop">Shop</a><div class="msub"><a href="/home-terrain/" data-internal>Home Terrain</a><a href="/woven-stride/" data-internal>Woven Stride</a><a href="/help/" data-internal>วิธีสั่งซื้อ</a></div></li>
+<li><a class="mbig" href="/story/" data-internal>เรื่องของ NORX</a></li>
+</ul>
+<div class="mfoot"><a class="msecondary" href="/cart/" data-internal>ตะกร้า (<span data-cart-count>0</span>)</a><a class="msecondary" href="https://www.facebook.com/profile.php?id=61587303667289" target="_blank" rel="noopener noreferrer">ทักแชทเพจ NORX</a></div>
+</div></div><main id="norx-main" tabindex="-1"><span id="top" class="norx-alias" aria-hidden="true"></span><section class="fh" aria-label="NORX"><div class="ph"><img decoding="async" width="1672" height="941" src="/assets/editorial/hero-forest-run-1280.jpg" srcset="/assets/editorial/hero-forest-run-800.jpg 800w, /assets/editorial/hero-forest-run-1280.jpg 1280w, /assets/editorial/hero-forest-run-1672.jpg 1672w" sizes="(max-width: 1023px) 210vw, 100vw" fetchpriority="high" alt="นักวิ่ง NORX ในป่า" style="object-position: 100% 30%; filter: grayscale(1) contrast(1.15) brightness(0.95);"></div><h1 class="word x">NORX</h1><div class="tx"><p class="cm">Crafting Movement</p><p class="tag">Find your pace, find your people.</p><div class="go"><a class="btn solid" href="#next">ดูนัดวิ่งครั้งถัดไป</a></div></div><nav class="jump" aria-label="ทางลัด"><a class="arrow" href="#runs">กิจกรรมที่ผ่านมา <span aria-hidden="true">↓</span></a><a class="arrow" href="#shop">ดูคอลเลกชัน <span aria-hidden="true">↓</span></a></nav></section><section id="next" class="fn sec" aria-labelledby="next-h"><div class="row"><p class="k head pad">Next run · นัดวิ่งครั้งถัดไป</p><div class="pic"><div class="im"><img decoding="async" loading="lazy" width="959" height="1200" data-f="3b67aa46" src="/assets/editorial/move-kids-route-959.jpg" srcset="/assets/editorial/move-kids-route-640.jpg 640w, /assets/editorial/move-kids-route-959.jpg 959w" sizes="(max-width: 1023px) 100vw, 42vw" alt="ซ้อมเส้นทาง MOVE KIDS ปีนเนินหินดินแดง" style="filter: saturate(0.8) contrast(1.06) brightness(0.96) sepia(0.06);"></div><h2 id="next-h" class="disp2 x">Move<br>Kids.</h2></div><div class="info"><p class="when">อาทิตย์ 13 ธันวาคม 2569</p><dl class="lines"><div><dt>เวลานัดพบ / เวลาเริ่ม</dt><dd>06:00 รวมตัว<br>06:30 เริ่มเดิน–วิ่ง</dd></div><div><dt>ระยะ</dt><dd>วงรอบประมาณ 14 กม.<br>ความสูงไต่สะสม +450 ม.</dd></div><div><dt>ลักษณะเส้นทาง</dt><dd>มีทางขึ้นเขา<br>เหมาะสำหรับผู้ที่เดินสลับวิ่งระยะประมาณ 14 กม. และรับมือกับทางขึ้นเขาได้</dd></div><div><dt>จุดนัดพบ</dt><dd>จุดจอดรถใกล้ปางช้างกะเหรี่ยงรวมมิตร เชียงราย</dd></div><div><dt>เข้าร่วม</dt><dd>ฟรี · ไม่จับเวลา<br>สมัครผ่านเว็บไซต์ NORX</dd></div><div><dt>ร่วมกับ</dt><dd>Supersports</dd></div></dl><div class="act"><a class="btn solid" href="/events/move-kids-2026/" data-internal target="_blank" rel="noopener noreferrer">ดูรายละเอียดและสมัคร</a><div style="margin-top: 8px;"><a class="arrow" href="https://maps.app.goo.gl/3nNr9nwVGJoPyDb89" target="_blank" rel="noopener noreferrer">แผนที่จุดนัดพบ</a></div></div></div></div></section><section id="from-theong" class="sec" aria-labelledby="ft-h" style="background: rgb(238, 234, 225); color: rgb(22, 21, 18); padding: 56px 0px;"><div style="max-width: 1120px; margin: 0px auto; padding: 0px 20px;"><p class="k">Who we are</p><h2 id="ft-h" class="disp2" style="margin: 8px 0px 0px; font-size: clamp(36px, calc(8 * 1vw), 56px); line-height: 1.25; color: rgb(22, 21, 18); position: static;">Running is<br>where it starts.</h2><p style="margin-top: 16px; max-width: 42rem; font-size: 18px; line-height: 1.6;">เราเป็นกลุ่มคนที่ชอบออกไปวิ่ง สนใจธรรมชาติ งานออกแบบ และเรื่องราวของผู้คนระหว่างทาง</p><p style="margin-top: 12px; max-width: 42rem; font-size: 18px; line-height: 1.6;">NORX เติบโตจากเชียงราย ผ่านการออกไปวิ่งด้วยกัน เสื้อผ้าที่เราออกแบบเอง และการได้ลงมือทำสิ่งที่ชอบร่วมกับคนอื่น</p></div></section><section id="shop" class="fs sec" aria-labelledby="shop-h"><span id="collections" class="norx-alias" aria-hidden="true"></span><div class="row"><div class="head pad"><p class="k">Shop</p><h2 id="shop-h" class="disp2" style="margin-top: 8px; font-size: clamp(42px, calc(12 * 1vw), 64px);">Current<br>collections.</h2><p class="small mut" style="margin-top: 12px;">เสื้อผ้าที่เกิดจากความสนใจในการวิ่ง Outdoor และงานออกแบบ โดยมีจุดเริ่มต้นจากสิ่งที่เราอยากใส่เอง ทั้งบนเส้นทางและในชีวิตประจำวัน<br>เปิดรับเป็นรอบ ผลิตตามจำนวนสั่ง</p><div class="norx-roundbox" aria-label="สถานะพรีออเดอร์"><p class="k" data-open-badge>พรีออเดอร์</p><p id="availability" role="status">กำลังโหลดรอบสั่งซื้อ…</p><p id="testNote" hidden>โหมดทดสอบ · ออเดอร์นี้ไม่ใช่ออเดอร์จริง</p></div></div><div class="list"><article class="prod"><h3 class="disp2 x">Home<br>Terrain.</h3><a class="im" href="/home-terrain/" data-internal tabindex="-1" aria-hidden="true"><img decoding="async" loading="lazy" width="900" height="1125" data-f="182aa678" src="/assets/hero.jpg" sizes="(max-width: 1023px) 100vw, 50vw" alt=""></a><div class="meta"><p class="k">Drop 03 · Boxy fit · XS–2XL</p><p class="price"><span data-price="drop03">แขนสั้น 490 · แขนยาว 590 บาท</span></p><a class="arrow" href="/home-terrain/" data-internal aria-label="เลือกไซส์ Home Terrain">เลือกไซส์ <span aria-hidden="true">→</span></a></div></article><article class="prod r"><h3 class="disp2 x">Woven<br>Stride.</h3><a class="im" href="/woven-stride/" data-internal tabindex="-1" aria-hidden="true"><img decoding="async" loading="lazy" width="863" height="1079" data-f="2cc6f92e" src="/assets/drop02/DSC_0007.jpg" alt=""></a><div class="meta"><p class="k">Drop 02 · Regular fit · XXS–6XL</p><p class="price"><span data-price="drop02">แขนสั้น 490 · แขนยาว 590 บาท</span></p><a class="arrow" href="/woven-stride/" data-internal aria-label="เลือกไซส์ Woven Stride">เลือกไซส์ <span aria-hidden="true">→</span></a></div></article></div></div></section><section id="how" class="sec" aria-labelledby="how-h" style="background: rgb(238, 234, 225); color: rgb(22, 21, 18); padding: 56px 0px;"><span id="how-to-order" class="norx-alias" aria-hidden="true"></span><div style="max-width: 1120px; margin: 0px auto; padding: 0px 20px;"><p class="k">Shop · How it works</p><h2 id="how-h" class="disp2" style="margin: 8px 0px 0px; font-size: clamp(42px, calc(9 * 1vw), 64px); color: rgb(22, 21, 18); position: static;">How preorder<br>works.</h2><dl style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 20px 28px; margin: 28px 0px 8px; padding: 0px;"><div><dt style="font-size: 14px; font-weight: 700; color: rgb(74, 71, 64);">01 · ผลิตตามจำนวนสั่ง</dt><dd style="margin: 4px 0px 0px; font-size: 16px; line-height: 1.5;">เปิดรับพรีออเดอร์เป็นรอบและผลิตตามจำนวนที่สั่งจริง</dd></div><div><dt style="font-size: 14px; font-weight: 700; color: rgb(74, 71, 64);">02 · ตะกร้าเดียว ชำระเงินครั้งเดียว</dt><dd style="margin: 4px 0px 0px; font-size: 16px; line-height: 1.5;">สั่งเสื้อหลายรุ่นรวมกันได้ในคำสั่งซื้อเดียว</dd></div><div><dt style="font-size: 14px; font-weight: 700; color: rgb(74, 71, 64);">03 · รับสินค้าและจัดส่ง</dt><dd style="margin: 4px 0px 0px; font-size: 16px; line-height: 1.5;">รับสินค้าด้วยตัวเองไม่มีค่าจัดส่ง หรือเลือกจัดส่งโดยคิดค่าจัดส่งครั้งเดียวต่อคำสั่งซื้อ</dd></div><div><dt style="font-size: 14px; font-weight: 700; color: rgb(74, 71, 64);">04 · ยืนยันคำสั่งซื้อ</dt><dd style="margin: 4px 0px 0px; font-size: 16px; line-height: 1.5;">ส่งชื่อและหลักฐานการชำระเงินผ่านแชทเพจ NORX เท่านั้น</dd></div></dl><a class="arrow" href="/help/" data-internal style="color: rgb(22, 21, 18);">วิธีสั่งซื้อ ตารางไซส์ และเงื่อนไขทั้งหมด <span aria-hidden="true">→</span></a></div></section><section id="runs" class="fr sec" aria-labelledby="runs-h" style="position: relative;"><span id="community" class="norx-alias" aria-hidden="true"></span><div class="row"><div class="head pad"><p class="k">Community / Field notes</p><h2 id="runs-h" class="disp2" style="margin-top: 8px; font-size: clamp(42px, calc(12 * 1vw), 64px);">Running as a<br>way of life.</h2><p class="mut" style="margin-top: 12px;">การวิ่งเป็นส่วนหนึ่งของชีวิตเรา ทั้งบนถนนในเมืองและเส้นทางธรรมชาติ เป็นโอกาสให้เราได้ออกไปสำรวจเชียงรายในมุมที่ต่างออกไป และแบ่งปันประสบการณ์เหล่านั้นกับคนที่ชอบวิ่งเหมือนกัน</p></div></div><div class="rail" role="list" aria-label="กิจกรรมที่ผ่านมา 5 งาน" tabindex="0"><div role="listitem" id="mae-mon-17k"><button type="button" class="rc" data-gallery="mae-mon-17k" aria-label="5 ภาพ 1 พ.ย. · ดอยแม่มอญ Mae Mon Movement 17K 17K · Run to Share · NORX × Lactasoy Original · ดูภาพทั้งหมด"><span class="im"><img width="640" height="640" loading="lazy" decoding="async" src="/assets/community/maemonfb-01-640.jpg" alt="" style="filter: saturate(0.8) contrast(1.06) brightness(0.96) sepia(0.06);"><span class="badge">5 ภาพ</span></span> <span class="d">1 พ.ย. · ดอยแม่มอญ</span> <span class="t">Mae Mon Movement 17K</span> <span class="f">17K · Run to Share · NORX × Lactasoy Original</span></button></div><div role="listitem" id="teaw-waed-thoeng-ep5"><button type="button" class="rc" data-gallery="teaw-waed-thoeng-ep5" aria-label="5 ภาพ 17 ต.ค. · อำเภอเทิง เตว แวด เทิง EP.5 Evening Run · Road · City Run · ดูภาพทั้งหมด"><span class="im"><img width="427" height="640" loading="lazy" decoding="async" src="/assets/community/ep5-02-640.jpg" alt="" style="filter: saturate(0.8) contrast(1.06) brightness(0.96) sepia(0.06);"><span class="badge">5 ภาพ</span></span> <span class="d">17 ต.ค. · อำเภอเทิง</span> <span class="t">เตว แวด เทิง EP.5</span> <span class="f">Evening Run · Road · City Run</span></button></div><div role="listitem" id="sunday-coffee-run"><button type="button" class="rc" data-gallery="sunday-coffee-run" aria-label="5 ภาพ 4 ต.ค. · La Malila Coffee Sunday Coffee Run Coffee Run · Community Run · ดูภาพทั้งหมด"><span class="im"><img width="640" height="640" loading="lazy" decoding="async" src="/assets/community/coffee-01-640.jpg" alt="" style="filter: saturate(0.8) contrast(1.06) brightness(0.96) sepia(0.06);"><span class="badge">5 ภาพ</span></span> <span class="d">4 ต.ค. · La Malila Coffee</span> <span class="t">Sunday Coffee Run</span> <span class="f">Coffee Run · Community Run</span></button></div><div role="listitem" id="teaw-waed-thoeng-ep4"><button type="button" class="rc" data-gallery="teaw-waed-thoeng-ep4" aria-label="5 ภาพ 27 ก.ย. · อำเภอเทิง เตว แวด เทิง EP.4 7K · Road · Free Entry · NORX w/ JONGDEE · ดูภาพทั้งหมด"><span class="im"><img width="640" height="640" loading="lazy" decoding="async" src="/assets/community/ep4-00-640.jpg" alt="" style="filter: saturate(0.8) contrast(1.06) brightness(0.96) sepia(0.06);"><span class="badge">5 ภาพ</span></span> <span class="d">27 ก.ย. · อำเภอเทิง</span> <span class="t">เตว แวด เทิง EP.4</span> <span class="f">7K · Road · Free Entry · NORX w/ JONGDEE</span></button></div><div role="listitem" id="li-khai-trail-run-ep2"><button type="button" class="rc" data-gallery="li-khai-trail-run-ep2" aria-label="5 ภาพ 9 ส.ค. · หมู่บ้านลิไข่ Li Khai Trail Run EP.2 14K · +900 ม. · Community Trail · ดูภาพทั้งหมด"><span class="im"><img width="512" height="640" loading="lazy" decoding="async" src="/assets/community/ep2fb-01-640.jpg" alt="" style="filter: saturate(0.8) contrast(1.06) brightness(0.96) sepia(0.06);"><span class="badge">5 ภาพ</span></span> <span class="d">9 ส.ค. · หมู่บ้านลิไข่</span> <span class="t">Li Khai Trail Run EP.2</span> <span class="f">14K · +900 ม. · Community Trail</span></button></div></div><div class="more"><p class="small mut"><span class="runs-swipe">เลื่อนเพื่อดูงานก่อนหน้า · </span>เลือกภาพเพื่อดูภาพทั้งหมด</p><a class="lnk" href="/community/" target="_blank" rel="noopener noreferrer">ดูกิจกรรมทั้งหมด</a></div></section><section id="about" class="fa sec" aria-labelledby="about-h"><span id="roots" class="norx-alias" aria-hidden="true"></span><span id="movement" class="norx-alias" aria-hidden="true"></span><div class="row"><div class="t pad"><p class="k">NORX : Crafting Movement</p><h2 id="about-h" class="disp2" style="margin-top: 8px; font-size: clamp(42px, calc(12 * 1vw), 64px);">The way<br>we move.</h2><p class="say">ความสนใจในการวิ่ง งานออกแบบ และชีวิตกลางแจ้ง เป็นสิ่งที่อยู่เบื้องหลังงานของ NORX</p></div><div class="im"><img decoding="async" loading="lazy" width="1200" height="800" data-f="def5b80e" src="/assets/community/coffee-03-640.jpg" srcset="/assets/community/coffee-03-640.jpg 640w, /assets/community/coffee-03.jpg 1200w" sizes="(max-width: 1023px) 100vw, 50vw" alt="รูปหมู่นักวิ่ง NORX ในร้านกาแฟ" style="filter: saturate(0.8) contrast(1.06) brightness(0.96) sepia(0.06);"></div><dl class="pts pad"><div><dt class="k">ออกไปวิ่ง</dt><dd>จากถนนในเมืองไปจนถึงเส้นทางบนภูเขา เราชอบออกไปสำรวจพื้นที่ใหม่ ๆ และใช้เวลาร่วมกับเพื่อนนักวิ่ง</dd></div><div><dt class="k">เสื้อผ้า</dt><dd>เสื้อที่เราออกแบบจากความสนใจในการวิ่ง Outdoor และการแต่งตัวในชีวิตประจำวัน</dd></div><div><dd style="margin: 0px;"><a class="arrow" href="/story/" data-internal>อ่านเรื่องของ NORX <span aria-hidden="true">→</span></a></dd></div></dl></div></section></main><footer class="ft"><div class="in"><div class="grid"><div><p class="lab">NORX : Crafting Movement</p><p class="root">Rooted in<br>Chiang Rai.</p><div class="cbox"><p style="font-size: 16px; font-weight: 700; line-height: 1.5;">สอบถามเรื่องไซส์ การสั่งซื้อ หรือกิจกรรมวิ่ง</p><a href="https://www.facebook.com/profile.php?id=61587303667289" target="_blank" rel="noopener noreferrer" target="_blank" rel="noopener noreferrer">ทักแชทเพจ NORX <svg aria-hidden="true" focusable="false" width="14" height="14" viewBox="0 0 16 16" fill="none" style="flex: 0 0 auto; display: block;"><path d="M3.5 12.5 12.5 3.5M5 3.5h7.5V11" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"></path></svg></a><p style="margin-top: 12px; font-size: 14px; line-height: 1.6; color: rgb(207, 201, 188);">ยืนยันคำสั่งซื้อโดยส่งชื่อและสลิปทางแชทเพจ NORX : Crafting Movement เท่านั้น</p></div></div><nav class="fnav" aria-label="ลิงก์ท้ายหน้า"><div><p class="h">Shop</p><ul><li><a href="/home-terrain/" data-internal>Home Terrain</a></li><li><a href="/woven-stride/" data-internal>Woven Stride</a></li><li><a href="/home-terrain/#sizes" data-internal>วิธีสั่งซื้อและตารางไซส์</a></li><li><a href="/help/#h-ship" data-internal>การรับสินค้าและจัดส่ง</a></li></ul></div><div><p class="h">กิจกรรม</p><ul><li><a href="#next">นัดวิ่งครั้งถัดไป</a></li><li><a href="/#runs">กิจกรรมที่ผ่านมา</a></li><li><a href="/events/" data-internal>กิจกรรมทั้งหมด</a></li></ul></div><div><p class="h">NORX</p><ul><li><a href="/story/" data-internal>เรื่องของ NORX</a></li><li><a href="https://www.facebook.com/profile.php?id=61587303667289" target="_blank" rel="noopener noreferrer">Facebook</a></li><li><a href="https://www.instagram.com/norx.craftingmovement/" target="_blank" rel="noopener noreferrer">Instagram</a></li></ul></div></nav></div><div class="fbot"><img decoding="async" data-f="cefa1554" src="/assets/editorial/logo-white.png" alt="NORX Crafting Movement" width="120" height="40"><p>Road · Trail<br>Community</p></div></div></footer></div></div>
+<dialog class="lb" id="norx-lb" aria-labelledby="norx-lb-t">
+<div class="top"><div><p class="k" id="norx-lb-d"></p><h2 class="lbt" id="norx-lb-t"></h2></div><button type="button" class="hb lb-x">ปิด</button></div>
+<div class="stage"><img alt=""></div>
+<p class="cap"></p>
+<div class="bar"><button type="button" class="hb lb-p">ก่อนหน้า</button><span class="count" aria-live="polite"></span><button type="button" class="hb lb-n">ถัดไป</button></div>
+</dialog>
+<script type="application/json" id="norx-galleries">{"mae-mon-17k": [["/assets/community/maemonfb-01.jpg", "นักวิ่งในชุดกล้วยวิ่งบนถนนในหมู่บ้านแม่มอญ"], ["/assets/community/maemonfb-02.jpg", "ภาพมุมสูงแถวนักวิ่งบนเส้นทางดินกลางป่า"], ["/assets/community/maemonfb-03.jpg", "รูปหมู่นักวิ่งกับน้อง ๆ หน้าศูนย์พัฒนาเด็กเล็กบ้านแม่มอญ"], ["/assets/community/maemonfb-04.jpg", "นักวิ่งวิ่งข้ามทุ่งหญ้า หนึ่งคนแบกกล่อง Lactasoy"], ["/assets/community/maemonfb-05.jpg", "นักวิ่งยืนดื่มนมพักบนเนินเขา"]], "teaw-waed-thoeng-ep5": [["/assets/community/ep5-01.jpg", "เด็กในเสื้อวิ่งสีชมพูยืนหน้าบันไดขึ้นพระธาตุ"], ["/assets/community/ep5-02.jpg", "นักวิ่งกระโดดบนสะพานที่ประดับไฟยามค่ำ"], ["/assets/community/ep5-03.jpg", "นักวิ่งวิ่งผ่านแถวร้านค้าริมทาง"], ["/assets/community/ep5-04.jpg", "กลุ่มนักวิ่งวิ่งเลียบแม่น้ำอิงตอนเย็น"], ["/assets/community/ep5-05.jpg", "นักวิ่งเดินใต้ไฟริมทางหลังพระอาทิตย์ตก"]], "sunday-coffee-run": [["/assets/community/coffee-01.jpg", "นักวิ่งคุกเข่ายื่นดอกไม้ให้เพื่อนในร้านกาแฟ"], ["/assets/community/coffee-02.jpg", "นักวิ่งนั่งพักในร้าน La Malila Coffee"], ["/assets/community/coffee-03.jpg", "รูปหมู่นักวิ่งในร้านกาแฟ"], ["/assets/community/coffee-04.jpg", "นักวิ่งโพสท่าสนุก ๆ หน้าร้านกาแฟ"], ["/assets/community/coffee-05.jpg", "แก้วกาแฟเย็นกับดอกกุหลาบบนโต๊ะ"]], "teaw-waed-thoeng-ep4": [["/assets/community/ep4-00.jpg", "นักวิ่ง NORX สี่คนทำท่ากากบาทหน้าประตูวัด"], ["/assets/community/ep4-01.jpg", "นักวิ่งสามคนในชุดกล้วยกระโดดบนถนน"], ["/assets/community/ep4-02.jpg", "นักวิ่งรวมตัวหน้าคาเฟ่ JONGDEE ก่อนออกวิ่งในเมืองเทิง"], ["/assets/community/ep4-03.jpg", "นักวิ่งถ่ายรูปกันในคาเฟ่ก่อนออกวิ่ง"], ["/assets/community/ep4-04.jpg", "กลุ่มนักวิ่งวิ่งบนถนนในเมืองเทิง"]], "li-khai-trail-run-ep2": [["/assets/community/ep2fb-01.jpg", "นักวิ่งกระโดดกลางอากาศเหนือนาขั้นบันไดบ้านลิไข่"], ["/assets/community/ep2fb-02.jpg", "นักวิ่งยืนโพสท่าหน้านาขั้นบันได"], ["/assets/community/ep2fb-03.jpg", "นักวิ่งเดินลุยลำธารระหว่างทาง"], ["/assets/community/ep2fb-04.jpg", "รองเท้าวิ่งของทุกคนวางเป็นวงกลม"], ["/assets/community/ep2fb-05.jpg", "กลุ่มนักวิ่งรวมตัวที่จุดเริ่มต้นในหมู่บ้าน"]]}</script>
+<script>(()=>{const b=document.querySelector('.mbtn'),m=document.getElementById('norx-menu');if(!b||!m)return;
+const x=m.querySelector('.mclose');const close=()=>{m.hidden=true;b.setAttribute('aria-expanded','false');document.body.classList.remove('norx-lock');};
+b.addEventListener('click',()=>{m.hidden=false;b.setAttribute('aria-expanded','true');document.body.classList.add('norx-lock');x.focus();});
+x.addEventListener('click',()=>{close();b.focus();});
+m.addEventListener('click',e=>{if(e.target.closest('a'))close();});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!m.hidden){close();b.focus();}});
+matchMedia('(min-width:1024px)').addEventListener('change',e=>{if(e.matches)close();});})();
+(()=>{const d=document.getElementById('norx-lb'),src=document.getElementById('norx-galleries');if(!d||!src||!d.showModal)return;
+const G=JSON.parse(src.textContent),im=d.querySelector('.stage img'),cap=d.querySelector('.cap'),cnt=d.querySelector('.count');let set=[],i=0;
+const show=()=>{const a=set[i];im.src=a[0];im.alt=a[1];cap.textContent=a[1];cnt.textContent=(i+1)+' / '+set.length;};
 const step=n=>{i=(i+n+set.length)%set.length;show();};
-d.querySelector('.lb-close').onclick=()=>d.close();d.querySelector('.lb-prev').onclick=()=>step(-1);d.querySelector('.lb-next').onclick=()=>step(1);
-d.addEventListener('click',e=>{if(e.target===d)d.close();});
+document.addEventListener('click',e=>{const c=e.target.closest('.rc[data-gallery]');if(!c)return;set=G[c.dataset.gallery]||[];if(!set.length)return;i=0;
+document.getElementById('norx-lb-t').textContent=c.querySelector('.t').textContent;document.getElementById('norx-lb-d').textContent=c.querySelector('.d').textContent;show();d.showModal();});
+d.querySelector('.lb-x').onclick=()=>d.close();d.querySelector('.lb-p').onclick=()=>step(-1);d.querySelector('.lb-n').onclick=()=>step(1);
 d.addEventListener('keydown',e=>{if(e.key==='ArrowLeft')step(-1);if(e.key==='ArrowRight')step(1);});
 let x0=null;d.addEventListener('touchstart',e=>{x0=e.touches[0].clientX},{passive:true});
 d.addEventListener('touchend',e=>{if(x0===null)return;const dx=e.changedTouches[0].clientX-x0;if(Math.abs(dx)>40)step(dx<0?1:-1);x0=null;});})();</script>
-</section>
-
-<section class="roots" id="roots">
- <div class="roots-photo"><img src="assets/homepage/movement-anc-9439-760.jpg" srcset="assets/homepage/movement-anc-9439-760.jpg 760w, assets/homepage/movement-anc-9439-1201.jpg 1201w" sizes="(max-width:660px) 100vw, 50vw" width="1201" height="1800" alt="นักวิ่ง NORX ขณะเคลื่อนไหว" loading="lazy" decoding="async"></div>
- <div class="roots-text"><span class="mono">04 / OUR ROOTS</span><h2>ROOTED IN<br>CHIANG RAI.</h2><p>เราเริ่มต้นจากการออกไปวิ่งในเทิง และเติบโตผ่านเส้นทาง ผู้คน และประสบการณ์ในเชียงราย</p><p>Crafting Movement.</p></div>
-</section>
-</main>
-<footer class="footer">
- <div><img src="assets/logo.png" width="66" height="60" alt="NORX" loading="lazy"><div class="mono" style="margin-top:12px">ROOTED IN CHIANG RAI, THAILAND</div></div>
- <nav class="foot-links" aria-label="ลิงก์ท้ายเว็บ"><a href="#collections">SHOP</a><a href="events/" data-internal>EVENTS</a><a href="community/">COMMUNITY</a><a href="help/" data-internal>HELP</a><a href="https://www.instagram.com/norx.craftingmovement/" target="_blank" rel="noopener noreferrer">INSTAGRAM <svg class="arrow-icon" viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 13 13 3M5 3h8v8"/></svg></a><a href="https://www.facebook.com/profile.php?id=61587303667289" target="_blank" rel="noopener noreferrer">FACEBOOK <svg class="arrow-icon" viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 13 13 3M5 3h8v8"/></svg></a></nav>
- <p>สั่งเสื้อ: ยืนยันโอนผ่านชื่อและสลิปทางแชทเพจเท่านั้น<br>ROAD · TRAIL · COMMUNITY</p>
-</footer>
 <script>window.NORX_API="/api/orders";window.NORX_PAGE={"root":"./"};</script>
-<script src="shop.js?v=5"></script>
+<script src="/shop.js?v=5"></script>
 </body>
 </html>
