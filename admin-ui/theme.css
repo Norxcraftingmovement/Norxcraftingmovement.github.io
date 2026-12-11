@@ -354,3 +354,7 @@ button.filter-chip[aria-pressed=true],button.ship-tab[aria-pressed=true]{backgro
 .print-row{align-items:center;gap:10px;margin:4px 0 12px}.print-row .muted{font-size:14px}
 .print-row .print-warn{color:#8c2f23;font-weight:600}
 .print-row>span{flex:1 1 200px;min-width:0}
+button.pick-size{min-height:40px;min-width:64px;padding:6px 12px;border:1px solid #cfc6b8;border-radius:10px;background:#fff;color:#20211f;font:inherit;font-variant-numeric:tabular-nums;cursor:pointer;flex:none;width:auto;margin:0}
+@media (hover:hover){button.pick-size:hover{border-color:#8d8478;background:#fff}}
+button.pick-size[aria-pressed=true]{background:#20211f!important;color:#fff!important;border-color:#20211f!important}
+@media print{button.pick-size{min-height:0;padding:2px 8px;background:#fff!important;color:#000!important;border-color:#999!important}button.pick-size::before{content:"☐ "}}

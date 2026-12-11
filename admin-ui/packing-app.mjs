@@ -57,7 +57,14 @@ function draw() {
       const li = el("li", "pick-group"), head = el("div", "pick-head");
       head.append(el("strong", "", g.title), el("span", "pick-n", g.n + " ตัว"));
       const sizes = el("div", "pick-sizes");
-      for (const r of g.sizes) sizes.append(el("span", "pick-size", r.size + " × " + r.n));
+      // Tap a size once you have pulled that many shirts from the pile; tap again to undo. Kept on this device only.
+      for (const r of g.sizes) {
+        const id = "s-" + [r.product, r.fitName, r.sleeve, r.size, r.n].join("|"), b = el("button", "pick-size", r.size + " × " + r.n); b.type = "button";
+        const show = (on) => { b.setAttribute("aria-pressed", String(on)); b.textContent = (on ? "✓ " : "") + r.size + " × " + r.n; };
+        show(ticks.get().has(id));
+        b.onclick = () => { const s = ticks.get(), on = !s.has(id); on ? s.add(id) : s.delete(id); ticks.save(s); show(on); };
+        sizes.append(b);
+      }
       li.append(head, sizes); ul.append(li);
     }
     const total = el("p", "pick-total"); total.append(el("strong", "", "รวมทั้งหมด " + rows.reduce((n, r) => n + r.n, 0) + " ตัว"));
