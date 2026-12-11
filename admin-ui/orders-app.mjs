@@ -111,14 +111,16 @@ function draw(notifs, lat, ready = lastR) {
   if (useTabs) $("stepTabs").replaceChildren(...STEPS.map(([key, label]) => {
     const n = base.filter((o) => inStep(o, key)).length, btn = el("button", "secondary filter-chip", label + " " + n); btn.type = "button";
     btn.setAttribute("aria-pressed", String(key === step));
-    btn.onclick = () => { step = key === step ? "open" : key; const u = new URL(location.href); u.searchParams.set("step", step); // tap the chosen tab again: back to ยังไม่เสร็จ
+    // Tap a chip to show that step; tap the chosen chip again to hide the list (nothing chosen, chips back to plain).
+    btn.onclick = () => { step = key === step ? "none" : key; const u = new URL(location.href); if (step === "none") u.searchParams.delete("step"); else u.searchParams.set("step", step);
       history.replaceState(null, "", u); draw(lastN, lastL); };
     return btn;
   }));
   const rankOf = (o) => STEPS.findIndex(([k]) => k === stepOf(o));
-  const shown = useTabs ? base.filter((o) => inStep(o)) : base;
+  const shown = useTabs ? (step === "none" ? [] : base.filter((o) => inStep(o))) : base;
   if (useTabs && step === "open") shown.sort((a, b) => rankOf(a) - rankOf(b)); // stable: newest first inside each step
-  if (!shown.length) ul.append(el("li", "muted", useTabs && step === "open" ? "ไม่มีออเดอร์ค้าง ทุกออเดอร์เสร็จแล้ว" : "ไม่พบออเดอร์"));
+  if (useTabs && step === "none") ul.append(el("li", "muted pick-hint", "แตะสถานะด้านบนเพื่อดูรายการ"));
+  else if (!shown.length) ul.append(el("li", "muted", useTabs && step === "open" ? "ไม่มีออเดอร์ค้าง ทุกออเดอร์เสร็จแล้ว" : "ไม่พบออเดอร์"));
   let lastStep = null;
   for (const o of shown) {
     if (useTabs && step === "open" && stepOf(o) !== lastStep) { lastStep = stepOf(o); ul.append(el("li", "step-head", STEPS.find(([k]) => k === lastStep)[1])); }

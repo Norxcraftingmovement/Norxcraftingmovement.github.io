@@ -21,9 +21,11 @@ function draw() {
   $("deliveryFilter").replaceChildren(...VIA.map(([key, label]) => {
     const b = el("button", "secondary filter-chip", label + " " + orders.filter((o) => matches(o, key)).length); b.type = "button";
     b.setAttribute("aria-pressed", String(key === via));
-    b.onclick = () => { via = key === via ? "all" : key; const u = new URL(location.href); u.searchParams.set("via", via); history.replaceState(null, "", u); draw(); }; // tap the chosen chip again: back to all
+    // Tap a chip to show its orders; tap the chosen chip again to hide the list (nothing chosen, chips back to plain).
+    b.onclick = () => { via = key === via ? "none" : key; const u = new URL(location.href); if (via === "none") u.searchParams.delete("via"); else u.searchParams.set("via", via); history.replaceState(null, "", u); draw(); };
     return b;
   }));
+  if (via === "none") { $("count").textContent = ""; $("list").replaceChildren(el("p", "muted pick-hint", "แตะวิธีรับด้านบนเพื่อดูรายการ")); return; }
   const list = orders.filter((o) => matches(o)), host = $("list");
   $("count").textContent = "· " + list.length + " ออเดอร์";
   host.replaceChildren();

@@ -16,7 +16,8 @@ function drawFilter() {
   $("deliveryFilter").replaceChildren(...VIA.map(([key, label]) => {
     const b = el("button", "secondary filter-chip", label + " " + counts[key]); b.type = "button";
     b.setAttribute("aria-pressed", String(key === via));
-    b.onclick = () => { via = key === via ? "all" : key; const u = new URL(location.href); u.searchParams.set("via", via); history.replaceState(null, "", u); draw(); }; // tap the chosen chip again: back to all
+    // Tap a chip to show its orders; tap the chosen chip again to hide the list (nothing chosen, chips back to plain).
+    b.onclick = () => { via = key === via ? "none" : key; const u = new URL(location.href); if (via === "none") u.searchParams.delete("via"); else u.searchParams.set("via", via); history.replaceState(null, "", u); draw(); };
     return b;
   }));
 }
@@ -24,6 +25,13 @@ const shown = (key = via) => orders.filter((o) => (key === "all" || o.delivery =
 
 function draw() {
   drawFilter();
+  $("print").disabled = via === "none";
+  if (via === "none") {
+    $("sumScope").textContent = "";
+    $("pickSummary").replaceChildren(el("p", "muted pick-hint", "แตะวิธีรับด้านบนเพื่อดูรายการ"));
+    $("packList").replaceChildren();
+    return;
+  }
   const list = shown(), label = VIA.find(([k]) => k === via)?.[1] ?? "";
   $("sumScope").textContent = "· " + label + " · " + list.length + " ออเดอร์";
   // Pick totals count only pieces already in hand.

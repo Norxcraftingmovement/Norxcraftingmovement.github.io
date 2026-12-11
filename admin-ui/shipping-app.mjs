@@ -32,24 +32,26 @@ function drawTabs() {
   $("shipTabs").replaceChildren(...TABS.map(([key, label, , countKey]) => {
     const b = el("button", "secondary ship-tab", label + (counts ? " " + counts[countKey] : "")); b.type = "button";
     b.setAttribute("aria-pressed", String(key === tab));
-    b.onclick = () => { const first = TABS[0][0], next = tab === key ? first : key; if (next === tab) return; tab = next; /* tap the chosen tab again: back to the first tab */ sel.clear(); const u = new URL(location.href); u.searchParams.delete("queue"); u.searchParams.set("tab", tab); history.replaceState(null, "", u); loadOrders(); };
+    // Tap a tab to show its orders; tap the chosen tab again to hide the list (nothing chosen, tabs back to plain).
+    b.onclick = () => { tab = tab === key ? "none" : key; sel.clear(); const u = new URL(location.href); u.searchParams.delete("queue"); if (tab === "none") u.searchParams.delete("tab"); else u.searchParams.set("tab", tab); history.replaceState(null, "", u); loadOrders(); };
     return b;
   }));
-  $("tabHint").textContent = TABS.find(([k]) => k === tab)?.[4] ?? "";
+  $("tabHint").textContent = tab === "none" ? "แตะขั้นด้านบนเพื่อดูรายการ" : TABS.find(([k]) => k === tab)?.[4] ?? "";
 }
 
 async function loadOrders() {
-  const pick = () => new URLSearchParams({ q: $("q").value, includeTest: includeTest() ? "1" : "0", ...TABS.find(([k]) => k === (tab ?? "print"))[2] });
+  const pick = () => new URLSearchParams({ q: $("q").value, includeTest: includeTest() ? "1" : "0", ...(TABS.find(([k]) => k === tab) ?? TABS[0])[2] });
   let result;
   try {
     result = await api("/api/admin/labels/orders?" + pick());
     // First visit: open the first tab that has work (labels to print, then boxes to take to the carrier).
     if (!tab) { tab = result.counts.toPrint || !result.counts.toSend ? "print" : "send"; if (tab !== "print") result = await api("/api/admin/labels/orders?" + pick()); }
   } catch (e) { notice($("notice"), errText(e), true); return; }
-  orders = result.orders; counts = result.counts; drawTabs(); void redrawBar();
+  orders = tab === "none" ? [] : result.orders; counts = result.counts; drawTabs(); void redrawBar();
   for (const i of [...sel]) if (!orders.some((o) => o.id === i)) sel.delete(i);
   const ul = $("list"); ul.replaceChildren();
-  if (!orders.length) ul.append(el("li", "muted", $("q").value ? "ไม่พบออเดอร์ที่ค้นหาในแท็บนี้" : { print: "ไม่มีป้ายรอพิมพ์", send: "ไม่มีกล่องรอนำส่ง", shipped: "ยังไม่มีพัสดุที่ส่งแล้ว", notready: "ไม่มีออเดอร์ที่รอชำระหรือรอของ" }[tab]));
+  if (tab === "none") { /* nothing chosen: the hint under the tabs says what to do */ }
+  else if (!orders.length) ul.append(el("li", "muted", $("q").value ? "ไม่พบออเดอร์ที่ค้นหาในแท็บนี้" : { print: "ไม่มีป้ายรอพิมพ์", send: "ไม่มีกล่องรอนำส่ง", shipped: "ยังไม่มีพัสดุที่ส่งแล้ว", notready: "ไม่มีออเดอร์ที่รอชำระหรือรอของ" }[tab]));
   for (const o of orders) {
     const li = el("li"), cb = el("input"); cb.type = "checkbox"; cb.checked = sel.has(o.id); cb.id = "o" + o.id;
     cb.addEventListener("change", () => { cb.checked ? sel.add(o.id) : sel.delete(o.id); changed(); });
