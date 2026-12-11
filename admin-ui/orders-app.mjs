@@ -1,6 +1,6 @@
 import { $, api, notice, el } from "./common.mjs";
 import { startAutoRefresh, trackInteraction } from "./autorefresh.mjs";
-import { DELIVERY_OPTIONS, defaultRound, roundToForm, roundBody, toLocalInput } from "./round-form.mjs";
+import { DELIVERY_OPTIONS, defaultRound, roundToForm, roundBody, toLocalInput, rollingOutlook } from "./round-form.mjs";
 const TH_PHASE = { draft: "ยังไม่เปิดรับ", scheduled: "ตั้งเวลาเปิด", accepting: "กำลังเปิดรับ", closed: "ปิดรับแล้ว", sent: "ส่งโรงงานแล้ว" };
 const BTN = { "ชำระแล้ว": "ยืนยันรับเงิน", "จ่ายหน้างาน": "จ่ายหน้างาน", "รอโอน": "กลับเป็นรอโอน", "ยกเลิก": "ยกเลิก", "ส่งมอบแล้ว": "ลูกค้ารับแล้ว", "ส่งร้านแล้ว": "ย้อนเป็นส่งโรงงานแล้ว" };
 // A39: an on-site order is paid AT the hand-over — one button records the money (on_site) and the delivery together.
@@ -68,7 +68,7 @@ async function load({ quiet = false } = {}) {
   if (busy) return; busy = true;
   try {
     const [r, o, n, l, p] = await Promise.all([api("/api/admin/rounds"), api(orderListUrl()), api("/api/admin/notifications"), api("/api/admin/metrics/latency"), api("/api/admin/pulse")]);
-    rounds = r.rounds; orders = o.orders; errs = 0;
+    rounds = r.rounds; orders = o.orders; errs = 0; paintRolling();
     if (current && !rounds.some((x) => x.id === current)) { current = ""; orders = (await api(orderListUrl())).orders; }
     draw(n.notifications, l.latency, n.readiness); refresher?.setToken(p.token); $("fresh").hidden = true; $("live").textContent = "อัปเดตล่าสุด " + hhmm() + " · รีเฟรชอัตโนมัติทุก 15 วินาที";
     // A quiet reconciliation must not erase the reason an action was rejected.
@@ -219,19 +219,27 @@ $("roundForm").onsubmit = async (ev) => {
   finally { $("rSave").disabled = false; }
 };
 
+const thTimeFmt = new Intl.DateTimeFormat("th-TH", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Bangkok" });
+const thTime = (ms) => thTimeFmt.format(new Date(ms));
 // ---- Weekly automatic rounds (V1 ROLLING_WEEKLY): one shop-wide switch, kept in the storefront settings ----
+// The hint under the switch says what will happen next; it is repainted whenever the round list reloads.
+let rollingOn = null;
+function paintRolling() {
+  if (rollingOn === null) return;
+  $("rollingHint").textContent = rollingOn ? "ตอนนี้: เปิดอยู่ · " + rollingOutlook(rounds, Date.now(), thTime).text : "ตอนนี้: ปิดอยู่";
+}
 async function loadRolling() {
   try {
     const s = (await api("/api/admin/settings/storefront")).storefront;
     if (!s) { $("rolling").disabled = true; $("rollingHint").textContent = "ยังไม่ได้ตั้งค่าร้านที่หน้า \"ตั้งค่า\" จึงยังเปิดใช้ไม่ได้"; return; }
     $("rolling").checked = !!s.rolling; $("rolling").disabled = false;
-    $("rollingHint").textContent = s.rolling ? "ตอนนี้: เปิดอยู่" : "ตอนนี้: ปิดอยู่";
+    rollingOn = !!s.rolling; paintRolling();
   } catch (e) { $("rolling").disabled = true; $("rollingHint").textContent = "โหลดสถานะไม่สำเร็จ: " + msg(e); }
 }
 $("rolling").onchange = async () => {
   const want = $("rolling").checked;
   const ok = await ask(want
-    ? { title: "เปิดรอบอัตโนมัติไหม", text: "ถ้าตอนนี้ไม่มีรอบเปิดอยู่ ร้านจะเปิดรับพรีออเดอร์ทันที และปิดรับทุกวันอาทิตย์ 23:59 (เวลาไทย)", ok: "เปิดรอบอัตโนมัติ", no: "ยังไม่เปิด" }
+    ? { title: "เปิดรอบอัตโนมัติไหม", text: rollingOutlook(rounds, Date.now(), thTime).text, ok: "เปิดรอบอัตโนมัติ", no: "ยังไม่เปิด" }
     : { title: "ปิดรอบอัตโนมัติไหม", text: "หลังจากนี้ระบบจะไม่เปิดรอบใหม่และไม่ยืดรอบให้เอง รอบที่มีอยู่ไม่เปลี่ยน", ok: "ปิดรอบอัตโนมัติ", no: "ยังไม่ปิด" });
   if (!ok) { $("rolling").checked = !want; return; }
   $("rolling").disabled = true;

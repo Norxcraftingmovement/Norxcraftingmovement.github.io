@@ -38,3 +38,22 @@ export function roundBody(f, id = null) {
   if (String(f.supplierShipping ?? "").trim() === "" || !Number.isSafeInteger(sup) || sup < 0 || sup > 5000) return { error: "ค่าส่งจากโรงงานต้องเป็นเลขจำนวนเต็ม 0–5,000 บาท" };
   return { body: { ...(id ? { id } : {}), name, opensAt: f.opensAt, closesAt: f.closesAt, paymentDue: f.paymentDue, deliveries, eventName, shipping: ship, supplierShipping: sup, readyText: String(f.readyText ?? "").trim().slice(0, 120) } };
 }
+
+/**
+ * What the weekly automatic rounds will do next, in plain words, for the switch and its confirm dialog.
+ * Mirrors core.rollingSource: a new round (or an extended empty one) appears only after the latest round's cut-off has passed.
+ * A round closed by hand before its cut-off therefore keeps the shop closed until that cut-off; the owner can reopen it instead.
+ */
+export function rollingOutlook(rounds = [], nowMs, fmt = (ms) => toLocalInput(ms).replace("T", " ")) {
+  const t = (v) => Date.parse(v);
+  const live = rounds.filter((r) => r.state !== "draft" && r.closesAt);
+  const open = live.find((r) => r.state === "open" && r.opensAt && t(r.opensAt) <= nowMs && nowMs <= t(r.closesAt));
+  if (open) return { kind: "open", text: open.name + " เปิดรับอยู่ ปิดรับ " + fmt(t(open.closesAt)) + " หลังจากนั้นระบบดูแลรอบต่อให้เอง" };
+  const soon = live.filter((r) => r.state === "open" && r.opensAt && t(r.opensAt) > nowMs).sort((a, b) => t(a.opensAt) - t(b.opensAt))[0];
+  if (soon) return { kind: "scheduled", text: soon.name + " จะเปิดรับเอง " + fmt(t(soon.opensAt)) };
+  const last = [...live].sort((a, b) => t(b.closesAt) - t(a.closesAt))[0];
+  if (!last) return { kind: "none", text: "ยังไม่มีรอบเลย ต้องสร้างรอบแรกเองที่ปุ่ม + สร้างรอบใหม่ ก่อน" };
+  if (t(last.closesAt) >= nowMs) return { kind: "waiting", round: last,
+    text: last.name + " ถูกปิดรับไว้ก่อนเวลาตัดยอด ร้านจึงยังปิดอยู่ ระบบจะเปิดรอบใหม่ให้เองหลัง " + fmt(t(last.closesAt)) + " ถ้าอยากเปิดร้านตอนนี้ ให้กด เปิดรับ ที่ " + last.name };
+  return { kind: "now", text: "ร้านจะเปิดรอบใหม่ทันทีที่มีคนเข้าหน้าร้าน ปิดรับทุกวันอาทิตย์ 23:59 (เวลาไทย)" };
+}

@@ -59,3 +59,18 @@ test("END TO END with the real service: the body the form builds creates a draft
   const second = await svc.saveRound(env, "t", roundBody({ ...next, eventName: "งานรอบสอง" }).body);
   assert.equal(second.id, "ROUND-002", "numbering continues");
 });
+
+test("rollingOutlook says what weekly rounds will do next", async () => {
+  const { rollingOutlook } = await import("../admin-ui/round-form.mjs");
+  const now = Date.parse("2026-12-12T00:00:00+07:00"), f = (ms) => new Date(ms).toISOString();
+  const r = (name, state, opensAt, closesAt) => ({ name, state, opensAt, closesAt });
+  // the owner's case: round 4 closed by hand before its Sunday cut-off → shop stays closed until then, reopen is the way now
+  const handClosed = rollingOutlook([r("รอบที่ 3", "sent", "2026-11-30T00:00:00+07:00", "2026-12-06T23:59:00+07:00"), r("รอบที่ 4", "closed", "2026-12-07T00:00:00+07:00", "2026-12-13T23:59:00+07:00")], now, f);
+  assert.equal(handClosed.kind, "waiting"); assert.equal(handClosed.round.name, "รอบที่ 4");
+  assert.match(handClosed.text, /รอบที่ 4 ถูกปิดรับไว้ก่อนเวลาตัดยอด/); assert.match(handClosed.text, /เปิดรับ ที่ รอบที่ 4/);
+  assert.equal(rollingOutlook([r("รอบที่ 4", "open", "2026-12-07T00:00:00+07:00", "2026-12-13T23:59:00+07:00")], now, f).kind, "open");
+  assert.equal(rollingOutlook([r("รอบที่ 5", "open", "2026-12-14T00:00:00+07:00", "2026-12-20T23:59:00+07:00")], now, f).kind, "scheduled");
+  assert.equal(rollingOutlook([r("รอบที่ 4", "closed", "2026-12-01T00:00:00+07:00", "2026-12-06T23:59:00+07:00")], now, f).kind, "now");
+  assert.equal(rollingOutlook([r("ร่าง", "draft", "2026-12-14T00:00:00+07:00", "2026-12-20T23:59:00+07:00")], now, f).kind, "none");
+  assert.equal(rollingOutlook([], now, f).kind, "none");
+});
