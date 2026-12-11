@@ -31,10 +31,11 @@ export async function runShippingUiCheck({ page, base, capture }) {
     must(Array.isArray(await get("/__dev/sent")) && (await list()).length === 0, "Use a fresh local synthetic fixture");
     const cfg = await get("/api/orders"), p = cfg.products[0];
     await page.setViewportSize({ width: 390, height: 844 });
-    for (const name of ["ทดสอบ จัดส่งหนึ่ง", "ทดสอบ จัดส่งสอง"]) {
+    // Two DIFFERENT synthetic recipients (phones differ), so one shared number is refused; same-recipient boxes are covered in tests/.
+    for (const [name, phone] of [["ทดสอบ จัดส่งหนึ่ง", "0800000000"], ["ทดสอบ จัดส่งสอง", "0800000001"]]) {
       await page.goto(base + "/cart/");
       await page.evaluate(([roundId, item]) => { localStorage.clear(); localStorage.setItem("norx-cart-v2", JSON.stringify({ roundId, items: [item] })); }, [cfg.round.id, { product: p.id, fit: p.fit, sleeve: "short", size: p.sizes[0], qty: 1 }]);
-      await page.reload(); await page.locator("#customerName").fill(name); await page.locator("#phone").fill("0800000000");
+      await page.reload(); await page.locator("#customerName").fill(name); await page.locator("#phone").fill(phone);
       await page.locator('input[name="delivery"][value="ship"]').check(); await page.locator("#address").fill("99 ถนนทดสอบ ตำบลสมมติ จังหวัดสมมติ 10000");
       for (const id of ["preorder", "sizing", "privacy"]) await page.locator("#" + id).check();
       await page.locator("#submitButton").click(); await page.locator("#payment:not([hidden])").waitFor();

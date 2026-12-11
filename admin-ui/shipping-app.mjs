@@ -10,6 +10,11 @@ const sel = new Set(); let orders = [], data = new Map(), sender = null, lastPri
 const fmt = () => document.querySelector('input[name="fmt"]:checked').value;
 const ids = () => orders.map((o) => o.id).filter((i) => sel.has(i));
 const readyForBatch = (o) => o.fulfillmentStatus === "ready_ship" && o.paymentStatus === "confirmed" && !o.shippedAt;
+// Orders still waiting to ship that go to the same recipient (same phone + postal code) can be packed in one box and share
+// one tracking number (the server enforces the same rule).
+const boxMates = (o) => readyForBatch(o) && o.recipientKey ? orders.filter((x) => x.id !== o.id && x.recipientKey === o.recipientKey && readyForBatch(x)) : [];
+const thDate = (d) => { const [y, m, day] = String(d).split("-").map(Number); return y ? new Date(Date.UTC(y, m - 1, day)).toLocaleDateString("th-TH", { day: "numeric", month: "short", timeZone: "UTC" }) : d; };
+const lastCarrier = { get: () => { try { return localStorage.getItem("norx-last-carrier") || ""; } catch { return ""; } }, set: (v) => { try { localStorage.setItem("norx-last-carrier", v); } catch {} } };
 const filters = new URLSearchParams(location.search);
 if (filters.get("queue") === "ready") $("readyQueue").hidden = false;
 
@@ -30,6 +35,10 @@ async function loadOrders() {
     const t = el("strong", "", o.orderNo); if (o.isTest) t.append(el("span", "tag", "ทดสอบ")); if (o.printedCount) t.append(el("span", "tag", "พิมพ์แล้ว ×" + o.printedCount));
     // The unfiltered list shows every shipping order (labels can be prepared early); the tag keeps unpaid / not-yet-received ones from being mistaken for "ready to ship".
     if (o.paymentStatus !== "confirmed") t.append(el("span", "tag", "ยังไม่ชำระ")); else if (["received", "in_production", "qc"].includes(o.fulfillmentStatus)) t.append(el("span", "tag", "รอรับของจากโรงงาน"));
+    // Shipping state at a glance: an order with a number but no "ส่งแล้ว" save is still waiting (it stays in the ready queue).
+    if (o.shippedAt) t.append(el("span", "tag ship-done", "จัดส่งแล้ว " + thDate(o.shippedAt)));
+    else if (readyForBatch(o)) t.append(el("span", "tag ship-wait", o.trackingNo ? "มีเลขแล้ว · ยังไม่บันทึกส่ง" : "รอส่ง"));
+    const mates = boxMates(o); if (mates.length) t.append(el("span", "tag", "รวมกล่องได้กับ " + mates.map((m) => m.orderNo).join(", ")));
     lab.append(t, el("br"), document.createTextNode(o.recipient), el("br"), el("small", "muted", [o.provider, o.trackingNo].filter(Boolean).join(" ") || "ยังไม่มีเลขพัสดุ"));
     li.append(cb, lab); ul.append(li);
   }
@@ -59,7 +68,7 @@ async function refresh() {
   $("reviewSelected").textContent = "ตรวจป้ายที่เลือก " + sel.size + " รายการ";
   const has = sel.size > 0; $("slotRow").hidden = fmt() !== "A4"; $("slotRowA5").hidden = fmt() !== "A5";
   const selected = orders.filter((o) => sel.has(o.id));
-  $("selectionHint").textContent = !selected.length ? "เลือกออเดอร์เพื่อดูตัวอย่างใบจ่าหน้า" : selected.length > 50 ? "เลือกได้สูงสุด 50 ออเดอร์ต่อการบันทึกจัดส่งหนึ่งครั้ง" : !selected.every(readyForBatch) ? "เตรียมใบจ่าหน้าได้ แต่ยังบันทึกส่งไม่ได้: ต้องชำระแล้ว รับสินค้าครบ และยังไม่ส่ง" : selected.length > 1 ? "พร้อมจัดส่ง " + selected.length + " ออเดอร์ · แก้ที่อยู่หรือกรอกเลขพัสดุแยกทีละออเดอร์ได้" : "พร้อมจัดส่ง · ตรวจที่อยู่และใบจ่าหน้าก่อนพิมพ์";
+  $("selectionHint").textContent = !selected.length ? "เลือกออเดอร์เพื่อดูตัวอย่างใบจ่าหน้า" : selected.length > 50 ? "เลือกได้สูงสุด 50 ออเดอร์ต่อการบันทึกจัดส่งหนึ่งครั้ง" : !selected.every(readyForBatch) ? "เตรียมใบจ่าหน้าได้ แต่ยังบันทึกส่งไม่ได้: ต้องชำระแล้ว รับสินค้าครบ และยังไม่ส่ง" : selected.length > 1 ? "พร้อมจัดส่ง " + selected.length + " ออเดอร์ · ส่งของแล้วกด “ส่งแล้ว · บันทึกจัดส่ง”" : "พร้อมจัดส่ง · ตรวจที่อยู่และใบจ่าหน้าก่อนพิมพ์ · ส่งของแล้วกด “ส่งแล้ว · บันทึกจัดส่ง”";
   const c = $("preview"); c.getContext("2d").clearRect(0, 0, c.width, c.height);
   if (!has) { layouts = []; for (const b of ["png", "pdf", "print"]) $(b).disabled = true; notice($("warn"), ""); return; }
   let labels; try { labels = await fetchLabels(version); } catch (e) { if (version === selectionVersion) notice($("notice"), errText(e), true); return; }
@@ -112,7 +121,7 @@ $("addrForm").addEventListener("submit", async (ev) => {
   try { await api(`/api/admin/orders/${id}/address`, { method: "PUT", body: { recipient: $("aName").value, phone: $("aPhone").value, address: $("aAddr").value } }); data.delete(id); $("addrDlg").close(); await loadOrders(); } catch (e) { notice($("aErr"), errText(e), true); }
 });
 // Shipment details (does not change order status)
-$("ship").addEventListener("click", () => { const o = orders.find((x) => x.id === ids()[0]); $("shipOrder").textContent = o.orderNo; $("sProv").value = o.provider ?? ""; $("sTrack").value = o.trackingNo ?? ""; notice($("sErr"), ""); $("shipDlg").showModal(); });
+$("ship").addEventListener("click", () => { const o = orders.find((x) => x.id === ids()[0]); $("shipOrder").textContent = o.orderNo; $("sProv").value = o.provider ?? ""; $("sTrack").value = o.trackingNo ?? ""; $("shipNotYet").hidden = !readyForBatch(o); notice($("sErr"), ""); $("shipDlg").showModal(); });
 $("sCancel").addEventListener("click", () => $("shipDlg").close());
 $("shipForm").addEventListener("submit", async (ev) => {
   ev.preventDefault(); const id = ids()[0];
@@ -127,7 +136,9 @@ $("shipForm").addEventListener("submit", async (ev) => {
 let batchInputs = new Map();
 $("shipBatch").onclick = () => {
   batchInputs = new Map();
-  $("batchRows").replaceChildren(...orders.filter(o => sel.has(o.id)).map((order) => {
+  const chosen = orders.filter(o => sel.has(o.id));
+  const groups = new Map(); for (const o of chosen) if (o.recipientKey) groups.set(o.recipientKey, [...(groups.get(o.recipientKey) ?? []), o]);
+  $("batchRows").replaceChildren(...chosen.map((order) => {
     const row = el("tr"), td = el("td"), input = el("input");
     input.required = true;
     input.autocomplete = "off";
@@ -138,9 +149,17 @@ $("shipBatch").onclick = () => {
     input.value = order.trackingNo || "";
     batchInputs.set(order.orderNo, input);
     td.append(input);
-    row.append(el("th", "", order.orderNo), el("td", "", order.recipient || ""), td);
+    const who = el("td", "", order.recipient || ""), box = (groups.get(order.recipientKey) ?? []).filter((x) => x.id !== order.id);
+    if (box.length) {
+      who.append(el("br"), el("span", "tag", "รวมกล่องกับ " + box.map((x) => x.orderNo).join(", ")));
+      // One parcel, one number: typing it once fills the other rows of the same box that are still empty.
+      input.addEventListener("change", () => { const v = input.value.trim().toUpperCase(); if (v) for (const x of box) { const f = batchInputs.get(x.orderNo); if (f && !f.value.trim()) f.value = v; } });
+    }
+    row.append(el("th", "", order.orderNo), who, td);
     return row;
   }));
+  const providers = [...new Set(chosen.map((o) => o.provider).filter(Boolean))];
+  $("batchCarrier").value = providers.length === 1 ? providers[0] : $("batchCarrier").value || lastCarrier.get();
   $("batchPaste").value = "";
   $("batchDate").value = new Intl.DateTimeFormat("sv-SE", { year: "numeric", month: "2-digit", day: "2-digit", timeZone: "Asia/Bangkok" }).format(new Date());
   notice($("batchError"), "");
@@ -175,6 +194,7 @@ $("batchForm").onsubmit = async (event) => {
   $("batchSave").disabled = true;
   try {
     const result = await api("/api/admin/shipments/batch", { method: "POST", body: { rows, shippedAt: $("batchDate").value } });
+    lastCarrier.set(provider);
     $("batchDialog").close();
     for (const id of sel) data.delete(id);
     sel.clear();
