@@ -353,3 +353,4 @@ button.filter-chip[aria-pressed=true],button.ship-tab[aria-pressed=true]{backgro
 .pick-hint{list-style:none;margin:12px 0;padding:16px;text-align:center;border:1px dashed #b9ad9d;border-radius:14px;color:#56564d}
 .print-row{align-items:center;gap:10px;margin:4px 0 12px}.print-row .muted{font-size:14px}
 .print-row .print-warn{color:#8c2f23;font-weight:600}
+.print-row>span{flex:1 1 200px;min-width:0}
