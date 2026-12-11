@@ -21,9 +21,9 @@ body.v9-skin .archive .button.all{margin-top:32px}
 @media (max-width:660px){
 body.v9-skin .hero-copy{padding-block:28px}
 body.v9-skin .hero-photo{height:clamp(200px,52vw,280px);object-position:center 18%}
-body.v9-skin .event.next{grid-template-columns:minmax(0,1fr);gap:16px}
-body.v9-skin .event.next .ev-ph{aspect-ratio:4/3}
-body.v9-skin .event.next .button{justify-self:start}
+body.v9-skin .event.next{grid-template-columns:104px minmax(0,1fr);gap:14px 16px;align-items:start}
+body.v9-skin .event.next h3{font-size:clamp(26px,7.5vw,34px)}
+body.v9-skin .event.next .button{grid-column:1/-1;justify-self:start}
 body.v9-skin .event.past{grid-template-columns:72px minmax(0,1fr);gap:12px 16px}
 body.v9-skin .event.past .button{grid-column:2;justify-self:start}
 }
