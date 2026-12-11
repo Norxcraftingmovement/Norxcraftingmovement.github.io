@@ -9,3 +9,5 @@
 *.v1.txt
 /dist-staging/
 /.staging/
+.ci-bundle/
+wrangler.orders-admin.ci.jsonc

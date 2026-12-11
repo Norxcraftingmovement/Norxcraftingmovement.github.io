@@ -1,0 +1,121 @@
+# Deploys the Orders Admin Worker (norx-orders) to Cloudflare, ONLY after the owner approves on GitHub.
+#
+# How it works
+#   1. Someone pushes a commit to the branch `deploy/orders-admin` (pushing to any other branch does nothing here).
+#   2. Job "check" bundles the Worker without any password or token (dry run). Nothing reaches Cloudflare.
+#   3. Job "deploy" waits in the protected environment `orders-admin-production`.
+#      The owner gets a "Review deployments" request in the GitHub app and presses Approve (or Reject).
+#   4. After Approve: upload a new version of norx-orders and switch 100% of traffic to it.
+#
+# Safety
+#   - The Cloudflare token is an ENVIRONMENT secret of `orders-admin-production`, so it is unreachable until Approve.
+#     If the environment or secret is missing, the job stops before anything is uploaded.
+#   - Only the Worker norx-orders is touched. Routes, dashboard variables and secrets are kept (keep_vars, no routes).
+#   - Same settings as the hand-run packages used on 11 Dec 2026 (D1 ORDERS_DB only, compatibility date 2026-11-26).
+#   - Rollback: Cloudflare dashboard > Workers > norx-orders > Deployments > previous version > Deploy,
+#     or push the previous commit to `deploy/orders-admin` and approve again.
+name: Deploy Orders Admin (norx-orders)
+
+on:
+  push:
+    branches: [deploy/orders-admin]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-orders-admin
+  cancel-in-progress: false
+
+env:
+  WORKER_NAME: norx-orders
+  CONFIG_FILE: wrangler.orders-admin.ci.jsonc
+  WRANGLER_VERSION: "4"
+  WRANGLER_SEND_METRICS: "false"
+  # Account and D1 identifiers are not secrets (they are useless without a token).
+  CLOUDFLARE_ACCOUNT_ID: cc2d12d6a30349d1a045b52351e4d4f9
+  ORDERS_D1_NAME: norx-orders-production
+  ORDERS_D1_ID: d32d8e97-5043-4eb2-a59a-373e50d507b3
+
+jobs:
+  check:
+    name: Build check (no Cloudflare access)
+    if: github.repository == 'Norxcraftingmovement/Norxcraftingmovement.github.io'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Write production config
+        run: node .github/scripts/write-orders-admin-config.mjs "$CONFIG_FILE"
+      - name: Bundle the Worker (dry run, nothing uploaded)
+        run: npx -y "wrangler@${WRANGLER_VERSION}" deploy --dry-run --outdir .ci-bundle -c "$CONFIG_FILE"
+
+  deploy:
+    name: Deploy norx-orders (waits for owner approval)
+    needs: check
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment:
+      name: orders-admin-production
+      url: https://norxcraftingmovement.com/admin/
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+    steps:
+      - name: Stop if the Cloudflare token is missing
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ]; then
+            echo "::error::No CLOUDFLARE_API_TOKEN in environment orders-admin-production. Nothing was uploaded."
+            exit 1
+          fi
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Write production config
+        run: node .github/scripts/write-orders-admin-config.mjs "$CONFIG_FILE"
+      - name: Show the version that is live now (rollback target)
+        continue-on-error: true
+        run: npx -y "wrangler@${WRANGLER_VERSION}" deployments status -c "$CONFIG_FILE"
+      - name: Upload new version (not live yet)
+        id: upload
+        env:
+          COMMIT_SUBJECT: ${{ github.event.head_commit.message }}
+        run: |
+          SHORT_SHA="${GITHUB_SHA::7}"
+          MSG="$(printf '%s' "$COMMIT_SUBJECT" | head -n1 | cut -c1-90) (${SHORT_SHA})"
+          if ! OUT="$(npx -y "wrangler@${WRANGLER_VERSION}" versions upload -c "$CONFIG_FILE" --tag "gh-${SHORT_SHA}" --message "$MSG" 2>&1)"; then
+            echo "$OUT"
+            echo "::error::Upload failed. Nothing was switched; the live version is unchanged."
+            exit 1
+          fi
+          echo "$OUT"
+          VERSION_ID="$(printf '%s' "$OUT" | grep -oE 'Worker Version ID:[[:space:]]*[0-9a-f-]{36}' | grep -oE '[0-9a-f-]{36}' | head -n1)"
+          if [ -z "$VERSION_ID" ]; then
+            echo "::error::Could not read the new version ID. Nothing was switched; the live version is unchanged."
+            exit 1
+          fi
+          echo "version_id=$VERSION_ID" >> "$GITHUB_OUTPUT"
+          echo "message=$MSG" >> "$GITHUB_OUTPUT"
+      - name: Switch 100% of traffic to the new version
+        env:
+          VERSION_ID: ${{ steps.upload.outputs.version_id }}
+          MSG: ${{ steps.upload.outputs.message }}
+        run: npx -y "wrangler@${WRANGLER_VERSION}" versions deploy "${VERSION_ID}@100%" -y -c "$CONFIG_FILE" --message "$MSG"
+      - name: Summary
+        env:
+          VERSION_ID: ${{ steps.upload.outputs.version_id }}
+        run: |
+          {
+            echo "### norx-orders deployed"
+            echo ""
+            echo "- Cloudflare version: \`${VERSION_ID}\`"
+            echo "- Git commit: \`${GITHUB_SHA}\`"
+            echo "- Rollback: Cloudflare dashboard > norx-orders > Deployments > previous version > Deploy"
+          } >> "$GITHUB_STEP_SUMMARY"
