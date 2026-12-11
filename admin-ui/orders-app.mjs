@@ -50,13 +50,13 @@ const msg = (e) => e.userMessage || (e.code === "USER_ERROR" ? e.message : "เ�
 
 // One reusable confirm dialog; resolves with the typed value (or true) or null when cancelled.
 let askExtra = "", askPending = false;
-function ask({ title, text, label, label2, validate }) {
+function ask({ title, text, label, label2, validate, ok, no }) {
   // Keep the action locked after the dialog closes, until the write and reconciliation finish.
   // A second click must not open a stale action underneath the disappearing dialog.
   if (askPending) return Promise.resolve(null);
   askPending = true;
   return new Promise((resolve) => {
-    $("dlgT").textContent = title; $("dlgP").textContent = text || ""; $("dlgIn").hidden = !label; $("dlgL").textContent = label || ""; $("dlgInput").value = ""; $("dlgIn2").hidden = !label2; $("dlgL2").textContent = label2 || ""; $("dlgInput2").value = ""; notice($("dlgErr"), "");
+    $("dlgT").textContent = title; $("dlgP").textContent = text || ""; $("dlgOk").textContent = ok || "ยืนยัน"; $("dlgNo").textContent = no || "ยกเลิก"; $("dlgIn").hidden = !label; $("dlgL").textContent = label || ""; $("dlgInput").value = ""; $("dlgIn2").hidden = !label2; $("dlgL2").textContent = label2 || ""; $("dlgInput2").value = ""; notice($("dlgErr"), "");
     let settled = false, cancelled = false;
     const done = (v) => { if (settled) return; settled = true; cancelled = v === null; $("dlgForm").onsubmit = null; $("dlgNo").onclick = null; $("dlg").close(); resolve(v); };
     $("dlgForm").onsubmit = (ev) => { ev.preventDefault(); const v = label ? $("dlgInput").value.trim() : true; const bad = validate && validate(v); if (bad) { notice($("dlgErr"), bad, true); return; } askExtra = label2 ? $("dlgInput2").value.trim() : ""; done(v); };
@@ -220,21 +220,22 @@ $("roundForm").onsubmit = async (ev) => {
 };
 
 // ---- Weekly automatic rounds (V1 ROLLING_WEEKLY): one shop-wide switch, kept in the storefront settings ----
-const ROLLING_HINT = "เมื่อรอบล่าสุดปิดแล้วและไม่มีรอบที่เปิดอยู่หรือรอเปิด ระบบจะสร้างรอบถัดไปให้เองและเปิดรับทันที: ปิดรับวันอาทิตย์ 23:59 (เวลาไทย) ค่าส่งและระยะเวลาโอนเท่ารอบก่อน เลขรอบนับต่อ ตัวเลือก \"รับที่งานกิจกรรม\" จะไม่ถูกคัดลอก ถ้ารอบถัดไปมีกิจกรรมให้สร้างรอบเองและใส่ชื่อกิจกรรม";
 async function loadRolling() {
   try {
     const s = (await api("/api/admin/settings/storefront")).storefront;
     if (!s) { $("rolling").disabled = true; $("rollingHint").textContent = "ยังไม่ได้ตั้งค่าร้านที่หน้า \"ตั้งค่า\" จึงยังเปิดใช้ไม่ได้"; return; }
     $("rolling").checked = !!s.rolling; $("rolling").disabled = false;
-    $("rollingHint").textContent = (s.rolling ? "เปิดอยู่ — " : "ปิดอยู่ — ") + ROLLING_HINT;
+    $("rollingHint").textContent = s.rolling ? "ตอนนี้: เปิดอยู่" : "ตอนนี้: ปิดอยู่";
   } catch (e) { $("rolling").disabled = true; $("rollingHint").textContent = "โหลดสถานะไม่สำเร็จ: " + msg(e); }
 }
 $("rolling").onchange = async () => {
   const want = $("rolling").checked;
-  const ok = await ask({ title: want ? "เปิดการสร้างรอบอัตโนมัติ?" : "ปิดการสร้างรอบอัตโนมัติ?", text: want ? ROLLING_HINT : "หลังจากนี้ระบบจะไม่สร้างรอบใหม่ให้เอง รอบที่มีอยู่ไม่เปลี่ยน" });
+  const ok = await ask(want
+    ? { title: "เปิดรอบอัตโนมัติไหม", text: "ถ้าตอนนี้ไม่มีรอบเปิดอยู่ ร้านจะเปิดรับพรีออเดอร์ทันที และปิดรับทุกวันอาทิตย์ 23:59 (เวลาไทย)", ok: "เปิดรอบอัตโนมัติ", no: "ยังไม่เปิด" }
+    : { title: "ปิดรอบอัตโนมัติไหม", text: "หลังจากนี้ระบบจะไม่เปิดรอบใหม่และไม่ยืดรอบให้เอง รอบที่มีอยู่ไม่เปลี่ยน", ok: "ปิดรอบอัตโนมัติ", no: "ยังไม่ปิด" });
   if (!ok) { $("rolling").checked = !want; return; }
   $("rolling").disabled = true;
-  try { await api("/api/admin/settings/rolling", { method: "PUT", body: { rolling: want } }); notice($("notice"), want ? "เปิดการสร้างรอบอัตโนมัติแล้ว" : "ปิดการสร้างรอบอัตโนมัติแล้ว"); }
+  try { await api("/api/admin/settings/rolling", { method: "PUT", body: { rolling: want } }); notice($("notice"), want ? "เปิดรอบอัตโนมัติแล้ว" : "ปิดรอบอัตโนมัติแล้ว"); }
   catch (e) { $("rolling").checked = !want; notice($("notice"), msg(e), true); }
   try { await loadRolling(); } finally { askPending = false; }
 };

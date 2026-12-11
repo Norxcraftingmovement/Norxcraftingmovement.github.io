@@ -9,8 +9,8 @@
 <section class="panel round-selector" aria-labelledby="rh"><h2 id="rh">รอบสั่งซื้อ</h2>
 <label class="f" for="round">เลือกรอบ</label><select id="round"></select> <button type="button" class="secondary small" id="newRound">+ สร้างรอบใหม่</button>
 <details id="roundDetails" class="section-details"><summary>ยอดและการจัดการรอบ</summary><div id="roundBox"></div>
-<fieldset id="rollingBox" class="mt"><legend>รอบอัตโนมัติ</legend><label><input type="checkbox" id="rolling" disabled> สร้างและเปิดรอบรายสัปดาห์ต่อให้อัตโนมัติ</label>
-<p class="muted" id="rollingHint">กำลังโหลด…</p></fieldset></details></section>
+<fieldset id="rollingBox" class="mt"><legend>รอบอัตโนมัติ</legend><p id="rollingHint">กำลังโหลด…</p><label><input type="checkbox" id="rolling" disabled> เปิดรอบใหม่ให้เองทุกสัปดาห์</label>
+<ul class="muted" id="rollingRules"><li>ปิดรับทุกวันอาทิตย์ 23:59 (เวลาไทย)</li><li>ถ้ายังไม่มีใครสั่ง ระบบจะยืดรอบเดิมไปอาทิตย์หน้า ไม่เปิดรอบใหม่</li><li>ถ้ามีคนสั่งแล้ว พอปิดรับ ระบบเปิดรอบถัดไปให้ทันที ชื่อรอบนับต่อจากรอบก่อน</li><li>ค่าส่งกับเวลาโอนใช้เท่ารอบก่อน</li><li>ถ้ารอบไหนให้รับของที่งานกิจกรรม ให้สร้างเองที่ปุ่ม + สร้างรอบใหม่</li></ul></fieldset></details></section>
 <section class="panel mt2" aria-labelledby="oh"><h2 id="oh">รายการออเดอร์</h2>
 <div class="row"><input id="q" type="search" placeholder="ค้นหาเลขออเดอร์ ชื่อ หรือเบอร์" aria-label="ค้นหา"><select id="status" class="auto" aria-label="กรองสถานะ"><option value="">ทุกสถานะ</option><option>รอโอน</option><option>ชำระแล้ว</option><option>จ่ายหน้างาน</option><option value="ส่งร้านแล้ว">ส่งโรงงานแล้ว</option><option value="ส่งมอบแล้ว">ลูกค้ารับแล้ว</option><option>ยกเลิก</option></select></div>
 <div class="row step-tabs" id="stepTabs" role="group" aria-label="ขั้นงานของออเดอร์"></div>
