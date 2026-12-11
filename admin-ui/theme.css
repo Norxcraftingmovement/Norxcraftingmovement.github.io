@@ -313,3 +313,4 @@ a.dashboard-queue-content:hover .dashboard-arrow{background:transparent}
  .ship-tabs .ship-tab{flex:1 1 calc(50% - 8px)}
 }
 @media print{.workflow-bar,.packing-page .noprint{display:none!important}.pack-card{border-color:#999}.pack-items input{display:none}.pack-items li::before{content:"☐";margin-right:6px}}
+.receive-count [hidden]{display:none!important}
