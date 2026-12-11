@@ -25,6 +25,7 @@ const shown = (key = via) => orders.filter((o) => (key === "all" || o.delivery =
 
 function draw() {
   drawFilter();
+  $("print").disabled = via === "none";
   if (via === "none") {
     $("sumScope").textContent = "";
     $("pickSummary").replaceChildren(el("p", "muted pick-hint", "แตะวิธีรับด้านบนเพื่อดูรายการ"));
@@ -95,5 +96,6 @@ async function load() {
 $("test").checked = false; // test orders never show on the live admin
 $("test").onchange = async () => { store.set("norx-include-test", $("test").checked ? "1" : "0"); await load(); await redrawBar(); };
 $("readyOnly").onchange = draw;
+$("print").onclick = () => window.print();
 await load();
 redrawBar = await mountWorkflowBar($("workflowBar"), "pack");
