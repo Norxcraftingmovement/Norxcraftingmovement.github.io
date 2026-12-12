@@ -9,10 +9,12 @@ const baht = (n) => fmt(n) + " บาท";
 const CH = { web: "เว็บไซต์", facebook: "Facebook", manual: "แอดมินลงเอง", old: "ระบบเก่า" };
 const SLEEVE = { short: "แขนสั้น", long: "แขนยาว" };
 const pct = (a, b) => b ? (Math.round(a / b * 1000) / 10).toLocaleString("th-TH") + "%" : "–";
-function textRows(id, list, empty) { // label + text value, no bar
-  const ul = $(id); ul.replaceChildren();
+function convRows(list, empty) { // label, big %, one short line of the two numbers under the label
+  const ul = $("conv"); ul.replaceChildren();
   if (!list.length) { ul.append(el("li", "muted", empty)); return; }
-  for (const [label, v] of list) { const li = el("li"); li.append(el("span", null, label), el("span", "n", v)); ul.append(li); }
+  for (const [label, done, doneWord, seen] of list) {
+    const li = el("li"); li.append(el("span", null, label), el("strong", null, pct(done, seen)), el("small", null, fmt(done) + " " + doneWord + " · เปิดหน้า " + fmt(seen) + " ครั้ง")); ul.append(li);
+  }
 }
 const change = (now, before) => { if (!before) return ""; const p = Math.round((now - before) / before * 100); return (p >= 0 ? "+" : "") + p + "% จากช่วงก่อน"; };
 
@@ -52,12 +54,12 @@ function render(s) {
     const views = (paths) => w.pages.filter((p) => paths.includes(p.path)).reduce((a, p) => a + p.views, 0);
     const kidsViews = views(["/events/move-kids-2026/"]), shirtViews = views(["/home-terrain/", "/woven-stride/"]), webOrders = (o.channels || {}).web || 0;
     const conv = [];
-    if (su.connected && !su.error) conv.push(["สมัคร MOVE KIDS", fmt(su.count) + " จาก " + fmt(kidsViews) + " ครั้งที่เปิดหน้าสมัคร (" + pct(su.count, kidsViews) + ")"]);
-    conv.push(["สั่งเสื้อผ่านเว็บ", fmt(webOrders) + " จาก " + fmt(shirtViews) + " ครั้งที่เปิดหน้าเสื้อ (" + pct(webOrders, shirtViews) + ")"]);
-    textRows("conv", conv, "ยังไม่มีข้อมูล");
+    if (su.connected && !su.error) conv.push(["หน้าสมัคร MOVE KIDS", su.count, "คนสมัคร", kidsViews]);
+    conv.push(["หน้าเสื้อ (สั่งผ่านเว็บ)", webOrders, "ออเดอร์", shirtViews]);
+    convRows(conv, "ยังไม่มีข้อมูล");
   } else {
     const why = w.connected ? "ดึงข้อมูลจาก Cloudflare ไม่ได้: " + w.error : "ยังไม่ได้ใส่คีย์ Cloudflare (CF_ANALYTICS_TOKEN) ในหลังบ้าน";
-    rows("days", [], why); for (const id of ["pages", "refs", "devices"]) rows(id, [], "รอเชื่อม Cloudflare"); textRows("conv", [], "รอเชื่อม Cloudflare");
+    rows("days", [], why); for (const id of ["pages", "refs", "devices"]) rows(id, [], "รอเชื่อม Cloudflare"); convRows([], "รอเชื่อม Cloudflare");
   }
   $("live").textContent = thDay(s.range.from) + " – " + thDay(s.range.to) + (webOk ? " · ยอดเข้าชมอัปเดตทุก 10 นาที" : "");
 }
