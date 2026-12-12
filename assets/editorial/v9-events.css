@@ -43,3 +43,10 @@ body.v9-skin .event[hidden],body.v9-skin .ev-none[hidden],body.v9-skin .ev-statu
 body.v9-skin #past .button.all{margin-top:16px}
 #upcoming .ev-fit{margin-top:.25rem;font-size:.92em;opacity:.8}
 #upcoming .nw{white-space:nowrap}
+body.v9-skin #upcoming .ev-none p{margin:0 0 16px}
+body.v9-skin #upcoming .first-time{margin-top:40px;padding:22px 22px 6px;border:1px solid rgba(22,21,18,.22)}
+body.v9-skin #upcoming .first-time h3{margin:0 0 12px;font-size:20px;line-height:1.35}
+body.v9-skin #upcoming .first-time ul{list-style:none;margin:0;padding:0}
+body.v9-skin #upcoming .first-time li{margin:0 0 16px;font-size:15px;line-height:1.65}
+body.v9-skin #upcoming .first-time li b{display:block;font-weight:700}
+body.v9-skin #upcoming .first-time a{text-decoration:underline;text-underline-offset:3px;white-space:nowrap}
