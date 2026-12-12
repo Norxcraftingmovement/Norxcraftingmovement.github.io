@@ -1,7 +1,7 @@
 import { $, api, notice, errText, el } from "./common.mjs";
 const fmt = (n) => Number(n || 0).toLocaleString("th-TH");
 const PAGE = { "/": "หน้าแรก", "/events/": "Events (นัดวิ่ง)", "/community/": "Community", "/events/move-kids-2026/": "MOVE KIDS (หน้าสมัคร)", "/home-terrain/": "Home Terrain (เสื้อ)", "/woven-stride/": "Woven Stride (เสื้อ)", "/cart/": "ตะกร้า", "/help/": "ช่วยเหลือ" };
-const REF = { "": "เข้าตรง / ไม่ระบุ", "l.facebook.com": "Facebook", "m.facebook.com": "Facebook", "www.facebook.com": "Facebook", "lm.facebook.com": "Facebook", "www.google.com": "Google", "l.instagram.com": "Instagram", "www.instagram.com": "Instagram", "line.me": "LINE" };
+const REF = { "": "เข้าตรง / ไม่ระบุ", "facebook.com": "Facebook", "l.facebook.com": "Facebook", "m.facebook.com": "Facebook", "www.facebook.com": "Facebook", "lm.facebook.com": "Facebook", "www.google.com": "Google", "l.instagram.com": "Instagram", "www.instagram.com": "Instagram", "line.me": "LINE" };
 const DEV = { mobile: "มือถือ", desktop: "คอมพิวเตอร์", tablet: "แท็บเล็ต" };
 const thDay = (d) => new Date(d + "T00:00:00Z").toLocaleDateString("th-TH", { day: "numeric", month: "short", timeZone: "UTC" });
 const thDayW = (d) => new Date(d + "T00:00:00Z").toLocaleDateString("th-TH", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" });
@@ -31,8 +31,8 @@ function merge(list, key, names) { // Facebook has several hosts: add them up un
   const m = new Map(); for (const x of list) { const k = names[x[key]] ?? x[key]; m.set(k, (m.get(k) || 0) + x.views); }
   return [...m].sort((a, b) => b[1] - a[1]);
 }
-function kpi(label, value, sub, src) {
-  const d = el("div", "stats-kpi"); d.append(el("span", "muted", label), el("strong", null, value)); if (sub) d.append(el("small", null, sub)); d.append(el("span", "stats-src", src)); return d;
+function kpi(label, value, sub, src, sub2) {
+  const d = el("div", "stats-kpi"); d.append(el("span", "muted", label), el("strong", null, value)); if (sub) d.append(el("small", null, sub)); if (sub2) d.append(el("small", "muted", sub2)); d.append(el("span", "stats-src", src)); return d;
 }
 function render(s) {
   const w = s.web, k = $("kpis"); k.replaceChildren();
@@ -42,8 +42,9 @@ function render(s) {
   const su = s.signups;
   k.append(kpi("สมัคร MOVE KIDS", su.connected && !su.error ? fmt(su.count) : "–", su.connected && !su.error ? "รวมทั้งหมด " + fmt(su.allTime) + " คน" : (su.connected ? su.error : "ยังไม่ได้ต่อฐานข้อมูลงานวิ่ง"), "ระบบสมัครของ NORX"));
   const o = s.orders;
-  k.append(kpi("ออเดอร์เสื้อ", fmt(o.orders), fmt(o.pieces) + " ตัว", "ระบบออเดอร์ของ NORX"));
-  k.append(kpi("ยอดขายเสื้อ", baht(o.baht), "รับเงินแล้ว " + baht(o.paidBaht) + " · ยังไม่ได้รับ " + baht(o.unpaidBaht), "ระบบออเดอร์ของ NORX"));
+  const before = s.range.days + " วันก่อนหน้า: ";
+  k.append(kpi("ออเดอร์เสื้อ", fmt(o.orders), fmt(o.pieces) + " ตัว", "ระบบออเดอร์ของ NORX", before + fmt(o.previousOrders) + " ออเดอร์"));
+  k.append(kpi("ยอดขายเสื้อ", baht(o.baht), "รับเงินแล้ว " + baht(o.paidBaht) + " · ยังไม่ได้รับ " + baht(o.unpaidBaht), "ระบบออเดอร์ของ NORX", before + baht(o.previousBaht)));
   rows("channels", Object.entries(o.channels || {}).sort((a, b) => b[1] - a[1]).map(([c, n]) => [CH[c] ?? c, n]), "ยังไม่มีออเดอร์ในช่วงนี้");
   rows("top", (o.top || []).map((t) => [t.product + " · " + (SLEEVE[t.sleeve] ?? t.sleeve) + " · " + t.size, t.qty]), "ยังไม่มีออเดอร์ในช่วงนี้");
   if (webOk) {

@@ -35,8 +35,8 @@ test("web visits: not connected without token; Bangkok day buckets; own host dro
   const fetchImpl = async (url, init) => { calls++; sent = init; return Response.json({ data: { viewer: { accounts: [{
     total: [{ count: 50, sum: { visits: 20 } }], prev: [{ count: 25, sum: { visits: 10 } }],
     hours: [{ count: 3, sum: { visits: 2 }, dimensions: { datetimeHour: "2026-12-05T17:00:00Z" } }, { count: 4, sum: { visits: 1 }, dimensions: { datetimeHour: "2026-12-06T16:00:00Z" } }],
-    pages: [{ count: 30, dimensions: { requestPath: "/" } }],
-    refs: [{ count: 9, sum: { visits: 9 }, dimensions: { refererHost: "l.facebook.com" } }, { count: 40, sum: { visits: 0 }, dimensions: { refererHost: "norxcraftingmovement.com" } }, { count: 5, sum: { visits: 5 }, dimensions: { refererHost: "" } }],
+    pages: [{ count: 30, dimensions: { requestPath: "/" } }, { count: 9, dimensions: { requestPath: "/admin/events/" } }],
+    refs: [{ count: 9, sum: { visits: 9 }, dimensions: { refererHost: "l.facebook.com" } }, { count: 40, sum: { visits: 0 }, dimensions: { refererHost: "norxcraftingmovement.com" } }, { count: 7, sum: { visits: 7 }, dimensions: { refererHost: "dash.cloudflare.com" } }, { count: 5, sum: { visits: 5 }, dimensions: { refererHost: "" } }],
     devices: [{ count: 45, dimensions: { deviceType: "mobile" } }] }] } } }); };
   const env = { CF_ANALYTICS_TOKEN: "secret-token-value", CF_ACCOUNT_ID: ACC };
   const v = await webVisits(env, r, { fetchImpl, now: NOW12 });
@@ -44,6 +44,7 @@ test("web visits: not connected without token; Bangkok day buckets; own host dro
   assert.equal(v.total.visits, 20); assert.equal(v.previous.views, 25);
   assert.deepEqual(v.daily.slice(0, 2).map((d) => d.visits), [3, 0]); // both hours fall on Bangkok 6 Dec
   assert.deepEqual(v.referrers.map((x) => x.host), ["l.facebook.com", ""]);
+  assert.deepEqual(v.pages.map((x) => x.path), ["/"], "our own /admin pages are not counted");
   assert.ok(!JSON.stringify(v).includes("secret-token-value"));
   await webVisits(env, r, { fetchImpl, now: NOW12 + 60e3 }); assert.equal(calls, 1, "cached");
   await webVisits(env, r, { fetchImpl, now: NOW12 + 11 * 60e3 }); assert.equal(calls, 2, "refreshed after 10 min");

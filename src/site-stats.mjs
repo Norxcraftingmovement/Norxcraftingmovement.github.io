@@ -35,7 +35,7 @@ total:rumPageloadEventsAdaptiveGroups(limit:1,filter:${cur}){count sum{visits}}
 prev:rumPageloadEventsAdaptiveGroups(limit:1,filter:${prev}){count sum{visits}}
 hours:rumPageloadEventsAdaptiveGroups(limit:1000,filter:${cur},orderBy:[datetimeHour_ASC]){count sum{visits} dimensions{datetimeHour}}
 pages:rumPageloadEventsAdaptiveGroups(limit:20,filter:${cur},orderBy:[count_DESC]){count dimensions{requestPath}}
-refs:rumPageloadEventsAdaptiveGroups(limit:8,filter:${cur},orderBy:[count_DESC]){count sum{visits} dimensions{refererHost}}
+refs:rumPageloadEventsAdaptiveGroups(limit:12,filter:${cur},orderBy:[count_DESC]){count sum{visits} dimensions{refererHost}}
 devices:rumPageloadEventsAdaptiveGroups(limit:5,filter:${cur},orderBy:[count_DESC]){count dimensions{deviceType}}
 }}}`;
 }
@@ -45,11 +45,11 @@ export function shapeVisits(acc, r) {
   const one = (rows) => ({ views: num(rows?.[0]?.count), visits: num(rows?.[0]?.sum?.visits) });
   const byDay = Object.fromEntries(r.list.map((d) => [d, { views: 0, visits: 0 }]));
   for (const h of acc.hours ?? []) { const d = bkkDay(Date.parse(h.dimensions?.datetimeHour)); if (byDay[d]) { byDay[d].views += num(h.count); byDay[d].visits += num(h.sum?.visits); } }
-  const ownHost = (h) => !h || h === STATS_HOST || h.endsWith("." + STATS_HOST);
+  const ownHost = (h) => !h || h === STATS_HOST || h.endsWith("." + STATS_HOST) || /(^|\.)(cloudflare|cloudflareaccess)\.com$/.test(h); // our own site and the Cloudflare dashboard / sign-in (that is us)
   return {
     total: one(acc.total), previous: one(acc.prev),
     daily: r.list.map((d) => ({ day: d, ...byDay[d] })),
-    pages: (acc.pages ?? []).map((p) => ({ path: String(p.dimensions?.requestPath ?? "").slice(0, 120), views: num(p.count) })),
+    pages: (acc.pages ?? []).filter((p) => !String(p.dimensions?.requestPath ?? "").startsWith("/admin")).map((p) => ({ path: String(p.dimensions?.requestPath ?? "").slice(0, 120), views: num(p.count) })),
     referrers: (acc.refs ?? []).filter((x) => !ownHost(x.dimensions?.refererHost) || x.dimensions?.refererHost === "").map((x) => ({ host: String(x.dimensions?.refererHost ?? "").slice(0, 80), views: num(x.count), visits: num(x.sum?.visits) })),
     devices: (acc.devices ?? []).map((x) => ({ type: String(x.dimensions?.deviceType ?? "").slice(0, 20), views: num(x.count) })),
   };
