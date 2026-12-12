@@ -56,3 +56,15 @@ body.v9-skin .hero-full .hero-row{display:block}
 body.v9-skin .hero-full p.hero-intro{margin:18px 0 0;max-width:none}
 }
 @media (min-width:661px) and (max-width:1000px){body.v9-skin .hero-full .hero-copy{min-height:min(80vw,620px)}}
+/* [Claude] 12 Dec: layout like the old page. Text sits on a dark band above the photo; nothing covers the photo */
+body.v9-skin .hero.hero-full{display:flex;flex-direction:column}
+body.v9-skin .hero-full::after{display:none}
+body.v9-skin .hero-full .hero-copy{order:1;min-height:0;justify-content:flex-start;padding:clamp(48px,6vw,96px) 5.6vw clamp(28px,3vw,44px)}
+body.v9-skin .hero-full .hero-photo{order:2;position:static;inset:auto;width:100%;height:auto;aspect-ratio:16/9;object-fit:cover;object-position:center 100%;display:block}
+body.v9-skin .hero-full h1,body.v9-skin .hero-full p,body.v9-skin .hero-full .hero-kicker,body.v9-skin .hero-full p.hero-intro{text-shadow:none}
+body.v9-skin .hero-full p.hero-intro{color:#c8c6bd}
+@media (min-width:661px) and (max-width:1000px){body.v9-skin .hero-full .hero-copy{min-height:0}}
+@media (max-width:660px){
+body.v9-skin .hero-full .hero-copy{padding:32px 18px 26px}
+body.v9-skin .hero-full .hero-photo{aspect-ratio:5/4;object-position:center}
+}
