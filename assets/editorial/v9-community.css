@@ -93,3 +93,13 @@ body.v9-skin .hero-full p.hero-intro{left:18px;right:18px;bottom:22px;max-width:
 body.v9-skin .hero-full .hero-copy{padding-bottom:128vw}
 body.v9-skin .hero-full::after{background:linear-gradient(to bottom,rgba(18,17,15,.85) 0%,rgba(18,17,15,.55) 38%,rgba(18,17,15,0) 55%,rgba(18,17,15,0) 72%,rgba(18,17,15,.9) 100%)}
 }
+/* [Claude] 12 Dec: hero fits one screen (header 96px desktop / 80px phone) instead of growing with the width */
+body.v9-skin .hero-full .hero-copy{min-height:calc(100svh - 96px);padding-bottom:clamp(120px,12vw,170px)}
+body.v9-skin .hero-full h1{margin:14px 0 12px}
+@media (min-width:1001px){
+body.v9-skin .hero-full .hero-copy{padding-top:clamp(40px,4vw,64px)}
+body.v9-skin .hero-full h1 br{display:none}
+body.v9-skin .hero-full h1{font-size:clamp(56px,6vw,104px);white-space:nowrap}
+}
+@media (min-width:661px) and (max-width:1000px){body.v9-skin .hero-full .hero-copy{min-height:min(calc(100svh - 96px),125vw);padding-bottom:150px}}
+@media (max-width:660px){body.v9-skin .hero-full .hero-copy{min-height:min(calc(100svh - 80px),150vw);padding-bottom:140px}}
