@@ -4,6 +4,7 @@ const PAGE = { "/": "หน้าแรก", "/events/": "Events (นัดว�
 const REF = { "": "เข้าตรง / ไม่ระบุ", "l.facebook.com": "Facebook", "m.facebook.com": "Facebook", "www.facebook.com": "Facebook", "lm.facebook.com": "Facebook", "www.google.com": "Google", "l.instagram.com": "Instagram", "www.instagram.com": "Instagram", "line.me": "LINE" };
 const DEV = { mobile: "มือถือ", desktop: "คอมพิวเตอร์", tablet: "แท็บเล็ต" };
 const thDay = (d) => new Date(d + "T00:00:00Z").toLocaleDateString("th-TH", { day: "numeric", month: "short", timeZone: "UTC" });
+const thDayW = (d) => new Date(d + "T00:00:00Z").toLocaleDateString("th-TH", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" });
 const change = (now, before) => { if (!before) return ""; const p = Math.round((now - before) / before * 100); return (p >= 0 ? "+" : "") + p + "% จากช่วงก่อน"; };
 
 function rows(id, list, empty) {
@@ -30,17 +31,14 @@ function render(s) {
   const su = s.signups;
   k.append(kpi("สมัคร MOVE KIDS", su.connected && !su.error ? fmt(su.count) : "–", su.connected && !su.error ? "รวมทั้งหมด " + fmt(su.allTime) + " คน" : (su.connected ? su.error : "ยังไม่ได้ต่อฐานข้อมูลงานวิ่ง"), "ระบบสมัครของ NORX"));
   k.append(kpi("ออเดอร์เสื้อ", fmt(s.orders.orders), fmt(s.orders.pieces) + " ตัว", "ระบบออเดอร์ของ NORX"));
-  const days = $("days"), lab = $("daysLabel"); days.replaceChildren(); lab.replaceChildren();
   if (webOk) {
-    const max = Math.max(...w.daily.map((d) => d.visits), 1);
-    for (const d of w.daily) { const b = el("div"); b.style.height = Math.max(d.visits / max * 100, 1) + "%"; b.title = thDay(d.day) + ": " + fmt(d.visits) + " ครั้ง"; days.append(b); }
-    lab.append(el("span", null, thDay(w.daily[0].day)), el("span", null, thDay(w.daily.at(-1).day)));
+    rows("days", w.daily.slice().reverse().map((d) => [thDayW(d.day), d.visits]), "ยังไม่มีข้อมูล"); // phone-friendly: one row per day, newest first, number beside the bar
     rows("pages", w.pages.map((p) => [PAGE[p.path] ?? p.path, p.views]), "ยังไม่มีข้อมูล");
     rows("refs", merge(w.referrers, "host", REF), "ยังไม่มีข้อมูล");
     rows("devices", merge(w.devices, "type", DEV), "ยังไม่มีข้อมูล");
   } else {
     const why = w.connected ? "ดึงข้อมูลจาก Cloudflare ไม่ได้: " + w.error : "ยังไม่ได้ใส่คีย์ Cloudflare (CF_ANALYTICS_TOKEN) ในหลังบ้าน";
-    days.append(el("p", "muted", why)); for (const id of ["pages", "refs", "devices"]) rows(id, [], "รอเชื่อม Cloudflare");
+    rows("days", [], why); for (const id of ["pages", "refs", "devices"]) rows(id, [], "รอเชื่อม Cloudflare");
   }
   $("live").textContent = thDay(s.range.from) + " – " + thDay(s.range.to) + (webOk ? " · ยอดเข้าชมอัปเดตทุก 10 นาที" : "");
 }
