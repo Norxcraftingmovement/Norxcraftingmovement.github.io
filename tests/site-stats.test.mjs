@@ -4,7 +4,7 @@ import { DatabaseSync } from "node:sqlite";
 import { readFileSync } from "node:fs";
 import worker from "../src/orders-admin-worker.mjs";
 import * as svc from "../src/orders-service.mjs";
-import { statsRange, visitsQuery, webVisits, signupStats, siteStats, _clearStatsCache } from "../src/site-stats.mjs";
+import { statsRange, visitsQuery, webVisits, signupStats, orderStats, siteStats, _clearStatsCache } from "../src/site-stats.mjs";
 import { setupV1, orderInput, call, d1, NOW } from "./helpers/orders-env.mjs";
 
 const ACC = "0123456789abcdef0123456789abcdef"; // synthetic account id preflight-allow
@@ -89,4 +89,26 @@ test("siteStats: an order inside the range counts, a test order does not", async
   assert.equal(s.orders.orders, 1); assert.equal(s.orders.pieces, 2);
   sqlite.exec("UPDATE orders SET is_test=1");
   assert.equal((await siteStats(env, 7, { now })).orders.orders, 0);
+});
+
+test("orders: money, channel (retired Google Form folded into old), best sellers; test, cancelled and refunded left out", async () => {
+  const sqlite = new DatabaseSync(":memory:");
+  sqlite.exec(`CREATE TABLE orders(id TEXT, source TEXT, payment_status TEXT, fulfillment_status TEXT, total_baht INTEGER, is_test INTEGER, created_at TEXT);
+    CREATE TABLE order_items(order_id TEXT, product_name TEXT, sleeve TEXT, size TEXT, qty INTEGER);`);
+  const o = (id, source, pay, ful, baht, test, at) => sqlite.prepare("INSERT INTO orders VALUES (?,?,?,?,?,?,?)").run(id, source, pay, ful, baht, test, at);
+  const i = (id, p, sl, sz, q) => sqlite.prepare("INSERT INTO order_items VALUES (?,?,?,?,?)").run(id, p, sl, sz, q);
+  const IN = "2026-12-10T03:00:00.000Z";
+  o("a", "web", "confirmed", "pending", 700, 0, IN); i("a", "Home Terrain", "short", "M", 2);
+  o("b", "facebook", "pending", "pending", 350, 0, IN); i("b", "Home Terrain", "short", "M", 1); i("b", "Woven Stride", "long", "L", 1);
+  o("c", "google_form", "slip_received", "pending", 100, 0, IN); i("c", "Woven Stride", "long", "L", 1);
+  o("t", "web", "confirmed", "pending", 9999, 1, IN); i("t", "Home Terrain", "short", "XS", 50);
+  o("x", "web", "cancelled", "cancelled", 500, 0, IN); i("x", "Home Terrain", "short", "S", 9);
+  o("r", "web", "refunded", "pending", 400, 0, IN); i("r", "Home Terrain", "short", "S", 7);
+  o("p", "web", "confirmed", "pending", 300, 0, "2026-12-01T03:00:00.000Z"); i("p", "Home Terrain", "short", "S", 1);
+  const s = await orderStats({ ORDERS_DB: d1(sqlite) }, statsRange(7, NOW12));
+  assert.equal(s.orders, 3); assert.equal(s.pieces, 5); assert.equal(s.baht, 1150); assert.equal(s.paidBaht, 700); assert.equal(s.unpaidBaht, 450);
+  assert.equal(s.previousOrders, 1); assert.equal(s.previousBaht, 300);
+  assert.deepEqual(s.channels, { web: 1, facebook: 1, old: 1 });
+  assert.deepEqual(s.top.slice(0, 2), [{ product: "Home Terrain", sleeve: "short", size: "M", qty: 3 }, { product: "Woven Stride", sleeve: "long", size: "L", qty: 2 }]);
+  assert.ok(!s.top.some((t) => t.size === "XS" || t.size === "S"));
 });

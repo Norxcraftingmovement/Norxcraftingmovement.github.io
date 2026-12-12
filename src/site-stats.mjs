@@ -34,7 +34,7 @@ export function visitsQuery(env, r) {
 total:rumPageloadEventsAdaptiveGroups(limit:1,filter:${cur}){count sum{visits}}
 prev:rumPageloadEventsAdaptiveGroups(limit:1,filter:${prev}){count sum{visits}}
 hours:rumPageloadEventsAdaptiveGroups(limit:1000,filter:${cur},orderBy:[datetimeHour_ASC]){count sum{visits} dimensions{datetimeHour}}
-pages:rumPageloadEventsAdaptiveGroups(limit:8,filter:${cur},orderBy:[count_DESC]){count dimensions{requestPath}}
+pages:rumPageloadEventsAdaptiveGroups(limit:20,filter:${cur},orderBy:[count_DESC]){count dimensions{requestPath}}
 refs:rumPageloadEventsAdaptiveGroups(limit:8,filter:${cur},orderBy:[count_DESC]){count sum{visits} dimensions{refererHost}}
 devices:rumPageloadEventsAdaptiveGroups(limit:5,filter:${cur},orderBy:[count_DESC]){count dimensions{deviceType}}
 }}}`;
@@ -77,12 +77,28 @@ export async function webVisits(env, r, { fetchImpl = fetch, now = Date.now() } 
 }
 
 const between = (col) => `${col} >= ?1 AND ${col} < ?2`;
-/** Shirt orders created in the period (real orders only, cancelled excluded): count, pieces, baht. */
+// Orders: counts, money, channel and best sellers. Test, cancelled and refunded orders are left out.
+const LIVE_ORDER = "o.is_test=0 AND o.fulfillment_status!='cancelled' AND o.payment_status NOT IN ('cancelled','refunded')";
+const CHANNEL = { web: "web", facebook: "facebook", manual: "manual" }; // google_form and v1_import are retired: shown as "old" only if any fall in range
 export async function orderStats(env, r) {
-  const q = (a, b) => env.ORDERS_DB.prepare(`SELECT COUNT(DISTINCT o.id) orders, COALESCE(SUM(i.qty),0) pieces FROM orders o LEFT JOIN order_items i ON i.order_id=o.id
-    WHERE o.is_test=0 AND o.fulfillment_status!='cancelled' AND o.payment_status!='cancelled' AND ${between("o.created_at")}`).bind(a, b).first();
-  const [cur, prev] = await Promise.all([q(r.start, r.end), q(r.prevStart, r.prevEnd)]);
-  return { orders: num(cur?.orders), pieces: num(cur?.pieces), previousOrders: num(prev?.orders) };
+  const db = env.ORDERS_DB;
+  const q = (a, b) => db.prepare(`SELECT COUNT(*) orders, COALESCE(SUM(o.total_baht),0) baht,
+      COALESCE(SUM(CASE WHEN o.payment_status='confirmed' THEN o.total_baht END),0) paid,
+      (SELECT COALESCE(SUM(i.qty),0) FROM order_items i JOIN orders o2 ON o2.id=i.order_id WHERE ${LIVE_ORDER.replaceAll("o.", "o2.")} AND ${between("o2.created_at")}) pieces
+    FROM orders o WHERE ${LIVE_ORDER} AND ${between("o.created_at")}`).bind(a, b).first();
+  const [cur, prev, ch, top] = await Promise.all([
+    q(r.start, r.end), q(r.prevStart, r.prevEnd),
+    db.prepare(`SELECT o.source source, COUNT(*) n FROM orders o WHERE ${LIVE_ORDER} AND ${between("o.created_at")} GROUP BY o.source`).bind(r.start, r.end).all(),
+    db.prepare(`SELECT i.product_name product, i.sleeve sleeve, i.size size, SUM(i.qty) qty FROM order_items i JOIN orders o ON o.id=i.order_id
+      WHERE ${LIVE_ORDER} AND ${between("o.created_at")} GROUP BY i.product_name, i.sleeve, i.size ORDER BY qty DESC, i.product_name LIMIT 10`).bind(r.start, r.end).all(),
+  ]);
+  const channels = {};
+  for (const x of ch?.results ?? []) { const k = CHANNEL[x.source] ?? "old"; channels[k] = (channels[k] || 0) + num(x.n); }
+  return {
+    orders: num(cur?.orders), pieces: num(cur?.pieces), baht: num(cur?.baht), paidBaht: num(cur?.paid),
+    unpaidBaht: Math.max(num(cur?.baht) - num(cur?.paid), 0), previousOrders: num(prev?.orders), previousBaht: num(prev?.baht),
+    channels, top: (top?.results ?? []).map((x) => ({ product: String(x.product ?? "").slice(0, 80), sleeve: x.sleeve === "long" ? "long" : "short", size: String(x.size ?? "").slice(0, 10), qty: num(x.qty) })),
+  };
 }
 
 /** MOVE KIDS sign-ups (rows in norx-events), counts only. created_at is SQLite CURRENT_TIMESTAMP ("YYYY-MM-DD HH:MM:SS", UTC). */

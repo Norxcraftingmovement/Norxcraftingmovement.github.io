@@ -5,6 +5,15 @@ const REF = { "": "เข้าตรง / ไม่ระบุ", "l.facebook.c
 const DEV = { mobile: "มือถือ", desktop: "คอมพิวเตอร์", tablet: "แท็บเล็ต" };
 const thDay = (d) => new Date(d + "T00:00:00Z").toLocaleDateString("th-TH", { day: "numeric", month: "short", timeZone: "UTC" });
 const thDayW = (d) => new Date(d + "T00:00:00Z").toLocaleDateString("th-TH", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" });
+const baht = (n) => fmt(n) + " บาท";
+const CH = { web: "เว็บไซต์", facebook: "Facebook", manual: "แอดมินลงเอง", old: "ระบบเก่า" };
+const SLEEVE = { short: "แขนสั้น", long: "แขนยาว" };
+const pct = (a, b) => b ? (Math.round(a / b * 1000) / 10).toLocaleString("th-TH") + "%" : "–";
+function textRows(id, list, empty) { // label + text value, no bar
+  const ul = $(id); ul.replaceChildren();
+  if (!list.length) { ul.append(el("li", "muted", empty)); return; }
+  for (const [label, v] of list) { const li = el("li"); li.append(el("span", null, label), el("span", "n", v)); ul.append(li); }
+}
 const change = (now, before) => { if (!before) return ""; const p = Math.round((now - before) / before * 100); return (p >= 0 ? "+" : "") + p + "% จากช่วงก่อน"; };
 
 function rows(id, list, empty) {
@@ -30,15 +39,25 @@ function render(s) {
   k.append(kpi("หน้าที่ถูกเปิด", webOk ? fmt(w.total.views) : "–", webOk ? change(w.total.views, w.previous.views) : "", "Cloudflare"));
   const su = s.signups;
   k.append(kpi("สมัคร MOVE KIDS", su.connected && !su.error ? fmt(su.count) : "–", su.connected && !su.error ? "รวมทั้งหมด " + fmt(su.allTime) + " คน" : (su.connected ? su.error : "ยังไม่ได้ต่อฐานข้อมูลงานวิ่ง"), "ระบบสมัครของ NORX"));
-  k.append(kpi("ออเดอร์เสื้อ", fmt(s.orders.orders), fmt(s.orders.pieces) + " ตัว", "ระบบออเดอร์ของ NORX"));
+  const o = s.orders;
+  k.append(kpi("ออเดอร์เสื้อ", fmt(o.orders), fmt(o.pieces) + " ตัว", "ระบบออเดอร์ของ NORX"));
+  k.append(kpi("ยอดขายเสื้อ", baht(o.baht), "รับเงินแล้ว " + baht(o.paidBaht) + " · ยังไม่ได้รับ " + baht(o.unpaidBaht), "ระบบออเดอร์ของ NORX"));
+  rows("channels", Object.entries(o.channels || {}).sort((a, b) => b[1] - a[1]).map(([c, n]) => [CH[c] ?? c, n]), "ยังไม่มีออเดอร์ในช่วงนี้");
+  rows("top", (o.top || []).map((t) => [t.product + " · " + (SLEEVE[t.sleeve] ?? t.sleeve) + " · " + t.size, t.qty]), "ยังไม่มีออเดอร์ในช่วงนี้");
   if (webOk) {
     rows("days", w.daily.slice().reverse().map((d) => [thDayW(d.day), d.visits]), "ยังไม่มีข้อมูล"); // phone-friendly: one row per day, newest first, number beside the bar
     rows("pages", w.pages.map((p) => [PAGE[p.path] ?? p.path, p.views]), "ยังไม่มีข้อมูล");
     rows("refs", merge(w.referrers, "host", REF), "ยังไม่มีข้อมูล");
     rows("devices", merge(w.devices, "type", DEV), "ยังไม่มีข้อมูล");
+    const views = (paths) => w.pages.filter((p) => paths.includes(p.path)).reduce((a, p) => a + p.views, 0);
+    const kidsViews = views(["/events/move-kids-2026/"]), shirtViews = views(["/home-terrain/", "/woven-stride/"]), webOrders = (o.channels || {}).web || 0;
+    const conv = [];
+    if (su.connected && !su.error) conv.push(["สมัคร MOVE KIDS", fmt(su.count) + " จาก " + fmt(kidsViews) + " ครั้งที่เปิดหน้าสมัคร (" + pct(su.count, kidsViews) + ")"]);
+    conv.push(["สั่งเสื้อผ่านเว็บ", fmt(webOrders) + " จาก " + fmt(shirtViews) + " ครั้งที่เปิดหน้าเสื้อ (" + pct(webOrders, shirtViews) + ")"]);
+    textRows("conv", conv, "ยังไม่มีข้อมูล");
   } else {
     const why = w.connected ? "ดึงข้อมูลจาก Cloudflare ไม่ได้: " + w.error : "ยังไม่ได้ใส่คีย์ Cloudflare (CF_ANALYTICS_TOKEN) ในหลังบ้าน";
-    rows("days", [], why); for (const id of ["pages", "refs", "devices"]) rows(id, [], "รอเชื่อม Cloudflare");
+    rows("days", [], why); for (const id of ["pages", "refs", "devices"]) rows(id, [], "รอเชื่อม Cloudflare"); textRows("conv", [], "รอเชื่อม Cloudflare");
   }
   $("live").textContent = thDay(s.range.from) + " – " + thDay(s.range.to) + (webOk ? " · ยอดเข้าชมอัปเดตทุก 10 นาที" : "");
 }
