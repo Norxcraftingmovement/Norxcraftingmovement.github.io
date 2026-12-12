@@ -16,6 +16,8 @@
 #     If the environment or secret is missing, the job stops before anything is uploaded.
 #   - Only the Worker norx-orders is touched. Routes, dashboard variables and secrets are kept (keep_vars, no routes).
 #   - Same settings as the hand-run packages used on 11 Dec 2026 (D1 ORDERS_DB only, compatibility date 2026-11-26).
+#   - The shop steps use their own environment secret CLOUDFLARE_SHOP_API_TOKEN (a token that can deploy only
+#     norx-orders-public). Without it they stop before touching anything.
 #   - The shop step first checks, read-only, that norx-orders-public exists with its bindings ORDERS_DB, ORDERS_LIMITER
 #     and EMAIL and its cron; if not, or if the token cannot reach it, it stops and the shop is left unchanged.
 #     It prints binding names and types only (never the notification address), and checks them again afterwards.
@@ -79,6 +81,8 @@ jobs:
       url: https://norxcraftingmovement.com/admin/
     env:
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      # The shop Worker has its own token (made from norx-orders-public > Settings, can deploy only that Worker).
+      SHOP_TOKEN: ${{ secrets.CLOUDFLARE_SHOP_API_TOKEN }}
     steps:
       - name: Stop if the Cloudflare token is missing
         run: |
@@ -125,12 +129,16 @@ jobs:
       - name: "Shop: check norx-orders-public in Cloudflare (read-only)"
         id: shopcheck
         run: |
+          if [ -z "$SHOP_TOKEN" ]; then
+            echo "::error::No CLOUDFLARE_SHOP_API_TOKEN in environment orders-admin-production. Admin is deployed; the shop is unchanged."
+            exit 1
+          fi
           API="https://api.cloudflare.com/client/v4/accounts/${CLOUDFLARE_ACCOUNT_ID}/workers/scripts/${SHOP_WORKER_NAME}"
-          get() { curl -sS -H "Authorization: Bearer ${CLOUDFLARE_API_TOKEN}" "$API/$1"; }
+          get() { curl -sS -H "Authorization: Bearer ${SHOP_TOKEN}" "$API/$1"; }
           SETTINGS="$(get settings)"
           if [ "$(printf '%s' "$SETTINGS" | jq -r '.success')" != "true" ]; then
             printf '%s' "$SETTINGS" | jq -c '.errors' || true
-            echo "::error::Cannot read ${SHOP_WORKER_NAME} (the token may not cover it). Admin is deployed; the shop is unchanged."
+            echo "::error::Cannot read ${SHOP_WORKER_NAME} (the shop token CLOUDFLARE_SHOP_API_TOKEN may be missing or not cover it). Admin is deployed; the shop is unchanged."
             exit 1
           fi
           BINDINGS="$(printf '%s' "$SETTINGS" | jq -c '[.result.bindings[] | {name, type}] | sort_by(.name)')"
@@ -160,7 +168,7 @@ jobs:
       - name: "Shop: replace the code only (settings untouched)"
         run: |
           API="https://api.cloudflare.com/client/v4/accounts/${CLOUDFLARE_ACCOUNT_ID}/workers/scripts/${SHOP_WORKER_NAME}"
-          OUT="$(curl -sS -X PUT "$API/content" -H "Authorization: Bearer ${CLOUDFLARE_API_TOKEN}" \
+          OUT="$(curl -sS -X PUT "$API/content" -H "Authorization: Bearer ${SHOP_TOKEN}" \
             -F 'metadata={"main_module":"orders-public-worker.js"};type=application/json' \
             -F 'orders-public-worker.js=@.ci-shop/orders-public-worker.js;type=application/javascript+module')"
           if [ "$(printf '%s' "$OUT" | jq -r '.success')" != "true" ]; then
@@ -176,7 +184,7 @@ jobs:
           BEFORE: ${{ steps.shopcheck.outputs.before }}
         run: |
           API="https://api.cloudflare.com/client/v4/accounts/${CLOUDFLARE_ACCOUNT_ID}/workers/scripts/${SHOP_WORKER_NAME}"
-          get() { curl -sS -H "Authorization: Bearer ${CLOUDFLARE_API_TOKEN}" "$API/$1"; }
+          get() { curl -sS -H "Authorization: Bearer ${SHOP_TOKEN}" "$API/$1"; }
           AFTER_B="$(get settings | jq -c '[.result.bindings[] | {name, type}] | sort_by(.name)')"
           CRONS="$(get schedules | jq -c '[.result.schedules[].cron] | sort')"
           DEP="$(get deployments | jq -c '.result.deployments | sort_by(.created_on) | last | .versions')"
