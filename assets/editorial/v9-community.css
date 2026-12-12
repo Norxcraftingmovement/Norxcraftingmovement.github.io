@@ -32,8 +32,8 @@ body.v9-skin .community .cta:hover{background:#4A4740;border-color:#4A4740;color
 
 @media (max-width:660px){
 body.v9-skin .hero-full .hero-photo{inset:0 0 auto 0;height:auto;aspect-ratio:3/2;object-position:center}
-body.v9-skin .hero-full::after{background:linear-gradient(to bottom,rgba(22,21,18,0) 0,rgba(22,21,18,0) 30vw,rgba(22,21,18,.78) 55vw,#161512 67vw)}
-body.v9-skin .hero-full .hero-copy{min-height:0;padding:46vw 18px 28px}
+body.v9-skin .hero-full::after{background:linear-gradient(to bottom,rgba(22,21,18,0) 0,rgba(22,21,18,0) 52vw,#161512 67vw)}
+body.v9-skin .hero-full .hero-copy{min-height:0;padding:calc(67vw + 14px) 18px 28px}
 body.v9-skin .hero-full .jump{gap:6px 14px}
 body.v9-skin .community .section-head h2{font-size:30px}
 }
