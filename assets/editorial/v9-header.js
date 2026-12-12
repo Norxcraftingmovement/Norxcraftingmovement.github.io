@@ -12,3 +12,5 @@ if('ResizeObserver'in window)new ResizeObserver(size).observe(h);else addEventLi
 const D=64;let t=false;
 const set=()=>{t=false;const y=window.scrollY||0,p=Math.min(1,Math.max(0,y/D));h.style.setProperty('--hp',p.toFixed(3));};
 addEventListener('scroll',()=>{if(!t){t=true;requestAnimationFrame(set);}},{passive:true});set();})();
+/* [Claude] load the click counter on every page that uses this header */
+(()=>{if(document.querySelector('script[src^="/assets/track.js"]'))return;const s=document.createElement('script');s.src='/assets/track.js?v=1';s.defer=true;document.head.appendChild(s);})();
