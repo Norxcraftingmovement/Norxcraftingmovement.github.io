@@ -35,7 +35,7 @@ body.v9-skin .event.past .button{grid-column:2;justify-self:start}
 }
 
 /* [Claude] next-run card: meeting point, live signup status, no-upcoming note */
-body.v9-skin .event.next .ev-tx .ev-place a{color:inherit;text-decoration:underline;text-underline-offset:3px}
+body.v9-skin .event.next .ev-tx .ev-place a{white-space:nowrap;display:inline;color:inherit;text-decoration:underline;text-underline-offset:3px}
 body.v9-skin .event.next .ev-tx .ev-status{display:inline-block;margin-top:10px;padding:4px 10px;border:1px solid currentColor;font-size:13px;font-weight:700;letter-spacing:.02em}
 body.v9-skin .event.next .ev-tx .ev-status.is-open{background:#161512;color:#EEEAE1;border-color:#161512}
 body.v9-skin #upcoming .ev-none{margin:8px 0 0;font-size:18px;line-height:1.6}
