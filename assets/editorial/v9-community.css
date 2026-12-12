@@ -68,3 +68,4 @@ body.v9-skin .hero-full p.hero-intro{color:#c8c6bd}
 body.v9-skin .hero-full .hero-copy{padding:32px 18px 26px}
 body.v9-skin .hero-full .hero-photo{aspect-ratio:5/4;object-position:center}
 }
+@media (min-width:1001px){body.v9-skin .hero-full .hero-photo{aspect-ratio:2/1}}
