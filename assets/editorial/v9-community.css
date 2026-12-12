@@ -55,3 +55,4 @@ body.v9-skin .hero-full .hero-intro .next-link{display:inline-block;margin-top:1
 body.v9-skin .hero-full .hero-row{display:block}
 body.v9-skin .hero-full p.hero-intro{margin:18px 0 0;max-width:none}
 }
+@media (min-width:661px) and (max-width:1000px){body.v9-skin .hero-full .hero-copy{min-height:min(80vw,620px)}}
