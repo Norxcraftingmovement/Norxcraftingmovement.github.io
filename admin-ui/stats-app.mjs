@@ -8,7 +8,15 @@ const thDayW = (d) => new Date(d + "T00:00:00Z").toLocaleDateString("th-TH", { w
 const baht = (n) => fmt(n) + " บาท";
 const CH = { web: "เว็บไซต์", facebook: "Facebook", manual: "แอดมินลงเอง", old: "ระบบเก่า" };
 const SLEEVE = { short: "แขนสั้น", long: "แขนยาว" };
+const CLICK = { signup_open: "เปิดหน้าสมัคร MOVE KIDS", signup_submit: "กดส่งใบสมัคร", size_pick: "กดเลือกไซส์เสื้อ", add: "กดเพิ่มเสื้อ (+)", checkout: "กดไปชำระเงิน", order_submit: "กดยืนยันสั่งซื้อ", chat: "กดทักแชทเพจ", facebook: "กดไปดูโพสต์ Facebook", instagram: "กดไป Instagram" };
 const pct = (a, b) => b ? (Math.round(a / b * 1000) / 10).toLocaleString("th-TH") + "%" : "–";
+function tagRows(list, empty) { // tag name, big number of visits, one short line of what they did next
+  const ul = $("tags"); ul.replaceChildren();
+  if (!list.length) { ul.append(el("li", "muted", empty)); return; }
+  for (const t of list) {
+    const li = el("li"); li.append(el("span", null, t.tag), el("strong", null, fmt(t.visits) + " คน"), el("small", null, "สมัคร " + fmt(t.signup) + " · สั่งเสื้อ " + fmt(t.order) + " · กดปุ่ม " + fmt(t.clicks) + " ครั้ง")); ul.append(li);
+  }
+}
 function convRows(list, empty) { // label, big %, one short line of the two numbers under the label
   const ul = $("conv"); ul.replaceChildren();
   if (!list.length) { ul.append(el("li", "muted", empty)); return; }
@@ -62,8 +70,27 @@ function render(s) {
     const why = w.connected ? "ดึงข้อมูลจาก Cloudflare ไม่ได้: " + w.error : "ยังไม่ได้ใส่คีย์ Cloudflare (CF_ANALYTICS_TOKEN) ในหลังบ้าน";
     rows("days", [], why); for (const id of ["pages", "refs", "devices"]) rows(id, [], "รอเชื่อม Cloudflare"); convRows([], "รอเชื่อม Cloudflare");
   }
+  const c = s.clicks || {};
+  if (!c.connected) { rows("clicks", [], "ยังไม่ได้ต่อ Cloudflare"); tagRows([], "ยังไม่ได้ต่อ Cloudflare"); }
+  else if (c.empty) { rows("clicks", [], "ยังไม่มีข้อมูล ตัวนับเริ่มนับเมื่อขึ้นเว็บ"); tagRows([], "ยังไม่มีข้อมูล"); }
+  else if (c.error) { rows("clicks", [], "ดึงข้อมูลไม่ได้: " + c.error); tagRows([], "ดึงข้อมูลไม่ได้"); }
+  else {
+    rows("clicks", (c.buttons || []).map((b) => [CLICK[b.key] ?? b.key, b.n]), "ยังไม่มีคนกดในช่วงนี้");
+    tagRows(c.tags || [], "ยังไม่มีคนเข้าจากลิงก์ติดป้ายในช่วงนี้");
+  }
   $("live").textContent = thDay(s.range.from) + " – " + thDay(s.range.to) + (webOk ? " · ยอดเข้าชมอัปเดตทุก 10 นาที" : "");
 }
+// Link builder: page + short tag -> https://norxcraftingmovement.com/page?src=tag (the site counter reads ?src=)
+const tagClean = (v) => v.toLowerCase().replace(/[^a-z0-9_-]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 32);
+$("make").addEventListener("submit", (e) => {
+  e.preventDefault(); const tag = tagClean($("make-tag").value); if (!tag) return;
+  $("made-link").textContent = "https://norxcraftingmovement.com" + $("make-page").value + "?src=" + tag;
+  $("made").hidden = false; $("made-status").textContent = "";
+});
+$("made-copy").addEventListener("click", async () => {
+  try { await navigator.clipboard.writeText($("made-link").textContent); $("made-status").textContent = "คัดลอกแล้ว"; }
+  catch { $("made-status").textContent = "แตะค้างที่ลิงก์เพื่อคัดลอก"; }
+});
 let current = 7;
 async function load(days) {
   current = days;

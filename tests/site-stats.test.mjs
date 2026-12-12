@@ -113,3 +113,28 @@ test("orders: money, channel (retired Google Form folded into old), best sellers
   assert.deepEqual(s.top.slice(0, 2), [{ product: "Home Terrain", sleeve: "short", size: "M", qty: 3 }, { product: "Woven Stride", sleeve: "long", size: "L", qty: 2 }]);
   assert.ok(!s.top.some((t) => t.size === "XS" || t.size === "S"));
 });
+
+test("button clicks and link tags: weighted counts, tags with visits, sign-ups and orders", async () => {
+  const { clickStats, shapeClicks, clicksQuery, statsRange, _clearStatsCache } = await import("../src/site-stats.mjs");
+  _clearStatsCache();
+  const r = statsRange(7, Date.parse("2026-12-12T09:00:00Z"));
+  assert.match(clicksQuery(r), /FROM norx_site_clicks/);
+  assert.match(clicksQuery(r), /toDateTime\('2026-12-05 17:00:00'\)/);
+  const shaped = shapeClicks([
+    { k: "land", s: "fb-1212", n: "12" }, { k: "signup_open", s: "fb-1212", n: 5 }, { k: "signup_submit", s: "fb-1212", n: 3 },
+    { k: "add", s: "", n: 7 }, { k: "order_submit", s: "qr-shirt", n: 1 }, { k: "land", s: "qr-shirt", n: 4 }]);
+  assert.deepEqual(shaped.buttons[0], { key: "add", n: 7 });
+  assert.equal(shaped.buttons.some((b) => b.key === "land"), false, "arrivals are not button clicks");
+  assert.deepEqual(shaped.tags[0], { tag: "fb-1212", visits: 12, signup: 3, order: 0, clicks: 8 });
+  assert.deepEqual(shaped.tags[1], { tag: "qr-shirt", visits: 4, signup: 0, order: 1, clicks: 1 });
+  const env = { CF_ANALYTICS_TOKEN: "t", CF_ACCOUNT_ID: "0123456789abcdef0123456789abcdef" }; // preflight-allow
+  let sent;
+  const ok = await clickStats(env, r, { fetchImpl: async (url, init) => { sent = { url, init }; return Response.json({ data: [{ k: "chat", s: "", n: 2 }] }); }, now: 1 });
+  assert.match(sent.url, /accounts\/0123456789abcdef0123456789abcdef\/analytics_engine\/sql$/); // preflight-allow
+  assert.equal(sent.init.headers.Authorization, "Bearer t");
+  assert.deepEqual(ok.buttons, [{ key: "chat", n: 2 }]);
+  _clearStatsCache();
+  const empty = await clickStats(env, r, { fetchImpl: async () => new Response("unknown table norx_site_clicks", { status: 422 }), now: 1 });
+  assert.deepEqual(empty, { connected: true, empty: true });
+  assert.deepEqual(await clickStats({}, r), { connected: false });
+});

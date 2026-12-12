@@ -1,4 +1,4 @@
-<!doctype html><html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>NORX | สถิติเว็บ</title><link rel="stylesheet" href="/admin/assets/style.css?v=stats-5"></head>
+<!doctype html><html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>NORX | สถิติเว็บ</title><link rel="stylesheet" href="/admin/assets/style.css?v=stats-6"></head>
 <body class="stats-page"><a class="skip" href="#main">ข้ามไปเนื้อหา</a><!--NAV-->
 <main id="main" class="stats-main">
 <div class="stats-top">
@@ -18,7 +18,15 @@
   <section class="stats-card" aria-labelledby="h-conv"><h2 id="h-conv">เปิดหน้าแล้วทำต่อ</h2><p class="muted">ตัวเลขประมาณ</p><ul id="conv" class="stats-conv"></ul></section>
   <section class="stats-card" aria-labelledby="h-chan"><h2 id="h-chan">ออเดอร์มาจากช่องทางไหน</h2><ul id="channels" class="stats-rows"></ul></section>
   <section class="stats-card" aria-labelledby="h-top"><h2 id="h-top">เสื้อขายดี (รุ่น · แขน · ไซส์)</h2><p class="muted">นับเป็นจำนวนตัว</p><ul id="top" class="stats-rows"></ul></section>
-  <section class="stats-card" aria-labelledby="h-clicks"><h2 id="h-clicks">ปุ่มที่คนกด</h2><p class="muted">ยังไม่เปิดใช้ ตัวนับปุ่มของเราเองจะมาในรอบถัดไป</p></section>
+  <section class="stats-card" aria-labelledby="h-clicks"><h2 id="h-clicks">ปุ่มที่คนกด</h2><p class="muted">นับครั้งที่กด ไม่เก็บข้อมูลว่าใครกด</p><ul id="clicks" class="stats-rows"></ul></section>
+  <section class="stats-card" aria-labelledby="h-tags"><h2 id="h-tags">ลิงก์ติดป้าย</h2><p class="muted">คนที่เข้ามาจากลิงก์ที่ติดป้ายไว้ เช่นลิงก์ในโพสต์หรือ QR</p><ul id="tags" class="stats-conv"></ul></section>
+  <section class="stats-card stats-wide" aria-labelledby="h-make"><h2 id="h-make">สร้างลิงก์ติดป้าย</h2><p class="muted">ใส่ชื่อสั้น ๆ ของโพสต์ แล้วเอาลิงก์ไปใช้ในโพสต์หรือทำ QR ยอดจะขึ้นในหมวด "ลิงก์ติดป้าย"</p>
+    <form id="make" class="stats-make"><label>หน้าที่จะพาไป<select id="make-page">
+      <option value="/events/move-kids-2026/">MOVE KIDS (หน้าสมัคร)</option><option value="/events/">Events (นัดวิ่ง)</option><option value="/">หน้าแรก</option>
+      <option value="/home-terrain/">Home Terrain (เสื้อ)</option><option value="/woven-stride/">Woven Stride (เสื้อ)</option><option value="/community/">Community</option></select></label>
+      <label>ชื่อป้าย (อังกฤษหรือตัวเลข)<input id="make-tag" maxlength="32" autocomplete="off" placeholder="เช่น fb-1212" pattern="[A-Za-z0-9_-]{1,32}" required></label>
+      <button type="submit">สร้างลิงก์</button></form>
+    <div id="made" class="stats-made" hidden><code id="made-link"></code><button type="button" class="secondary" id="made-copy">คัดลอก</button><span id="made-status" class="muted" role="status"></span></div></section>
 </div>
-<p class="muted stats-foot">ยอดเข้าชมมาจาก Cloudflare Web Analytics เป็นตัวเลขประมาณ และไม่นับคนที่ใช้ตัวบล็อกโฆษณา · ยอดสมัครและยอดสั่งเสื้อมาจากระบบของ NORX เอง (ไม่รวมออเดอร์ทดสอบ ออเดอร์ที่ยกเลิก และออเดอร์ที่คืนเงินแล้ว) · ยอดขายนับตามราคารวมของออเดอร์ "รับเงินแล้ว" คือแอดมินยืนยันสลิปแล้ว</p>
-</main><script type="module" src="/admin/assets/stats-app.mjs?v=stats-5"></script></body></html>
+<p class="muted stats-foot">ยอดเข้าชมมาจาก Cloudflare Web Analytics เป็นตัวเลขประมาณ และไม่นับคนที่ใช้ตัวบล็อกโฆษณา · ยอดสมัครและยอดสั่งเสื้อมาจากระบบของ NORX เอง (ไม่รวมออเดอร์ทดสอบ ออเดอร์ที่ยกเลิก และออเดอร์ที่คืนเงินแล้ว) · ยอดขายนับตามราคารวมของออเดอร์ "รับเงินแล้ว" คือแอดมินยืนยันสลิปแล้ว · ยอดกดปุ่มและลิงก์ติดป้ายมาจากตัวนับของ NORX เอง เก็บไว้ราว 3 เดือน</p>
+</main><script type="module" src="/admin/assets/stats-app.mjs?v=stats-6"></script></body></html>

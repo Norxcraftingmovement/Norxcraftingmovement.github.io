@@ -112,8 +112,54 @@ export async function signupStats(env, r) {
   } catch { return { connected: true, error: "อ่านยอดสมัครไม่ได้" }; }
 }
 
+// 4. Button clicks and link tags: the site's own counter (assets/track.js -> /api/events/click) writes to
+//    Workers Analytics Engine dataset norx_site_clicks: blob1 = button kind, blob2 = page, blob3 = link tag (?src=).
+//    Read with the same CF_ANALYTICS_TOKEN through the Analytics Engine SQL API. Counts are sampled, so weighted.
+const AE_SQL = (id) => `https://api.cloudflare.com/client/v4/accounts/${id}/analytics_engine/sql`;
+export const CLICK_DATASET = "norx_site_clicks";
+const aeTime = (iso) => iso.replace("T", " ").replace(/\.\d{3}Z$|Z$/, "");
+export const clicksQuery = (r) => `SELECT blob1 AS k, blob3 AS s, SUM(_sample_interval) AS n FROM ${CLICK_DATASET}
+  WHERE timestamp >= toDateTime('${aeTime(r.start)}') AND timestamp < toDateTime('${aeTime(r.end)}')
+  GROUP BY k, s ORDER BY n DESC LIMIT 500 FORMAT JSON`;
+/** Rows { k, s, n } -> totals per button, and per link tag the visits it brought plus sign-up and order clicks. */
+export function shapeClicks(rows) {
+  const buttons = {}, tags = {};
+  for (const row of rows ?? []) {
+    const k = String(row.k ?? ""), s = String(row.s ?? ""), n = Math.round(Number(row.n) || 0);
+    if (!k || !n) continue;
+    if (k !== "land") buttons[k] = (buttons[k] ?? 0) + n;
+    if (!s) continue;
+    const t = (tags[s] ??= { tag: s, visits: 0, signup: 0, order: 0, clicks: 0 });
+    if (k === "land") t.visits += n;
+    else { t.clicks += n; if (k === "signup_submit") t.signup += n; if (k === "order_submit") t.order += n; }
+  }
+  return {
+    buttons: Object.entries(buttons).map(([key, n]) => ({ key, n })).sort((a, b) => b.n - a.n),
+    tags: Object.values(tags).sort((a, b) => b.visits - a.visits || b.clicks - a.clicks).slice(0, 15),
+  };
+}
+export async function clickStats(env, r, { fetchImpl = fetch, now = Date.now() } = {}) {
+  if (!env.CF_ANALYTICS_TOKEN || !HEX32.test(env.CF_ACCOUNT_ID ?? "")) return { connected: false };
+  const key = "clicks:" + r.days, hit = memo.get(key);
+  if (hit && now - hit.at < 10 * 60e3) return hit.value;
+  let value;
+  try {
+    const res = await fetchImpl(AE_SQL(env.CF_ACCOUNT_ID), { method: "POST", headers: { Authorization: "Bearer " + env.CF_ANALYTICS_TOKEN }, body: clicksQuery(r) });
+    const text = await res.text();
+    let body = null; try { body = JSON.parse(text); } catch {}
+    if (!res.ok || !Array.isArray(body?.data)) {
+      // Before the first click is counted the dataset does not exist yet: show "no data yet", not an error.
+      if (/unknown table|does not exist|not found/i.test(text)) return { connected: true, empty: true };
+      return { connected: true, error: text.replace(/\s+/g, " ").slice(0, 300) || "HTTP " + res.status };
+    }
+    value = { connected: true, ...shapeClicks(body.data) };
+  } catch { return { connected: true, error: "ติดต่อ Cloudflare ไม่ได้" }; }
+  memo.set(key, { at: now, value });
+  return value;
+}
+
 export async function siteStats(env, days, opts = {}) {
   const r = statsRange(+days, opts.now);
-  const [web, orders, signups] = await Promise.all([webVisits(env, r, opts), orderStats(env, r), signupStats(env, r)]);
-  return { range: { days: r.days, from: r.list[0], to: r.list.at(-1) }, web, orders, signups };
+  const [web, orders, signups, clicks] = await Promise.all([webVisits(env, r, opts), orderStats(env, r), signupStats(env, r), clickStats(env, r, opts)]);
+  return { range: { days: r.days, from: r.list[0], to: r.list.at(-1) }, web, orders, signups, clicks };
 }
