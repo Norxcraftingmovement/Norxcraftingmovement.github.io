@@ -1,0 +1,105 @@
+/* [Claude] Community page: same look as Events (photo hero, cream body, dark buttons). Loads after community.css and v9-shell.css */
+
+/* hero: full-width photo, title bottom-left (same as Events) */
+body.v9-skin .hero.hero-full{display:block;position:relative;overflow:hidden;min-height:0;background:#161512;color:#EEEAE1}
+body.v9-skin .hero-full .hero-photo{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 100%}
+body.v9-skin .hero-full::after{content:"";position:absolute;inset:0;background:linear-gradient(to top,rgba(22,21,18,.86) 0%,rgba(22,21,18,.5) 30%,rgba(22,21,18,0) 58%);pointer-events:none}
+body.v9-skin .hero-full .hero-copy{position:relative;z-index:1;min-height:clamp(480px,56vw,800px);display:flex;flex-direction:column;justify-content:flex-end;padding:clamp(32px,4.5vw,64px) 5.6vw}
+body.v9-skin .hero-full .hero-kicker{display:block;margin:0 0 14px;font-size:12px;letter-spacing:.14em;color:#EEEAE1;opacity:.85;text-shadow:0 1px 10px rgba(0,0,0,.5)}
+body.v9-skin .hero-full h1{font-size:clamp(52px,7.5vw,112px);line-height:.9;letter-spacing:-.06em;font-weight:900;margin:0;color:#EEEAE1;text-shadow:0 2px 24px rgba(0,0,0,.35)}
+body.v9-skin .hero-full p{margin:10px 0 6px;max-width:34em;font-size:17px;line-height:1.65;color:#EEEAE1;text-shadow:0 1px 12px rgba(0,0,0,.45)}
+body.v9-skin .hero-full .jump{display:flex;flex-wrap:wrap;gap:8px 24px}
+body.v9-skin .hero-full .jump a{display:inline-flex;align-items:center;min-height:44px;font-size:14px;font-weight:700;color:#EEEAE1;text-decoration:underline;text-underline-offset:.25em}
+
+/* body: cream like Events and About */
+body.v9-skin .community{background:#EEEAE1;color:#161512}
+body.v9-skin .community .mono{color:#7A756B}
+body.v9-skin .community .section-head{align-items:flex-end}
+body.v9-skin .community .section-head h2{font-size:clamp(30px,3.4vw,44px);line-height:1.2;letter-spacing:0;margin:8px 0 0;font-weight:700}
+body.v9-skin .community .section-head p{color:#4A4740;max-width:340px;font-size:15px;line-height:1.7}
+body.v9-skin .community .section-head .next-link{display:inline-block;margin-top:10px;font-weight:700;color:#161512;text-decoration:underline;text-underline-offset:4px}
+body.v9-skin .community .run,body.v9-skin .community .raced-head,body.v9-skin .community .run-shop{border-top-color:#C9C3B7}
+body.v9-skin .community .run-info p,body.v9-skin .community .race p{color:#2E2C28}
+body.v9-skin .community .run-info .run-credit{color:#7A756B}
+body.v9-skin .community .run-gallery figure,body.v9-skin .community .race-photos figure{background:#E3DED3}
+body.v9-skin .community .run-facts li{border-color:#B9B3A6;color:#161512;background:transparent}
+body.v9-skin .community .raced-head h3{font-weight:700;letter-spacing:0}
+
+/* buttons: Facebook links = dark outline, shirt button = dark filled (same as Events) */
+body.v9-skin .community a.run-link{background:transparent;border-color:#161512;color:#161512}
+body.v9-skin .community a.run-link:hover{background:#161512;color:#EEEAE1}
+body.v9-skin .community .cta{background:#161512;border-color:#161512;color:#EEEAE1}
+body.v9-skin .community .cta:hover{background:#4A4740;border-color:#4A4740;color:#EEEAE1}
+
+/* desktop: the group stands in the lower half of the photo, so the title sits top-left over the sky */
+@media (min-width:661px){
+body.v9-skin .hero-full::after{background:linear-gradient(to bottom,rgba(22,21,18,.72) 0%,rgba(22,21,18,.38) 26%,rgba(22,21,18,0) 46%)}
+body.v9-skin .hero-full .hero-copy{justify-content:flex-start}
+body.v9-skin .hero-full .hero-copy{min-height:clamp(480px,62vw,1200px)}
+}
+
+@media (max-width:660px){
+body.v9-skin .hero-full .hero-photo{inset:0 0 auto 0;height:auto;aspect-ratio:5/4;object-position:center}
+body.v9-skin .hero-full::after{background:linear-gradient(to bottom,rgba(22,21,18,0) 0,rgba(22,21,18,0) 70vw,#161512 80vw)}
+body.v9-skin .hero-full .hero-copy{min-height:0;padding:calc(80vw + 14px) 18px 28px}
+body.v9-skin .hero-full .jump{gap:6px 14px}
+body.v9-skin .community .section-head h2{font-size:30px}
+}
+
+/* intro text beside the title, as on the old page */
+body.v9-skin .hero-full .hero-row{display:flex;justify-content:space-between;align-items:flex-end;gap:32px}
+body.v9-skin .hero-full .hero-main{min-width:0}
+body.v9-skin .hero-full p.hero-intro{max-width:340px;margin:0 0 10px;font-size:15px;line-height:1.7;text-shadow:0 1px 12px rgba(0,0,0,.6)}
+body.v9-skin .hero-full .hero-intro .next-link{display:inline-block;margin-top:10px;font-weight:700;color:#EEEAE1;text-decoration:underline;text-underline-offset:4px}
+@media (max-width:660px){
+body.v9-skin .hero-full .hero-row{display:block}
+body.v9-skin .hero-full p.hero-intro{margin:18px 0 0;max-width:none}
+}
+@media (min-width:661px) and (max-width:1000px){body.v9-skin .hero-full .hero-copy{min-height:min(80vw,620px)}}
+/* [Claude] 12 Dec: layout like the old page. Text sits on a dark band above the photo; nothing covers the photo */
+body.v9-skin .hero.hero-full{display:flex;flex-direction:column}
+body.v9-skin .hero-full::after{display:none}
+body.v9-skin .hero-full .hero-copy{order:1;min-height:0;justify-content:flex-start;padding:clamp(48px,6vw,96px) 5.6vw clamp(28px,3vw,44px)}
+body.v9-skin .hero-full .hero-photo{order:2;position:static;inset:auto;width:100%;height:auto;aspect-ratio:16/9;object-fit:cover;object-position:center 100%;display:block}
+body.v9-skin .hero-full h1,body.v9-skin .hero-full p,body.v9-skin .hero-full .hero-kicker,body.v9-skin .hero-full p.hero-intro{text-shadow:none}
+body.v9-skin .hero-full p.hero-intro{color:#c8c6bd}
+@media (min-width:661px) and (max-width:1000px){body.v9-skin .hero-full .hero-copy{min-height:0}}
+@media (max-width:660px){
+body.v9-skin .hero-full .hero-copy{padding:32px 18px 26px}
+body.v9-skin .hero-full .hero-photo{aspect-ratio:5/4;object-position:center}
+}
+@media (min-width:1001px){body.v9-skin .hero-full .hero-photo{aspect-ratio:2/1}}
+/* [Claude] 12 Dec: text back ON the photo, placed like the old page (title left, intro right).
+   The text sits over the mountains; extra room below keeps the people clear of it */
+body.v9-skin .hero.hero-full{display:block;position:relative;overflow:hidden}
+body.v9-skin .hero-full .hero-photo{position:absolute;inset:0;z-index:0;width:100%;height:100%;aspect-ratio:auto;object-fit:cover;object-position:center bottom}
+body.v9-skin .hero-full::after{display:block;content:"";position:absolute;inset:0;z-index:1;pointer-events:none;background:linear-gradient(to bottom,rgba(18,17,15,.82) 0%,rgba(18,17,15,.55) 38%,rgba(18,17,15,0) 62%)}
+body.v9-skin .hero-full .hero-copy{position:relative;z-index:2;min-height:0;justify-content:flex-start;padding:clamp(48px,6vw,96px) 5.6vw 42vw}
+body.v9-skin .hero-full h1,body.v9-skin .hero-full p,body.v9-skin .hero-full .hero-kicker,body.v9-skin .hero-full p.hero-intro{text-shadow:0 1px 14px rgba(0,0,0,.45)}
+body.v9-skin .hero-full p.hero-intro{color:#ecebe4}
+@media (min-width:1001px){body.v9-skin .hero-full .hero-photo{aspect-ratio:auto}}
+@media (min-width:661px) and (max-width:1000px){body.v9-skin .hero-full .hero-copy{padding-bottom:62vw}}
+@media (max-width:660px){
+body.v9-skin .hero-full .hero-copy{padding:32px 18px 112vw}
+body.v9-skin .hero-full .hero-photo{aspect-ratio:auto;object-position:center bottom}
+body.v9-skin .hero-full::after{background:linear-gradient(to bottom,rgba(18,17,15,.85) 0%,rgba(18,17,15,.6) 45%,rgba(18,17,15,0) 66%)}
+}
+/* [Claude] 12 Dec: intro + next-run link sit at the bottom of the photo (phone: bottom over the photo; desktop: bottom-right) */
+body.v9-skin .hero-full .hero-row{position:static}
+body.v9-skin .hero-full p.hero-intro{position:absolute;z-index:3;right:5.6vw;bottom:clamp(24px,3vw,48px);left:auto;max-width:440px;margin:0;text-align:left;color:#f2f1ea}
+body.v9-skin .hero-full::after{background:linear-gradient(to bottom,rgba(18,17,15,.82) 0%,rgba(18,17,15,.55) 34%,rgba(18,17,15,0) 55%,rgba(18,17,15,0) 68%,rgba(18,17,15,.88) 100%)}
+@media (max-width:660px){
+body.v9-skin .hero-full p.hero-intro{left:18px;right:18px;bottom:22px;max-width:none}
+body.v9-skin .hero-full .hero-copy{padding-bottom:128vw}
+body.v9-skin .hero-full::after{background:linear-gradient(to bottom,rgba(18,17,15,.85) 0%,rgba(18,17,15,.55) 38%,rgba(18,17,15,0) 55%,rgba(18,17,15,0) 72%,rgba(18,17,15,.9) 100%)}
+}
+/* [Claude] 12 Dec: hero fits one screen (header 96px desktop / 80px phone) instead of growing with the width */
+body.v9-skin .hero-full .hero-copy{min-height:calc(100svh - 96px);padding-bottom:clamp(120px,12vw,170px)}
+body.v9-skin .hero-full h1{margin:14px 0 12px}
+@media (min-width:1001px){
+body.v9-skin .hero-full .hero-copy{padding-top:clamp(40px,4vw,64px)}
+body.v9-skin .hero-full h1 br{display:none}
+body.v9-skin .hero-full h1{font-size:clamp(56px,6vw,104px);white-space:nowrap}
+}
+@media (min-width:661px) and (max-width:1000px){body.v9-skin .hero-full .hero-copy{min-height:min(calc(100svh - 96px),125vw);padding-bottom:150px}}
+@media (max-width:660px){body.v9-skin .hero-full .hero-copy{min-height:min(calc(100svh - 80px),150vw);padding-bottom:140px}}
