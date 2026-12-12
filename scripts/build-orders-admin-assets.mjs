@@ -8,10 +8,10 @@ import { productThemeSources } from "./product-theme-sources.mjs";
 import { productPublicationAssetModule } from "./product-publication-source.mjs";
 const root = fileURLToPath(new URL("../admin-ui/", import.meta.url));
 const types = { ".html": "text/html; charset=utf-8", ".css": "text/css; charset=utf-8", ".mjs": "text/javascript; charset=utf-8", ".woff2": "font/woff2", ".png": "image/png", ".txt": "text/plain; charset=utf-8" };
-// One menu for every admin page (server-rendered into the HTML, no JS needed). Content/Analytics are intentionally absent until built.
+// One menu for every admin page (server-rendered into the HTML, no JS needed). Content is intentionally absent until built.
 export const MENU = [["overview.html", "/admin/", "ภาพรวม"], ["orders.html", "/admin/orders/", "ออเดอร์"], ["production.html", "/admin/production/", "การผลิต", "รับของ"], ["packing.html", "/admin/packing/", "เตรียมแพ็ก", "แพ็ก"],
   ["shipping.html", "/admin/shipping/", "จัดส่ง"],
-  ["products.html", "/admin/products/", "สินค้า"], ["website.html", "/admin/website/", "เว็บไซต์"], [null, "/admin/events/", "กิจกรรม"], [null, "/admin/media/", "สื่อ"], ["settings.html", "/admin/settings/", "ตั้งค่า"]];
+  ["products.html", "/admin/products/", "สินค้า"], ["website.html", "/admin/website/", "เว็บไซต์"], ["stats.html", "/admin/stats/", "สถิติเว็บ"], [null, "/admin/events/", "กิจกรรม"], [null, "/admin/media/", "สื่อ"], ["settings.html", "/admin/settings/", "ตั้งค่า"]];
 const nav = (page) => {
   const links = MENU.map(([f, href, label], i) => (i === 0 ? '<p class="nav-group">งานประจำวัน</p>' : i === 5 ? '<p class="nav-group">จัดการ NORX</p>' : '') + `<a href="${href}"${(f === page || (page === "product-content.html" && f === "products.html")) ? ' aria-current="page"' : ""}>${label}</a>`).join("");
   const label = page === "product-content.html" ? "สินค้า" : MENU.find(([f]) => f === page)?.[2] || "เมนู";

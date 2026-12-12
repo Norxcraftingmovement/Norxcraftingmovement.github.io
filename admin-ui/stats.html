@@ -1,0 +1,21 @@
+<!doctype html><html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>NORX | สถิติเว็บ</title><link rel="stylesheet" href="/admin/assets/style.css?v=stats-1"></head>
+<body class="stats-page"><a class="skip" href="#main">ข้ามไปเนื้อหา</a><!--NAV-->
+<main id="main" class="stats">
+<div class="stats-top">
+  <div><h1>สถิติเว็บ</h1><p id="live" class="muted" role="status" aria-live="polite">กำลังโหลด…</p></div>
+  <div class="stats-range" role="group" aria-label="ช่วงเวลา">
+    <button type="button" class="secondary" data-days="7" aria-pressed="true">7 วัน</button>
+    <button type="button" class="secondary" data-days="30" aria-pressed="false">30 วัน</button>
+  </div>
+</div>
+<div id="notice" class="notice" role="status" hidden></div>
+<div id="kpis" class="stats-kpis"></div>
+<div class="stats-grid">
+  <section class="stats-card stats-wide" aria-labelledby="h-days"><h2 id="h-days">คนเข้าเว็บรายวัน</h2><p class="muted">นับครั้งที่มีคนเข้าเว็บจากที่อื่น (ไม่นับการกดเปลี่ยนหน้าในเว็บเรา) ตามวันเวลาไทย</p><div id="days" class="stats-days"></div><div id="daysLabel" class="stats-days-label"></div></section>
+  <section class="stats-card" aria-labelledby="h-pages"><h2 id="h-pages">หน้าที่คนเปิดมากที่สุด</h2><ul id="pages" class="stats-rows"></ul></section>
+  <section class="stats-card" aria-labelledby="h-refs"><h2 id="h-refs">คนมาจากไหน</h2><ul id="refs" class="stats-rows"></ul></section>
+  <section class="stats-card" aria-labelledby="h-dev"><h2 id="h-dev">เปิดจากอะไร</h2><ul id="devices" class="stats-rows"></ul></section>
+  <section class="stats-card" aria-labelledby="h-clicks"><h2 id="h-clicks">ปุ่มที่คนกด</h2><p class="muted">ยังไม่เปิดใช้ ตัวนับปุ่มของเราเองจะมาในรอบถัดไป</p></section>
+</div>
+<p class="muted stats-foot">ยอดเข้าชมมาจาก Cloudflare Web Analytics เป็นตัวเลขประมาณ และไม่นับคนที่ใช้ตัวบล็อกโฆษณา · ยอดสมัครและยอดสั่งเสื้อมาจากระบบของ NORX เอง (ไม่รวมออเดอร์ทดสอบและออเดอร์ที่ยกเลิก)</p>
+</main><script type="module" src="/admin/assets/stats-app.mjs?v=stats-1"></script></body></html>

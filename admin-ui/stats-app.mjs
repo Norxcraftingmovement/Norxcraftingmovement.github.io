@@ -1,0 +1,56 @@
+import { $, api, notice, errText, el } from "./common.mjs";
+const fmt = (n) => Number(n || 0).toLocaleString("th-TH");
+const PAGE = { "/": "หน้าแรก", "/events/": "Events (นัดวิ่ง)", "/community/": "Community", "/events/move-kids-2026/": "MOVE KIDS (หน้าสมัคร)", "/home-terrain/": "Home Terrain (เสื้อ)", "/woven-stride/": "Woven Stride (เสื้อ)", "/cart/": "ตะกร้า", "/help/": "ช่วยเหลือ" };
+const REF = { "": "เข้าตรง / ไม่ระบุ", "l.facebook.com": "Facebook", "m.facebook.com": "Facebook", "www.facebook.com": "Facebook", "lm.facebook.com": "Facebook", "www.google.com": "Google", "l.instagram.com": "Instagram", "www.instagram.com": "Instagram", "line.me": "LINE" };
+const DEV = { mobile: "มือถือ", desktop: "คอมพิวเตอร์", tablet: "แท็บเล็ต" };
+const thDay = (d) => new Date(d + "T00:00:00Z").toLocaleDateString("th-TH", { day: "numeric", month: "short", timeZone: "UTC" });
+const change = (now, before) => { if (!before) return ""; const p = Math.round((now - before) / before * 100); return (p >= 0 ? "+" : "") + p + "% จากช่วงก่อน"; };
+
+function rows(id, list, empty) {
+  const ul = $(id); ul.replaceChildren();
+  if (!list.length) { ul.append(el("li", "muted", empty)); return; }
+  const max = Math.max(...list.map((x) => x[1]), 1);
+  for (const [label, n] of list) {
+    const li = el("li"); li.append(el("span", null, label), el("span", "n", fmt(n)));
+    const bar = el("i"), fill = el("b"); fill.style.width = (n / max * 100) + "%"; bar.append(fill); li.append(bar); ul.append(li);
+  }
+}
+function merge(list, key, names) { // Facebook has several hosts: add them up under one name
+  const m = new Map(); for (const x of list) { const k = names[x[key]] ?? x[key]; m.set(k, (m.get(k) || 0) + x.views); }
+  return [...m].sort((a, b) => b[1] - a[1]);
+}
+function kpi(label, value, sub, src) {
+  const d = el("div", "stats-kpi"); d.append(el("span", "muted", label), el("strong", null, value)); if (sub) d.append(el("small", null, sub)); d.append(el("span", "stats-src", src)); return d;
+}
+function render(s) {
+  const w = s.web, k = $("kpis"); k.replaceChildren();
+  const webOk = w.connected && !w.error;
+  k.append(kpi("คนเข้าเว็บ", webOk ? fmt(w.total.visits) : "–", webOk ? change(w.total.visits, w.previous.visits) : (w.connected ? "ดึงจาก Cloudflare ไม่ได้" : "ยังไม่ได้ต่อ Cloudflare"), "Cloudflare"));
+  k.append(kpi("หน้าที่ถูกเปิด", webOk ? fmt(w.total.views) : "–", webOk ? change(w.total.views, w.previous.views) : "", "Cloudflare"));
+  const su = s.signups;
+  k.append(kpi("สมัคร MOVE KIDS", su.connected && !su.error ? fmt(su.count) : "–", su.connected && !su.error ? "รวมทั้งหมด " + fmt(su.allTime) + " คน" : (su.connected ? su.error : "ยังไม่ได้ต่อฐานข้อมูลงานวิ่ง"), "ระบบสมัครของ NORX"));
+  k.append(kpi("ออเดอร์เสื้อ", fmt(s.orders.orders), fmt(s.orders.pieces) + " ตัว", "ระบบออเดอร์ของ NORX"));
+  const days = $("days"), lab = $("daysLabel"); days.replaceChildren(); lab.replaceChildren();
+  if (webOk) {
+    const max = Math.max(...w.daily.map((d) => d.visits), 1);
+    for (const d of w.daily) { const b = el("div"); b.style.height = Math.max(d.visits / max * 100, 1) + "%"; b.title = thDay(d.day) + ": " + fmt(d.visits) + " ครั้ง"; days.append(b); }
+    lab.append(el("span", null, thDay(w.daily[0].day)), el("span", null, thDay(w.daily.at(-1).day)));
+    rows("pages", w.pages.map((p) => [PAGE[p.path] ?? p.path, p.views]), "ยังไม่มีข้อมูล");
+    rows("refs", merge(w.referrers, "host", REF), "ยังไม่มีข้อมูล");
+    rows("devices", merge(w.devices, "type", DEV), "ยังไม่มีข้อมูล");
+  } else {
+    const why = w.connected ? "ดึงข้อมูลจาก Cloudflare ไม่ได้: " + w.error : "ยังไม่ได้ใส่คีย์ Cloudflare (CF_ANALYTICS_TOKEN) ในหลังบ้าน";
+    days.append(el("p", "muted", why)); for (const id of ["pages", "refs", "devices"]) rows(id, [], "รอเชื่อม Cloudflare");
+  }
+  $("live").textContent = thDay(s.range.from) + " – " + thDay(s.range.to) + (webOk ? " · ยอดเข้าชมอัปเดตทุก 10 นาที" : "");
+}
+let current = 7;
+async function load(days) {
+  current = days;
+  for (const b of document.querySelectorAll(".stats-range button")) b.setAttribute("aria-pressed", String(+b.dataset.days === days));
+  $("live").textContent = "กำลังโหลด…";
+  try { const s = await api("/api/admin/stats?days=" + days); if (days === current) { notice($("notice"), ""); render(s); } }
+  catch (e) { notice($("notice"), errText(e), true); $("live").textContent = ""; }
+}
+for (const b of document.querySelectorAll(".stats-range button")) b.addEventListener("click", () => load(+b.dataset.days));
+load(7);

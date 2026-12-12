@@ -1,0 +1,92 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { DatabaseSync } from "node:sqlite";
+import { readFileSync } from "node:fs";
+import worker from "../src/orders-admin-worker.mjs";
+import * as svc from "../src/orders-service.mjs";
+import { statsRange, visitsQuery, webVisits, signupStats, siteStats, _clearStatsCache } from "../src/site-stats.mjs";
+import { setupV1, orderInput, call, d1, NOW } from "./helpers/orders-env.mjs";
+
+const ACC = "0123456789abcdef0123456789abcdef"; // synthetic account id preflight-allow
+const NOW12 = Date.parse("2026-12-12T08:00:00Z"); // 15:00 in Bangkok
+
+test("range: Bangkok days, previous period of the same length, only 7 or 30", () => {
+  const r = statsRange(7, NOW12);
+  assert.equal(r.list[0], "2026-12-06"); assert.equal(r.list.at(-1), "2026-12-12"); assert.equal(r.list.length, 7);
+  assert.equal(r.start, "2026-12-05T17:00:00.000Z"); assert.equal(r.prevStart, "2026-11-28T17:00:00.000Z"); assert.equal(r.prevEnd, r.start);
+  assert.equal(statsRange(999, NOW12).days, 7); assert.equal(statsRange(30, NOW12).list.length, 30);
+});
+
+test("query: account + live host by default, site tag when set, nothing else from env reaches it", () => {
+  const r = statsRange(7, NOW12);
+  const q = visitsQuery({ CF_ACCOUNT_ID: ACC }, r);
+  assert.match(q, /accountTag:"0123456789abcdef0123456789abcdef"/); assert.match(q, /requestHost:"norxcraftingmovement\.com"/); assert.match(q, /bot:0/); // synthetic preflight-allow
+  assert.match(q, /datetime_geq:"2026-12-05T17:00:00Z"/);
+  assert.match(visitsQuery({ CF_ACCOUNT_ID: ACC, CF_WA_SITE_TAG: "f".repeat(32) }, r), /siteTag:"f{32}"/);
+  assert.doesNotMatch(visitsQuery({ CF_ACCOUNT_ID: ACC, CF_WA_SITE_TAG: '"){evil}' }, r), /evil/);
+});
+
+test("web visits: not connected without token; Bangkok day buckets; own host dropped from referrers; cached 10 min; errors shown, not thrown", async () => {
+  _clearStatsCache();
+  const r = statsRange(7, NOW12);
+  assert.deepEqual(await webVisits({}, r), { connected: false });
+  assert.deepEqual(await webVisits({ CF_ANALYTICS_TOKEN: "t", CF_ACCOUNT_ID: "nope" }, r), { connected: false });
+  let calls = 0, sent;
+  const fetchImpl = async (url, init) => { calls++; sent = init; return Response.json({ data: { viewer: { accounts: [{
+    total: [{ count: 50, sum: { visits: 20 } }], prev: [{ count: 25, sum: { visits: 10 } }],
+    hours: [{ count: 3, sum: { visits: 2 }, dimensions: { datetimeHour: "2026-12-05T17:00:00Z" } }, { count: 4, sum: { visits: 1 }, dimensions: { datetimeHour: "2026-12-06T16:00:00Z" } }],
+    pages: [{ count: 30, dimensions: { requestPath: "/" } }],
+    refs: [{ count: 9, sum: { visits: 9 }, dimensions: { refererHost: "l.facebook.com" } }, { count: 40, sum: { visits: 0 }, dimensions: { refererHost: "norxcraftingmovement.com" } }, { count: 5, sum: { visits: 5 }, dimensions: { refererHost: "" } }],
+    devices: [{ count: 45, dimensions: { deviceType: "mobile" } }] }] } } }); };
+  const env = { CF_ANALYTICS_TOKEN: "secret-token-value", CF_ACCOUNT_ID: ACC };
+  const v = await webVisits(env, r, { fetchImpl, now: NOW12 });
+  assert.equal(sent.headers.Authorization, "Bearer secret-token-value");
+  assert.equal(v.total.visits, 20); assert.equal(v.previous.views, 25);
+  assert.deepEqual(v.daily.slice(0, 2).map((d) => d.visits), [3, 0]); // both hours fall on Bangkok 6 Dec
+  assert.deepEqual(v.referrers.map((x) => x.host), ["l.facebook.com", ""]);
+  assert.ok(!JSON.stringify(v).includes("secret-token-value"));
+  await webVisits(env, r, { fetchImpl, now: NOW12 + 60e3 }); assert.equal(calls, 1, "cached");
+  await webVisits(env, r, { fetchImpl, now: NOW12 + 11 * 60e3 }); assert.equal(calls, 2, "refreshed after 10 min");
+  _clearStatsCache();
+  const bad = await webVisits(env, r, { fetchImpl: async () => Response.json({ data: null, errors: [{ message: "unknown field datetimeHour" }] }), now: NOW12 });
+  assert.deepEqual(bad, { connected: true, error: "unknown field datetimeHour" });
+  _clearStatsCache();
+  assert.equal((await webVisits(env, r, { fetchImpl: async () => { throw new Error("down"); }, now: NOW12 })).connected, true);
+});
+
+test("sign-ups: counts only, in range, previous period, all time; missing binding = not connected", async () => {
+  const sqlite = new DatabaseSync(":memory:");
+  sqlite.exec(readFileSync(new URL("../migrations/events/0001_move_kids.sql", import.meta.url), "utf8"));
+  const add = (k, at) => sqlite.prepare("INSERT INTO move_kids_registrations(request_key,reference,payload,created_at) VALUES (?,?,?,?)").run(k, "R-" + k, '{"name":"secret child"}', at);
+  add("a", "2026-12-07 03:00:00"); add("b", "2026-12-11 10:00:00"); add("c", "2026-12-01 10:00:00"); add("d", "2026-11-01 10:00:00");
+  const r = statsRange(7, NOW12);
+  const s = await signupStats({ EVENTS_DB: d1(sqlite) }, r);
+  assert.deepEqual(s, { connected: true, count: 2, previous: 1, allTime: 4 });
+  assert.deepEqual(await signupStats({}, r), { connected: false });
+  assert.equal((await signupStats({ EVENTS_DB: { prepare() { throw new Error("x"); } } }, r)).error, "อ่านยอดสมัครไม่ได้");
+});
+
+test("HTTP: owner gets page and numbers (real orders only); everyone else 403 with no data", async () => {
+  _clearStatsCache();
+  const { env, ctx } = await setupV1();
+  await svc.submitOrder(env, orderInput(), { now: NOW });
+  const page = await call(worker, env, ctx, "/admin/stats/");
+  assert.equal(page.status, 200); const html = await page.text(); assert.match(html, /สถิติเว็บ/); assert.match(html, /href="\/admin\/stats\/" aria-current="page"/);
+  const res = await call(worker, env, ctx, "/api/admin/stats?days=30"); assert.equal(res.status, 200);
+  const body = await res.json(); assert.equal(body.range.days, 30); assert.equal(body.web.connected, false); assert.equal(body.signups.connected, false);
+  assert.equal(typeof body.orders.orders, "number");
+  for (const bad of [{}, { access: { aud: "aud", getIdentity: async () => ({ email: "intruder@example.test" }) } }]) {
+    for (const p of ["/admin/stats/", "/api/admin/stats"]) assert.equal((await call(worker, env, bad, p)).status, 403);
+  }
+  assert.equal((await call(worker, env, ctx, "/api/admin/stats", { method: "POST", body: {} })).status, 405);
+});
+
+test("siteStats: an order inside the range counts, a test order does not", async () => {
+  const { env, sqlite } = await setupV1();
+  const now = Date.parse("2026-12-03T05:00:00Z");
+  await svc.submitOrder(env, orderInput(), { now: now - 3600e3 });
+  const s = await siteStats(env, 7, { now });
+  assert.equal(s.orders.orders, 1); assert.equal(s.orders.pieces, 2);
+  sqlite.exec("UPDATE orders SET is_test=1");
+  assert.equal((await siteStats(env, 7, { now })).orders.orders, 0);
+});

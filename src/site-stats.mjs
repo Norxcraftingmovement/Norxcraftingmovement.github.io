@@ -1,0 +1,103 @@
+// Website statistics for the owner's Admin page /admin/stats/ (read-only, counts only, no personal data).
+// 1. Visits / page views: Cloudflare Web Analytics (RUM beacon that Cloudflare injects on the live site), read through the
+//    GraphQL Analytics API with a read-only token (Account > Account Analytics > Read) kept as the Worker secret
+//    CF_ANALYTICS_TOKEN, plus the plain variable CF_ACCOUNT_ID. Optional variable CF_WA_SITE_TAG narrows to one
+//    Web Analytics site; without it the query filters on the live host name.
+// 2. Shirt orders: ORDERS_DB (already bound). 3. MOVE KIDS sign-ups: EVENTS_DB (norx-events), COUNT only, when bound.
+// Every part degrades on its own: a missing token or binding shows "not connected" instead of failing the page.
+const BKK = 7 * 3600e3, DAY = 864e5;
+const GRAPHQL = "https://api.cloudflare.com/client/v4/graphql";
+export const STATS_HOST = "norxcraftingmovement.com";
+const HEX32 = /^[0-9a-f]{32}$/, TAG = /^[0-9a-f]{32}$/;
+
+/** Bangkok calendar day "YYYY-MM-DD" of an epoch ms. */
+export const bkkDay = (ms) => new Date(ms + BKK).toISOString().slice(0, 10);
+/** Range of `days` Bangkok days ending today, plus the same-length period before it. All bounds are UTC ISO strings. */
+export function statsRange(days, now = Date.now()) {
+  const d = days === 30 ? 30 : 7;
+  const todayStart = Date.parse(bkkDay(now) + "T00:00:00Z") - BKK; // Bangkok midnight today, as UTC ms
+  const start = todayStart - (d - 1) * DAY, end = now, prevStart = start - d * DAY;
+  const list = Array.from({ length: d }, (_, i) => bkkDay(start + i * DAY));
+  const iso = (ms) => new Date(ms).toISOString(); // same shape as orders.created_at, so text comparison is exact
+  return { days: d, start: iso(start), end: iso(end), prevStart: iso(prevStart), prevEnd: iso(start), list };
+}
+
+const memo = new Map(); // per isolate: { at, value } keyed by days. Keeps us far below 300 GraphQL queries / 5 min.
+export const _clearStatsCache = () => memo.clear();
+
+export function visitsQuery(env, r) {
+  const site = TAG.test(env.CF_WA_SITE_TAG ?? "") ? `{siteTag:"${env.CF_WA_SITE_TAG}"}` : `{requestHost:"${STATS_HOST}"}`;
+  const t = (x) => x.replace(/\.\d{3}Z$/, "Z");
+  const f = (a, b) => `{AND:[{datetime_geq:"${t(a)}",datetime_leq:"${t(b)}"},{bot:0},${site}]}`;
+  const cur = f(r.start, r.end), prev = f(r.prevStart, r.prevEnd);
+  return `{viewer{accounts(filter:{accountTag:"${env.CF_ACCOUNT_ID}"}){
+total:rumPageloadEventsAdaptiveGroups(limit:1,filter:${cur}){count sum{visits}}
+prev:rumPageloadEventsAdaptiveGroups(limit:1,filter:${prev}){count sum{visits}}
+hours:rumPageloadEventsAdaptiveGroups(limit:1000,filter:${cur},orderBy:[datetimeHour_ASC]){count sum{visits} dimensions{datetimeHour}}
+pages:rumPageloadEventsAdaptiveGroups(limit:8,filter:${cur},orderBy:[count_DESC]){count dimensions{requestPath}}
+refs:rumPageloadEventsAdaptiveGroups(limit:8,filter:${cur},orderBy:[count_DESC]){count sum{visits} dimensions{refererHost}}
+devices:rumPageloadEventsAdaptiveGroups(limit:5,filter:${cur},orderBy:[count_DESC]){count dimensions{deviceType}}
+}}}`;
+}
+
+const num = (x) => (Number.isFinite(+x) ? +x : 0);
+export function shapeVisits(acc, r) {
+  const one = (rows) => ({ views: num(rows?.[0]?.count), visits: num(rows?.[0]?.sum?.visits) });
+  const byDay = Object.fromEntries(r.list.map((d) => [d, { views: 0, visits: 0 }]));
+  for (const h of acc.hours ?? []) { const d = bkkDay(Date.parse(h.dimensions?.datetimeHour)); if (byDay[d]) { byDay[d].views += num(h.count); byDay[d].visits += num(h.sum?.visits); } }
+  const ownHost = (h) => !h || h === STATS_HOST || h.endsWith("." + STATS_HOST);
+  return {
+    total: one(acc.total), previous: one(acc.prev),
+    daily: r.list.map((d) => ({ day: d, ...byDay[d] })),
+    pages: (acc.pages ?? []).map((p) => ({ path: String(p.dimensions?.requestPath ?? "").slice(0, 120), views: num(p.count) })),
+    referrers: (acc.refs ?? []).filter((x) => !ownHost(x.dimensions?.refererHost) || x.dimensions?.refererHost === "").map((x) => ({ host: String(x.dimensions?.refererHost ?? "").slice(0, 80), views: num(x.count), visits: num(x.sum?.visits) })),
+    devices: (acc.devices ?? []).map((x) => ({ type: String(x.dimensions?.deviceType ?? "").slice(0, 20), views: num(x.count) })),
+  };
+}
+
+/** Cloudflare Web Analytics numbers, or { connected:false } when not set up, or { connected:true, error } on failure. */
+export async function webVisits(env, r, { fetchImpl = fetch, now = Date.now() } = {}) {
+  if (!env.CF_ANALYTICS_TOKEN || !HEX32.test(env.CF_ACCOUNT_ID ?? "")) return { connected: false };
+  const hit = memo.get(r.days);
+  if (hit && now - hit.at < 10 * 60e3) return hit.value;
+  let value;
+  try {
+    const res = await fetchImpl(GRAPHQL, { method: "POST", headers: { Authorization: "Bearer " + env.CF_ANALYTICS_TOKEN, "Content-Type": "application/json" }, body: JSON.stringify({ query: visitsQuery(env, r) }) });
+    const body = await res.json().catch(() => null);
+    const acc = body?.data?.viewer?.accounts?.[0];
+    if (!res.ok || body?.errors?.length || !acc) {
+      // Cloudflare's own error text (no token in it) helps fix a wrong field name or permission; trimmed and never cached long.
+      const msg = (body?.errors ?? []).map((e) => String(e?.message ?? "")).join(" | ").slice(0, 300) || "HTTP " + res.status;
+      return { connected: true, error: msg };
+    }
+    value = { connected: true, updatedAt: new Date(now).toISOString(), ...shapeVisits(acc, r) };
+  } catch { return { connected: true, error: "ติดต่อ Cloudflare ไม่ได้" }; }
+  memo.set(r.days, { at: now, value });
+  return value;
+}
+
+const between = (col) => `${col} >= ?1 AND ${col} < ?2`;
+/** Shirt orders created in the period (real orders only, cancelled excluded): count, pieces, baht. */
+export async function orderStats(env, r) {
+  const q = (a, b) => env.ORDERS_DB.prepare(`SELECT COUNT(DISTINCT o.id) orders, COALESCE(SUM(i.qty),0) pieces FROM orders o LEFT JOIN order_items i ON i.order_id=o.id
+    WHERE o.is_test=0 AND o.fulfillment_status!='cancelled' AND o.payment_status!='cancelled' AND ${between("o.created_at")}`).bind(a, b).first();
+  const [cur, prev] = await Promise.all([q(r.start, r.end), q(r.prevStart, r.prevEnd)]);
+  return { orders: num(cur?.orders), pieces: num(cur?.pieces), previousOrders: num(prev?.orders) };
+}
+
+/** MOVE KIDS sign-ups (rows in norx-events), counts only. created_at is SQLite CURRENT_TIMESTAMP ("YYYY-MM-DD HH:MM:SS", UTC). */
+export async function signupStats(env, r) {
+  if (!env.EVENTS_DB) return { connected: false };
+  const sql = (s) => s.replace("T", " ").replace("Z", "");
+  try {
+    const q = (a, b) => env.EVENTS_DB.prepare(`SELECT COUNT(*) n FROM move_kids_registrations WHERE ${between("created_at")}`).bind(sql(a), sql(b)).first();
+    const [cur, prev, all] = await Promise.all([q(r.start, r.end), q(r.prevStart, r.prevEnd), env.EVENTS_DB.prepare("SELECT COUNT(*) n FROM move_kids_registrations").first()]);
+    return { connected: true, count: num(cur?.n), previous: num(prev?.n), allTime: num(all?.n) };
+  } catch { return { connected: true, error: "อ่านยอดสมัครไม่ได้" }; }
+}
+
+export async function siteStats(env, days, opts = {}) {
+  const r = statsRange(+days, opts.now);
+  const [web, orders, signups] = await Promise.all([webVisits(env, r, opts), orderStats(env, r), signupStats(env, r)]);
+  return { range: { days: r.days, from: r.list[0], to: r.list.at(-1) }, web, orders, signups };
+}

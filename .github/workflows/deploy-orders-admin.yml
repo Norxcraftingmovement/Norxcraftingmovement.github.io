@@ -15,7 +15,8 @@
 #   - The Cloudflare token is an ENVIRONMENT secret of `orders-admin-production`, so it is unreachable until Approve.
 #     If the environment or secret is missing, the job stops before anything is uploaded.
 #   - Only the Worker norx-orders is touched. Routes, dashboard variables and secrets are kept (keep_vars, no routes).
-#   - Same settings as the hand-run packages used on 11 Dec 2026 (D1 ORDERS_DB only, compatibility date 2026-11-26).
+#   - Same settings as the hand-run packages used on 11 Dec 2026 (D1 ORDERS_DB, compatibility date 2026-11-26), plus
+#     since 12 Dec 2026 D1 EVENTS_DB (norx-events, counts for the stats page) and the variable CF_ACCOUNT_ID.
 #   - The shop steps use their own environment secret CLOUDFLARE_SHOP_API_TOKEN (a token that can deploy only
 #     norx-orders-public). Without it they stop before touching anything.
 #   - The shop step first checks, read-only, that norx-orders-public exists with its bindings ORDERS_DB, ORDERS_LIMITER
@@ -47,6 +48,9 @@ env:
   CLOUDFLARE_ACCOUNT_ID: cc2d12d6a30349d1a045b52351e4d4f9
   ORDERS_D1_NAME: norx-orders-production
   ORDERS_D1_ID: d32d8e97-5043-4eb2-a59a-373e50d507b3
+  # Read-only use: the Admin stats page counts MOVE KIDS sign-ups in norx-events (COUNT only, no names).
+  EVENTS_D1_NAME: norx-events
+  EVENTS_D1_ID: 7c78c89c-533e-43f1-9267-f0521a7068d5 # same id as wrangler.jsonc; not a secret  preflight-allow
 
 jobs:
   check:

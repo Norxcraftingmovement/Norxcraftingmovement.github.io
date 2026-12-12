@@ -8,6 +8,7 @@ import { UserError } from "./orders-core.mjs";
 import * as pay from "./payments.mjs";
 import { getHome, reviewHome, publishHome } from "./website-home.mjs";
 import { saveHomeRequest, websiteJson } from "./website-home-request.mjs";
+import { siteStats } from "./site-stats.mjs";
 
 import { productPublicationState, reviewProduct, publishProduct } from "./product-publication.mjs";
 import { saveContentRequest } from "./product-content-request.mjs";
@@ -46,6 +47,8 @@ const routes = [
   ["PUT", /^\/api\/admin\/website\/home$/, "write", async(r,env,a)=>api.json({ok:true,...await saveHomeRequest(r,env,a)})],
   ["POST", /^\/api\/admin\/website\/home\/review$/, "write", async(r,env,a)=>api.json({ok:true,...await reviewHome(env,a,await websiteJson(r))})],
   ["POST", /^\/api\/admin\/website\/home\/publish$/, "write", async(r,env,a)=>api.json({ok:true,...await publishHome(env,a,await websiteJson(r))})],
+  ["GET", /^\/admin\/stats\/?$/, "page", () => page("stats.html")],
+  ["GET", /^\/api\/admin\/stats$/, "api", async (r, env) => api.json({ ok: true, ...(await siteStats(env, new URL(r.url).searchParams.get("days") === "30" ? 30 : 7)) })],
   ["GET", /^\/api\/admin\/overview$/, "api", async (r, env) => api.json(await overview(env))],
   ["GET", /^\/api\/admin\/settings\/sender$/, "api", (r, env) => api.senderResponse(env)],
   ["PUT", /^\/api\/admin\/settings\/sender$/, "write", (r, env, a) => api.putSender(r, env, a)],

@@ -232,3 +232,20 @@ body.print-surface main{width:auto;max-width:760px;margin:0 auto;padding:20px 16
 .print-top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:8px 16px;background:var(--ink);color:var(--cream)}
 .print-top a{color:var(--cream);display:inline-flex;align-items:center;min-height:44px}
 .print-ui .panel{margin-top:16px}.print-ui ul.list{max-height:420px;overflow:auto}.print-ui .row button{flex:0 1 auto}
+/* Website statistics (/admin/stats/) */
+.stats-top{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:12px;margin-bottom:16px}
+.stats-range{display:flex;gap:8px}.stats-range button{min-height:44px}.stats-range button[aria-pressed=true]{background:#20211f;color:#fff;border-color:#20211f}
+.stats-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(200px,100%),1fr));gap:12px;margin:16px 0}
+.stats-kpi{background:#fff;border:1px solid var(--line,#deded7);border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:2px}
+.stats-kpi strong{font-size:clamp(30px,5vw,40px);line-height:1.15;font-variant-numeric:tabular-nums}.stats-kpi small{font-size:14px}
+.stats-src{align-self:flex-start;font-size:12px;border:1px solid var(--line,#deded7);border-radius:5px;padding:0 6px;margin-top:6px;color:#62635c}
+.stats-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(320px,100%),1fr));gap:12px}
+.stats-card{background:#fff;border:1px solid var(--line,#deded7);border-radius:16px;padding:20px}.stats-card h2{margin:0 0 4px}.stats-wide{grid-column:1/-1}
+.stats-days{display:flex;align-items:flex-end;gap:4px;height:160px;border-bottom:1px solid var(--line,#deded7);margin-top:12px}
+.stats-days div{flex:1;background:#20211f;border-radius:4px 4px 0 0;min-width:0}.stats-days p{align-self:center;margin:auto}
+.stats-days-label{display:flex;justify-content:space-between;font-size:13px;color:#62635c;margin-top:6px}
+.stats-rows{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:10px}
+.stats-rows li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;overflow-wrap:anywhere}
+.stats-rows .n{font-weight:700;font-variant-numeric:tabular-nums}
+.stats-rows i{grid-column:1/-1;height:8px;border-radius:4px;background:#ecebe4;overflow:hidden;display:block}.stats-rows i b{display:block;height:100%;background:#ed713b}
+.stats-foot{font-size:13px;margin-top:24px}
