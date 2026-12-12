@@ -39,7 +39,8 @@
   ],
   "vars": {
     "EVENTS_REGISTRATION_OPEN": "admin",
-    "MEDIA_ADMIN_ENABLED": "0"
+    "MEDIA_ADMIN_ENABLED": "0",
+    "CLICK_TRACKING": "1"
   },
   "previews": {
     "vars": {
@@ -47,9 +48,16 @@
       "EVENTS_QA_MODE": "0",
       "MEDIA_DEMO": "1",
       "MEDIA_ADMIN_ENABLED": "0",
-      "EVENT_ADMIN_DEMO": "1"
+      "EVENT_ADMIN_DEMO": "1",
+      "CLICK_TRACKING": "0"
     }
   },
+  "analytics_engine_datasets": [
+    {
+      "binding": "CLICKS",
+      "dataset": "norx_site_clicks"
+    }
+  ],
   "r2_buckets": [
     {
       "binding": "MEDIA_BUCKET",

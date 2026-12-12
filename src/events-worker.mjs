@@ -2,6 +2,7 @@ import { registrationState, slug } from "./event-registration-control.mjs";
 import { eventAdminFetch } from "./event-admin-worker.mjs";
 import { mediaFetch } from "./media-worker.mjs";
 import { adminEntry, consolePath } from "./admin-console.mjs";
+import { clickFetch } from "./site-clicks.mjs";
 const route = "/api/events/move-kids-2026/registration";
 const qaRoute = "/api/events/move-kids-2026/qa";
 const qaOrigin = "https://feature-move-kids-qa-norx-crafting-movement.norx-craftingmovement.workers.dev";
@@ -152,6 +153,8 @@ export default {
     if (eventAdmin) return eventAdmin;
     const media = await mediaFetch(request, env);
     if (media) return media;
+    const click = await clickFetch(request, env);
+    if (click) return click;
     const url = new URL(request.url);
     if (url.pathname === qaRoute) return runQA(request, env, url);
     if (url.pathname !== route) return env.ASSETS.fetch(request);
