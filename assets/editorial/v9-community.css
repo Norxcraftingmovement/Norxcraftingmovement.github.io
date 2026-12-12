@@ -44,3 +44,13 @@ body.v9-skin .hero-full .hero-copy{min-height:0;padding:calc(80vw + 14px) 18px 2
 body.v9-skin .hero-full .jump{gap:6px 14px}
 body.v9-skin .community .section-head h2{font-size:30px}
 }
+
+/* intro text beside the title, as on the old page */
+body.v9-skin .hero-full .hero-row{display:flex;justify-content:space-between;align-items:flex-end;gap:32px}
+body.v9-skin .hero-full .hero-main{min-width:0}
+body.v9-skin .hero-full p.hero-intro{max-width:340px;margin:0 0 10px;font-size:15px;line-height:1.7;text-shadow:0 1px 12px rgba(0,0,0,.6)}
+body.v9-skin .hero-full .hero-intro .next-link{display:inline-block;margin-top:10px;font-weight:700;color:#EEEAE1;text-decoration:underline;text-underline-offset:4px}
+@media (max-width:660px){
+body.v9-skin .hero-full .hero-row{display:block}
+body.v9-skin .hero-full p.hero-intro{margin:18px 0 0;max-width:none}
+}
