@@ -42,3 +42,4 @@ body.v9-skin #upcoming .ev-none{margin:8px 0 0;font-size:18px;line-height:1.6}
 body.v9-skin .event[hidden],body.v9-skin .ev-none[hidden],body.v9-skin .ev-status[hidden]{display:none}
 body.v9-skin #past .button.all{margin-top:16px}
 #upcoming .ev-fit{margin-top:.25rem;font-size:.92em;opacity:.8}
+#upcoming .nw{white-space:nowrap}
