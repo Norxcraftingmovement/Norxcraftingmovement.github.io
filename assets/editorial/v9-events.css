@@ -59,3 +59,11 @@ body.v9-skin #upcoming.is-empty .first-time h3{font-size:clamp(28px,6vw,40px);li
 body.v9-skin #upcoming.is-empty .first-time .ft-lead{font-size:20px;line-height:1.5}
 body.v9-skin #upcoming.is-empty .first-time p{font-size:17px}
 body.v9-skin #upcoming.is-empty .ev-none{margin-top:32px;padding-top:28px;border-top:1px solid rgba(22,21,18,.22)}
+
+/* [Claude] next-run facts: one labelled row per field (matches future back-office fields) */
+body.v9-skin .event.next .ev-facts{margin:14px 0 0;padding:0;border-top:1px solid rgba(22,21,18,.18)}
+body.v9-skin .event.next .ev-facts>div{display:grid;grid-template-columns:5.5em minmax(0,1fr);gap:12px;padding:10px 0;border-bottom:1px solid rgba(22,21,18,.18)}
+body.v9-skin .event.next .ev-facts dt{margin:0;font-size:13px;font-weight:700;letter-spacing:.02em;color:rgba(22,21,18,.62);padding-top:2px}
+body.v9-skin .event.next .ev-facts dd{margin:0;font-size:16px;line-height:1.55}
+body.v9-skin .event.next .ev-facts b{font-weight:700}
+body.v9-skin .event.next .ev-facts .ev-place a{color:inherit;text-decoration:underline;text-underline-offset:3px;white-space:nowrap}
