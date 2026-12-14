@@ -1,8 +1,15 @@
-(() => {
-  if (location.hostname !== "candidate-next-run-1214-norx-crafting-movement.norx-craftingmovement.workers.dev") return;
+(async () => {
+  const shared = location.origin === "http://127.0.0.1:8764";
+  if (!shared && location.hostname !== "candidate-next-run-1214-norx-crafting-movement.norx-craftingmovement.workers.dev") return;
   const key = "norx.next-run-demo.v1";
   const sample = {title:"NORX Morning Run (จำลอง)", start:"2027-01-17T06:30", place:"ลานนัดพบ A (จำลอง)", status:"published", closed:true, organizer:"NORX"};
-  function read() {
+  async function read() {
+    if (shared) {
+      const url = form ? "/admin/events/next-run" : "/api/events/next-run";
+      const response = await fetch(url,{cache:"no-store"});
+      if (!response.ok) throw Error("read");
+      return response.json();
+    }
     const value = localStorage.getItem(key);
     const rows = value === null ? [sample] : JSON.parse(value);
     if (!Array.isArray(rows) || rows.some(row => !row || typeof row.title !== "string" ||
@@ -15,16 +22,22 @@
   if (form) {
     const fields = form.elements, result = document.getElementById("run-result");
     try {
-      const row = read()[0] || sample;
+      const row = (await read())[0] || sample;
       for (const name of ["title","start","place","status"]) fields[name].value = row[name];
       fields.closed.checked = row.closed;
     } catch { result.textContent = "อ่านข้อมูลนัดจำลองไม่สำเร็จ"; return; }
-    form.onsubmit = event => {
+    form.onsubmit = async event => {
       event.preventDefault();
       try {
-        const rows = read();
-        rows[0] = {...sample, ...Object.fromEntries(new FormData(form)), closed:fields.closed.checked};
-        localStorage.setItem(key,JSON.stringify(rows));
+        const record = {...sample, ...Object.fromEntries(new FormData(form)), closed:fields.closed.checked};
+        if (shared) {
+          const response = await fetch("/admin/events/next-run",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(record)});
+          if (!response.ok) throw Error("save");
+        } else {
+          const rows = await read();
+          rows[0] = record;
+          localStorage.setItem(key,JSON.stringify(rows));
+        }
         result.textContent = "บันทึกนัดจำลองแล้ว";
       } catch { result.textContent = "บันทึกนัดจำลองไม่สำเร็จ"; }
     };
@@ -36,11 +49,11 @@
   const empty = section.querySelector(home ? ".fn-none" : ".ev-none");
   const message = empty.querySelector("p"), original = message.textContent;
   let timer;
-  function render() {
+  async function render() {
     clearTimeout(timer);
     let row, failed = false;
     try {
-      row = read().filter(item => item.organizer === "NORX" && item.status === "published" && timestamp(item) > Date.now())
+      row = (await read()).filter(item => item.organizer === "NORX" && item.status === "published" && timestamp(item) > Date.now())
         .sort((a,b) => timestamp(a)-timestamp(b))[0];
     } catch { failed = true; }
     section.classList.toggle("is-empty", !row);
