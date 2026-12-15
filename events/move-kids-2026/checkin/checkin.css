@@ -1,0 +1,23 @@
+*{box-sizing:border-box}
+body{margin:0;background:#1a1a18;color:#f2efe7;font:17px/1.5 Arial,"Noto Sans Thai","Sukhumvit Set",Thonburi,Tahoma,sans-serif;min-height:100dvh}
+.sc{max-width:480px;margin:auto;padding:28px 18px 40px}
+.sc-brand{margin:0;color:#a9d68f;font-weight:700;font-size:14px}
+h1{font-size:34px;line-height:1.1;margin:6px 0 22px}
+label{display:block;font-weight:700;margin-bottom:8px}
+input{width:100%;min-height:60px;font-size:24px;letter-spacing:.04em;padding:10px 14px;border:0;border-radius:14px;background:#fff;color:#1a1a18}
+button{font:inherit;cursor:pointer}
+.sc-main{width:100%;min-height:60px;margin-top:14px;border:0;border-radius:14px;background:#a9d68f;color:#1a1a18;font-size:20px;font-weight:700}
+.sc-main:disabled{opacity:.5}
+.sc-link{display:block;margin:14px auto 0;min-height:44px;background:none;border:0;color:#d9d7cd;text-decoration:underline}
+.sc-small,.sc-note{color:#c9c7bd;font-size:14px}
+.sc-note{background:#33332d;padding:12px 14px;border-radius:12px;color:#f2efe7}
+.sc-lead{font-size:19px;font-weight:700;margin:0 0 12px}
+.sc-people{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.sc-people button{width:100%;min-height:64px;display:flex;align-items:center;gap:12px;padding:10px 14px;border-radius:14px;border:2px solid #57584f;background:#26261f;color:#f2efe7;text-align:left;font-size:20px;font-weight:700}
+.sc-people button[aria-pressed=true]{border-color:#a9d68f;background:#2f3a27}
+.sc-people button:disabled{opacity:.6}
+.sc-box{width:32px;height:32px;flex:none;border-radius:8px;border:2px solid #a9d68f;display:flex;align-items:center;justify-content:center;font-size:22px}
+.sc-sub{display:block;font-size:13px;font-weight:400;color:#c9c7bd}
+.sc-ok{font-size:72px;line-height:1;margin:8px 0;color:#a9d68f}
+.sc-msg{margin-top:16px;padding:12px 14px;border-radius:12px;background:#4a221a;color:#ffd9cf}
+:focus-visible{outline:3px solid #f2c879;outline-offset:2px}

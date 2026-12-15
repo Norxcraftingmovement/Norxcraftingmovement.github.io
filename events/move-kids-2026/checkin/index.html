@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>เช็กอินด้วยตัวเอง | MOVE KIDS 2026 | NORX</title>
+<meta name="description" content="หน้าเช็กอินด้วยตัวเองสำหรับผู้สมัคร MOVE KIDS 2026 ที่โต๊ะลงทะเบียน กรอกเบอร์โทรที่ใช้ตอนสมัครเพื่อเช็กอิน">
+<link rel="stylesheet" href="checkin.css">
+</head>
+<body>
+<main class="sc">
+  <p class="sc-brand">NORX · MOVE KIDS 2026</p>
+  <h1>เช็กอินด้วยตัวเอง</h1>
+  <p id="sc-closed" class="sc-note" hidden>หน้านี้เปิดเฉพาะวันงาน ถ้ามาถึงงานแล้ว ไปที่โต๊ะลงทะเบียนได้เลย</p>
+
+  <section id="sc-step1">
+    <label for="sc-phone">เบอร์โทรที่ใช้ตอนสมัคร</label>
+    <input id="sc-phone" type="tel" inputmode="tel" autocomplete="tel" maxlength="25" placeholder="08x-xxx-xxxx" enterkeyhint="search">
+    <button type="button" id="sc-find" class="sc-main">ค้นหา</button>
+    <p class="sc-small">ระบบจะแสดงเฉพาะชื่อเล่นของคนที่สมัครด้วยเบอร์นี้</p>
+  </section>
+
+  <section id="sc-step2" hidden>
+    <p class="sc-lead">แตะเลือกคนที่มาถึงแล้ว</p>
+    <ul id="sc-people" class="sc-people"></ul>
+    <button type="button" id="sc-go" class="sc-main">เช็กอิน</button>
+    <button type="button" id="sc-back" class="sc-link">ใช้เบอร์อื่น</button>
+  </section>
+
+  <section id="sc-done" hidden>
+    <p class="sc-ok" aria-hidden="true">✓</p>
+    <p id="sc-done-text" class="sc-lead"></p>
+    <p class="sc-small">ถ้ามีของแจก รับได้ที่โต๊ะลงทะเบียน แสดงหน้านี้ให้ทีมงานดูได้เลย</p>
+    <button type="button" id="sc-again" class="sc-link">เช็กอินให้คนอื่น</button>
+  </section>
+
+  <p id="sc-msg" class="sc-msg" role="status" aria-live="polite" hidden></p>
+</main>
+<script type="module" src="checkin.mjs"></script>
+</body>
+</html>

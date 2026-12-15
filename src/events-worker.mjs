@@ -3,6 +3,7 @@ import { eventAdminFetch } from "./event-admin-worker.mjs";
 import { mediaFetch } from "./media-worker.mjs";
 import { adminEntry, consolePath } from "./admin-console.mjs";
 import { clickFetch } from "./site-clicks.mjs";
+import { selfCheckinFetch } from "./event-self-checkin.mjs";
 const route = "/api/events/move-kids-2026/registration";
 const qaRoute = "/api/events/move-kids-2026/qa";
 const qaOrigin = "https://feature-move-kids-qa-norx-crafting-movement.norx-craftingmovement.workers.dev";
@@ -157,6 +158,8 @@ export default {
     if (click) return click;
     const url = new URL(request.url);
     if (url.pathname === qaRoute) return runQA(request, env, url);
+    const selfCheckin = await selfCheckinFetch(request, env);
+    if (selfCheckin) return selfCheckin;
     if (url.pathname !== route) return env.ASSETS.fetch(request);
     const isLocal = ["localhost", "127.0.0.1", "[::1]"].includes(url.hostname);
     const test = isLocal && env.EVENTS_TEST_MODE === "1";
