@@ -1,18 +1,22 @@
 // Check-in desk on a phone: a list like the printed sheet (number, full name, nickname, one tick).
-// One tap ticks (or unticks) a person straight away; saving happens in the background and is retried while the
-// signal is weak. Changes still waiting to be sent are kept on this phone only until they reach the server
-// (a walk-in's name is among them until then), so nothing is lost if the page closes.
+// A tap only ticks (or unticks) a person on this phone. Nothing is saved until staff press one Confirm button
+// for everyone ticked. Ticks not yet confirmed are kept on this phone (they survive a reload or switching apps),
+// a bar at the bottom keeps counting them, and leaving the page with ticks unconfirmed asks first.
+// Confirmed changes are sent in the background and retried while the signal is weak; they too are kept on this
+// phone until they reach the server (a walk-in's name is among them until then), so nothing is lost if the page closes.
 // Extras, when the event database has them: a "received the give-away" tick and people registered at the venue.
 // Built for a queue at the table: type part of a name, tap once, the search clears for the next person.
 const SLUG = "move-kids-2026";
 const API = "/api/admin/checkin/" + SLUG;
 const QKEY = "norx-checkin-queue-v2:" + SLUG;
+const DKEY = "norx-checkin-draft-v1:" + SLUG;
 const $ = (id) => document.getElementById(id);
 const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text !== undefined) n.textContent = text; return n; };
 const MK = /^MK-[A-F0-9]{12}$/, WK = /^WK-[A-F0-9]{12}$/;
 
 let server = [], extras = false, giftLabel = null, loaded = false, filter = "all", query = "", flushing = false, retryTimer = 0, toastTimer = 0, undo = null, online = true;
 let queue = readQueue();
+let drafts = readDrafts();
 
 function validOp(o) {
   if (!o || typeof o !== "object" || typeof o.t !== "number") return false;
@@ -22,6 +26,27 @@ function validOp(o) {
   return false;
 }
 function readQueue() { try { const v = JSON.parse(localStorage.getItem(QKEY) || "[]"); return Array.isArray(v) ? v.filter(validOp) : []; } catch { return []; } }
+// Ticks not yet confirmed: ref -> the state staff want ({ at, gift }).
+function readDrafts() {
+  try {
+    const v = JSON.parse(localStorage.getItem(DKEY) || "{}"), m = new Map();
+    if (v && typeof v === "object") for (const [ref, d] of Object.entries(v)) if ((MK.test(ref) || WK.test(ref)) && d && typeof d.at === "boolean" && typeof d.gift === "boolean") m.set(ref, { at: d.at, gift: d.at && d.gift });
+    return m;
+  } catch { return new Map(); }
+}
+function saveDrafts() { try { drafts.size ? localStorage.setItem(DKEY, JSON.stringify(Object.fromEntries(drafts))) : localStorage.removeItem(DKEY); } catch {} }
+// The state staff will see for a person: the tick waiting for Confirm, or what is saved.
+const want = (r) => drafts.get(r.ref) || { at: !!r.at, gift: !!(r.at && r.gift) };
+const isDraft = (r) => drafts.has(r.ref);
+// Drop drafts that already match what is saved, or for people no longer on the list.
+function prune(rows) {
+  let changed = false;
+  for (const [ref, d] of drafts) {
+    const r = rows.find((x) => x.ref === ref);
+    if (!r || (d.at === !!r.at && (!giftLabel || d.gift === !!(r.at && r.gift)))) { drafts.delete(ref); changed = true; }
+  }
+  if (changed) saveDrafts();
+}
 function saveQueue() { try { queue.length ? localStorage.setItem(QKEY, JSON.stringify(queue)) : localStorage.removeItem(QKEY); } catch {} }
 
 // What the desk sees = the server's list with the changes still waiting to be sent applied on top.
@@ -62,6 +87,8 @@ function counts(rows) {
 
 function render() {
   const rows = view(), s = counts(rows);
+  if (loaded) prune(rows);
+  draftBar();
   $("ci-arrived").textContent = s.arrived; $("ci-total").textContent = s.registered;
   $("ci-meter-fill").style.width = s.registered ? (s.arrived / s.registered * 100).toFixed(1) + "%" : "0";
   const stats = [];
@@ -85,9 +112,10 @@ function render() {
 }
 
 function item(r) {
-  const li = el("li", "ci-item" + (giftLabel ? " has-gift" : "")), b = el("button", "ci-row" + (r.at ? " is-here" : ""));
-  b.type = "button"; b.setAttribute("aria-pressed", r.at ? "true" : "false");
-  b.setAttribute("aria-label", numberOf(r) + " " + r.name + (r.nick ? " (" + r.nick + ")" : "") + (r.at ? " มาแล้ว " + hhmm(r.at) : " ยังไม่มา"));
+  const w = want(r), d = isDraft(r);
+  const li = el("li", "ci-item" + (giftLabel ? " has-gift" : "")), b = el("button", "ci-row" + (w.at ? " is-here" : "") + (d ? " is-draft" : ""));
+  b.type = "button"; b.setAttribute("aria-pressed", w.at ? "true" : "false");
+  b.setAttribute("aria-label", numberOf(r) + " " + r.name + (r.nick ? " (" + r.nick + ")" : "") + (d ? (w.at ? " ติ๊กไว้ ยังไม่ยืนยัน" : " จะเอาออก ยังไม่ยืนยัน") : r.at ? " มาแล้ว " + hhmm(r.at) : " ยังไม่มา"));
   const names = el("span", "ci-names"), top = el("span", "ci-nick", r.nick || "—");
   names.append(top, el("span", "ci-name", r.name));
   const tags = el("span", "ci-tags");
@@ -95,16 +123,18 @@ function item(r) {
   if (r.self && r.at) tags.append(el("span", "ci-tag", "สแกนเอง"));
   if (tags.childNodes.length) names.append(tags);
   const tick = el("span", "ci-tick");
-  tick.append(el("span", "ci-mark", r.at ? "✓" : ""));
-  if (r.at) tick.append(el("span", "ci-time", hhmm(r.at)));
-  if (waiting(r.ref)) tick.append(el("span", "ci-wait", "รอส่ง"));
+  tick.append(el("span", "ci-mark", w.at ? "✓" : ""));
+  if (d) tick.append(el("span", "ci-draft", w.at ? "ยังไม่ยืนยัน" : "จะเอาออก"));
+  else if (r.at) tick.append(el("span", "ci-time", hhmm(r.at)));
+  if (!d && waiting(r.ref)) tick.append(el("span", "ci-wait", "รอส่ง"));
   b.append(el("span", "ci-no", numberOf(r)), names, tick);
   b.onclick = () => toggle(r);
   li.append(b);
   if (giftLabel) {
-    const g = el("button", "ci-gift" + (r.gift ? " is-got" : ""), r.gift ? "✓ " + giftLabel : giftLabel);
-    g.type = "button"; g.setAttribute("aria-pressed", r.gift ? "true" : "false");
-    g.setAttribute("aria-label", (r.gift ? "เอาออก: " : "ติ๊ก: ") + label(r) + " รับ" + giftLabel + "แล้ว");
+    const gDraft = d && w.gift !== !!(r.at && r.gift);
+    const g = el("button", "ci-gift" + (w.gift ? " is-got" : "") + (gDraft ? " is-draft" : ""), w.gift ? "✓ " + giftLabel : giftLabel);
+    g.type = "button"; g.setAttribute("aria-pressed", w.gift ? "true" : "false");
+    g.setAttribute("aria-label", (w.gift ? "เอาออก: " : "ติ๊ก: ") + label(r) + " รับ" + giftLabel + "แล้ว");
     g.onclick = () => giftToggle(r);
     li.append(g);
   }
@@ -115,13 +145,18 @@ const snap = (rows, refs) => refs.map((ref) => { const r = rows.find((x) => x.re
 function push(...ops) { const t = Date.now(); for (const o of ops) queue.push({ ...o, t }); saveQueue(); render(); flush(); }
 function buzz(on) { if (navigator.vibrate) try { navigator.vibrate(on ? 30 : [20, 40, 20]); } catch {} }
 
+// A tap only changes the tick on this phone; Confirm saves them all.
+function setWant(r, w) {
+  const saved = { at: !!r.at, gift: !!(r.at && r.gift) };
+  if (!w.at) w.gift = false;
+  if (w.at === saved.at && (!giftLabel || w.gift === saved.gift)) drafts.delete(r.ref); else drafts.set(r.ref, w);
+  saveDrafts(); render();
+}
 function toggle(r) {
-  const v = !r.at;
-  undo = { restore: snap(view(), [r.ref]) };
-  push({ k: "arrive", ref: r.ref, v });
-  buzz(v);
-  toast(v ? "✓ " + label(r) + " มาแล้ว" : "เอา " + label(r) + " ออกแล้ว");
-  nextPerson(v);
+  const w = want(r), at = !w.at;
+  setWant(r, { at, gift: at ? w.gift : false });
+  buzz(at);
+  nextPerson(at);
 }
 // After a tick from a search, clear it and put the cursor back so the next name can be typed at once.
 function nextPerson(ticked) {
@@ -130,17 +165,51 @@ function nextPerson(ticked) {
   $("ci-q").focus({ preventScroll: true }); scrollTo({ top: 0 });
 }
 function giftToggle(r) {
-  const v = !r.gift;
-  undo = { restore: snap(view(), [r.ref]) };
-  push({ k: "gift", ref: r.ref, v });
-  buzz(v);
-  toast(v ? "✓ " + label(r) + " รับ" + giftLabel + "แล้ว" + (r.at ? "" : " (ติ๊กมาแล้วให้ด้วย)") : "เอาการรับ" + giftLabel + "ของ " + label(r) + " ออกแล้ว");
-  nextPerson(v && !r.at);
+  const w = want(r), gift = !w.gift;
+  setWant(r, { at: gift ? true : w.at, gift });
+  buzz(gift);
+  nextPerson(gift && !w.at);
 }
+// Confirm: one press saves every tick waiting on this phone.
+function confirmAll() {
+  if (!drafts.size) return;
+  const rows = view(), ops = [], refs = [];
+  let arrived = 0, removed = 0;
+  for (const [ref, d] of drafts) {
+    const r = rows.find((x) => x.ref === ref);
+    if (!r) continue;
+    refs.push(ref);
+    if (d.at !== !!r.at) { ops.push({ k: "arrive", ref, v: d.at }); d.at ? arrived++ : removed++; }
+    if (giftLabel && d.at && d.gift !== !!(r.at && r.gift)) ops.push({ k: "gift", ref, v: d.gift });
+  }
+  undo = { restore: snap(rows, refs) };
+  drafts.clear(); saveDrafts();
+  if (ops.length) push(...ops); else render();
+  buzz(true);
+  const parts = [];
+  if (arrived) parts.push("เช็กอิน " + arrived + " คน");
+  if (removed) parts.push("เอาออก " + removed + " คน");
+  toast("✓ บันทึกแล้ว" + (parts.length ? " · " + parts.join(" · ") : ""));
+}
+function clearDrafts() {
+  if (!drafts.size) return;
+  undo = { drafts: new Map(drafts) };
+  drafts.clear(); saveDrafts(); render();
+  toast("ล้างที่ติ๊กไว้แล้ว ยังไม่ได้บันทึกอะไร");
+}
+function draftBar() {
+  const n = drafts.size;
+  $("ci-bar").hidden = !n; document.body.classList.toggle("has-bar", n > 0);
+  $("ci-bar-n").textContent = n;
+}
+$("ci-confirm").onclick = confirmAll;
+$("ci-bar-clear").onclick = clearDrafts;
+addEventListener("beforeunload", (e) => { if (drafts.size) { e.preventDefault(); e.returnValue = ""; } });
 // Undo puts every person the last action touched back the way they were.
 function runUndo() {
   if (!undo) return;
   const u = undo; undo = null;
+  if (u.drafts) { drafts = u.drafts; saveDrafts(); render(); toast("เอาที่ติ๊กไว้กลับมาแล้ว", false); return; }
   const ops = [];
   if (u.remove) ops.push({ k: "walkin-remove", ref: u.remove });
   for (const s of u.restore || []) { ops.push({ k: "arrive", ref: s.ref, v: s.at }); if (giftLabel) ops.push({ k: "gift", ref: s.ref, v: s.gift }); }
