@@ -17,7 +17,7 @@ const bad = () => new UserError("ข้อมูลไม่ถูกต้อ�
 const event = (slug) => { const e = CHECKIN_EVENTS[slug]; if (!e) throw new UserError("ไม่พบกิจกรรมนี้"); return e; };
 
 async function hasExtras(db) {
-  try { await db.prepare("SELECT gift_at FROM move_kids_checkins LIMIT 0").all(); await db.prepare("SELECT reference FROM move_kids_walkins LIMIT 0").all(); return true; } catch { return false; }
+  try { await db.prepare("SELECT gift_at, checked_in_via FROM move_kids_checkins LIMIT 0").all(); await db.prepare("SELECT reference FROM move_kids_walkins LIMIT 0").all(); return true; } catch { return false; }
 }
 
 // Counts for this screen and for the stats dashboard later. "notArrived" is everyone signed up online who has no tick
@@ -25,20 +25,20 @@ async function hasExtras(db) {
 export function countRows(rows) {
   const online = rows.filter((r) => !r.walkin), walk = rows.filter((r) => r.walkin);
   const arrived = online.filter((r) => r.at).length, walkins = walk.filter((r) => r.at).length;
-  return { registered: online.length, arrived, notArrived: online.length - arrived, walkins, present: arrived + walkins, gifts: rows.filter((r) => r.at && r.gift).length };
+  return { registered: online.length, arrived, notArrived: online.length - arrived, walkins, present: arrived + walkins, gifts: rows.filter((r) => r.at && r.gift).length, selfCheckins: online.filter((r) => r.at && r.self).length };
 }
 
 export async function checkinRows(env, slug) {
   event(slug);
   const db = env.EVENTS_DB, extras = await hasExtras(db);
   const { results } = await db.prepare(
-    "SELECT r.reference AS ref, r.full_name AS name, r.nickname AS nick, c.checked_in_at AS at" + (extras ? ", c.gift_at AS gift" : ", NULL AS gift") +
+    "SELECT r.reference AS ref, r.full_name AS name, r.nickname AS nick, c.checked_in_at AS at" + (extras ? ", c.gift_at AS gift, c.checked_in_via AS via" : ", NULL AS gift, NULL AS via") +
     " FROM move_kids_roster r LEFT JOIN move_kids_checkins c ON c.reference=r.reference ORDER BY r.created_at ASC, r.reference ASC LIMIT 2000",
   ).all();
-  const rows = results.map((r, i) => ({ no: i + 1, ref: r.ref, name: String(r.name ?? ""), nick: String(r.nick ?? ""), at: r.at ?? null, gift: r.gift ?? null, walkin: false }));
+  const rows = results.map((r, i) => ({ no: i + 1, ref: r.ref, name: String(r.name ?? ""), nick: String(r.nick ?? ""), at: r.at ?? null, gift: r.gift ?? null, self: r.via === "self", walkin: false }));
   if (extras) {
     const w = await db.prepare("SELECT reference AS ref, full_name AS name, nickname AS nick, checked_in_at AS at, gift_at AS gift FROM move_kids_walkins ORDER BY created_at ASC, reference ASC LIMIT 2000").all();
-    w.results.forEach((r, i) => rows.push({ no: i + 1, ref: r.ref, name: r.name, nick: r.nick, at: r.at ?? null, gift: r.gift ?? null, walkin: true }));
+    w.results.forEach((r, i) => rows.push({ no: i + 1, ref: r.ref, name: r.name, nick: r.nick, at: r.at ?? null, gift: r.gift ?? null, self: false, walkin: true }));
   }
   return { extras, rows };
 }
@@ -81,7 +81,9 @@ export async function checkinSet(request, env, slug) {
   if (!(await known(db, d.ref))) return json({ ok: false, error: "NOT_FOUND", message: "ไม่พบรายชื่อนี้" }, 404);
   const v = d.arrived ? 1 : 0;
   if (WK.test(d.ref)) await db.prepare("UPDATE move_kids_walkins SET checked_in_at=CASE WHEN ?2=1 THEN COALESCE(checked_in_at,CURRENT_TIMESTAMP) ELSE NULL END, gift_at=CASE WHEN ?2=1 THEN gift_at ELSE NULL END, updated_at=CURRENT_TIMESTAMP WHERE reference=?1").bind(d.ref, v).run();
-  else await db.prepare("INSERT INTO move_kids_checkins (reference,checked_in_at,updated_at) VALUES (?1,CASE WHEN ?2=1 THEN CURRENT_TIMESTAMP ELSE NULL END,CURRENT_TIMESTAMP) ON CONFLICT(reference) DO UPDATE SET checked_in_at=CASE WHEN ?2=1 THEN COALESCE(move_kids_checkins.checked_in_at,CURRENT_TIMESTAMP) ELSE NULL END," + (extras ? "gift_at=CASE WHEN ?2=1 THEN move_kids_checkins.gift_at ELSE NULL END," : "") + "updated_at=CURRENT_TIMESTAMP").bind(d.ref, v).run();
+  else await db.prepare("INSERT INTO move_kids_checkins (reference,checked_in_at,updated_at) VALUES (?1,CASE WHEN ?2=1 THEN CURRENT_TIMESTAMP ELSE NULL END,CURRENT_TIMESTAMP) ON CONFLICT(reference) DO UPDATE SET " + (extras ? "checked_in_via=CASE WHEN ?2=1 AND move_kids_checkins.checked_in_at IS NOT NULL THEN move_kids_checkins.checked_in_via ELSE NULL END,gift_at=CASE WHEN ?2=1 THEN move_kids_checkins.gift_at ELSE NULL END," : "") + "checked_in_at=CASE WHEN ?2=1 THEN COALESCE(move_kids_checkins.checked_in_at,CURRENT_TIMESTAMP) ELSE NULL END,updated_at=CURRENT_TIMESTAMP").bind(d.ref, v).run();
+    // a new arrival from this page is the desk's; an existing one (for example a self check-in) keeps who made it
+    if (extras && v) await db.prepare("UPDATE move_kids_checkins SET checked_in_via='desk' WHERE reference=?1 AND checked_in_via IS NULL").bind(d.ref).run();
   const s = await state(db, d.ref, extras);
   return json({ ok: true, ref: d.ref, at: s?.at ?? null, gift: s?.gift ?? null });
 }
@@ -96,7 +98,7 @@ export async function checkinGift(request, env, slug) {
   if (!(await known(db, d.ref))) return json({ ok: false, error: "NOT_FOUND", message: "ไม่พบรายชื่อนี้" }, 404);
   const v = d.received ? 1 : 0;
   if (WK.test(d.ref)) await db.prepare("UPDATE move_kids_walkins SET gift_at=CASE WHEN ?2=1 THEN COALESCE(gift_at,CURRENT_TIMESTAMP) ELSE NULL END, checked_in_at=CASE WHEN ?2=1 THEN COALESCE(checked_in_at,CURRENT_TIMESTAMP) ELSE checked_in_at END, updated_at=CURRENT_TIMESTAMP WHERE reference=?1").bind(d.ref, v).run();
-  else await db.prepare("INSERT INTO move_kids_checkins (reference,checked_in_at,gift_at,updated_at) VALUES (?1,CASE WHEN ?2=1 THEN CURRENT_TIMESTAMP ELSE NULL END,CASE WHEN ?2=1 THEN CURRENT_TIMESTAMP ELSE NULL END,CURRENT_TIMESTAMP) ON CONFLICT(reference) DO UPDATE SET gift_at=CASE WHEN ?2=1 THEN COALESCE(move_kids_checkins.gift_at,CURRENT_TIMESTAMP) ELSE NULL END, checked_in_at=CASE WHEN ?2=1 THEN COALESCE(move_kids_checkins.checked_in_at,CURRENT_TIMESTAMP) ELSE move_kids_checkins.checked_in_at END, updated_at=CURRENT_TIMESTAMP").bind(d.ref, v).run();
+  else await db.prepare("INSERT INTO move_kids_checkins (reference,checked_in_at,gift_at,checked_in_via,updated_at) VALUES (?1,CASE WHEN ?2=1 THEN CURRENT_TIMESTAMP ELSE NULL END,CASE WHEN ?2=1 THEN CURRENT_TIMESTAMP ELSE NULL END,CASE WHEN ?2=1 THEN 'desk' ELSE NULL END,CURRENT_TIMESTAMP) ON CONFLICT(reference) DO UPDATE SET gift_at=CASE WHEN ?2=1 THEN COALESCE(move_kids_checkins.gift_at,CURRENT_TIMESTAMP) ELSE NULL END, checked_in_via=CASE WHEN ?2=1 AND move_kids_checkins.checked_in_at IS NULL THEN 'desk' ELSE move_kids_checkins.checked_in_via END, checked_in_at=CASE WHEN ?2=1 THEN COALESCE(move_kids_checkins.checked_in_at,CURRENT_TIMESTAMP) ELSE move_kids_checkins.checked_in_at END, updated_at=CURRENT_TIMESTAMP").bind(d.ref, v).run();
   const s = await state(db, d.ref, true);
   return json({ ok: true, ref: d.ref, at: s?.at ?? null, gift: s?.gift ?? null });
 }

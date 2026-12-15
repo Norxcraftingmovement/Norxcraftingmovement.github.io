@@ -1,4 +1,4 @@
-import { verifiedOwner, verifiedPrintRole } from "./orders-access.mjs";
+import { verifiedCheckinRole, verifiedOwner, verifiedPrintRole } from "./orders-access.mjs";
 import * as printApi from "./orders-print-api.mjs";
 import { environmentGuard } from "./orders-guard.mjs";
 import { assets } from "./generated/orders-admin-assets.mjs";
@@ -50,12 +50,6 @@ const routes = [
   ["POST", /^\/api\/admin\/website\/home\/publish$/, "write", async(r,env,a)=>api.json({ok:true,...await publishHome(env,a,await websiteJson(r))})],
   ["GET", /^\/admin\/stats\/?$/, "page", () => page("stats.html")],
   ["GET", /^\/api\/admin\/stats$/, "api", async (r, env) => api.json({ ok: true, ...(await siteStats(env, new URL(r.url).searchParams.get("days") === "30" ? 30 : 7)) })],
-  ["GET", /^\/admin\/checkin\/?$/, "page", () => page("checkin.html")],
-  ["GET", /^\/api\/admin\/checkin\/move-kids-2026$/, "api", (r, env) => checkinList(env, "move-kids-2026")],
-  ["POST", /^\/api\/admin\/checkin\/move-kids-2026$/, "write", (r, env) => checkinSet(r, env, "move-kids-2026")],
-  ["POST", /^\/api\/admin\/checkin\/move-kids-2026\/gift$/, "write", (r, env) => checkinGift(r, env, "move-kids-2026")],
-  ["POST", /^\/api\/admin\/checkin\/move-kids-2026\/walkin$/, "write", (r, env) => walkinAdd(r, env, "move-kids-2026")],
-  ["POST", /^\/api\/admin\/checkin\/move-kids-2026\/walkin-remove$/, "write", (r, env) => walkinRemove(r, env, "move-kids-2026")],
   ["GET", /^\/api\/admin\/overview$/, "api", async (r, env) => api.json(await overview(env))],
   ["GET", /^\/api\/admin\/settings\/sender$/, "api", (r, env) => api.senderResponse(env)],
   ["PUT", /^\/api\/admin\/settings\/sender$/, "write", (r, env, a) => api.putSender(r, env, a)],
@@ -149,6 +143,24 @@ const printAsset = (name) => {
   if (a.text === undefined) return asset(name);
   return new Response(a.text.replaceAll("/admin/assets/", "/admin/print/assets/"), { headers: { ...headers, "Cache-Control": "private, no-cache", "Content-Type": a.type } });
 };
+// Check-in desk (owner, or a check-in helper on their own phone). Separate paths and assets, same idea as printing.
+const CHECKIN_ASSETS = new Set(["checkin-app.mjs", "checkin.css", "style.css", "theme.css"]);
+const checkinAsset = (name) => {
+  if (!(name in assets) || !(CHECKIN_ASSETS.has(name) || /^sarabun-[a-z]+-\d{3}-normal\.woff2$/.test(name))) return reply("NOT_FOUND", 404);
+  const a = assets[name];
+  if (a.text === undefined) return asset(name);
+  return new Response(a.text.replaceAll("/admin/assets/", "/admin/checkin/assets/"), { headers: { ...headers, "Cache-Control": "private, no-cache", "Content-Type": a.type } });
+};
+const checkinPage = () => new Response(assets["checkin.html"].text.replaceAll("/admin/assets/", "/admin/checkin/assets/"), { headers: { ...headers, "Content-Type": assets["checkin.html"].type, "Content-Security-Policy": pageCsp } });
+const checkinRoutes = [
+  ["GET", /^\/admin\/checkin\/?$/, "page", checkinPage],
+  ["GET", /^\/admin\/checkin\/assets\/([A-Za-z0-9._-]+)$/, "asset", (r, env, a, m) => checkinAsset(m[1])],
+  ["GET", /^\/api\/admin\/checkin\/move-kids-2026$/, "api", (r, env) => checkinList(env, "move-kids-2026")],
+  ["POST", /^\/api\/admin\/checkin\/move-kids-2026$/, "write", (r, env) => checkinSet(r, env, "move-kids-2026")],
+  ["POST", /^\/api\/admin\/checkin\/move-kids-2026\/gift$/, "write", (r, env) => checkinGift(r, env, "move-kids-2026")],
+  ["POST", /^\/api\/admin\/checkin\/move-kids-2026\/walkin$/, "write", (r, env) => walkinAdd(r, env, "move-kids-2026")],
+  ["POST", /^\/api\/admin\/checkin\/move-kids-2026\/walkin-remove$/, "write", (r, env) => walkinRemove(r, env, "move-kids-2026")],
+];
 const printRoutes = [
   ["GET", /^\/admin\/print\/?$/, "page", () => page("print.html")],
   ["GET", /^\/admin\/print\/assets\/([A-Za-z0-9._-]+)$/, "asset", (r, env, a, m) => printAsset(m[1])],
@@ -157,22 +169,23 @@ const printRoutes = [
   ["POST", /^\/api\/admin\/print\/printed$/, "write", (r, env, a) => printApi.printMarked(r, env, a)],
 ];
 // Read-only description of both tables for tests (method, pattern, kind).
-export const ROUTE_TABLE = { owner: routes.map(([m, p, k]) => [m, p, k]), print: printRoutes.map(([m, p, k]) => [m, p, k]) };
+export const ROUTE_TABLE = { owner: routes.map(([m, p, k]) => [m, p, k]), print: printRoutes.map(([m, p, k]) => [m, p, k]), checkin: checkinRoutes.map(([m, p, k]) => [m, p, k]) };
 
-// Every route: allowlist -> host -> method -> identity (owner routes: owner only; print routes: owner or printer)
+// Every route: allowlist -> host -> method -> identity (owner routes: owner only; print routes: owner or printer;
+// check-in routes: owner or check-in helper)
 // -> (api) environment guard -> (write) same-origin -> handler.
 export default {
   async fetch(request, env, ctx) {
     const u = new URL(request.url);
     if (u.origin !== env.ORDERS_ALLOWED_ORIGIN) return reply("NOT_FOUND", 404);
-    const print = printRoutes.some((r) => r[1].test(u.pathname));
-    const hits = (print ? printRoutes : routes).map((r) => [r, u.pathname.match(r[1])]).filter(([, m]) => m);
+    const print = printRoutes.some((r) => r[1].test(u.pathname)), desk = !print && checkinRoutes.some((r) => r[1].test(u.pathname));
+    const hits = (print ? printRoutes : desk ? checkinRoutes : routes).map((r) => [r, u.pathname.match(r[1])]).filter(([, m]) => m);
     if (!hits.length) return reply("NOT_FOUND", 404);
     const hit = hits.find(([r]) => r[0] === request.method || (r[0] === "GET" && request.method === "HEAD"));
     if (!hit) return reply("METHOD", 405);
     let actor;
-    if (print) {
-      const who = await verifiedPrintRole(ctx, env);
+    if (print || desk) {
+      const who = await (print ? verifiedPrintRole : verifiedCheckinRole)(ctx, env);
       if (!who) return reply("ACCESS_REQUIRED", 403);
       actor = who.actor;
     } else {

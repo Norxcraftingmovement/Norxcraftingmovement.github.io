@@ -29,7 +29,7 @@ function view() {
   const rows = server.map((r) => ({ ...r }));
   for (const o of queue) {
     const r = rows.find((x) => x.ref === o.ref);
-    if (o.k === "arrive" && r) { r.at = o.v ? (r.at || o.t) : null; if (!o.v) r.gift = null; }
+    if (o.k === "arrive" && r) { r.at = o.v ? (r.at || o.t) : null; if (!o.v) { r.gift = null; r.self = false; } }
     else if (o.k === "gift" && r) { r.gift = o.v ? (r.gift || o.t) : null; if (o.v) r.at = r.at || o.t; }
     else if (o.k === "walkin" && !r) rows.push({ ref: o.ref, name: o.name, nick: o.nick, at: o.t, gift: o.gift ? o.t : null, walkin: true, no: rows.filter((x) => x.walkin).length + 1 });
     else if (o.k === "walkin-remove" && r) rows.splice(rows.indexOf(r), 1);
@@ -57,7 +57,7 @@ function matches(r) {
 function counts(rows) {
   const online = rows.filter((r) => !r.walkin), walk = rows.filter((r) => r.walkin);
   const arrived = online.filter((r) => r.at).length, walkins = walk.filter((r) => r.at).length;
-  return { registered: online.length, arrived, notArrived: online.length - arrived, walkins, present: arrived + walkins, gifts: rows.filter((r) => r.at && r.gift).length };
+  return { registered: online.length, arrived, notArrived: online.length - arrived, walkins, present: arrived + walkins, gifts: rows.filter((r) => r.at && r.gift).length, selfCheckins: online.filter((r) => r.at && r.self).length };
 }
 
 function render() {
@@ -66,6 +66,7 @@ function render() {
   $("ci-meter-fill").style.width = s.registered ? (s.arrived / s.registered * 100).toFixed(1) + "%" : "0";
   const stats = [];
   if (extras) stats.push("หน้างาน +" + s.walkins, "รวมมา " + s.present + " คน");
+  if (s.selfCheckins) stats.push("สแกนเอง " + s.selfCheckins);
   if (giftLabel) stats.push("รับ" + giftLabel + " " + s.gifts);
   $("ci-stats").textContent = stats.join(" · "); $("ci-stats").hidden = !stats.length;
   $("ci-n-all").textContent = rows.length; $("ci-n-wait").textContent = s.notArrived; $("ci-n-here").textContent = s.present; $("ci-n-walk").textContent = s.walkins;
@@ -91,6 +92,7 @@ function item(r) {
   names.append(top, el("span", "ci-name", r.name));
   const tags = el("span", "ci-tags");
   if (r.walkin) tags.append(el("span", "ci-tag walk", "หน้างาน"));
+  if (r.self && r.at) tags.append(el("span", "ci-tag", "สแกนเอง"));
   if (tags.childNodes.length) names.append(tags);
   const tick = el("span", "ci-tick");
   tick.append(el("span", "ci-mark", r.at ? "✓" : ""));
@@ -191,7 +193,7 @@ async function flush() {
       if (res.data?.ok) {
         const i = server.findIndex((x) => x.ref === o.ref);
         if (o.k === "walkin-remove") { if (i >= 0) server.splice(i, 1); }
-        else if (i >= 0) { server[i].at = res.data.at; server[i].gift = res.data.gift; }
+        else if (i >= 0) { server[i].at = res.data.at; server[i].gift = res.data.gift; if (!res.data.at) server[i].self = false; }
         else if (o.k === "walkin") server.push({ ref: o.ref, name: o.name, nick: o.nick, at: res.data.at, gift: res.data.gift, walkin: true, no: server.filter((x) => x.walkin).length + 1 });
       } else notice("บันทึกไม่สำเร็จ 1 รายการ: " + (res.data?.message || "ข้อมูลไม่ถูกต้อง"));
       if (queue[0] === o) queue.shift();
