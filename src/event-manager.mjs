@@ -1,0 +1,47 @@
+// Admin side of the NORX event system (round 1): /admin/event-manager/ + /api/admin/event-manager/*.
+// Not under /admin/events* or /admin/media* — those paths still belong to the older norx-admin-access worker.
+// Poster files go to R2 binding EVENT_MEDIA (bucket norx-event-media, the one the website already serves posters from).
+import { UserError } from "./orders-core.mjs";
+import { imageType, boundedBody } from "./product-images.mjs";
+import * as cat from "./event-catalog.mjs";
+
+const headers = { "Cache-Control": "no-store", "X-Robots-Tag": "noindex, nofollow", "X-Content-Type-Options": "nosniff" };
+const json = (d, s = 200) => Response.json(d, { status: s, headers });
+const db = (env) => { if (!env.EVENTS_DB) throw new UserError("ยังไม่ได้เชื่อมฐานข้อมูลกิจกรรม"); return env.EVENTS_DB; };
+const body = async (r) => { try { return await r.json(); } catch { throw new UserError("ข้อมูลไม่ถูกต้อง"); } };
+// Turn the shared module's input errors into the admin's normal USER_ERROR reply.
+const wrap = (fn) => async (...a) => { try { return await fn(...a); } catch (e) { if (e instanceof cat.EventInputError) throw new UserError(e.message); throw e; } };
+const missingTables = (e) => /no such table: event/i.test(String(e?.message));
+const ready = (fn) => async (r, env, a, m) => {
+  try { return await fn(r, env, a, m); }
+  catch (e) { if (missingTables(e)) throw new UserError("ฐานข้อมูลกิจกรรมยังไม่ได้ตั้งตารางใหม่ (รอติดตั้ง 0006)"); throw e; }
+};
+
+export const list = ready(async (r, env) => json({ ok: true, events: await cat.adminList(db(env)), posterReady: !!env.EVENT_MEDIA }));
+export const get = ready(wrap(async (r, env, a, m) => json({ ok: true, event: await cat.adminGet(db(env), +m[1]) })));
+export const create = ready(wrap(async (r, env, a) => json({ ok: true, event: await cat.adminCreate(db(env), a, await body(r)) })));
+export const update = ready(wrap(async (r, env, a, m) => json({ ok: true, event: await cat.adminUpdate(db(env), a, +m[1], await body(r)) })));
+export const status = ready(wrap(async (r, env, a, m) => json({ ok: true, event: await cat.adminSetStatus(db(env), a, +m[1], await body(r)) })));
+export const registrations = ready(wrap(async (r, env, a, m) => { await cat.adminGet(db(env), +m[1]); return json({ ok: true, registrations: await cat.adminRegistrations(db(env), +m[1]) }); }));
+
+export const uploadPoster = ready(wrap(async (r, env, a, m) => {
+  if (!env.EVENT_MEDIA) throw new UserError("ยังไม่ได้เชื่อมพื้นที่เก็บรูปกิจกรรม บันทึกข้อมูลอื่นได้ก่อน");
+  const id = +m[1], ev = await cat.adminGet(db(env), id);
+  const type = (r.headers.get("content-type") || "").split(";")[0].trim();
+  const bytes = await boundedBody(r), ext = imageType(bytes, type);
+  const key = "event-system/" + ev.slug + "/poster-" + crypto.randomUUID() + "." + ext;
+  await env.EVENT_MEDIA.put(key, bytes, { httpMetadata: { contentType: type }, customMetadata: { purpose: "event-poster" } });
+  let old;
+  try { old = await cat.adminSetPoster(db(env), a, id, key); }
+  catch (e) { try { await env.EVENT_MEDIA.delete(key); } catch { /* keep rather than fail twice */ } throw e; }
+  if (old && old !== key && old.startsWith("event-system/")) { try { await env.EVENT_MEDIA.delete(old); } catch { /* an orphan file is harmless */ } }
+  return json({ ok: true, event: await cat.adminGet(db(env), id) });
+}));
+
+export const poster = ready(async (r, env, a, m) => {
+  const h = { ...headers, "Cache-Control": "private, no-store", "Content-Security-Policy": "default-src 'none'; sandbox" };
+  const key = env.EVENT_MEDIA && (await cat.posterKey(db(env), +m[1]));
+  const obj = key && (await env.EVENT_MEDIA.get(key));
+  if (!obj) return new Response(null, { status: 404, headers: h });
+  return new Response(obj.body, { headers: { ...h, "Content-Type": obj.httpMetadata?.contentType || "image/jpeg" } });
+});

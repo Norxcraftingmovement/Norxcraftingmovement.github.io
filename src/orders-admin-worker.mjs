@@ -9,6 +9,7 @@ import * as pay from "./payments.mjs";
 import { getHome, reviewHome, publishHome } from "./website-home.mjs";
 import { saveHomeRequest, websiteJson } from "./website-home-request.mjs";
 import { siteStats } from "./site-stats.mjs";
+import * as eventManager from "./event-manager.mjs";
 
 import { productPublicationState, reviewProduct, publishProduct } from "./product-publication.mjs";
 import { saveContentRequest } from "./product-content-request.mjs";
@@ -48,6 +49,16 @@ const routes = [
   ["POST", /^\/api\/admin\/website\/home\/review$/, "write", async(r,env,a)=>api.json({ok:true,...await reviewHome(env,a,await websiteJson(r))})],
   ["POST", /^\/api\/admin\/website\/home\/publish$/, "write", async(r,env,a)=>api.json({ok:true,...await publishHome(env,a,await websiteJson(r))})],
   ["GET", /^\/admin\/stats\/?$/, "page", () => page("stats.html")],
+  // Event system round 1 (test setup). Deliberately NOT /admin/events* — that path belongs to the older admin worker.
+  ["GET", /^\/admin\/event-manager\/?$/, "page", () => page("event-manager.html")],
+  ["GET", /^\/api\/admin\/event-manager$/, "api", eventManager.list],
+  ["POST", /^\/api\/admin\/event-manager$/, "write", eventManager.create],
+  ["GET", /^\/api\/admin\/event-manager\/(\d{1,12})$/, "api", eventManager.get],
+  ["PUT", /^\/api\/admin\/event-manager\/(\d{1,12})$/, "write", eventManager.update],
+  ["POST", /^\/api\/admin\/event-manager\/(\d{1,12})\/status$/, "write", eventManager.status],
+  ["GET", /^\/api\/admin\/event-manager\/(\d{1,12})\/registrations$/, "api", eventManager.registrations],
+  ["GET", /^\/api\/admin\/event-manager\/(\d{1,12})\/poster$/, "api", eventManager.poster],
+  ["POST", /^\/api\/admin\/event-manager\/(\d{1,12})\/poster$/, "write", eventManager.uploadPoster],
   ["GET", /^\/api\/admin\/stats$/, "api", async (r, env) => api.json({ ok: true, ...(await siteStats(env, new URL(r.url).searchParams.get("days") === "30" ? 30 : 7)) })],
   ["GET", /^\/api\/admin\/overview$/, "api", async (r, env) => api.json(await overview(env))],
   ["GET", /^\/api\/admin\/settings\/sender$/, "api", (r, env) => api.senderResponse(env)],

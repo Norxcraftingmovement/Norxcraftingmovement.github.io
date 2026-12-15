@@ -1,0 +1,33 @@
+/* Event manager (round 1). Own file so the shared style.css stays with the admin-menu work. */
+.em-main{max-width:1180px;margin:0 auto;padding:40px 20px 80px}
+.em-top{display:flex;flex-wrap:wrap;gap:16px;align-items:flex-end;justify-content:space-between;margin-bottom:20px}
+.em-top h1{margin:0}.em-top p{margin:4px 0 0;max-width:60ch}
+.em-layout{display:grid;grid-template-columns:minmax(240px,320px) 1fr;gap:20px;align-items:start}
+@media (max-width:860px){.em-layout{grid-template-columns:1fr}}
+.em-list{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.em-list button{width:100%;display:grid;gap:2px;text-align:left;justify-items:start;background:#fff;color:var(--ink);border:1px solid var(--line);padding:12px;min-height:56px}
+.em-list button:hover:not(:disabled){background:#f6f4ef;border-color:#a4a69a}
+.em-list button[aria-current=true]{border-color:var(--ink);box-shadow:inset 3px 0 var(--accent)}
+.em-list .em-meta{font-weight:400;font-size:14px;color:var(--muted)}
+.em-tag{display:inline-block;font-size:12px;font-weight:700;border-radius:4px;padding:0 6px;margin-right:6px;border:1px solid #a4a69a;background:#fff}
+.em-tag.published{background:#e3f1e5;border-color:#7fa886}.em-tag.open{background:#fbe8dd;border-color:#d79b7b}.em-tag.archived{background:#eee;color:#555}
+.em-editor fieldset{border:0;border-top:1px solid var(--line);margin:20px 0 0;padding:12px 0 0}
+.em-editor legend{font-weight:700;font-size:1.05rem;padding:0 8px 0 0}
+.em-edit-head{display:flex;gap:12px;justify-content:space-between;align-items:flex-start}
+.em-edit-head h2{margin:0}
+.em-view{min-height:40px}
+.opt{font-weight:400;font-size:13px;color:var(--muted)}
+p.f{display:block;margin:10px 0 4px;font-weight:700}
+.em-radio{display:flex;gap:16px}.em-radio label{display:flex;gap:8px;align-items:center;min-height:44px}.em-radio input{width:auto;min-height:0}
+.em-row2,.em-row3{display:grid;gap:12px;grid-template-columns:repeat(2,minmax(0,1fr))}.em-row3{grid-template-columns:2fr 1fr 1fr}
+@media (max-width:520px){.em-row3{grid-template-columns:1fr 1fr}.em-row3>div:first-child{grid-column:1/-1}}
+.em-slug{display:flex;align-items:center;gap:4px}.em-slug span{color:var(--muted)}
+.em-schedule{list-style:none;margin:0 0 8px;padding:0;display:grid;gap:8px}
+.em-schedule li{display:grid;grid-template-columns:110px 1fr auto;gap:8px}
+.em-save{position:sticky;bottom:0;background:var(--paper);padding:12px 0;margin-top:20px;border-top:1px solid var(--line);display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.em-live{background:#f6f4ef;border-radius:8px;padding:12px;margin-top:12px;display:grid;gap:8px}
+.em-live-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.em-live-row span{min-width:72px;color:var(--muted)}.em-live-row strong{min-width:120px}
+.em-poster img{display:block;max-width:280px;width:100%;border-radius:6px;border:1px solid var(--line);margin:8px 0}
+.em-file{cursor:pointer}
+.em-regs{margin-top:24px;border-top:1px solid var(--line);padding-top:12px}.em-regs table{width:100%;border-collapse:collapse;font-size:14px}.em-regs th,.em-regs td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
