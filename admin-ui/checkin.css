@@ -77,3 +77,20 @@
   .ci-sheet h2{font-size:15px;margin:14px 0 6px}
   .ci-sheet tr{break-inside:avoid}
 }
+
+/* Ticks waiting for Confirm: dashed outline, and a bar at the bottom that never lets them be forgotten. */
+.ci-page .ci-row.is-draft{background:#fff8e6;border:2px dashed #d08a00}
+.is-draft .ci-mark{background:#fff;border:3px dashed #d08a00;color:#b36b00}
+.is-draft.is-here .ci-mark{background:#f3c55a;border-style:solid;color:#1a1a18}
+.ci-draft{font-size:11px;font-weight:700;color:#8a5a00;text-align:center;line-height:1.2}
+.ci-page .ci-gift.is-draft{border:2px dashed #d08a00;background:#fff8e6}
+.ci-bar{position:fixed;left:0;right:0;bottom:0;z-index:5;display:flex;align-items:center;gap:8px;padding:10px 12px calc(10px + env(safe-area-inset-bottom));background:#1a1a18;color:#f2efe7;box-shadow:0 -6px 20px #0003}
+.ci-bar[hidden]{display:none}
+.ci-bar-text{flex:1;display:flex;flex-direction:column;font-size:17px;font-weight:700;line-height:1.25}
+.ci-bar-text b{font-size:22px;color:#f3c55a}
+.ci-bar-text small{font-size:12px;font-weight:400;color:#c9c5b8}
+.ci-page .ci-bar-clear{min-height:52px;padding:4px 14px;background:transparent;color:#f2efe7;border:1px solid #6b6a62;border-radius:12px}
+.ci-page .ci-confirm{min-height:52px;min-width:120px;padding:4px 20px;font-size:18px;font-weight:700;background:#f3c55a;color:#1a1a18;border:0;border-radius:12px}
+.ci-page.has-bar main{padding-bottom:96px}
+.ci-page.has-bar .ci-toast{bottom:calc(86px + env(safe-area-inset-bottom))}
+@media print{.ci-bar{display:none!important}}
