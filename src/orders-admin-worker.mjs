@@ -10,6 +10,7 @@ import { getHome, reviewHome, publishHome } from "./website-home.mjs";
 import { saveHomeRequest, websiteJson } from "./website-home-request.mjs";
 import { siteStats } from "./site-stats.mjs";
 import * as eventManager from "./event-manager.mjs";
+import { checkinGift, checkinList, checkinSet, walkinAdd, walkinRemove } from "./event-checkin.mjs";
 
 import { productPublicationState, reviewProduct, publishProduct } from "./product-publication.mjs";
 import { saveContentRequest } from "./product-content-request.mjs";
@@ -62,6 +63,12 @@ const routes = [
   ["GET", /^\/api\/admin\/event-manager\/(\d{1,12})\/cover$/, "api", eventManager.cover],
   ["POST", /^\/api\/admin\/event-manager\/(\d{1,12})\/cover$/, "write", eventManager.uploadCover],
   ["GET", /^\/api\/admin\/stats$/, "api", async (r, env) => api.json({ ok: true, ...(await siteStats(env, new URL(r.url).searchParams.get("days") === "30" ? 30 : 7)) })],
+  ["GET", /^\/admin\/checkin\/?$/, "page", () => page("checkin.html")],
+  ["GET", /^\/api\/admin\/checkin\/move-kids-2026$/, "api", (r, env) => checkinList(env, "move-kids-2026")],
+  ["POST", /^\/api\/admin\/checkin\/move-kids-2026$/, "write", (r, env) => checkinSet(r, env, "move-kids-2026")],
+  ["POST", /^\/api\/admin\/checkin\/move-kids-2026\/gift$/, "write", (r, env) => checkinGift(r, env, "move-kids-2026")],
+  ["POST", /^\/api\/admin\/checkin\/move-kids-2026\/walkin$/, "write", (r, env) => walkinAdd(r, env, "move-kids-2026")],
+  ["POST", /^\/api\/admin\/checkin\/move-kids-2026\/walkin-remove$/, "write", (r, env) => walkinRemove(r, env, "move-kids-2026")],
   ["GET", /^\/api\/admin\/overview$/, "api", async (r, env) => api.json(await overview(env))],
   ["GET", /^\/api\/admin\/settings\/sender$/, "api", (r, env) => api.senderResponse(env)],
   ["PUT", /^\/api\/admin\/settings\/sender$/, "write", (r, env, a) => api.putSender(r, env, a)],
