@@ -1,0 +1,40 @@
+<!doctype html><html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ตรวจเมนู</title>
+<style>body{font-family:sans-serif;margin:16px;background:#f4f2ec}pre{white-space:pre-wrap;background:#fff;padding:12px;border:1px solid #ccc}.row{display:flex;gap:16px;flex-wrap:wrap;align-items:flex-start}figure{margin:0}iframe{border:1px solid #999;background:#fff}figcaption{font-size:13px}</style></head><body>
+<h1>ตรวจเมนูทุกขนาดจอ (มือถือ แท็บเล็ต จอแนวนอน เดสก์ท็อป)</h1><pre id="out">กำลังตรวจ…</pre><div class="row" id="frames"></div>
+<script>
+const sizes=[[320,640],[360,640],[393,740],[768,1024],[844,390],[932,430],[1024,600],[1024,768],[1280,640],[1366,768],[1440,900]],pages=["index.html","packing.html","website.html","media.html","stats.html","settings.html"];
+const out=[];const frames=document.getElementById("frames");
+const load=(w,h,p)=>new Promise(res=>{const f=document.createElement("figure");const i=document.createElement("iframe");i.width=w;i.height=h;i.src=p;const c=document.createElement("figcaption");c.textContent=w+"×"+h+" · "+p;f.append(c,i);frames.append(f);i.onload=()=>setTimeout(()=>res(i),400);});
+const cut=e=>e.scrollWidth>e.clientWidth+1;
+const overlap=(a,b)=>{const r=a.getBoundingClientRect(),s=b.getBoundingClientRect();return r.right>s.left+1&&s.right>r.left+1&&r.bottom>s.top+1&&s.bottom>r.top+1};
+(async()=>{
+ for(const [w,h] of sizes)for(const p of pages){
+  const i=await load(w,h,p),d=i.contentDocument,v=i.contentWindow,bad=[];
+  if(d.documentElement.scrollWidth>w+1)bad.push("หน้าเลื่อนแนวนอน");
+  const mobile=v.getComputedStyle(d.querySelector(".mobile-nav")).display!=="none";
+  if(mobile){
+   const det=d.querySelector(".mobile-nav"),sum=det.querySelector("summary"),span=sum.querySelector("span"),brand=d.querySelector(".admin-brand");
+   if(span&&cut(span))bad.push("ชื่อหน้าบนปุ่มเมนูถูกตัด: "+span.textContent);
+   if(overlap(sum,brand))bad.push("ปุ่มเมนูทับโลโก้");
+   if(sum.getBoundingClientRect().right>w+1)bad.push("ปุ่มเมนูล้นจอ");
+   sum.click();await new Promise(r=>setTimeout(r,80));if(!det.open)bad.push("กดเปิดเมนูไม่ได้");
+   for(const a of det.querySelectorAll("nav a")){if(cut(a))bad.push("เมนูล้น: "+a.textContent);if(a.getBoundingClientRect().right>w+1)bad.push("เมนูเกินจอ: "+a.textContent);}
+   sum.click();await new Promise(r=>setTimeout(r,80));if(det.open)bad.push("กดปิดเมนูไม่ได้");
+   const bar=[...d.querySelectorAll(".daily-nav a")];if(bar.length!==5)bad.push("แถบล่างไม่ครบ 5 ปุ่ม");
+   bar.forEach((a,k)=>{if(cut(a)||a.getBoundingClientRect().height>60)bad.push("แถบล่างล้น/ตัดบรรทัด: "+a.textContent);if(k&&overlap(a,bar[k-1]))bad.push("แถบล่างทับกัน");});
+  }else{
+   const shell=d.querySelector(".admin-shell"),sr=shell.getBoundingClientRect(),main=d.querySelector("main");
+   if(shell.scrollWidth>shell.clientWidth+1)bad.push("เมนูซ้ายเลื่อนแนวนอน");
+   if(main.getBoundingClientRect().left<sr.right-1)bad.push("เนื้อหาทับเมนูซ้าย");
+   const br=d.querySelector(".admin-brand").getBoundingClientRect();
+   for(const a of d.querySelectorAll(".desktop-nav a")){const r=a.getBoundingClientRect();if(cut(a))bad.push("เมนูเดสก์ท็อปล้น: "+a.textContent);if(r.right>sr.right+1||r.left<sr.left-1)bad.push("เมนูโดนบัง: "+a.textContent);if(r.top<br.bottom)bad.push("เมนูไม่อยู่ใต้โลโก้: "+a.textContent);}
+   const last=[...d.querySelectorAll(".desktop-nav a")].pop();shell.scrollTop=shell.scrollHeight;await new Promise(r=>setTimeout(r,60));if(last.getBoundingClientRect().bottom>h+1)bad.push("เลื่อนลงไม่ถึงเมนูล่างสุด");shell.scrollTop=0;
+   if(v.getComputedStyle(d.querySelector(".daily-nav")).display!=="none")bad.push("แถบล่างโผล่บนเดสก์ท็อป");
+  }
+  if(p==="index.html"){const q=d.querySelector('.quick-links a[href="website.html"]');if(!q)bad.push("ไม่มีทางลัดแก้เนื้อหาเว็บ");else{const r=q.getBoundingClientRect();if(r.top>(mobile?700:900))bad.push("ทางลัดอยู่ต่ำเกินจอแรก");}}
+  out.push((bad.length?"✗ ":"✓ ")+w+"px "+p+(bad.length?" → "+bad.join(" | "):""));
+  document.getElementById("out").textContent=out.join("\n");
+ }
+ document.title="ตรวจเมนู เสร็จ "+out.filter(x=>x[0]==="✓").length+"/"+out.length;
+})();
+</script></body></html>
