@@ -39,3 +39,28 @@ export async function verifiedPrintRole(ctx, env) {
     return null;
   } catch { return null; }
 }
+
+// Check-in helper role: same design as the print helper, for the arrivals check-in desk only (/admin/checkin* and
+// /api/admin/checkin/*). Lets a few volunteers open the same check-in list on their own phones without reaching
+// anything else in the Admin. Needs its own Cloudflare Access app (ORDERS_CHECKIN_ACCESS_AUD) covering just those
+// paths, and the helpers' e-mail digests in ORDERS_CHECKIN_EMAIL_HASHES (at most ten). Fails closed like the others.
+export function checkinDigests(env) {
+  const list = typeof env.ORDERS_CHECKIN_EMAIL_HASHES === "string" ? env.ORDERS_CHECKIN_EMAIL_HASHES.split(",").map((s) => s.trim()) : [];
+  return list.length <= 10 && list.every((h) => HEX64.test(h)) ? list.filter((h) => h !== env.MEDIA_ADMIN_EMAIL_HASH) : [];
+}
+export async function verifiedCheckinRole(ctx, env) {
+  try {
+    const ownerAud = env.MEDIA_ACCESS_AUD, deskAud = env.ORDERS_CHECKIN_ACCESS_AUD;
+    if (env.MEDIA_ADMIN_ENABLED !== "1" || !ctx?.access || typeof ownerAud !== "string" || !ownerAud || !HEX64.test(env.MEDIA_ADMIN_EMAIL_HASH ?? "")) return null;
+    const deskAudOk = typeof deskAud === "string" && HEX64.test(deskAud) && deskAud !== ownerAud && deskAud !== env.ORDERS_PRINT_ACCESS_AUD;
+    const aud = ctx.access.aud;
+    if (aud !== ownerAud && !(deskAudOk && aud === deskAud)) return null;
+    const identity = await ctx.access.getIdentity();
+    if (typeof identity?.email !== "string") return null;
+    const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(identity.email.toLowerCase()));
+    const actor = Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, "0")).join("");
+    if (actor === env.MEDIA_ADMIN_EMAIL_HASH) return { role: "owner", actor };
+    if (deskAudOk && aud === deskAud && checkinDigests(env).includes(actor)) return { role: "checkin", actor };
+    return null;
+  } catch { return null; }
+}

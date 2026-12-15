@@ -31,9 +31,9 @@ test("list: numbered by sign-up order like the paper sheet; only number, name, n
   const data = await list(c);
   assert.equal(data.connected, true); assert.equal(data.title, "MOVE KIDS 2026");
   assert.equal(data.extras, true); assert.equal(data.gift, "คูปอง");
-  assert.deepEqual(data.stats, { registered: 3, arrived: 0, notArrived: 3, walkins: 0, present: 0, gifts: 0 });
+  assert.deepEqual(data.stats, { registered: 3, arrived: 0, notArrived: 3, walkins: 0, present: 0, gifts: 0, selfCheckins: 0 });
   assert.deepEqual(data.rows.map((r) => [r.no, r.nick]), [[1, "เอ"], [2, "บี"], [3, ""]]);
-  for (const r of data.rows) assert.deepEqual(Object.keys(r).sort(), ["at", "gift", "name", "nick", "no", "ref", "walkin"]);
+  for (const r of data.rows) assert.deepEqual(Object.keys(r).sort(), ["at", "gift", "name", "nick", "no", "ref", "self", "walkin"]);
   assert.doesNotMatch(JSON.stringify(data), /0800000000|ผู้ปกครองสมมติ|แม่/);
 });
 
@@ -86,7 +86,7 @@ test("give-away tick: separate from arrival; ticking it also marks arrival, un-a
   const c = await env();
   let r = await post(c, "/gift", { ref: "MK-00000000000A", received: true });
   assert.equal(r.status, 200); let d = await r.json(); assert.ok(d.at && d.gift, "gift implies arrived");
-  assert.deepEqual((await list(c)).stats, { registered: 3, arrived: 1, notArrived: 2, walkins: 0, present: 1, gifts: 1 });
+  assert.deepEqual((await list(c)).stats, { registered: 3, arrived: 1, notArrived: 2, walkins: 0, present: 1, gifts: 1, selfCheckins: 0 });
   d = await (await post(c, "/gift", { ref: "MK-00000000000A", received: false })).json();
   assert.ok(d.at); assert.equal(d.gift, null, "taking the gift back keeps arrival");
   await post(c, "/gift", { ref: "MK-00000000000A", received: true });
@@ -104,7 +104,7 @@ test("walk-ins: counted apart from online sign-ups, retry-safe, can be taken bac
   assert.equal((await post(c, "/walkin", w)).status, 200, "a retry is harmless");
   await post(c, "", { ref: "MK-00000000000B", arrived: true });
   let data = await list(c);
-  assert.deepEqual(data.stats, { registered: 3, arrived: 1, notArrived: 2, walkins: 1, present: 2, gifts: 1 });
+  assert.deepEqual(data.stats, { registered: 3, arrived: 1, notArrived: 2, walkins: 1, present: 2, gifts: 1, selfCheckins: 0 });
   const row = data.rows.find((x) => x.walkin);
   assert.deepEqual([row.no, row.name, row.nick, !!row.at, !!row.gift], [1, "สมมติ หน้างาน", "ซี", true, true]);
   assert.equal((await post(c, "", { ref: w.ref, arrived: false })).status, 200);
@@ -126,4 +126,38 @@ test("before migration 0005 is applied: ticking still works, extras stay hidden 
   assert.equal((await post(c, "", { ref: "MK-00000000000A", arrived: false })).status, 200);
   assert.equal((await post(c, "/gift", { ref: "MK-00000000000A", received: true })).status, 503);
   assert.equal((await post(c, "/walkin", { ref: "WK-0000000000A1", name: "x", nick: "", gift: false })).status, 503);
+});
+
+test("a self check-in (QR) and the desk share one record: the desk sees it, keeps who made it, counts it", async () => {
+  const c = await env();
+  c.events.exec("INSERT INTO move_kids_checkins (reference,checked_in_at,checked_in_via,updated_at) VALUES ('MK-00000000000C','2026-12-13 00:10:00','self',CURRENT_TIMESTAMP)");
+  let data = await list(c);
+  assert.equal(data.stats.selfCheckins, 1); assert.equal(data.rows[2].self, true);
+  await post(c, "", { ref: "MK-00000000000C", arrived: true }); // desk taps again: no change of who or when
+  assert.deepEqual({ ...c.events.prepare("SELECT checked_in_at a, checked_in_via v FROM move_kids_checkins WHERE reference='MK-00000000000C'").get() }, { a: "2026-12-13 00:10:00", v: "self" });
+  await post(c, "", { ref: "MK-00000000000A", arrived: true });
+  assert.equal(c.events.prepare("SELECT checked_in_via v FROM move_kids_checkins WHERE reference='MK-00000000000A'").get().v, "desk");
+  await post(c, "", { ref: "MK-00000000000C", arrived: false });
+  assert.equal(c.events.prepare("SELECT checked_in_via v FROM move_kids_checkins WHERE reference='MK-00000000000C'").get().v, null);
+  data = await list(c); assert.equal(data.stats.selfCheckins, 0); assert.equal(data.stats.arrived, 1);
+});
+
+test("check-in helper: on their own phone they reach only the check-in desk; refused on owner and print pages", async () => {
+  const hash = async (e) => Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(e))), (b) => b.toString(16).padStart(2, "0")).join("");
+  const DESK = "d".repeat(64);
+  const c = await env();
+  Object.assign(c.env, { ORDERS_CHECKIN_ACCESS_AUD: DESK, ORDERS_CHECKIN_EMAIL_HASHES: await hash("volunteer@example.test") });
+  const as = (email, aud) => ({ access: { aud, getIdentity: async () => ({ email }) } });
+  const vol = as("volunteer@example.test", DESK);
+  assert.equal((await call(worker, c.env, vol, "/admin/checkin/")).status, 200);
+  const html = await (await call(worker, c.env, vol, "/admin/checkin/")).text();
+  assert.ok(html.includes("/admin/checkin/assets/checkin-app.mjs") && !html.includes('"/admin/assets/'));
+  assert.equal((await call(worker, c.env, vol, "/admin/checkin/assets/checkin-app.mjs")).status, 200);
+  assert.equal((await call(worker, c.env, vol, "/admin/checkin/assets/orders.html")).status, 404);
+  assert.equal((await call(worker, c.env, vol, P)).status, 200);
+  assert.equal((await call(worker, c.env, vol, P, { method: "POST", body: { ref: "MK-00000000000A", arrived: true } })).status, 200);
+  for (const p of ["/admin/", "/api/admin/dashboard", "/admin/print/", "/admin/stats/", "/admin/events/"]) assert.notEqual((await call(worker, c.env, vol, p)).status, 200, p);
+  for (const ctx of [as("volunteer@example.test", "aud"), as("stranger@example.test", DESK), {}]) assert.equal((await call(worker, c.env, ctx, P)).status, 403);
+  assert.equal((await call(worker, c.env, as("owner@example.test", DESK), P)).status, 200, "the owner may also come in through the desk app");
+  assert.equal((await call(worker, c.env, c.ctx, "/admin/checkin/")).status, 200, "the owner still opens it");
 });
