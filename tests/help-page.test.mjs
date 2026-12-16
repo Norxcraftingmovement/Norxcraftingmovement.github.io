@@ -6,7 +6,12 @@ const read = (p) => readFileSync(new URL("../" + p, import.meta.url), "utf8");
 
 test("help page: static, script-free, keeps the order rules from the cart page", () => {
   const html = read("help/index.html");
-  assert.doesNotMatch(html, /<script/i, "help page must not load scripts or call the API");
+  // [Claude] the only script allowed is the shared v9 header fade (no network calls); nothing that loads the shop or calls the API
+  const header = '<script src="/assets/editorial/v9-header.js" defer></script>';
+  assert.equal(html.split(header).length - 1, 1, "help page should use the shared v9 header script once");
+  assert.doesNotMatch(html.replace(header, ""), /<script/i, "help page must not load other scripts or call the API");
+  assert.doesNotMatch(html, /src="[^"]*shop\.js|NORX_API|fetch\(/, "help page must not load the shop or call the API");
+  assert.doesNotMatch(read("assets/editorial/v9-header.js"), /fetch\(|XMLHttpRequest|sendBeacon|\/api\//, "header script must not call the network");
   assert.match(html, /<meta name="viewport"/);
   // the same rules the cart asks the customer to accept
   for (const rule of ["ส่ง ชื่อที่ใช้สั่งซื้อพร้อมสลิป", "หลังเวลานี้ออเดอร์ถูกยกเลิก", "ไม่รับเปลี่ยนหรือคืนสินค้า", "จัดส่งคิดค่าส่งครั้งเดียวต่อออเดอร์", "เห็นข้อมูลเฉพาะทีม NORX และผู้ให้บริการขนส่ง"])
