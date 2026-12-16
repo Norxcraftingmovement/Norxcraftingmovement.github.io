@@ -49,8 +49,11 @@ function homepage(ev) {
   // With no poster the photo box is gone, so the title would float over the text below it.
   // Put it back in the normal page flow, at a size that fits its column.
   if (title && !ev.poster) {
-    const pic = title.closest(".pic"); if (pic) pic.classList.add("no-poster");
-    Object.assign(title.style, { position: "static", left: "auto", top: "auto", bottom: "auto", fontSize: "clamp(44px, 9vw, 96px)", lineHeight: "0.95", overflowWrap: "anywhere", margin: "0 0 8px" });
+    // แมน (16 Dec 2026): with no poster, the name is a normal-size heading above the run details, not a stand-in for the photo.
+    const pic = title.closest(".pic");
+    if (pic) { pic.classList.add("no-poster"); Object.assign(pic.style, { gridColumn: "1 / -1", gridRow: "2", marginTop: "12px" }); }
+    const info = n.querySelector(".info"); if (info) info.style.gridRow = "3";
+    Object.assign(title.style, { position: "static", left: "auto", top: "auto", bottom: "auto", fontSize: "clamp(28px, 6vw, 44px)", lineHeight: "1.15", overflowWrap: "anywhere", margin: "0", padding: "0 20px" });
   }
   const when = n.querySelector(".when"); if (when) when.textContent = longDate(c.date);
   const lines = n.querySelector("dl.lines");
