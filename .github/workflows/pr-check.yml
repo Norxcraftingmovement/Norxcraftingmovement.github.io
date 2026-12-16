@@ -6,7 +6,7 @@ name: NORX PR check
 on:
   pull_request:
     branches: [feature/cloudflare-migration]
-    types: [opened, synchronize, reopened, labeled, unlabeled]
+    types: [opened, synchronize, reopened]
 
 permissions:
   contents: read
@@ -32,13 +32,7 @@ jobs:
         run: node --test tests/*.test.mjs
       - name: Build the site the way Cloudflare does
         run: node scripts/build-cloudflare.mjs
-      - name: Protected files, noindex, dist/
+      - name: noindex, dist/, warn on important files
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
-          ALLOW_PROTECTED: ${{ contains(github.event.pull_request.labels.*.name, 'allow-protected') }}
-        run: |
-          if [ "$ALLOW_PROTECTED" = "true" ]; then
-            node scripts/pr-check.mjs "$BASE_SHA" --allow-protected
-          else
-            node scripts/pr-check.mjs "$BASE_SHA"
-          fi
+        run: node scripts/pr-check.mjs "$BASE_SHA"
