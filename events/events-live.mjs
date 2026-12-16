@@ -20,7 +20,7 @@ function card(ev) {
   const st = h("p", { class: "ev-status" + (ev.registration.open ? " is-open" : ""), role: "status" }, regTxt);
   return h("article", { class: "event next", "data-until": ev.showUntil, "data-source": "back-office" },
     ev.poster ? h("img", { class: "ev-ph", src: ev.poster, width: "959", height: "1200", alt: "โปสเตอร์ " + c.title, loading: "lazy", decoding: "async" }) : null,
-    h("div", { class: "ev-tx" }, h("p", { class: "meta" }, [longDate(c.date), c.area].filter(Boolean).join(" · ")), h("h3", {}, c.title),
+    h("div", { class: "ev-tx" }, h("p", { class: "meta" }, [longDate(c.date), c.area].filter(Boolean).join(" · ")), h("h3", { style: "overflow-wrap:anywhere;text-wrap:balance" }, c.title),
       h("dl", { class: "ev-facts" }, row("time", "เวลา", time(c)), row("route", "เส้นทาง", [c.route, route(c)].filter(Boolean).join(" · ")), row("fee", "ค่าสมัคร", fee(c)), row("fit", "เหมาะกับ", c.fit),
         place ? h("div", { "data-field": "place" }, h("dt", {}, "จุดนัด"), place) : null), st),
     h("a", { href: ev.url, class: "button" }, cta(ev)));
@@ -53,7 +53,7 @@ function homepage(ev) {
     const pic = title.closest(".pic");
     if (pic) { pic.classList.add("no-poster"); Object.assign(pic.style, { gridColumn: "1 / -1", gridRow: "2", marginTop: "12px" }); }
     const info = n.querySelector(".info"); if (info) info.style.gridRow = "3";
-    Object.assign(title.style, { position: "static", left: "auto", top: "auto", bottom: "auto", fontSize: "clamp(28px, 6vw, 44px)", lineHeight: "1.15", overflowWrap: "anywhere", margin: "0", padding: "0 20px" });
+    Object.assign(title.style, { position: "static", left: "auto", top: "auto", bottom: "auto", fontSize: "clamp(28px, 6vw, 44px)", lineHeight: "1.15", overflowWrap: "anywhere", textWrap: "balance", margin: "0", padding: "0 20px" });
   }
   const when = n.querySelector(".when"); if (when) when.textContent = longDate(c.date);
   const lines = n.querySelector("dl.lines");

@@ -16,3 +16,5 @@
   main:has(.jump-register:not([hidden])) .registration { padding-bottom: 96px; }
 }
 @media (max-width: 660px) and (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
+/* UI check 16 Dec 2026: long event names wrap evenly and never run off a phone screen. */
+.detail-head h1 { overflow-wrap: anywhere; text-wrap: balance; }
