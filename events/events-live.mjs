@@ -19,7 +19,7 @@ function card(ev) {
   const place = c.place || c.area ? h("dd", { class: "ev-place" }, [c.place, c.area].filter(Boolean).join(" · "), ...(c.mapUrl ? [" · ", h("a", { class: "nw", href: c.mapUrl, target: "_blank", rel: "noopener" }, "เปิดแผนที่")] : [])) : null;
   const st = h("p", { class: "ev-status" + (ev.registration.open ? " is-open" : ""), role: "status" }, regTxt);
   return h("article", { class: "event next", "data-until": ev.showUntil, "data-source": "back-office" },
-    ev.poster ? h("img", { class: "ev-ph", src: ev.poster, width: "959", height: "1200", alt: "โปสเตอร์ " + c.title, loading: "lazy", decoding: "async" }) : null,
+    ev.poster ? h("img", { class: "ev-ph ev-poster", src: ev.poster, width: "959", height: "1200", alt: "โปสเตอร์ " + c.title, loading: "lazy", decoding: "async" }) : null,
     h("div", { class: "ev-tx" }, h("p", { class: "meta" }, [longDate(c.date), c.area].filter(Boolean).join(" · ")), h("h3", { style: "overflow-wrap:anywhere;text-wrap:balance" }, c.title),
       h("dl", { class: "ev-facts" }, row("time", "เวลา", time(c)), row("route", "เส้นทาง", [c.route, route(c)].filter(Boolean).join(" · ")), row("fee", "ค่าสมัคร", fee(c)), row("fit", "เหมาะกับ", c.fit),
         place ? h("div", { "data-field": "place" }, h("dt", {}, "จุดนัด"), place) : null), st),
