@@ -1,6 +1,7 @@
 /* Event manager (round 1). Own file so the shared style.css stays with the admin-menu work.
    Phone first: one column, big tap targets, list and editor shown one at a time under 860px. */
-.em-main{max-width:1180px;margin:0 auto;padding:40px 20px 80px}
+/* Width and left margin come from the shared admin layout (sidebar); only add room at the bottom. */
+.em-main{padding-bottom:80px}
 .em-top{display:flex;flex-wrap:wrap;gap:16px;align-items:flex-end;justify-content:space-between;margin-bottom:20px}
 .em-top h1{margin:0}.em-top p{margin:4px 0 0;max-width:60ch}
 .em-layout{display:grid;grid-template-columns:minmax(240px,320px) minmax(0,1fr);gap:20px;align-items:start}
