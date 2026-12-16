@@ -1,0 +1,44 @@
+# [Claude] NORX PR check: every pull request into the live web branch must pass
+# before it can be merged (once แมน turns on "Require status checks").
+# Reads files only: no secrets, no network calls to the site, no deploy.
+name: NORX PR check
+
+on:
+  pull_request:
+    branches: [feature/cloudflare-migration]
+    types: [opened, synchronize, reopened, labeled, unlabeled]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pr-check-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: NORX PR check
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Tests (includes MOVE KIDS signup)
+        run: node --test tests/*.test.mjs
+      - name: Build the site the way Cloudflare does
+        run: node scripts/build-cloudflare.mjs
+      - name: Protected files, noindex, dist/
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          ALLOW_PROTECTED: ${{ contains(github.event.pull_request.labels.*.name, 'allow-protected') }}
+        run: |
+          if [ "$ALLOW_PROTECTED" = "true" ]; then
+            node scripts/pr-check.mjs "$BASE_SHA" --allow-protected
+          else
+            node scripts/pr-check.mjs "$BASE_SHA"
+          fi
