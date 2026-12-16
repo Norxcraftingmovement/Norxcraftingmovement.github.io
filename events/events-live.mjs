@@ -46,9 +46,11 @@ function homepage(ev) {
   if (title) title.textContent = c.title;
   // แมน (16 Dec 2026): with a poster, the card looks like the MOVE KIDS card: the picture fills the 4:5 photo box
   // and the big event name sits on it, as the homepage sheet styles it. Only the picture changes.
-  if (img && ev.poster) {
+  // The homepage picture ("รูปหน้าแรก") is used when the back office has one; otherwise the poster.
+  const picture = ev.cover || ev.poster;
+  if (img && picture) {
     img.removeAttribute("srcset"); img.removeAttribute("sizes");
-    img.src = ev.poster; img.alt = "โปสเตอร์ " + c.title;
+    img.src = picture; img.alt = (ev.cover ? "ภาพ " : "โปสเตอร์ ") + c.title;
     if (pic) pic.classList.add("has-poster");
   } else {
     // No poster: no photo, and the event name becomes a normal heading above the details (not the big name, which needs a picture under it).

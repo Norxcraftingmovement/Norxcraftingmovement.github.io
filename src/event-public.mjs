@@ -4,6 +4,7 @@
 //   GET  /api/events/e/<slug>/registration    { open, full, reason }
 //   POST /api/events/e/<slug>/registration    sign up (production site only, like MOVE KIDS)
 //   GET  /media/events/e/<slug>/poster        poster from R2 MEDIA_BUCKET
+//   GET  /media/events/e/<slug>/cover         homepage picture (optional) from R2 MEDIA_BUCKET
 //   GET  /events/<slug>/                      the page, only when no static page has that path (MOVE KIDS keeps its own)
 // Until migration 0006 is applied every read answers "no events", so the live site looks exactly as today.
 import * as cat from "./event-catalog.mjs";
@@ -13,7 +14,7 @@ const PROD = "https://norxcraftingmovement.com";
 const json = (b, s = 200, extra = {}) => Response.json(b, { status: s, headers: { "Cache-Control": "no-store", ...extra } });
 const noTable = (e) => /no such table/i.test(String(e?.message));
 const LIST = /^\/api\/events\/list$/, ONE = /^\/api\/events\/e\/([a-z0-9-]{3,60})$/, REG = /^\/api\/events\/e\/([a-z0-9-]{3,60})\/registration$/;
-const POSTER = /^\/media\/events\/e\/([a-z0-9-]{3,60})\/poster$/, PAGE = /^\/events\/([a-z0-9-]{3,60})\/?$/;
+const POSTER = /^\/media\/events\/e\/([a-z0-9-]{3,60})\/(poster|cover)$/, PAGE = /^\/events\/([a-z0-9-]{3,60})\/?$/;
 
 /** Who may write sign-ups: the real site (with rate limiter), or localhost in explicit test mode. */
 function writeMode(url, env) {
@@ -41,7 +42,8 @@ export async function eventPublicFetch(request, env, now = Date.now()) {
     if (request.method !== "GET" && request.method !== "HEAD") return json({ error: "METHOD" }, 405);
     try {
       const ev = env.EVENTS_DB && (await cat.publicGet(env.EVENTS_DB, m[1], now));
-      const obj = ev?.posterKey && env.MEDIA_BUCKET && (await env.MEDIA_BUCKET.get(ev.posterKey));
+      const key = m[2] === "cover" ? ev?.coverKey : ev?.posterKey;
+      const obj = key && env.MEDIA_BUCKET && (await env.MEDIA_BUCKET.get(key));
       if (!obj) return new Response(null, { status: 404, headers: { "Cache-Control": "no-store" } });
       return new Response(obj.body, { headers: { "Content-Type": obj.httpMetadata?.contentType || "image/jpeg", "Cache-Control": "public, max-age=300", "X-Content-Type-Options": "nosniff" } });
     } catch { return new Response(null, { status: 404 }); }
@@ -59,7 +61,7 @@ export async function eventPublicFetch(request, env, now = Date.now()) {
   }
   return null;
 }
-const strip = ({ id, posterKey, ...ev }) => ev;
+const strip = ({ id, posterKey, coverKey, ...ev }) => ev;
 
 async function registration(request, env, url, slug, now) {
   const mode = writeMode(url, env);
