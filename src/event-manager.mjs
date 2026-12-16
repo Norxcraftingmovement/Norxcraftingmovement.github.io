@@ -24,24 +24,27 @@ export const update = ready(wrap(async (r, env, a, m) => json({ ok: true, event:
 export const status = ready(wrap(async (r, env, a, m) => json({ ok: true, event: await cat.adminSetStatus(db(env), a, +m[1], await body(r)) })));
 export const registrations = ready(wrap(async (r, env, a, m) => { await cat.adminGet(db(env), +m[1]); return json({ ok: true, registrations: await cat.adminRegistrations(db(env), +m[1]) }); }));
 
-export const uploadPoster = ready(wrap(async (r, env, a, m) => {
+// Pictures: "poster" (event page) and "cover" (homepage card). Same upload rules for both.
+const PURPOSE = { poster: "event-poster", cover: "event-cover" };
+const uploadImage = (kind) => ready(wrap(async (r, env, a, m) => {
   if (!env.EVENT_MEDIA) throw new UserError("ยังไม่ได้เชื่อมพื้นที่เก็บรูปกิจกรรม บันทึกข้อมูลอื่นได้ก่อน");
   const id = +m[1], ev = await cat.adminGet(db(env), id);
   const type = (r.headers.get("content-type") || "").split(";")[0].trim();
   const bytes = await boundedBody(r), ext = imageType(bytes, type);
-  const key = "event-system/" + ev.slug + "/poster-" + crypto.randomUUID() + "." + ext;
-  await env.EVENT_MEDIA.put(key, bytes, { httpMetadata: { contentType: type }, customMetadata: { purpose: "event-poster" } });
+  const key = "event-system/" + ev.slug + "/" + kind + "-" + crypto.randomUUID() + "." + ext;
+  await env.EVENT_MEDIA.put(key, bytes, { httpMetadata: { contentType: type }, customMetadata: { purpose: PURPOSE[kind] } });
   let old;
-  try { old = await cat.adminSetPoster(db(env), a, id, key); }
+  try { old = await cat.adminSetImage(db(env), a, id, kind, key); }
   catch (e) { try { await env.EVENT_MEDIA.delete(key); } catch { /* keep rather than fail twice */ } throw e; }
   if (old && old !== key && old.startsWith("event-system/")) { try { await env.EVENT_MEDIA.delete(old); } catch { /* an orphan file is harmless */ } }
   return json({ ok: true, event: await cat.adminGet(db(env), id) });
 }));
-
-export const poster = ready(async (r, env, a, m) => {
+const showImage = (kind) => ready(async (r, env, a, m) => {
   const h = { ...headers, "Cache-Control": "private, no-store", "Content-Security-Policy": "default-src 'none'; sandbox" };
-  const key = env.EVENT_MEDIA && (await cat.posterKey(db(env), +m[1]));
+  const key = env.EVENT_MEDIA && (await cat.imageKey(db(env), +m[1], kind));
   const obj = key && (await env.EVENT_MEDIA.get(key));
   if (!obj) return new Response(null, { status: 404, headers: h });
   return new Response(obj.body, { headers: { ...h, "Content-Type": obj.httpMetadata?.contentType || "image/jpeg" } });
 });
+export const uploadPoster = uploadImage("poster"), uploadCover = uploadImage("cover");
+export const poster = showImage("poster"), cover = showImage("cover");

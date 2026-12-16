@@ -75,13 +75,19 @@ function open(ev) {
   renderList();
   $("editor").scrollIntoView({ block: "start", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
 }
-function posterUi(ev) {
-  const img = $("poster"), file = $("poster-file");
+// Pictures: the poster (event page, shown whole) and the homepage picture (optional; empty = the homepage uses the poster).
+const IMAGES = {
+  poster: { has: "hasPoster", name: "โปสเตอร์", hint: "JPG PNG หรือ WebP ระบบย่อรูปให้เอง โปสเตอร์ขึ้นหน้าสมัครทั้งใบ" },
+  cover: { has: "hasCover", name: "รูปหน้าแรก", hint: "ใช้บนการ์ดหน้าแรกแทนโปสเตอร์ ครอปเป็นแนวตั้งแบบการ์ด MOVE KIDS ไม่ใส่ก็ได้ หน้าแรกจะใช้โปสเตอร์" },
+};
+function imageUi(kind, ev) {
+  const k = IMAGES[kind], img = $(kind), file = $(kind + "-file");
   file.disabled = !ev || !posterReady;
-  $("poster-note").textContent = !ev ? "บันทึกกิจกรรมก่อน แล้วค่อยใส่โปสเตอร์" : !posterReady ? "ยังไม่ได้เชื่อมพื้นที่เก็บรูป ใส่โปสเตอร์ได้หลังติดตั้ง" : "JPG PNG หรือ WebP ระบบย่อรูปให้เอง";
-  img.hidden = !ev?.hasPoster;
-  if (ev?.hasPoster) img.src = BASE + "/" + ev.id + "/poster?v=" + encodeURIComponent(ev.updatedAt);
+  $(kind + "-note").textContent = !ev ? "บันทึกกิจกรรมก่อน แล้วค่อยใส่" + k.name : !posterReady ? "ยังไม่ได้เชื่อมพื้นที่เก็บรูป ใส่" + k.name + "ได้หลังติดตั้ง" : k.hint;
+  img.hidden = !ev?.[k.has];
+  if (ev?.[k.has]) img.src = BASE + "/" + ev.id + "/" + kind + "?v=" + encodeURIComponent(ev.updatedAt);
 }
+function posterUi(ev) { imageUi("poster", ev); imageUi("cover", ev); }
 async function regs(ev) {
   $("regs-box").hidden = !ev;
   if (!ev) return;
@@ -158,17 +164,17 @@ async function shrink(file) {
     return await new Promise((ok) => c.toBlob(ok, "image/jpeg", 0.85));
   } finally { URL.revokeObjectURL(url); }
 }
-$("poster-file").addEventListener("change", async (e) => {
+for (const kind of Object.keys(IMAGES)) $(kind + "-file").addEventListener("change", async (e) => {
   const f = e.target.files[0]; e.target.value = "";
   if (!f || !current) return;
-  $("poster-status").textContent = "กำลังอัปโหลด…";
+  $(kind + "-status").textContent = "กำลังอัปโหลด…";
   try {
     const blob = await shrink(f);
-    const r = await fetch(BASE + "/" + current.id + "/poster", { method: "POST", headers: { "Content-Type": blob.type }, body: blob, credentials: "same-origin" });
+    const r = await fetch(BASE + "/" + current.id + "/" + kind, { method: "POST", headers: { "Content-Type": blob.type }, body: blob, credentials: "same-origin" });
     const d = await r.json().catch(() => null);
     if (!r.ok || !d?.ok) { const err = new Error(d?.error || "HTTP_" + r.status); err.code = d?.error; err.userMessage = d?.message; throw err; }
-    $("poster-status").textContent = "ใส่โปสเตอร์แล้ว";
+    $(kind + "-status").textContent = "ใส่" + IMAGES[kind].name + "แล้ว";
     await load(current.id);
-  } catch (err) { $("poster-status").textContent = err.userMessage || "อัปโหลดไม่สำเร็จ ลองเลือกรูปใหม่"; }
+  } catch (err) { $(kind + "-status").textContent = err.userMessage || "อัปโหลดไม่สำเร็จ ลองเลือกรูปใหม่"; }
 });
 load();

@@ -90,7 +90,7 @@ const isoNow = (now) => new Date(now).toISOString();
 
 // ---------- admin ----------
 export async function adminList(db) {
-  const { results } = await db.prepare(`SELECT e.id,e.slug,e.status,e.registration_open,e.capacity,e.poster_key,e.content,e.starts_at,e.updated_at,
+  const { results } = await db.prepare(`SELECT e.id,e.slug,e.status,e.registration_open,e.capacity,e.poster_key,e.cover_key,e.content,e.starts_at,e.updated_at,
       (SELECT COUNT(*) FROM event_registrations r WHERE r.event_id=e.id) AS registrations
     FROM events e ORDER BY e.starts_at DESC, e.id DESC LIMIT 200`).all();
   return results.map((r) => adminView(parse(r)));
@@ -100,7 +100,7 @@ export async function adminGet(db, id) {
   if (!row) bad("ไม่พบกิจกรรมนี้");
   return adminView(row);
 }
-const adminView = (r) => ({ id: r.id, slug: r.slug, status: r.status, registrationOpen: r.registration_open === 1, capacity: r.capacity, hasPoster: !!r.poster_key,
+const adminView = (r) => ({ id: r.id, slug: r.slug, status: r.status, registrationOpen: r.registration_open === 1, capacity: r.capacity, hasPoster: !!r.poster_key, hasCover: !!r.cover_key,
   content: r.content, startsAt: r.starts_at, updatedAt: r.updated_at, registrations: r.registrations ?? 0 });
 
 export async function adminCreate(db, actor, body, now = Date.now()) {
@@ -136,13 +136,19 @@ export async function adminSetStatus(db, actor, id, body, now = Date.now()) {
   await db.prepare("UPDATE events SET status=?2,registration_open=?3,updated_at=?4,updated_by=?5 WHERE id=?1").bind(id, status, open ? 1 : 0, isoNow(now), actor || null).run();
   return adminGet(db, id);
 }
-export async function adminSetPoster(db, actor, id, key, now = Date.now()) {
-  const cur = await db.prepare("SELECT poster_key FROM events WHERE id=?1").bind(id).first();
+/** Pictures: "poster" (event page, shown whole) and "cover" (homepage card, optional; empty = use the poster). */
+const IMAGE_COL = { poster: "poster_key", cover: "cover_key" };
+const imageCol = (kind) => { const c = IMAGE_COL[kind]; if (!c) bad("ชนิดรูปไม่ถูกต้อง"); return c; };
+export async function adminSetImage(db, actor, id, kind, key, now = Date.now()) {
+  const col = imageCol(kind);
+  const cur = await db.prepare(`SELECT ${col} AS k FROM events WHERE id=?1`).bind(id).first();
   if (!cur) bad("ไม่พบกิจกรรมนี้");
-  await db.prepare("UPDATE events SET poster_key=?2,updated_at=?3,updated_by=?4 WHERE id=?1").bind(id, key, isoNow(now), actor || null).run();
-  return cur.poster_key; // the old key, for the caller to delete after the new one is saved
+  await db.prepare(`UPDATE events SET ${col}=?2,updated_at=?3,updated_by=?4 WHERE id=?1`).bind(id, key, isoNow(now), actor || null).run();
+  return cur.k; // the old key, for the caller to delete after the new one is saved
 }
-export async function posterKey(db, id) { return (await db.prepare("SELECT poster_key FROM events WHERE id=?1").bind(id).first())?.poster_key ?? null; }
+export async function imageKey(db, id, kind) { return (await db.prepare(`SELECT ${imageCol(kind)} AS k FROM events WHERE id=?1`).bind(id).first())?.k ?? null; }
+export const adminSetPoster = (db, actor, id, key, now) => adminSetImage(db, actor, id, "poster", key, now);
+export const posterKey = (db, id) => imageKey(db, id, "poster");
 /** Sign-up list for the admin (round 1: count + basic columns; no export yet). */
 export async function adminRegistrations(db, id) {
   const { results } = await db.prepare("SELECT reference,payload,created_at FROM event_registrations WHERE event_id=?1 ORDER BY created_at").bind(id).all();
@@ -153,7 +159,8 @@ export async function adminRegistrations(db, id) {
 const publicView = (r, now) => {
   const c = r.content, full = r.capacity !== null && r.registrations >= r.capacity;
   const open = r.status === "published" && r.registration_open === 1 && !full && Date.parse(closesAt(c)) > now;
-  return { slug: r.slug, url: "/events/" + r.slug + "/", poster: r.poster_key ? "/media/events/e/" + r.slug + "/poster" : null, content: c,
+  return { slug: r.slug, url: "/events/" + r.slug + "/", poster: r.poster_key ? "/media/events/e/" + r.slug + "/poster" : null,
+    cover: r.cover_key ? "/media/events/e/" + r.slug + "/cover" : null, content: c,
     startsAt: r.starts_at, showUntil: showUntil(c), registration: { open, full, closesAt: closesAt(c), spotsLeft: r.capacity === null ? null : Math.max(0, r.capacity - r.registrations) } };
 };
 const PUBLIC_SQL = `SELECT e.*,(SELECT COUNT(*) FROM event_registrations r WHERE r.event_id=e.id) AS registrations FROM events e WHERE e.status='published'`;
@@ -165,7 +172,7 @@ export async function publicList(db, now = Date.now()) {
 export async function publicGet(db, slug, now = Date.now()) {
   if (!SLUG.test(slug)) return null;
   const row = parse(await db.prepare(PUBLIC_SQL + " AND e.slug=?1").bind(slug).first());
-  return row ? { ...publicView(row, now), id: row.id, posterKey: row.poster_key } : null;
+  return row ? { ...publicView(row, now), id: row.id, posterKey: row.poster_key, coverKey: row.cover_key } : null;
 }
 
 // ---------- sign-up ----------

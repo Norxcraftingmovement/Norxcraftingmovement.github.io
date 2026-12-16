@@ -94,3 +94,22 @@ test("migrations are additive and the MOVE KIDS copy is a safe, repeatable snaps
   assert.doesNotThrow(() => cat.cleanContent(JSON.parse(ev.content)), "copied content passes the same checks as a new event");
   for (const f of ["0006_events_core.sql", "0007_copy_move_kids.sql"]) assert.doesNotMatch(readFileSync(new URL("../migrations/events/" + f, import.meta.url), "utf8"), /\b(DROP|DELETE|UPDATE|ALTER)\b/i);
 });
+
+test("homepage picture (cover) is separate from the poster and optional", async () => {
+  const { env: E, ctx } = await env();
+  let r = await call(worker, E, ctx, "/api/admin/event-manager", { method: "POST", body: { slug: "cover-test", content: content() } });
+  const id = (await r.json()).event.id;
+  const jpg = new Uint8Array([255, 216, 255, 224, 0, 16, 1, 2, 255, 217]);
+  const up = (kind) => worker.fetch(new Request(origin + "/api/admin/event-manager/" + id + "/" + kind, { method: "POST", headers: { Origin: origin, "Content-Type": "image/jpeg" }, body: jpg }), E, ctx);
+  r = await up("poster"); let d = await r.json(); assert.equal(d.event.hasPoster, true); assert.equal(d.event.hasCover, false);
+  r = await call(worker, E, ctx, "/api/admin/event-manager/" + id + "/cover"); assert.equal(r.status, 404, "no cover yet");
+  r = await up("cover"); d = await r.json(); assert.equal(r.status, 200, JSON.stringify(d)); assert.equal(d.event.hasCover, true); assert.equal(d.event.hasPoster, true);
+  const keys = [...E.EVENT_MEDIA.m.keys()]; assert.equal(keys.length, 2); assert.ok(keys.some((k) => /^event-system\/cover-test\/cover-/.test(k)));
+  r = await up("cover"); assert.equal(E.EVENT_MEDIA.m.size, 2, "old cover is removed, poster kept");
+  r = await call(worker, E, ctx, "/api/admin/event-manager/" + id + "/cover"); assert.equal(r.status, 200);
+  await cat.adminSetStatus(E.EVENTS_DB, "t", id, { status: "published" });
+  const [ev] = await cat.publicList(E.EVENTS_DB, Date.parse("2027-01-01T00:00:00Z"));
+  assert.equal(ev.cover, "/media/events/e/cover-test/cover"); assert.equal(ev.poster, "/media/events/e/cover-test/poster");
+  r = await worker.fetch(new Request(origin + "/api/admin/event-manager/" + id + "/banner", { method: "POST", headers: { Origin: origin, "Content-Type": "image/jpeg" }, body: jpg }), E, ctx);
+  assert.equal(r.status, 404, "only poster and cover");
+});

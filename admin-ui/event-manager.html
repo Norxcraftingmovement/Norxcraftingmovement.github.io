@@ -55,6 +55,12 @@
   <label class="btn secondary em-file" for="poster-file">เลือกรูปโปสเตอร์</label><input id="poster-file" type="file" accept="image/jpeg,image/png,image/webp" class="sr" disabled>
   <span id="poster-status" class="muted" role="status"></span>
 </fieldset>
+<fieldset class="em-poster" id="cover-box"><legend>7. รูปหน้าแรก (ไม่ใส่ก็ได้)</legend>
+  <p class="muted small-note" id="cover-note">บันทึกกิจกรรมก่อน แล้วค่อยใส่รูปหน้าแรก</p>
+  <img id="cover" alt="รูปหน้าแรกของกิจกรรม" hidden>
+  <label class="btn secondary em-file" for="cover-file">เลือกรูปหน้าแรก</label><input id="cover-file" type="file" accept="image/jpeg,image/png,image/webp" class="sr" disabled>
+  <span id="cover-status" class="muted" role="status"></span>
+</fieldset>
 
 <section class="em-regs" aria-labelledby="h-regs" id="regs-box" hidden><h3 id="h-regs">คนสมัคร</h3><p id="regs-count" class="muted"></p><div class="tablewrap"><table><thead><tr><th>เลขสมัคร</th><th>ชื่อ</th><th>ชื่อเล่น</th><th>อายุ</th><th>ประสบการณ์</th><th>ใช้รูปได้</th></tr></thead><tbody id="regs"></tbody></table></div></section>
 </section>

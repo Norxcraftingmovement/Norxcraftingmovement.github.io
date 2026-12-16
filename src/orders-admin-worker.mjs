@@ -59,6 +59,8 @@ const routes = [
   ["GET", /^\/api\/admin\/event-manager\/(\d{1,12})\/registrations$/, "api", eventManager.registrations],
   ["GET", /^\/api\/admin\/event-manager\/(\d{1,12})\/poster$/, "api", eventManager.poster],
   ["POST", /^\/api\/admin\/event-manager\/(\d{1,12})\/poster$/, "write", eventManager.uploadPoster],
+  ["GET", /^\/api\/admin\/event-manager\/(\d{1,12})\/cover$/, "api", eventManager.cover],
+  ["POST", /^\/api\/admin\/event-manager\/(\d{1,12})\/cover$/, "write", eventManager.uploadCover],
   ["GET", /^\/api\/admin\/stats$/, "api", async (r, env) => api.json({ ok: true, ...(await siteStats(env, new URL(r.url).searchParams.get("days") === "30" ? 30 : 7)) })],
   ["GET", /^\/api\/admin\/overview$/, "api", async (r, env) => api.json(await overview(env))],
   ["GET", /^\/api\/admin\/settings\/sender$/, "api", (r, env) => api.senderResponse(env)],
