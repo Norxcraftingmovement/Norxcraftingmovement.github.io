@@ -118,3 +118,15 @@ test("an ended event drops off the list after its day", async () => {
   await make(db, { slug: "old-run", date: "2026-12-20" }, { open: false });
   assert.equal((await (await req(env, PROD + "/api/events/list")).json()).events.length, 0);
 });
+
+test("closed sign-up: the page still opens, but nothing invites people to sign up", async () => {
+  const { env, db } = setup();
+  await make(db, {}, { open: false });
+  const { events } = await (await req(env, PROD + "/api/events/list")).json();
+  assert.equal(events.length, 1, "a published event with sign-up closed stays listed"); assert.equal(events[0].registration.open, false);
+  const r = await req(env, PROD + "/events/trail-2027-01-10/"); const html = await r.text();
+  assert.equal(r.status, 200);
+  assert.doesNotMatch(html, /<a class="button" href="#register">/, "no sign-up button at the top");
+  assert.match(html, /<p class="reg-state">ตอนนี้ปิดรับสมัคร<\/p>/);
+  assert.match(html, /<dt>รับสมัคร<\/dt><dd>ตอนนี้ปิดรับสมัคร<\/dd>/, "facts don't promise a closing date");
+});

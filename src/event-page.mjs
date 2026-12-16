@@ -31,7 +31,7 @@ export function renderEventPage(ev, origin = "https://norxcraftingmovement.com")
     organizer: { "@type": "Organization", name: "NORX : Crafting Movement", url: origin + "/" }, url, ...(ev.poster ? { image: [origin + ev.poster] } : {}) };
   const facts = [["วันจัด", `<time datetime="${esc(c.date)}">${esc(longDate(c.date))}</time>`], ["เวลา", esc(timeText(c))], ["จุดนัด", esc([c.place, c.area].filter(Boolean).join(" · "))],
     ["เส้นทาง", esc([c.route, routeText(c)].filter(Boolean).join(" · "))], ["ค่าสมัคร", esc(feeText(c) + (c.feeNote ? " · " + c.feeNote : ""))], ["เหมาะกับ", esc(c.fit)],
-    ["รับสมัคร", esc((ev.registration.spotsLeft !== null ? "เหลือ " + ev.registration.spotsLeft + " ที่ · " : "") + "ปิดรับ " + stamp(ev.registration.closesAt))]]
+    ["รับสมัคร", esc(ev.registration.open ? (ev.registration.spotsLeft !== null ? "เหลือ " + ev.registration.spotsLeft + " ที่ · " : "") + "ปิดรับ " + stamp(ev.registration.closesAt) : ev.registration.full ? "เต็มแล้ว" : "ตอนนี้ปิดรับสมัคร")]]
     .filter(([, v]) => v).map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join("");
   const sched = c.schedule.length ? `<section aria-labelledby="schedule"><h2 id="schedule">กำหนดการ</h2><dl class="facts">${c.schedule.map((s) => `<div><dt>${esc(s.time || "–")}</dt><dd>${esc(s.text)}</dd></div>`).join("")}</dl><p>เวลาอาจเปลี่ยนตามสภาพเส้นทาง</p></section>` : "";
   const bring = c.bring ? `<h3>สิ่งที่ต้องเตรียม</h3>${paras(c.bring)}` : "";
@@ -72,7 +72,7 @@ export function renderEventPage(ev, origin = "https://norxcraftingmovement.com")
       <p class="meta">${esc(c.partner ? "NORX × " + c.partner : "NORX · " + (c.kind === "trail" ? "Trail" : "Road"))}</p>
       <h1>${esc(c.title)}</h1>
       ${c.subtitle ? `<p>${esc(c.subtitle)}</p>` : ""}
-      <a class="button" href="#register">ดูการรับสมัคร</a>
+      ${ev.registration.open ? `<a class="button" href="#register">ดูการรับสมัคร</a>` : `<p class="reg-state">${ev.registration.full ? "เต็มแล้ว" : "ตอนนี้ปิดรับสมัคร"}</p>`}
     </section>
     ${ev.poster ? `<figure class="event-poster" style="margin:0 auto;max-width:1000px;padding:24px 20px 0"><img src="${esc(ev.poster)}" alt="โปสเตอร์กิจกรรม ${esc(c.title)}" style="display:block;max-width:100%;height:auto;margin:auto"></figure>` : ""}
     <div class="section detail">

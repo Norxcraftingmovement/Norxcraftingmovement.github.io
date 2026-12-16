@@ -8,6 +8,8 @@ const fee = (c) => (c.fee ? c.fee.toLocaleString("en-US") + " บาท" : "ฟ�
 const route = (c) => [c.kind === "trail" ? "Trail" : "Road", c.distanceKm && "ประมาณ " + c.distanceKm + " กม.", c.elevationM && "ขึ้นเขาสะสม +" + c.elevationM + " ม."].filter(Boolean).join(" · ");
 const time = (c) => [c.meetTime && "นัดพบ " + c.meetTime + " น.", c.startTime && "ออกวิ่ง " + c.startTime + " น."].filter(Boolean).join(" · ");
 const h = (tag, attrs = {}, ...kids) => { const n = document.createElement(tag); for (const [k, v] of Object.entries(attrs)) if (v !== undefined && v !== null && v !== false) n.setAttribute(k, v); n.append(...kids.filter((k) => k !== null && k !== undefined && k !== "")); return n; };
+// Invite sign-up only while registration is open; otherwise the same link just opens the details.
+const cta = (ev) => (ev.registration.open ? "ดูรายละเอียดและสมัคร" : "ดูรายละเอียด");
 const show = new URLSearchParams(location.search).get("show");
 const API = document.documentElement.dataset.eventsApi || "/api/events/list";
 
@@ -21,7 +23,7 @@ function card(ev) {
     h("div", { class: "ev-tx" }, h("p", { class: "meta" }, [longDate(c.date), c.area].filter(Boolean).join(" · ")), h("h3", {}, c.title),
       h("dl", { class: "ev-facts" }, row("time", "เวลา", time(c)), row("route", "เส้นทาง", [c.route, route(c)].filter(Boolean).join(" · ")), row("fee", "ค่าสมัคร", fee(c)), row("fit", "เหมาะกับ", c.fit),
         place ? h("div", { "data-field": "place" }, h("dt", {}, "จุดนัด"), place) : null), st),
-    h("a", { href: ev.url, class: "button" }, "ดูรายละเอียดและสมัคร"));
+    h("a", { href: ev.url, class: "button" }, cta(ev)));
 }
 
 function eventsPage(list) {
@@ -41,6 +43,7 @@ function homepage(ev) {
   const none = n.querySelector(".fn-none"); if (none) none.hidden = true;
   const img = n.querySelector(".pic img");
   if (img && ev.poster) { img.removeAttribute("srcset"); img.src = ev.poster; img.alt = "โปสเตอร์ " + c.title; }
+  else if (img) { const box = img.closest(".im") || img; box.hidden = true; box.style.display = "none"; box.classList.add("no-poster"); img.removeAttribute("srcset"); img.removeAttribute("src"); img.alt = ""; }
   const title = n.querySelector("#next-h"); if (title) title.textContent = c.title;
   const when = n.querySelector(".when"); if (when) when.textContent = longDate(c.date);
   const lines = n.querySelector("dl.lines");
@@ -51,7 +54,7 @@ function homepage(ev) {
   }
   const act = n.querySelector(".info .act");
   if (act) {
-    const main = act.querySelector("a.btn"); if (main) { main.href = ev.url; main.textContent = "ดูรายละเอียดและสมัคร"; }
+    const main = act.querySelector("a.btn"); if (main) { main.href = ev.url; main.textContent = cta(ev); }
     const map = act.querySelector("a.arrow"); if (map) { if (c.mapUrl) map.href = c.mapUrl; else map.remove(); }
   }
 }
