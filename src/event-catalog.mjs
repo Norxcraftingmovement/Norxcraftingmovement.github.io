@@ -46,16 +46,16 @@ export function cleanContent(raw) {
     if (c[k] && !TIME.test(c[k])) bad(label + " ใช้รูปแบบ 06:00");
   }
   c.distanceKm = num(raw.distanceKm, 0.1, 300, "ระยะทาง (กม.)");
-  c.elevationM = num(raw.elevationM, 0, 20000, "ความชัน (ม.)", true);
+  c.elevationM = num(raw.elevationM, 0, 20000, "ขึ้นเขาสะสม (ม.)", true);
   c.route = line(raw.route, 200, "เส้นทาง");
   c.fee = num(raw.fee, 0, 100000, "ค่าสมัคร (บาท)", true) ?? 0;
   c.feeNote = line(raw.feeNote, 160, "หมายเหตุค่าสมัคร");
   c.fit = line(raw.fit, 200, "เหมาะกับใคร");
   c.place = line(raw.place, 160, "จุดนัด");
-  c.area = line(raw.area, 80, "พื้นที่");
+  c.area = line(raw.area, 80, "อำเภอ / จังหวัด");
   c.mapUrl = line(raw.mapUrl, 500, "ลิงก์แผนที่");
   if (c.mapUrl) { let u; try { u = new URL(c.mapUrl); } catch { bad("ลิงก์แผนที่ไม่ถูกต้อง"); } if (u.protocol !== "https:" || u.username || u.password) bad("ลิงก์แผนที่ต้องขึ้นต้นด้วย https://"); c.mapUrl = u.href; }
-  c.description = text(raw.description, 3000, "รายละเอียด");
+  c.description = text(raw.description, 3000, "เล่าเรื่องกิจกรรม");
   c.bring = text(raw.bring, 600, "สิ่งที่ต้องเตรียม");
   c.partner = line(raw.partner, 80, "ผู้ร่วมจัด / สปอนเซอร์");
   c.hashtag = line(raw.hashtag, 60, "แฮชแท็ก").replace(/^#*/, "");

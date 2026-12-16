@@ -7,7 +7,11 @@ const REG_COLS = ["เลขสมัคร", "ชื่อ", "ชื่อเ�
 const EXP = { regular: "วิ่งประจำ", some: "เคยวิ่งบ้าง", new: "มือใหม่" };
 const MONTHS = ["ม.ค.", "ก.พ.", "มี.ค.", "เม.ย.", "พ.ค.", "มิ.ย.", "ก.ค.", "ส.ค.", "ก.ย.", "ต.ค.", "พ.ย.", "ธ.ค."];
 const shortDate = (d) => { const [y, m, day] = d.split("-").map(Number); return day + " " + MONTHS[m - 1] + " " + y; };
-let events = [], current = null, slugTouched = false, posterReady = true;
+let events = [], current = null, slugTouched = false, posterReady = true, dirty = false;
+// Unsaved edits: ask before leaving the form, so a tap on the list or the back button doesn't lose them.
+const LEAVE = "มีที่แก้ไขยังไม่ได้บันทึก ออกโดยไม่บันทึกไหม";
+const mayLeave = () => !dirty || confirm(LEAVE);
+window.addEventListener("beforeunload", (e) => { if (dirty) { e.preventDefault(); e.returnValue = ""; } });
 const msg = (t, err) => notice($("notice"), t, err);
 const fail = (e) => msg(e.userMessage || errText(e), true);
 
@@ -26,7 +30,7 @@ function renderList() {
     tags.append(el("span", "em-tag " + ev.status, ev.status === "published" ? "บนเว็บ" : ev.status === "archived" ? "เก็บแล้ว" : "ร่าง"));
     if (ev.registrationOpen) tags.append(el("span", "em-tag open", "รับสมัคร"));
     b.append(tags, el("strong", "", ev.content.title), el("span", "em-meta", shortDate(ev.content.date) + " · สมัคร " + ev.registrations + (ev.capacity ? "/" + ev.capacity : "") + " คน"));
-    b.onclick = () => open(ev);
+    b.onclick = () => { if (mayLeave()) open(ev); };
     const li = el("li"); li.append(b); return li;
   }));
 }
@@ -34,7 +38,7 @@ function row(s = { time: "", text: "" }) {
   const li = el("li"), t = el("input"), x = el("input"), rm = el("button", "secondary small", "ลบ");
   x.type = "text"; t.type = "time"; t.value = s.time; t.setAttribute("aria-label", "เวลา");
   x.maxLength = 160; x.value = s.text; x.placeholder = "เช่น รวมตัว เช็กชื่อ"; x.setAttribute("aria-label", "รายการ");
-  rm.type = "button"; rm.onclick = () => li.remove();
+  rm.type = "button"; rm.setAttribute("aria-label", "ลบแถวนี้"); rm.onclick = () => { li.remove(); dirty = true; };
   li.append(t, x, rm); return li;
 }
 function fill(ev) {
@@ -46,6 +50,7 @@ function fill(ev) {
   $("slug").value = ev?.slug ?? "";
   $("schedule").replaceChildren(...(c.schedule?.length ? c.schedule : [{ time: "", text: "" }]).map(row));
   slugTouched = !!ev;
+  dirty = false;
 }
 function open(ev) {
   current = ev || null;
@@ -97,13 +102,17 @@ function read() {
 }
 $("date").addEventListener("change", () => { if (!slugTouched && $("date").value) $("slug").value = (document.querySelector("input[name=kind]:checked").value) + "-" + $("date").value; });
 $("slug").addEventListener("input", () => { slugTouched = true; });
-$("add-row").onclick = () => { if ($("schedule").children.length < 20) $("schedule").append(row()); };
-$("new").onclick = () => open(null);
+$("add-row").onclick = () => { if ($("schedule").children.length < 20) { $("schedule").append(row()); dirty = true; } };
+$("form").addEventListener("input", () => { dirty = true; });
+$("form").addEventListener("change", () => { dirty = true; });
+$("new").onclick = () => { if (mayLeave()) open(null); };
 // Phones show the list or the editor, not both; this returns to the list.
-$("back").onclick = () => { current = null; $("editor").hidden = true; $("main").classList.remove("editing"); renderList(); window.scrollTo(0, 0); };
+$("back").onclick = () => { if (!mayLeave()) return; dirty = false; current = null; $("editor").hidden = true; $("main").classList.remove("editing"); renderList(); window.scrollTo(0, 0); };
 $("form").addEventListener("submit", async (e) => {
   e.preventDefault();
-  const b = $("save"); b.disabled = true; $("save-status").textContent = "กำลังบันทึก…";
+  const b = $("save"); $("save-status").classList.remove("err");
+  for (const [id, label] of [["title", "ชื่อกิจกรรม"], ["date", "วันที่"]]) if (!$(id).value.trim()) { saveError("กรุณากรอก " + label); return; }
+  b.disabled = true; $("save-status").textContent = "กำลังบันทึก…";
   try {
     const body = read();
     const d = current ? await api(BASE + "/" + current.id, { method: "PUT", body }) : await api(BASE, { method: "POST", body });
@@ -112,11 +121,22 @@ $("form").addEventListener("submit", async (e) => {
     msg(done);
     await load(d.event.id);
     $("save-status").textContent = done; // next to the button, where a phone user is looking
-  } catch (err) { $("save-status").textContent = ""; fail(err); }
+  } catch (err) { saveError(err.userMessage || errText(err)); }
   finally { b.disabled = false; }
 });
+// Show a save problem next to the button and move to the field it is about.
+const FIELD_WORDS = [["ปิดรับสมัคร", "cutoff"], ["ชื่อลิงก์", "slug"], ["เวลาในกำหนดการ", "schedule"], ["รายการในกำหนดการ", "schedule"], ["เวลาออกวิ่ง", "startTime"], ["เวลานัด", "meetTime"],
+  ["ลิงก์แผนที่", "mapUrl"], ["คำโปรย", "subtitle"], ["ผู้ร่วมจัด", "partner"], ["จำนวนรับ", "capacity"], ["รับกี่คน", "capacity"]];
+function saveError(text) {
+  $("save-status").textContent = text; $("save-status").classList.add("err"); msg(text, true);
+  let id = FIELD_WORDS.find(([w]) => text.includes(w))?.[1];
+  if (!id) for (const l of document.querySelectorAll("#form label.f[for]")) { const name = l.firstChild.textContent.trim(); if (name && text.includes(name)) { id = l.getAttribute("for"); break; } }
+  const f = id === "schedule" ? $("schedule").querySelector("input") : id && $(id);
+  if (f && !f.disabled) f.focus();
+}
 async function setStatus(body, done) {
   if (!current) return;
+  if (dirty) { msg("บันทึกที่แก้ไขก่อน แล้วค่อยเปลี่ยนสถานะ", true); $("save").focus(); return; }
   try { const d = await api(BASE + "/" + current.id + "/status", { method: "POST", body }); msg(done); await load(d.event.id); }
   catch (e) { fail(e); }
 }
