@@ -183,6 +183,9 @@ header.admin-shell{position:fixed;inset:0 auto 0 0;width:var(--sidebar);padding:
 .admin-shell nav.main a[aria-current=page]{background:#f2efe7;color:#1a1a18;font-weight:700}
 .admin-shell .nav-group{margin:20px 12px 4px;font-size:12px;font-weight:700;color:#bdbbad}
 .admin-shell .nav-group:first-child{margin-top:0}
+.admin-shell .nav-sep{border:0;border-top:1px solid #45453d;margin:16px 12px 8px}
+.mobile-nav>summary b{font-weight:700}.mobile-nav>summary span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.quick-links{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 20px}.quick-link{display:inline-flex;align-items:center;min-height:44px;padding:8px 16px;border:1px solid #c9c7bd;border-radius:8px;background:#fff;color:var(--ink);font-weight:700;text-decoration:none}.quick-link:hover{border-color:#6b6b62;background:#f0f0ec}.quick-link:focus-visible{outline:3px solid var(--earth);outline-offset:2px}
 .admin-shell .mobile-nav{display:none}
 .panel{border-radius:8px;padding:20px}
 button,.btn{border-radius:5px;justify-content:center;line-height:1.5}
@@ -224,7 +227,12 @@ button.danger-text:hover:not(:disabled){background:#fff0ee;border-color:var(--da
   .orders-page .acts button{flex:1 1 auto}.orders-page #q{flex-basis:100%;width:100%}
   .orders-page .round-selector{padding-bottom:8px}
 }
-@media(max-width:380px){.mobile-nav>summary span{display:none}}
+@media(max-width:380px){.admin-shell .admin-brand span{display:none}.mobile-nav>summary{gap:8px;padding:8px 10px}.mobile-nav>summary span{max-width:9.5em}}
+@media(max-width:360px){.daily-nav a{font-size:13px!important}}
+/* Sidebar on wide screens: one column only. The generic header rule wraps flex items, so on a short
+   window (laptop or tablet held sideways, under ~820px tall) the menu used to jump into a second
+   column beside the logo and hide under the page. Keep one column and let the sidebar scroll down. */
+@media(min-width:821px){header.admin-shell{flex-wrap:nowrap;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain}.admin-shell .admin-brand,.admin-shell nav.main{flex-shrink:0}.admin-shell nav.main{flex-wrap:nowrap;min-width:0}.admin-shell nav.main a{overflow-wrap:anywhere}}
 @media print{body main{width:100%;max-width:none;margin:0;padding:0}.admin-shell{display:none!important}}
 fieldset{min-width:0}
 /* Print-only helper page (/admin/print/): no owner sidebar, phone first. */
