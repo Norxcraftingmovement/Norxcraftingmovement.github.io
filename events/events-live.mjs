@@ -44,25 +44,23 @@ function homepage(ev) {
   const img = n.querySelector(".pic img");
   const pic = n.querySelector(".pic"), title = n.querySelector("#next-h");
   if (title) title.textContent = c.title;
-  // แมน (16 Dec 2026): a back-office event shows its poster whole, in its own shape (never cropped),
-  // and the event name sits above it as a heading, not on top of the picture.
-  if (title && pic) {
-    pic.before(title);
-    // The homepage sheet sets this heading's size, column and side offsets with !important, so these must be important too.
-    const imp = { position: "static", left: "auto", right: "auto", top: "auto", bottom: "auto", "grid-column": "1 / -1", "grid-row": "2", "font-size": "clamp(30px, 6vw, 56px)",
-      "line-height": "1.1", "letter-spacing": "-0.02em", "overflow-wrap": "anywhere", "text-wrap": "balance", margin: "12px 0 0", padding: "0 20px", "mix-blend-mode": "normal" };
-    for (const [k, v] of Object.entries(imp)) title.style.setProperty(k, v, "important");
-    Object.assign(pic.style, { gridRow: "3" });
-    const info = n.querySelector(".info"); if (info) info.style.gridRow = "3";
-  }
+  // แมน (16 Dec 2026): with a poster, the card looks like the MOVE KIDS card: the picture fills the 4:5 photo box
+  // and the big event name sits on it, as the homepage sheet styles it. Only the picture changes.
   if (img && ev.poster) {
-    img.removeAttribute("srcset"); img.removeAttribute("width"); img.removeAttribute("height"); img.removeAttribute("style");
+    img.removeAttribute("srcset"); img.removeAttribute("sizes");
     img.src = ev.poster; img.alt = "โปสเตอร์ " + c.title;
-    img.style.setProperty("height", "auto", "important"); img.style.setProperty("object-fit", "contain", "important");
-    const box = img.closest(".im"); if (box) { box.style.setProperty("aspect-ratio", "auto", "important"); box.style.setProperty("height", "auto", "important"); }
     if (pic) pic.classList.add("has-poster");
-  } else if (img) {
-    const box = img.closest(".im") || img; box.hidden = true; box.style.display = "none"; box.classList.add("no-poster"); img.removeAttribute("srcset"); img.removeAttribute("src"); img.alt = "";
+  } else {
+    // No poster: no photo, and the event name becomes a normal heading above the details (not the big name, which needs a picture under it).
+    if (img) { const box = img.closest(".im") || img; box.hidden = true; box.style.display = "none"; box.classList.add("no-poster"); img.removeAttribute("srcset"); img.removeAttribute("src"); img.alt = ""; }
+    if (title && pic) {
+      pic.before(title);
+      // The homepage sheet sets this heading's size, column and side offsets with !important, so these must be important too.
+      const imp = { position: "static", left: "auto", right: "auto", top: "auto", bottom: "auto", "grid-column": "1 / -1", "grid-row": "2", "font-size": "clamp(30px, 6vw, 56px)",
+        "line-height": "1.1", "letter-spacing": "-0.02em", "overflow-wrap": "anywhere", "text-wrap": "balance", margin: "12px 0 0", padding: "0 20px", "mix-blend-mode": "normal" };
+      for (const [k, v] of Object.entries(imp)) title.style.setProperty(k, v, "important");
+      const info = n.querySelector(".info"); if (info) info.style.gridRow = "3";
+    }
     if (pic) { pic.classList.add("no-poster"); pic.style.display = "none"; }
   }
   const when = n.querySelector(".when"); if (when) when.textContent = longDate(c.date);
