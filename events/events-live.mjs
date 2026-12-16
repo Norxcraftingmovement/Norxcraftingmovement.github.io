@@ -42,18 +42,28 @@ function homepage(ev) {
   n.dataset.until = ev.showUntil; n.classList.remove("is-empty"); n.setAttribute("aria-labelledby", "next-h");
   const none = n.querySelector(".fn-none"); if (none) none.hidden = true;
   const img = n.querySelector(".pic img");
-  if (img && ev.poster) { img.removeAttribute("srcset"); img.src = ev.poster; img.alt = "โปสเตอร์ " + c.title; }
-  else if (img) { const box = img.closest(".im") || img; box.hidden = true; box.style.display = "none"; box.classList.add("no-poster"); img.removeAttribute("srcset"); img.removeAttribute("src"); img.alt = ""; }
-  const title = n.querySelector("#next-h"); if (title) title.textContent = c.title;
-  // The big title normally sits on top of the photo (position:absolute inside .pic).
-  // With no poster the photo box is gone, so the title would float over the text below it.
-  // Put it back in the normal page flow, at a size that fits its column.
-  if (title && !ev.poster) {
-    // แมน (16 Dec 2026): with no poster, the name is a normal-size heading above the run details, not a stand-in for the photo.
-    const pic = title.closest(".pic");
-    if (pic) { pic.classList.add("no-poster"); Object.assign(pic.style, { gridColumn: "1 / -1", gridRow: "2", marginTop: "12px" }); }
+  const pic = n.querySelector(".pic"), title = n.querySelector("#next-h");
+  if (title) title.textContent = c.title;
+  // แมน (16 Dec 2026): a back-office event shows its poster whole, in its own shape (never cropped),
+  // and the event name sits above it as a heading, not on top of the picture.
+  if (title && pic) {
+    pic.before(title);
+    // The homepage sheet sets this heading's size, column and side offsets with !important, so these must be important too.
+    const imp = { position: "static", left: "auto", right: "auto", top: "auto", bottom: "auto", "grid-column": "1 / -1", "grid-row": "2", "font-size": "clamp(30px, 6vw, 56px)",
+      "line-height": "1.1", "letter-spacing": "-0.02em", "overflow-wrap": "anywhere", "text-wrap": "balance", margin: "12px 0 0", padding: "0 20px", "mix-blend-mode": "normal" };
+    for (const [k, v] of Object.entries(imp)) title.style.setProperty(k, v, "important");
+    Object.assign(pic.style, { gridRow: "3" });
     const info = n.querySelector(".info"); if (info) info.style.gridRow = "3";
-    Object.assign(title.style, { position: "static", left: "auto", top: "auto", bottom: "auto", fontSize: "clamp(28px, 6vw, 44px)", lineHeight: "1.15", overflowWrap: "anywhere", textWrap: "balance", margin: "0", padding: "0 20px" });
+  }
+  if (img && ev.poster) {
+    img.removeAttribute("srcset"); img.removeAttribute("width"); img.removeAttribute("height"); img.removeAttribute("style");
+    img.src = ev.poster; img.alt = "โปสเตอร์ " + c.title;
+    img.style.setProperty("height", "auto", "important"); img.style.setProperty("object-fit", "contain", "important");
+    const box = img.closest(".im"); if (box) { box.style.setProperty("aspect-ratio", "auto", "important"); box.style.setProperty("height", "auto", "important"); }
+    if (pic) pic.classList.add("has-poster");
+  } else if (img) {
+    const box = img.closest(".im") || img; box.hidden = true; box.style.display = "none"; box.classList.add("no-poster"); img.removeAttribute("srcset"); img.removeAttribute("src"); img.alt = "";
+    if (pic) { pic.classList.add("no-poster"); pic.style.display = "none"; }
   }
   const when = n.querySelector(".when"); if (when) when.textContent = longDate(c.date);
   const lines = n.querySelector("dl.lines");
