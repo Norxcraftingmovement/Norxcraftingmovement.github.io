@@ -481,7 +481,7 @@ body{margin:0;background:#161512}
  box-shadow:0 0 8px rgba(238,234,225,.25),0 0 24px rgba(238,234,225,.15),inset 0 0 12px rgba(238,234,225,.06)
 }
 .fl .fh .go>a.btn.solid[href="#next"]::before{content:"NEXT RUN";font-size:11px;font-weight:700;letter-spacing:.13em;color:#C9C3B7;line-height:1.2}
-.fl .fh .go>a.btn.solid[href="#next"]::after{content:"→";position:absolute;right:14px;top:50%;transform:translateY(-50%);font:400 36px/1 Arial,sans-serif;color:#F5F2EB}
+.fl .fh .go>a.btn.solid[href="#next"]::after{content:none;position:absolute;right:14px;top:50%;transform:translateY(-50%);font:400 36px/1 Arial,sans-serif;color:#F5F2EB}
 @supports(clip-path:polygon(0 0,100% 0,100% 100%,0 100%)){
  .fl .fh .go>a.btn.solid[href="#next"]::after{content:"";width:30px;height:22px;background:currentColor;clip-path:polygon(0 44%,79% 44%,57% 15%,64% 5%,100% 50%,64% 95%,57% 85%,79% 56%,0 56%)}
 }
@@ -659,7 +659,7 @@ html body .fl .fh .go>a.btn.solid[href="#next"]:focus-visible{outline:2px solid 
 html body .fl .fh .go>a.btn.solid[href="#next"]{justify-content:flex-start;gap:0;width:100%;max-width:none;min-height:56px;padding:0 6px;border-radius:0;background:transparent;border:0;
  border-top:1px solid rgba(238,234,225,.6);border-bottom:1px solid rgba(238,234,225,.6);color:#EEEAE1;font-size:16px;text-align:left}
 html body .fl .fh .go>a.btn.solid[href="#next"]::before{content:"Next run";margin-right:14px;font-family:'Cousine','Noto Sans Thai',monospace;font-weight:700;text-transform:uppercase;font-size:11px;letter-spacing:.16em;color:#B9B3A6}
-html body .fl .fh .go>a.btn.solid[href="#next"]::after{content:"\2193";margin-left:auto;font:400 20px/1 Arial,sans-serif;transition:transform .2s ease}
+html body .fl .fh .go>a.btn.solid[href="#next"]::after{content:none;display:none;margin-left:auto;font:400 20px/1 Arial,sans-serif;transition:transform .2s ease}
 html body .fl .fh .go>a.btn.solid[href="#next"]:hover{background:rgba(238,234,225,.08)}
 html body .fl .fh .go>a.btn.solid[href="#next"]:hover::after{transform:translateY(3px)}
 @media (max-width:1023.98px){ html body .fl .fh .go>a.btn.solid[href="#next"]{max-width:none} html body .fl .fh .go{padding-inline:20px} }

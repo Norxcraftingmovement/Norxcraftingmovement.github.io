@@ -45,6 +45,13 @@ function homepage(ev) {
   if (img && ev.poster) { img.removeAttribute("srcset"); img.src = ev.poster; img.alt = "โปสเตอร์ " + c.title; }
   else if (img) { const box = img.closest(".im") || img; box.hidden = true; box.style.display = "none"; box.classList.add("no-poster"); img.removeAttribute("srcset"); img.removeAttribute("src"); img.alt = ""; }
   const title = n.querySelector("#next-h"); if (title) title.textContent = c.title;
+  // The big title normally sits on top of the photo (position:absolute inside .pic).
+  // With no poster the photo box is gone, so the title would float over the text below it.
+  // Put it back in the normal page flow, at a size that fits its column.
+  if (title && !ev.poster) {
+    const pic = title.closest(".pic"); if (pic) pic.classList.add("no-poster");
+    Object.assign(title.style, { position: "static", left: "auto", top: "auto", bottom: "auto", fontSize: "clamp(44px, 9vw, 96px)", lineHeight: "0.95", overflowWrap: "anywhere", margin: "0 0 8px" });
+  }
   const when = n.querySelector(".when"); if (when) when.textContent = longDate(c.date);
   const lines = n.querySelector("dl.lines");
   if (lines) {

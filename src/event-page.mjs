@@ -94,7 +94,7 @@ export function renderEventPage(ev, origin = "https://norxcraftingmovement.com")
         <div class="registration-status" role="status" aria-live="polite" tabindex="-1">กำลังตรวจสอบสถานะการรับสมัคร…</div>
         <div id="registration-closed" class="registration-message" hidden>
           <p id="closed-text">ติดตามประกาศเปิดรับสมัครได้ทางเพจ NORX</p>
-          <a href="${PAGE_FB}" target="_blank" rel="noopener noreferrer">ไปที่เพจ NORX ↗</a>
+          <a href="${PAGE_FB}" target="_blank" rel="noopener noreferrer">ไปที่เพจ NORX</a>
         </div>
         <form class="registration-form" hidden novalidate>
           <p class="form-intro">ช่องที่เขียนว่า "ไม่บังคับ" เว้นว่างได้<br>ข้อมูลใช้สำหรับจัดกิจกรรม ติดต่อ และดูแลความปลอดภัยเท่านั้น</p>
@@ -145,7 +145,7 @@ export function renderEventPage(ev, origin = "https://norxcraftingmovement.com")
           <p>เลขสมัคร <b id="success-ref"></b> · วันงานแจ้งชื่อกับทีมงาน NORX เพื่อเช็กอินได้เลย</p>
           <dl class="success-facts">${success}</dl>
           ${c.hashtag ? `<p>แท็กรูปของคุณด้วย <b>#${esc(c.hashtag)}</b></p>` : ""}
-          ${c.mapUrl ? `<a class="button" href="${esc(c.mapUrl)}" target="_blank" rel="noopener noreferrer">เปิดแผนที่จุดนัด ↗</a>` : ""}
+          ${c.mapUrl ? `<a class="button" href="${esc(c.mapUrl)}" target="_blank" rel="noopener noreferrer">เปิดแผนที่จุดนัด</a>` : ""}
           <button type="button" class="success-back" id="register-another">สมัครให้อีกคน</button>
         </section>
       </div>
