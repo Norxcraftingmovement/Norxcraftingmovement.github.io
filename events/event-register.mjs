@@ -14,6 +14,11 @@ const sections = [...form.querySelectorAll("fieldset")];
 const fields = ["fullName", "nickname", "age", "phone", "emergencyName", "emergencyPhone", "emergencyRelationship", "experience", "termsAccepted", "safetyAccepted", "mediaConsent"];
 const required = ["fullName", "emergencyName"];
 let open = false, submitting = false, test = false, identity;
+// Phones: a "สมัครเลย" button sits at the bottom of the screen while registration is open and the form is out of view.
+const jump = document.getElementById("jump-register");
+let formInView = false;
+const syncJump = () => { if (jump) jump.hidden = !open || formInView || !success.hidden; };
+if (jump && "IntersectionObserver" in window) new IntersectionObserver((es) => { formInView = es.some((e) => e.isIntersecting); syncJump(); }, { rootMargin: "0px 0px -30% 0px" }).observe(box);
 
 const busy = (v) => { submitting = v; for (const s of sections) s.disabled = v || !open; submit.disabled = v || !open; submit.textContent = v ? "กำลังส่งข้อมูล…" : test ? "ทดสอบส่งใบสมัคร" : "ส่งใบสมัคร"; };
 const notice = (m) => { feedback.textContent = m; feedback.hidden = false; feedback.focus(); };
@@ -21,12 +26,14 @@ function showClosed(message, detail) {
   open = false; status.classList.remove("is-open"); status.textContent = message;
   if (detail) closedText.textContent = detail;
   closed.hidden = false; if (!submitting) form.hidden = true;
+  syncJump();
 }
 function showOpen(s) {
   open = true; test = s.test === true;
   status.classList.add("is-open");
   status.textContent = test ? "โหมดทดสอบ ใช้ข้อมูลสมมติเท่านั้น" : "เปิดรับสมัคร" + (s.spotsLeft !== null && s.spotsLeft !== undefined ? " · เหลือ " + s.spotsLeft + " ที่" : "");
   closed.hidden = true; form.hidden = false; busy(false);
+  syncJump();
 }
 const validPhone = (v) => /^\+?[0-9]{7,15}$/.test(v.replace(/[\s().-]/g, ""));
 for (const n of ["phone", "emergencyPhone", ...required]) form.elements.namedItem(n).addEventListener("input", (e) => e.target.setCustomValidity(""));
@@ -48,7 +55,7 @@ form.addEventListener("submit", async (event) => {
     if (r.ok && typeof res.reference === "string") {
       form.reset(); identity = undefined; form.hidden = true; status.hidden = true;
       success.querySelector("#success-ref").textContent = res.reference;
-      success.hidden = false;
+      success.hidden = false; syncJump();
       const h = success.querySelector("h3"); if (res.test) h.textContent = "ทดสอบลงทะเบียนสำเร็จ!"; h.focus();
       return;
     }
@@ -61,7 +68,7 @@ form.addEventListener("submit", async (event) => {
   finally { busy(false); }
 });
 box.querySelector("#register-another")?.addEventListener("click", () => {
-  success.hidden = true; status.hidden = false; form.hidden = false; busy(false);
+  success.hidden = true; status.hidden = false; form.hidden = false; busy(false); syncJump();
   form.elements.namedItem("fullName").focus();
 });
 try {
