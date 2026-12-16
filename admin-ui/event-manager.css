@@ -1,9 +1,9 @@
-/* Event manager (round 1). Own file so the shared style.css stays with the admin-menu work. */
+/* Event manager (round 1). Own file so the shared style.css stays with the admin-menu work.
+   Phone first: one column, big tap targets, list and editor shown one at a time under 860px. */
 .em-main{max-width:1180px;margin:0 auto;padding:40px 20px 80px}
 .em-top{display:flex;flex-wrap:wrap;gap:16px;align-items:flex-end;justify-content:space-between;margin-bottom:20px}
 .em-top h1{margin:0}.em-top p{margin:4px 0 0;max-width:60ch}
-.em-layout{display:grid;grid-template-columns:minmax(240px,320px) 1fr;gap:20px;align-items:start}
-@media (max-width:860px){.em-layout{grid-template-columns:1fr}}
+.em-layout{display:grid;grid-template-columns:minmax(240px,320px) minmax(0,1fr);gap:20px;align-items:start}
 .em-list{list-style:none;margin:0;padding:0;display:grid;gap:8px}
 .em-list button{width:100%;display:grid;gap:2px;text-align:left;justify-items:start;background:#fff;color:var(--ink);border:1px solid var(--line);padding:12px;min-height:56px}
 .em-list button:hover:not(:disabled){background:#f6f4ef;border-color:#a4a69a}
@@ -11,23 +11,69 @@
 .em-list .em-meta{font-weight:400;font-size:14px;color:var(--muted)}
 .em-tag{display:inline-block;font-size:12px;font-weight:700;border-radius:4px;padding:0 6px;margin-right:6px;border:1px solid #a4a69a;background:#fff}
 .em-tag.published{background:#e3f1e5;border-color:#7fa886}.em-tag.open{background:#fbe8dd;border-color:#d79b7b}.em-tag.archived{background:#eee;color:#555}
-.em-editor fieldset{border:0;border-top:1px solid var(--line);margin:20px 0 0;padding:12px 0 0}
+
+/* The shared sheet styles every fieldset as a row of small checkboxes; this form needs full-width fields. */
+.em-editor fieldset{border:0;border-top:1px solid var(--line);margin:20px 0 0;padding:12px 0 0;min-width:0}
+.em-editor fieldset label.f{display:block;margin:12px 0 4px}
+.em-editor fieldset input:not([type=radio]):not([type=checkbox]),.em-editor fieldset textarea{width:100%;min-height:48px}
+.em-editor fieldset textarea{min-height:110px}
 .em-editor legend{font-weight:700;font-size:1.05rem;padding:0 8px 0 0}
 .em-edit-head{display:flex;gap:12px;justify-content:space-between;align-items:flex-start}
-.em-edit-head h2{margin:0}
-.em-view{min-height:40px}
+.em-edit-head h2{margin:0;overflow-wrap:anywhere}
+.em-back{display:none}
+.em-view{min-height:44px}
 .opt{font-weight:400;font-size:13px;color:var(--muted)}
-p.f{display:block;margin:10px 0 4px;font-weight:700}
-.em-radio{display:flex;gap:16px}.em-radio label{display:flex;gap:8px;align-items:center;min-height:44px}.em-radio input{width:auto;min-height:0}
-.em-row2,.em-row3{display:grid;gap:12px;grid-template-columns:repeat(2,minmax(0,1fr))}.em-row3{grid-template-columns:2fr 1fr 1fr}
-@media (max-width:520px){.em-row3{grid-template-columns:1fr 1fr}.em-row3>div:first-child{grid-column:1/-1}}
-.em-slug{display:flex;align-items:center;gap:4px}.em-slug span{color:var(--muted)}
+p.f{display:block;margin:12px 0 4px;font-weight:700}
+.em-radio{display:flex;gap:8px}
+.em-editor .em-radio label{flex:1;margin:0;display:flex;gap:10px;align-items:center;justify-content:center;min-height:48px;border:1px solid #a4a69a;border-radius:6px;background:#fff;font-weight:700;cursor:pointer}
+.em-editor .em-radio label:has(input:checked){border-color:var(--ink);background:#f2efe7;box-shadow:inset 0 0 0 1px var(--ink)}
+.em-radio input{width:20px;height:20px;min-height:0;margin:0;accent-color:var(--ink)}
+.em-row2,.em-row3{display:grid;gap:0 12px;grid-template-columns:repeat(2,minmax(0,1fr))}.em-row3{grid-template-columns:2fr 1fr 1fr}
+.em-slug{display:flex;align-items:center;gap:4px}.em-slug span{color:var(--muted);flex:0 0 auto}.em-slug input{min-width:0}
 .em-schedule{list-style:none;margin:0 0 8px;padding:0;display:grid;gap:8px}
-.em-schedule li{display:grid;grid-template-columns:110px 1fr auto;gap:8px}
-.em-save{position:sticky;bottom:0;background:var(--paper);padding:12px 0;margin-top:20px;border-top:1px solid var(--line);display:flex;gap:12px;align-items:center;flex-wrap:wrap}
-.em-live{background:#f6f4ef;border-radius:8px;padding:12px;margin-top:12px;display:grid;gap:8px}
+.em-schedule li{display:grid;grid-template-columns:120px minmax(0,1fr) auto;gap:8px;align-items:center}
+.em-save{position:sticky;bottom:0;z-index:5;background:var(--paper);padding:12px 0;margin-top:20px;border-top:1px solid var(--line);display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.em-live{background:#f6f4ef;border-radius:8px;padding:12px;margin-top:12px;display:grid;gap:12px}
 .em-live-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.em-live-row span{min-width:72px;color:var(--muted)}.em-live-row strong{min-width:120px}
 .em-poster img{display:block;max-width:280px;width:100%;border-radius:6px;border:1px solid var(--line);margin:8px 0}
-.em-file{cursor:pointer}
-.em-regs{margin-top:24px;border-top:1px solid var(--line);padding-top:12px}.em-regs table{width:100%;border-collapse:collapse;font-size:14px}.em-regs th,.em-regs td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line)}
+.em-file{cursor:pointer;min-height:48px}
+.em-regs{margin-top:24px;border-top:1px solid var(--line);padding-top:12px}.em-regs table{width:100%;min-width:0;border-collapse:collapse;font-size:14px}.em-regs th,.em-regs td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line)}
+/* Shared buttons and links set their own display, which beats the hidden attribute. */
+.em-page [hidden]{display:none!important}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+@media (max-width:860px){
+  .em-main{padding:20px 16px 96px}
+  .em-top{margin-bottom:12px}
+  .em-top>button{width:100%;min-height:52px}
+  .em-layout{grid-template-columns:1fr;gap:12px}
+  /* One screen at a time: the list, or the event being edited. */
+  .em-main.editing .em-list-panel,.em-main.editing .em-top{display:none}
+  .em-back{display:inline-flex;margin:-4px 0 12px;padding-left:4px}
+  .em-editor.panel{padding:16px}
+  .em-edit-head{flex-direction:column;gap:8px}
+  .em-view{width:100%}
+  .em-live-row{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .em-live-row span,.em-live-row strong{min-width:0}
+  .em-live-row strong{text-align:right}
+  .em-live-row button{grid-column:1/-1;width:100%;min-height:48px}
+  .em-save{margin-left:-16px;margin-right:-16px;padding:12px 16px calc(12px + env(safe-area-inset-bottom));box-shadow:0 -6px 12px #1a1a1814}
+  .em-save button{flex:1 1 100%;min-height:52px;font-size:17px}
+  .em-save span:empty{display:none}
+  .em-poster img{max-width:none}
+  .em-file{width:100%}
+  /* Sign-up list as cards: one person per block, label before each value. */
+  .em-regs thead{display:none}
+  .em-regs table,.em-regs tbody,.em-regs tr,.em-regs td{display:block}
+  .em-regs tr{border:1px solid var(--line);border-radius:6px;padding:8px 12px;margin-bottom:8px;background:#fff}
+  .em-regs td{border:0;padding:2px 0;display:flex;justify-content:space-between;gap:12px}
+  .em-regs td::before{content:attr(data-label);color:var(--muted)}
+  .em-regs td:nth-child(2){font-weight:700;font-size:16px}
+}
+@media (max-width:520px){
+  .em-row3{grid-template-columns:1fr 1fr}.em-row3>div:first-child{grid-column:1/-1}
+  .em-row2{grid-template-columns:1fr}
+  .em-schedule li{grid-template-columns:minmax(0,1fr) auto;padding:8px;border:1px solid var(--line);border-radius:6px;background:#fff}
+  .em-schedule li input[type=text],.em-schedule li input:not([type]){grid-column:1/-1;grid-row:2}
+}
+@media (prefers-reduced-motion:no-preference){.em-editor .em-radio label{transition:background .15s,border-color .15s}}

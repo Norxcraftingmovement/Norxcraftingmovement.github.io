@@ -3,6 +3,7 @@ const BASE = "/api/admin/event-manager";
 const SITE = document.body.dataset.site || "https://norxcraftingmovement.com";
 const TEXT = ["title", "subtitle", "date", "meetTime", "startTime", "route", "place", "area", "mapUrl", "feeNote", "cutoff", "fit", "description", "bring", "partner", "hashtag"];
 const NUM = ["distanceKm", "elevationM", "fee"];
+const REG_COLS = ["เลขสมัคร", "ชื่อ", "ชื่อเล่น", "อายุ", "ประสบการณ์", "ใช้รูปได้"];
 const EXP = { regular: "วิ่งประจำ", some: "เคยวิ่งบ้าง", new: "มือใหม่" };
 const MONTHS = ["ม.ค.", "ก.พ.", "มี.ค.", "เม.ย.", "พ.ค.", "มิ.ย.", "ก.ค.", "ส.ค.", "ก.ย.", "ต.ค.", "พ.ย.", "ธ.ค."];
 const shortDate = (d) => { const [y, m, day] = d.split("-").map(Number); return day + " " + MONTHS[m - 1] + " " + y; };
@@ -31,7 +32,7 @@ function renderList() {
 }
 function row(s = { time: "", text: "" }) {
   const li = el("li"), t = el("input"), x = el("input"), rm = el("button", "secondary small", "ลบ");
-  t.type = "time"; t.value = s.time; t.setAttribute("aria-label", "เวลา");
+  x.type = "text"; t.type = "time"; t.value = s.time; t.setAttribute("aria-label", "เวลา");
   x.maxLength = 160; x.value = s.text; x.placeholder = "เช่น รวมตัว เช็กชื่อ"; x.setAttribute("aria-label", "รายการ");
   rm.type = "button"; rm.onclick = () => li.remove();
   li.append(t, x, rm); return li;
@@ -48,7 +49,7 @@ function fill(ev) {
 }
 function open(ev) {
   current = ev || null;
-  $("editor").hidden = false; msg("");
+  $("editor").hidden = false; $("main").classList.add("editing"); msg("");
   fill(ev);
   $("h-edit").textContent = ev ? ev.content.title : "กิจกรรมใหม่";
   $("state").textContent = ev ? "แก้ไขล่าสุด " + new Date(ev.updatedAt).toLocaleString("th-TH", { dateStyle: "medium", timeStyle: "short" }) : "กรอกแล้วกดบันทึก กิจกรรมจะยังไม่ขึ้นเว็บ";
@@ -83,7 +84,7 @@ async function regs(ev) {
   try {
     const { registrations } = await api(BASE + "/" + ev.id + "/registrations");
     $("regs-count").textContent = registrations.length ? registrations.length + " คน" : "ยังไม่มีคนสมัคร";
-    $("regs").replaceChildren(...registrations.map((r) => { const tr = el("tr"); for (const v of [r.reference, r.fullName, r.nickname || "–", r.age, EXP[r.experience] || r.experience, r.mediaConsent ? "ได้" : "ไม่ได้"]) tr.append(el("td", "", String(v))); return tr; }));
+    $("regs").replaceChildren(...registrations.map((r) => { const tr = el("tr"); [r.reference, r.fullName, r.nickname || "–", r.age, EXP[r.experience] || r.experience, r.mediaConsent ? "ได้" : "ไม่ได้"].forEach((v, i) => { const td = el("td", "", String(v)); td.dataset.label = REG_COLS[i]; tr.append(td); }); return tr; }));
   } catch (e) { $("regs-count").textContent = e.userMessage || errText(e); }
 }
 function read() {
@@ -98,6 +99,8 @@ $("date").addEventListener("change", () => { if (!slugTouched && $("date").value
 $("slug").addEventListener("input", () => { slugTouched = true; });
 $("add-row").onclick = () => { if ($("schedule").children.length < 20) $("schedule").append(row()); };
 $("new").onclick = () => open(null);
+// Phones show the list or the editor, not both; this returns to the list.
+$("back").onclick = () => { current = null; $("editor").hidden = true; $("main").classList.remove("editing"); renderList(); window.scrollTo(0, 0); };
 $("form").addEventListener("submit", async (e) => {
   e.preventDefault();
   const b = $("save"); b.disabled = true; $("save-status").textContent = "กำลังบันทึก…";
@@ -105,8 +108,10 @@ $("form").addEventListener("submit", async (e) => {
     const body = read();
     const d = current ? await api(BASE + "/" + current.id, { method: "PUT", body }) : await api(BASE, { method: "POST", body });
     $("save-status").textContent = "";
-    msg(current ? "บันทึกแล้ว" : "สร้างกิจกรรมแล้ว (ยังไม่ขึ้นเว็บ)");
+    const done = current ? "บันทึกแล้ว" : "สร้างกิจกรรมแล้ว (ยังไม่ขึ้นเว็บ)";
+    msg(done);
     await load(d.event.id);
+    $("save-status").textContent = done; // next to the button, where a phone user is looking
   } catch (err) { $("save-status").textContent = ""; fail(err); }
   finally { b.disabled = false; }
 });
