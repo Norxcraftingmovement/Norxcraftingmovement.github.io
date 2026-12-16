@@ -78,3 +78,6 @@ p.f{display:block;margin:12px 0 4px;font-weight:700}
   .em-schedule li input[type=text],.em-schedule li input:not([type]){grid-column:1/-1;grid-row:2}
 }
 @media (prefers-reduced-motion:no-preference){.em-editor .em-radio label{transition:background .15s,border-color .15s}}
+/* Phones: the admin's bottom bar (five shirt-work pages, fixed, about 61px high) shows at 820px and below.
+   Keep the save bar sitting just above it instead of under it. */
+@media (max-width:820px){.em-save{bottom:calc(61px + env(safe-area-inset-bottom));padding-bottom:12px}.em-main{padding-bottom:calc(170px + env(safe-area-inset-bottom))!important}}
