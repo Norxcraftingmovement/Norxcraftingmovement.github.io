@@ -1,0 +1,20 @@
+/* Event pages made from the back office (/events/<slug>/). Phone first.
+   Kept apart from events.css so the MOVE KIDS page and the Events list stay as they are. */
+.jump-register[hidden] { display: none !important; }
+.jump-register { display: none; }
+@media (max-width: 660px) {
+  .detail-head .button { width: 100%; justify-content: center; min-height: 52px; font-size: 16px; }
+  .event-poster { padding: 16px 12px 0 !important; }
+  /* Facts read top to bottom: label above value, so long routes and places don't squeeze. */
+  .detail .facts div { display: block; padding-block: 12px; }
+  .detail .facts dt { font-size: 13px; color: #555149; }
+  .detail .facts dd { text-align: start; margin-top: 2px; font-size: 16px; line-height: 1.55; }
+  .detail .map { display: flex; justify-content: center; width: 100%; min-height: 52px; margin-top: 16px; border: 1px solid var(--ink); font-weight: 700; text-decoration: none; }
+  /* Sign-up button stays at the bottom of the screen while reading, and goes away at the form. */
+  .jump-register { position: fixed; left: 12px; right: 12px; bottom: calc(12px + env(safe-area-inset-bottom)); z-index: 20; display: flex; align-items: center; justify-content: center; min-height: 54px; background: var(--accent); color: #fff; font-size: 17px; font-weight: 700; text-decoration: none; border-radius: 4px; box-shadow: 0 6px 18px #1a1a1838; }
+  .jump-register:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
+  main:has(.jump-register:not([hidden])) .registration { padding-bottom: 96px; }
+}
+@media (max-width: 660px) and (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
+/* UI check 16 Dec 2026: long event names wrap evenly and never run off a phone screen. */
+.detail-head h1 { overflow-wrap: anywhere; text-wrap: balance; }

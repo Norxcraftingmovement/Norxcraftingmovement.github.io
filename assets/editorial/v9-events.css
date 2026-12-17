@@ -29,6 +29,7 @@ body.v9-skin .hero-full::after{background:linear-gradient(to bottom,rgba(22,21,1
 body.v9-skin .hero-full .hero-copy{min-height:0;padding-top:52vw;padding-bottom:28px}
 body.v9-skin .event.next{grid-template-columns:minmax(0,1fr);gap:18px;align-items:start}
 body.v9-skin .event.next .ev-ph{aspect-ratio:4/3;object-position:center 40%}
+body.v9-skin .event.next .ev-ph.ev-poster{aspect-ratio:4/5;object-position:center top}
 body.v9-skin .event.next h3{font-size:clamp(30px,9vw,40px);line-height:1.05}
 body.v9-skin .event.next .ev-tx p{font-size:16px;line-height:1.6}
 body.v9-skin .event.next .ev-tx .meta{font-size:14px}

@@ -1,0 +1,231 @@
+// NORX event system, round 1: one shared module for the central `events` + `event_registrations` tables
+// (D1 norx-events, migration 0006). The SAME file lives in both code lines: the Orders Admin worker
+// (creates/edits events) and the website worker (lists events, shows the page, takes sign-ups).
+// MOVE KIDS 2026 keeps its own tables and route; this module never reads or writes them.
+export class EventInputError extends Error {}
+const bad = (m) => { throw new EventInputError(m); };
+
+export const KINDS = { trail: "เทรล", road: "ถนน" };
+export const STATUSES = ["draft", "published", "archived"];
+// Paths that already exist as static pages on the website. An event may not take one of these slugs.
+export const RESERVED_SLUGS = new Set(["move-kids-2026", "new", "list", "e", "admin", "community", "events"]);
+const SLUG = /^[a-z0-9](?:[a-z0-9-]{1,58}[a-z0-9])$/;
+const DATE = /^(\d{4})-(\d{2})-(\d{2})$/;
+const TIME = /^([01]\d|2[0-3]):([0-5]\d)$/;
+const STAMP = /^(\d{4}-\d{2}-\d{2})T([01]\d|2[0-3]):([0-5]\d)$/;
+
+const text = (v, max, label, required = false) => {
+  if (v === undefined || v === null) v = "";
+  if (typeof v !== "string") bad("ข้อมูล " + label + " ไม่ถูกต้อง");
+  v = v.replace(/\r\n?/g, "\n").replace(/[\u0000-\u0009\u000B-\u001F\u007F]/g, "").trim();
+  if (required && !v) bad("กรุณากรอก " + label);
+  if (v.length > max) bad(label + " ยาวเกิน " + max + " ตัวอักษร");
+  return v;
+};
+const line = (v, max, label, required) => text(v, max, label, required).replace(/\s+/g, " ");
+const num = (v, min, max, label, int = false) => {
+  if (v === undefined || v === null || v === "") return null;
+  const n = typeof v === "number" ? v : Number(String(v).replace(/,/g, ""));
+  if (!Number.isFinite(n) || n < min || n > max || (int && !Number.isInteger(n))) bad(label + " ต้องเป็นตัวเลข " + min + "–" + max);
+  return int ? n : Math.round(n * 10) / 10;
+};
+const realDate = (s) => { const m = DATE.exec(s); if (!m) return false; const d = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3])); return d.getUTCFullYear() === +m[1] && d.getUTCMonth() === +m[2] - 1 && d.getUTCDate() === +m[3]; };
+
+/** Normalised, safe event content (what the admin form edits). Throws EventInputError with a Thai message. */
+export function cleanContent(raw) {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) bad("ข้อมูลกิจกรรมไม่ถูกต้อง");
+  const c = {};
+  c.title = line(raw.title, 120, "ชื่อกิจกรรม", true);
+  c.subtitle = line(raw.subtitle, 160, "คำโปรย");
+  if (!(raw.kind in KINDS)) bad("เลือกประเภทวิ่ง: เทรล หรือ ถนน");
+  c.kind = raw.kind;
+  c.date = line(raw.date, 10, "วันที่", true);
+  if (!realDate(c.date)) bad("วันที่ไม่ถูกต้อง");
+  for (const [k, label] of [["meetTime", "เวลานัด"], ["startTime", "เวลาออกวิ่ง"]]) {
+    c[k] = line(raw[k], 5, label);
+    if (c[k] && !TIME.test(c[k])) bad(label + " ใช้รูปแบบ 06:00");
+  }
+  c.distanceKm = num(raw.distanceKm, 0.1, 300, "ระยะทาง (กม.)");
+  c.elevationM = num(raw.elevationM, 0, 20000, "ขึ้นเขาสะสม (ม.)", true);
+  c.route = line(raw.route, 200, "เส้นทาง");
+  c.fee = num(raw.fee, 0, 100000, "ค่าสมัคร (บาท)", true) ?? 0;
+  c.feeNote = line(raw.feeNote, 160, "หมายเหตุค่าสมัคร");
+  c.fit = line(raw.fit, 200, "เหมาะกับใคร");
+  c.place = line(raw.place, 160, "จุดนัด");
+  c.area = line(raw.area, 80, "อำเภอ / จังหวัด");
+  c.mapUrl = line(raw.mapUrl, 500, "ลิงก์แผนที่");
+  if (c.mapUrl) { let u; try { u = new URL(c.mapUrl); } catch { bad("ลิงก์แผนที่ไม่ถูกต้อง"); } if (u.protocol !== "https:" || u.username || u.password) bad("ลิงก์แผนที่ต้องขึ้นต้นด้วย https://"); c.mapUrl = u.href; }
+  c.description = text(raw.description, 3000, "เล่าเรื่องกิจกรรม");
+  c.bring = text(raw.bring, 600, "สิ่งที่ต้องเตรียม");
+  c.partner = line(raw.partner, 80, "ผู้ร่วมจัด / สปอนเซอร์");
+  c.hashtag = line(raw.hashtag, 60, "แฮชแท็ก").replace(/^#*/, "");
+  if (c.hashtag && !/^[\p{L}\p{N}\p{M}_]+$/u.test(c.hashtag)) bad("แฮชแท็กใช้ตัวอักษรหรือตัวเลขติดกัน ไม่มีช่องว่าง");
+  c.cutoff = line(raw.cutoff, 16, "ปิดรับสมัคร");
+  if (c.cutoff && (!STAMP.test(c.cutoff) || !realDate(c.cutoff.slice(0, 10)))) bad("เวลาปิดรับสมัครไม่ถูกต้อง");
+  const sched = raw.schedule ?? [];
+  if (!Array.isArray(sched) || sched.length > 20) bad("กำหนดการมีได้ไม่เกิน 20 แถว");
+  c.schedule = sched.map((s) => ({ time: line(s?.time, 5, "เวลาในกำหนดการ"), text: line(s?.text, 160, "รายการในกำหนดการ") }))
+    .filter((s) => s.time || s.text);
+  for (const s of c.schedule) if (s.time && !TIME.test(s.time)) bad("เวลาในกำหนดการใช้รูปแบบ 06:00");
+  return c;
+}
+
+export function cleanSlug(v) {
+  const s = typeof v === "string" ? v.trim().toLowerCase() : "";
+  if (!SLUG.test(s) || s.includes("--")) bad("ชื่อลิงก์ใช้ a-z 0-9 และขีด - ยาว 3–60 ตัว เช่น trail-jan-2027");
+  if (RESERVED_SLUGS.has(s)) bad("ชื่อลิงก์นี้มีหน้าอยู่แล้ว กรุณาใช้ชื่ออื่น");
+  return s;
+}
+export const cleanCapacity = (v) => num(v, 1, 5000, "จำนวนรับ (คน)", true);
+
+/** Event day starts at (startTime || meetTime || 06:00) Thai time. */
+export const startsAt = (c) => c.date + "T" + (c.startTime || c.meetTime || "06:00") + ":00+07:00";
+/** Registration closes at the cutoff if set, else when the run starts. */
+export const closesAt = (c) => (c.cutoff ? c.cutoff + ":00+07:00" : startsAt(c));
+/** The event shows as "next run" until the end of its day, Thai time. */
+export const showUntil = (c) => c.date + "T23:59:59+07:00";
+
+const parse = (row) => (row ? { ...row, content: JSON.parse(row.content) } : null);
+const isoNow = (now) => new Date(now).toISOString();
+
+// ---------- admin ----------
+export async function adminList(db) {
+  const { results } = await db.prepare(`SELECT e.id,e.slug,e.status,e.registration_open,e.capacity,e.poster_key,e.cover_key,e.content,e.starts_at,e.updated_at,
+      (SELECT COUNT(*) FROM event_registrations r WHERE r.event_id=e.id) AS registrations
+    FROM events e ORDER BY e.starts_at DESC, e.id DESC LIMIT 200`).all();
+  return results.map((r) => adminView(parse(r)));
+}
+export async function adminGet(db, id) {
+  const row = parse(await db.prepare(`SELECT e.*,(SELECT COUNT(*) FROM event_registrations r WHERE r.event_id=e.id) AS registrations FROM events e WHERE e.id=?1`).bind(id).first());
+  if (!row) bad("ไม่พบกิจกรรมนี้");
+  return adminView(row);
+}
+const adminView = (r) => ({ id: r.id, slug: r.slug, status: r.status, registrationOpen: r.registration_open === 1, capacity: r.capacity, hasPoster: !!r.poster_key, hasCover: !!r.cover_key,
+  content: r.content, startsAt: r.starts_at, updatedAt: r.updated_at, registrations: r.registrations ?? 0 });
+
+export async function adminCreate(db, actor, body, now = Date.now()) {
+  const slug = cleanSlug(body?.slug), content = cleanContent(body?.content), capacity = cleanCapacity(body?.capacity);
+  if (await db.prepare("SELECT id FROM events WHERE slug=?1").bind(slug).first()) bad("ชื่อลิงก์นี้ถูกใช้แล้ว กรุณาใช้ชื่ออื่น");
+  const t = isoNow(now);
+  const r = await db.prepare(`INSERT INTO events(slug,status,registration_open,starts_at,content,capacity,created_at,updated_at,updated_by)
+    VALUES (?1,'draft',0,?2,?3,?4,?5,?5,?6) RETURNING id`).bind(slug, startsAt(content), JSON.stringify(content), capacity, t, actor || null).first();
+  return adminGet(db, r.id);
+}
+export async function adminUpdate(db, actor, id, body, now = Date.now()) {
+  const cur = await adminGet(db, id);
+  const content = cleanContent(body?.content), capacity = cleanCapacity(body?.capacity);
+  let slug = cur.slug;
+  if (body?.slug !== undefined && body.slug !== cur.slug) {
+    if (cur.status !== "draft" || cur.registrations) bad("เปลี่ยนชื่อลิงก์ได้เฉพาะตอนเป็นฉบับร่างและยังไม่มีคนสมัคร");
+    slug = cleanSlug(body.slug);
+    if (await db.prepare("SELECT id FROM events WHERE slug=?1 AND id<>?2").bind(slug, id).first()) bad("ชื่อลิงก์นี้ถูกใช้แล้ว กรุณาใช้ชื่ออื่น");
+  }
+  if (capacity !== null && capacity < cur.registrations) bad("จำนวนรับน้อยกว่าคนที่สมัครแล้ว (" + cur.registrations + " คน)");
+  await db.prepare(`UPDATE events SET slug=?2,content=?3,starts_at=?4,capacity=?5,updated_at=?6,updated_by=?7 WHERE id=?1`)
+    .bind(id, slug, JSON.stringify(content), startsAt(content), capacity, isoNow(now), actor || null).run();
+  return adminGet(db, id);
+}
+/** status: draft | published | archived; registrationOpen: boolean. Registration can only be open on a published event. */
+export async function adminSetStatus(db, actor, id, body, now = Date.now()) {
+  const cur = await adminGet(db, id);
+  const status = body?.status ?? cur.status;
+  if (!STATUSES.includes(status)) bad("สถานะไม่ถูกต้อง");
+  let open = typeof body?.registrationOpen === "boolean" ? body.registrationOpen : cur.registrationOpen;
+  if (status !== "published") open = false;
+  if (open && Date.parse(closesAt(cur.content)) <= now) bad("เลยเวลาปิดรับสมัครแล้ว แก้วันหรือเวลาปิดรับสมัครก่อนเปิด");
+  await db.prepare("UPDATE events SET status=?2,registration_open=?3,updated_at=?4,updated_by=?5 WHERE id=?1").bind(id, status, open ? 1 : 0, isoNow(now), actor || null).run();
+  return adminGet(db, id);
+}
+/** Pictures: "poster" (event page, shown whole) and "cover" (homepage card, optional; empty = use the poster). */
+const IMAGE_COL = { poster: "poster_key", cover: "cover_key" };
+const imageCol = (kind) => { const c = IMAGE_COL[kind]; if (!c) bad("ชนิดรูปไม่ถูกต้อง"); return c; };
+export async function adminSetImage(db, actor, id, kind, key, now = Date.now()) {
+  const col = imageCol(kind);
+  const cur = await db.prepare(`SELECT ${col} AS k FROM events WHERE id=?1`).bind(id).first();
+  if (!cur) bad("ไม่พบกิจกรรมนี้");
+  await db.prepare(`UPDATE events SET ${col}=?2,updated_at=?3,updated_by=?4 WHERE id=?1`).bind(id, key, isoNow(now), actor || null).run();
+  return cur.k; // the old key, for the caller to delete after the new one is saved
+}
+export async function imageKey(db, id, kind) { return (await db.prepare(`SELECT ${imageCol(kind)} AS k FROM events WHERE id=?1`).bind(id).first())?.k ?? null; }
+export const adminSetPoster = (db, actor, id, key, now) => adminSetImage(db, actor, id, "poster", key, now);
+export const posterKey = (db, id) => imageKey(db, id, "poster");
+/** Sign-up list for the admin (round 1: count + basic columns; no export yet). */
+export async function adminRegistrations(db, id) {
+  const { results } = await db.prepare("SELECT reference,payload,created_at FROM event_registrations WHERE event_id=?1 ORDER BY created_at").bind(id).all();
+  return results.map((r) => { const p = JSON.parse(r.payload); return { reference: r.reference, createdAt: r.created_at, fullName: p.fullName, nickname: p.nickname, phone: p.phone, age: p.age, experience: p.experience, mediaConsent: !!p.mediaConsent }; });
+}
+
+// ---------- public ----------
+const publicView = (r, now) => {
+  const c = r.content, full = r.capacity !== null && r.registrations >= r.capacity;
+  const open = r.status === "published" && r.registration_open === 1 && !full && Date.parse(closesAt(c)) > now;
+  return { slug: r.slug, url: "/events/" + r.slug + "/", poster: r.poster_key ? "/media/events/e/" + r.slug + "/poster" : null,
+    cover: r.cover_key ? "/media/events/e/" + r.slug + "/cover" : null, content: c,
+    startsAt: r.starts_at, showUntil: showUntil(c), registration: { open, full, closesAt: closesAt(c), spotsLeft: r.capacity === null ? null : Math.max(0, r.capacity - r.registrations) } };
+};
+const PUBLIC_SQL = `SELECT e.*,(SELECT COUNT(*) FROM event_registrations r WHERE r.event_id=e.id) AS registrations FROM events e WHERE e.status='published'`;
+/** Published events whose day has not ended yet, soonest first. */
+export async function publicList(db, now = Date.now()) {
+  const { results } = await db.prepare(PUBLIC_SQL + " ORDER BY e.starts_at, e.id LIMIT 50").all();
+  return results.map(parse).filter((r) => Date.parse(showUntil(r.content)) > now).map((r) => publicView(r, now));
+}
+export async function publicGet(db, slug, now = Date.now()) {
+  if (!SLUG.test(slug)) return null;
+  const row = parse(await db.prepare(PUBLIC_SQL + " AND e.slug=?1").bind(slug).first());
+  return row ? { ...publicView(row, now), id: row.id, posterKey: row.poster_key, coverKey: row.cover_key } : null;
+}
+
+// ---------- sign-up ----------
+const FIELDS = { fullName: [120, true], nickname: [60, false], phone: [25, true], emergencyName: [120, true], emergencyPhone: [25, true], emergencyRelationship: [60, false] };
+export const EXPERIENCE = ["regular", "some", "new"];
+const KEY = /^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i;
+/** Returns clean sign-up data or null (the form is ours, so any mismatch is a bad request, not a user message). */
+export function cleanRegistration(b) {
+  if (!b || typeof b !== "object" || Array.isArray(b) || typeof b.key !== "string" || !KEY.test(b.key)) return null;
+  const allowed = new Set([...Object.keys(FIELDS), "key", "age", "experience", "termsAccepted", "safetyAccepted", "mediaConsent"]);
+  if (Object.keys(b).some((k) => !allowed.has(k))) return null;
+  const d = { key: b.key.toLowerCase() };
+  for (const [k, [max, req]] of Object.entries(FIELDS)) {
+    const v = b[k] === undefined ? "" : b[k];
+    if (typeof v !== "string") return null;
+    d[k] = v.trim().replace(/\s+/g, " ");
+    if ((req && !d[k]) || d[k].length > max) return null;
+  }
+  for (const k of ["phone", "emergencyPhone"]) { d[k] = d[k].replace(/[\s().-]/g, ""); if (!/^\+?[0-9]{7,15}$/.test(d[k])) return null; }
+  if (!Number.isInteger(b.age) || b.age < 1 || b.age > 120) return null;
+  d.age = b.age;
+  if (!EXPERIENCE.includes(b.experience)) return null;
+  d.experience = b.experience;
+  if (b.termsAccepted !== true || b.safetyAccepted !== true) return null;
+  d.termsAccepted = true; d.safetyAccepted = true;
+  if (b.mediaConsent !== undefined && typeof b.mediaConsent !== "boolean") return null;
+  d.mediaConsent = b.mediaConsent === true;
+  return d;
+}
+const ALPHA = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+const ref = () => "NX-" + Array.from(crypto.getRandomValues(new Uint8Array(6)), (x) => ALPHA[x % 32]).join("");
+/** One atomic insert: only when published, open, before the cutoff and under capacity. Same key = same reference (safe retry). */
+export async function register(db, slug, data, now = Date.now()) {
+  const ev = await publicGet(db, slug, now);
+  if (!ev) return { error: "NOT_FOUND" };
+  const again = async () => (await db.prepare("SELECT reference FROM event_registrations WHERE request_key=?1 AND event_id=?2").bind(data.key, ev.id).first())?.reference;
+  const prev = await again();
+  if (prev) return { reference: prev, again: true };
+  if (!ev.registration.open) return { error: ev.registration.full ? "FULL" : "CLOSED" };
+  const { key, ...payload } = data;
+  for (let i = 0; i < 3; i++) {
+    let res;
+    try {
+      res = await db.prepare(`INSERT INTO event_registrations(request_key,event_id,reference,payload,source,created_at)
+        SELECT ?1,e.id,?2,?3,'web',?4 FROM events e WHERE e.id=?5 AND e.status='published' AND e.registration_open=1
+          AND (e.capacity IS NULL OR (SELECT COUNT(*) FROM event_registrations x WHERE x.event_id=e.id) < e.capacity)
+        ON CONFLICT(request_key) DO NOTHING`).bind(key, ref(), JSON.stringify(payload), isoNow(now), ev.id).run();
+    } catch (e) { if (/UNIQUE.*reference/i.test(String(e?.message))) continue; throw e; }
+    if (res.meta?.changes) return { reference: (await again()) };
+    const dup = await again();
+    if (dup) return { reference: dup, again: true };
+    const after = await publicGet(db, slug, now);
+    return { error: after?.registration.full ? "FULL" : "CLOSED" };
+  }
+  return { error: "UNAVAILABLE" };
+}

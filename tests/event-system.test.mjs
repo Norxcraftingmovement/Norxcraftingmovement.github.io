@@ -1,0 +1,132 @@
+// Event system round 1 — public side. All data made up.
+import test from "node:test";
+import assert from "node:assert/strict";
+import { DatabaseSync } from "node:sqlite";
+import { readFileSync, readdirSync } from "node:fs";
+import worker from "../src/events-worker.mjs";
+import * as cat from "../src/event-catalog.mjs";
+
+const PROD = "https://norxcraftingmovement.com", LOCAL = "http://localhost:8787", PREVIEW = "https://claude-x-norx-crafting-movement.norx-craftingmovement.workers.dev";
+const NOW = Date.parse("2027-01-01T08:00:00+07:00");
+function d1(s) {
+  const st = (sql, a = []) => ({ bind: (...b) => st(sql, b), first: async () => s.prepare(sql).get(...a) ?? null, all: async () => ({ results: s.prepare(sql).all(...a) }), run: async () => ({ meta: { changes: s.prepare(sql).run(...a).changes } }) });
+  return { prepare: (sql) => st(sql) };
+}
+function setup({ core = true } = {}) {
+  const s = new DatabaseSync(":memory:"); s.exec("PRAGMA foreign_keys=ON");
+  for (const f of readdirSync(new URL("../migrations/events/", import.meta.url)).filter((f) => f.endsWith(".sql")).sort()) {
+    if (f.startsWith("0007") || (!core && f >= "0006")) continue;
+    s.exec(readFileSync(new URL("../migrations/events/" + f, import.meta.url), "utf8"));
+  }
+  const posters = new Map();
+  const env = { EVENTS_DB: d1(s), EVENTS_TEST_MODE: "1", EVENTS_REGISTRATION_OPEN: "0", REGISTRATION_LIMITER: { limit: async () => ({ success: true }) },
+    MEDIA_BUCKET: { get: async (k) => posters.has(k) ? { body: posters.get(k), httpMetadata: { contentType: "image/jpeg" } } : null },
+    ASSETS: { fetch: async (r) => new URL(r.url).pathname.startsWith("/events/move-kids-2026") || new URL(r.url).pathname === "/events/" ? new Response("static page") : new Response("not found", { status: 404 }) } };
+  return { s, env, posters, db: env.EVENTS_DB };
+}
+const content = (o = {}) => ({ title: "ทดสอบ เทรลปีใหม่", kind: "trail", date: "2027-01-10", meetTime: "05:45", startTime: "06:00", distanceKm: 12, elevationM: 400, fee: 0,
+  place: "จุดนัดสมมติ", area: "เทิง เชียงราย", fit: "มือใหม่เดินสลับวิ่งได้", partner: "แบรนด์สมมติ", hashtag: "ทดสอบNORX", schedule: [{ time: "05:45", text: "รวมตัว" }], ...o });
+async function make(db, o = {}, { publish = true, open = true, capacity = null } = {}) {
+  const ev = await cat.adminCreate(db, "tester", { slug: o.slug || "trail-2027-01-10", content: content(o), capacity }, NOW);
+  if (publish) await cat.adminSetStatus(db, "tester", ev.id, { status: "published", registrationOpen: open }, NOW);
+  return ev;
+}
+const req = (env, url, init) => worker.fetch(new Request(url, init), env);
+const person = (o = {}) => ({ key: crypto.randomUUID(), fullName: "ทดสอบ สมมติ", phone: "0800000000", emergencyName: "ผู้ติดต่อ สมมติ", emergencyPhone: "0800000001", age: 30, experience: "new", termsAccepted: true, safetyAccepted: true, mediaConsent: false, ...o });
+const post = (env, base, slug, body) => req(env, base + "/api/events/e/" + slug + "/registration", { method: "POST", headers: { Origin: base, "Content-Type": "application/json", "CF-Connecting-IP": "192.0.2.1" }, body: JSON.stringify(body) });
+
+// The worker uses Date.now(); freeze it for these tests.
+const realNow = Date.now; test.before(() => { Date.now = () => NOW; }); test.after(() => { Date.now = realNow; });
+
+test("before migration 0006 the live site looks exactly as today", async () => {
+  const { env } = setup({ core: false });
+  assert.deepEqual(await (await req(env, PROD + "/api/events/list")).json(), { events: [] });
+  assert.equal((await req(env, PROD + "/events/trail-x/")).status, 404);
+  assert.equal(await (await req(env, PROD + "/events/move-kids-2026/")).text(), "static page");
+});
+
+test("only published events show; list, detail and page", async () => {
+  const { env, db } = setup();
+  await make(db, { slug: "draft-one", title: "ร่าง ห้ามขึ้น" }, { publish: false });
+  await make(db);
+  const { events } = await (await req(env, PROD + "/api/events/list")).json();
+  assert.equal(events.length, 1); assert.equal(events[0].url, "/events/trail-2027-01-10/"); assert.equal(events[0].registration.open, true);
+  assert.equal("posterKey" in events[0], false);
+  assert.equal((await req(env, PROD + "/events/draft-one/")).status, 404, "draft is not public");
+  const r = await req(env, PROD + "/events/trail-2027-01-10/"); const html = await r.text();
+  assert.equal(r.status, 200); assert.match(r.headers.get("content-type"), /text\/html/);
+  assert.match(html, /<h1>ทดสอบ เทรลปีใหม่<\/h1>/);
+  assert.match(html, /อาทิตย์ 10 มกราคม 2027/, "one year style (ค.ศ.)"); assert.doesNotMatch(html, /2570/);
+  assert.match(html, /ยินยอมให้ NORX และ แบรนด์สมมติ ถ่ายภาพและวิดีโอในกิจกรรม ทดสอบ เทรลปีใหม่/);
+  assert.match(html, /เคยวิ่งเทรลเป็นประจำ/); assert.match(html, /ชื่อเล่น <span class="optional">ไม่บังคับ<\/span>/);
+  assert.doesNotMatch(html, /noindex/); assert.match(html, /rel="canonical" href="https:\/\/norxcraftingmovement.com\/events\/trail-2027-01-10\/"/);
+  assert.equal((await req(env, PROD + "/events/trail-2027-01-10")).status, 301);
+});
+
+test("road events use road wording; text is escaped", async () => {
+  const { env, db } = setup();
+  await make(db, { slug: "road-x", kind: "road", title: "วิ่ง <b>ถนน</b>", partner: "" });
+  const html = await (await req(env, PROD + "/events/road-x/")).text();
+  assert.match(html, /วิ่งเป็นประจำ/); assert.doesNotMatch(html, /เทรลเป็นประจำ/);
+  assert.match(html, /วิ่ง &lt;b&gt;ถนน&lt;\/b&gt;/); assert.match(html, /ยินยอมให้ NORX ถ่ายภาพ/);
+});
+
+test("sign-up: works on the real site, safe retry, capacity, closed, preview never writes", async () => {
+  const { env, db, s } = setup();
+  await make(db, {}, { capacity: 2 });
+  assert.equal((await (await req(env, PREVIEW + "/api/events/e/trail-2027-01-10/registration")).json()).reason, "PREVIEW");
+  assert.equal((await post(env, PREVIEW, "trail-2027-01-10", person())).status, 403);
+  assert.equal(s.prepare("SELECT COUNT(*) n FROM event_registrations").get().n, 0);
+  const a = person(); let r = await post(env, PROD, "trail-2027-01-10", a); const first = await r.json();
+  assert.equal(r.status, 201); assert.match(first.reference, /^NX-[A-Z2-9]{6}$/);
+  r = await post(env, PROD, "trail-2027-01-10", a); assert.equal((await r.json()).reference, first.reference, "same key = same reference");
+  assert.equal((await post(env, PROD, "trail-2027-01-10", person({ nickname: "เล่น", emergencyRelationship: "เพื่อน" }))).status, 201);
+  r = await post(env, PROD, "trail-2027-01-10", person()); assert.equal(r.status, 409); assert.equal((await r.json()).error, "FULL");
+  assert.equal(s.prepare("SELECT COUNT(*) n FROM event_registrations").get().n, 2);
+  assert.equal((await post(env, PROD, "trail-2027-01-10", person({ termsAccepted: false }))).status, 400);
+  assert.equal((await post(env, PROD, "trail-2027-01-10", { ...person(), extra: 1 })).status, 400);
+  const cross = await req(env, PROD + "/api/events/e/trail-2027-01-10/registration", { method: "POST", headers: { Origin: "https://evil.example", "Content-Type": "application/json", "CF-Connecting-IP": "192.0.2.1" }, body: JSON.stringify(person()) });
+  assert.equal(cross.status, 403);
+  await make(db, { slug: "closed-x" }, { open: false });
+  r = await post(env, PROD, "closed-x", person()); assert.equal((await r.json()).error, "CLOSED");
+  const pc = await make(db, { slug: "past-cutoff" });
+  await assert.rejects(cat.adminSetStatus(db, "t", (await cat.adminUpdate(db, "t", pc.id, { content: content({ cutoff: "2026-12-31T20:00" }) }, NOW)).id, { registrationOpen: true }, NOW), /เลยเวลาปิดรับ/);
+  r = await post(env, PROD, "past-cutoff", person()); assert.equal((await r.json()).error, "CLOSED");
+  const payload = JSON.parse(s.prepare("SELECT payload FROM event_registrations LIMIT 1").get().payload);
+  assert.equal("key" in payload, false); assert.equal(payload.fullName, "ทดสอบ สมมติ");
+});
+
+test("poster is served from the media bucket only for a published event", async () => {
+  const { env, db, s, posters } = setup();
+  const ev = await make(db);
+  await cat.adminSetPoster(db, "tester", ev.id, "event-system/trail-2027-01-10/poster-1.jpg", NOW); posters.set("event-system/trail-2027-01-10/poster-1.jpg", "IMG");
+  let r = await req(env, PROD + "/media/events/e/trail-2027-01-10/poster"); assert.equal(r.status, 200); assert.equal(await r.text(), "IMG");
+  s.prepare("UPDATE events SET status='draft'").run();
+  r = await req(env, PROD + "/media/events/e/trail-2027-01-10/poster"); assert.equal(r.status, 404);
+});
+
+test("MOVE KIDS keeps its own page and route", async () => {
+  const { env, db } = setup();
+  await make(db);
+  assert.equal(await (await req(env, PROD + "/events/move-kids-2026/")).text(), "static page");
+  const r = await req(env, LOCAL + "/api/events/move-kids-2026/registration"); assert.equal(r.status, 200);
+  assert.throws(() => cat.cleanSlug("move-kids-2026"));
+});
+
+test("an ended event drops off the list after its day", async () => {
+  const { env, db } = setup();
+  await make(db, { slug: "old-run", date: "2026-12-20" }, { open: false });
+  assert.equal((await (await req(env, PROD + "/api/events/list")).json()).events.length, 0);
+});
+
+test("closed sign-up: the page still opens, but nothing invites people to sign up", async () => {
+  const { env, db } = setup();
+  await make(db, {}, { open: false });
+  const { events } = await (await req(env, PROD + "/api/events/list")).json();
+  assert.equal(events.length, 1, "a published event with sign-up closed stays listed"); assert.equal(events[0].registration.open, false);
+  const r = await req(env, PROD + "/events/trail-2027-01-10/"); const html = await r.text();
+  assert.equal(r.status, 200);
+  assert.doesNotMatch(html, /<a class="button" href="#register">/, "no sign-up button at the top");
+  assert.match(html, /<p class="reg-state">ตอนนี้ปิดรับสมัคร<\/p>/);
+  assert.match(html, /<dt>รับสมัคร<\/dt><dd>ตอนนี้ปิดรับสมัคร<\/dd>/, "facts don't promise a closing date");
+});

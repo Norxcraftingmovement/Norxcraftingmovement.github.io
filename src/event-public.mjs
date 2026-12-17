@@ -1,0 +1,96 @@
+// Public side of the NORX event system (round 1). Reads the central `events` table that /admin/event-manager writes.
+//   GET  /api/events/list                     upcoming published events (Events page + homepage Next Run)
+//   GET  /api/events/e/<slug>                 one published event
+//   GET  /api/events/e/<slug>/registration    { open, full, reason }
+//   POST /api/events/e/<slug>/registration    sign up (production site only, like MOVE KIDS)
+//   GET  /media/events/e/<slug>/poster        poster from R2 MEDIA_BUCKET
+//   GET  /media/events/e/<slug>/cover         homepage picture (optional) from R2 MEDIA_BUCKET
+//   GET  /events/<slug>/                      the page, only when no static page has that path (MOVE KIDS keeps its own)
+// Until migration 0006 is applied every read answers "no events", so the live site looks exactly as today.
+import * as cat from "./event-catalog.mjs";
+import { renderEventPage } from "./event-page.mjs";
+
+const PROD = "https://norxcraftingmovement.com";
+const json = (b, s = 200, extra = {}) => Response.json(b, { status: s, headers: { "Cache-Control": "no-store", ...extra } });
+const noTable = (e) => /no such table/i.test(String(e?.message));
+const LIST = /^\/api\/events\/list$/, ONE = /^\/api\/events\/e\/([a-z0-9-]{3,60})$/, REG = /^\/api\/events\/e\/([a-z0-9-]{3,60})\/registration$/;
+const POSTER = /^\/media\/events\/e\/([a-z0-9-]{3,60})\/(poster|cover)$/, PAGE = /^\/events\/([a-z0-9-]{3,60})\/?$/;
+
+/** Who may write sign-ups: the real site (with rate limiter), or localhost in explicit test mode. */
+function writeMode(url, env) {
+  if (!env.EVENTS_DB) return null;
+  if (url.origin === PROD && env.REGISTRATION_LIMITER) return "production";
+  if (["localhost", "127.0.0.1", "[::1]"].includes(url.hostname) && env.EVENTS_TEST_MODE === "1") return "test";
+  return null;
+}
+
+export async function eventPublicFetch(request, env, now = Date.now()) {
+  const url = new URL(request.url), p = url.pathname;
+  let m;
+  if (LIST.test(p)) {
+    if (request.method !== "GET" && request.method !== "HEAD") return json({ error: "METHOD" }, 405);
+    try { return json({ events: env.EVENTS_DB ? await cat.publicList(env.EVENTS_DB, now) : [] }, 200, { "Cache-Control": "public, max-age=60" }); }
+    catch (e) { return noTable(e) ? json({ events: [] }) : json({ events: [], error: "UNAVAILABLE" }, 503); }
+  }
+  if ((m = ONE.exec(p))) {
+    if (request.method !== "GET" && request.method !== "HEAD") return json({ error: "METHOD" }, 405);
+    try { const ev = env.EVENTS_DB && (await cat.publicGet(env.EVENTS_DB, m[1], now)); return ev ? json({ event: strip(ev) }) : json({ error: "NOT_FOUND" }, 404); }
+    catch (e) { return noTable(e) ? json({ error: "NOT_FOUND" }, 404) : json({ error: "UNAVAILABLE" }, 503); }
+  }
+  if ((m = REG.exec(p))) return registration(request, env, url, m[1], now);
+  if ((m = POSTER.exec(p))) {
+    if (request.method !== "GET" && request.method !== "HEAD") return json({ error: "METHOD" }, 405);
+    try {
+      const ev = env.EVENTS_DB && (await cat.publicGet(env.EVENTS_DB, m[1], now));
+      const key = m[2] === "cover" ? ev?.coverKey : ev?.posterKey;
+      const obj = key && env.MEDIA_BUCKET && (await env.MEDIA_BUCKET.get(key));
+      if (!obj) return new Response(null, { status: 404, headers: { "Cache-Control": "no-store" } });
+      return new Response(obj.body, { headers: { "Content-Type": obj.httpMetadata?.contentType || "image/jpeg", "Cache-Control": "public, max-age=300", "X-Content-Type-Options": "nosniff" } });
+    } catch { return new Response(null, { status: 404 }); }
+  }
+  if ((m = PAGE.exec(p)) && (request.method === "GET" || request.method === "HEAD")) {
+    if (cat.RESERVED_SLUGS.has(m[1])) return null; // static pages (MOVE KIDS) stay with the asset server
+    const asset = await env.ASSETS.fetch(request);
+    if (asset.status !== 404) return asset;
+    let ev = null;
+    try { ev = env.EVENTS_DB && (await cat.publicGet(env.EVENTS_DB, m[1], now)); } catch (e) { if (!noTable(e)) return asset; }
+    if (!ev) return asset;
+    if (!p.endsWith("/")) return Response.redirect(url.origin + p + "/" + url.search, 301);
+    return new Response(request.method === "HEAD" ? null : renderEventPage(ev, url.origin === PROD ? PROD : url.origin),
+      { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "public, max-age=60" } });
+  }
+  return null;
+}
+const strip = ({ id, posterKey, coverKey, ...ev }) => ev;
+
+async function registration(request, env, url, slug, now) {
+  const mode = writeMode(url, env);
+  let ev;
+  try { ev = env.EVENTS_DB && (await cat.publicGet(env.EVENTS_DB, slug, now)); }
+  catch (e) { return noTable(e) ? json({ error: "NOT_FOUND" }, 404) : json({ error: "UNAVAILABLE" }, 503); }
+  if (!ev) return json({ error: "NOT_FOUND" }, 404);
+  if (request.method === "GET" || request.method === "HEAD") {
+    const r = ev.registration;
+    return json({ open: r.open && !!mode, full: r.full, closesAt: r.closesAt, spotsLeft: r.spotsLeft, preview: !mode, test: mode === "test",
+      reason: r.full ? "FULL" : !r.open ? "CLOSED" : !mode ? "PREVIEW" : null });
+  }
+  if (request.method !== "POST") return json({ error: "METHOD" }, 405);
+  if (!mode) return json({ error: "PREVIEW" }, 403);
+  if (request.headers.get("Origin") !== url.origin) return json({ error: "ORIGIN" }, 403);
+  try {
+    if (mode === "production") {
+      const ip = request.headers.get("CF-Connecting-IP");
+      if (!ip) return json({ error: "UNAVAILABLE" }, 503);
+      const { success } = await env.REGISTRATION_LIMITER.limit({ key: "event:" + ip });
+      if (!success) return json({ error: "RATE_LIMIT" }, 429);
+    }
+    const text = await request.text();
+    if (text.length > 4096) return json({ error: "TOO_LARGE" }, 413);
+    let body; try { body = JSON.parse(text); } catch { return json({ error: "BAD_REQUEST" }, 400); }
+    const data = cat.cleanRegistration(body);
+    if (!data) return json({ error: "BAD_REQUEST" }, 400);
+    const r = await cat.register(env.EVENTS_DB, slug, data, now);
+    if (r.error) return json({ error: r.error }, r.error === "NOT_FOUND" ? 404 : r.error === "UNAVAILABLE" ? 503 : 409);
+    return json({ reference: r.reference, again: !!r.again, test: mode === "test" }, r.again ? 200 : 201);
+  } catch { return json({ error: "UNAVAILABLE" }, 503); }
+}

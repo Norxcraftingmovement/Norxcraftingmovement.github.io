@@ -481,9 +481,9 @@ body{margin:0;background:#161512}
  box-shadow:0 0 8px rgba(238,234,225,.25),0 0 24px rgba(238,234,225,.15),inset 0 0 12px rgba(238,234,225,.06)
 }
 .fl .fh .go>a.btn.solid[href="#next"]::before{content:"NEXT RUN";font-size:11px;font-weight:700;letter-spacing:.13em;color:#C9C3B7;line-height:1.2}
-.fl .fh .go>a.btn.solid[href="#next"]::after{content:"→";position:absolute;right:14px;top:50%;transform:translateY(-50%);font:400 36px/1 Arial,sans-serif;color:#F5F2EB}
+.fl .fh .go>a.btn.solid[href="#next"]::after{content:none;position:absolute;right:14px;top:50%;transform:translateY(-50%);font:400 36px/1 Arial,sans-serif;color:#F5F2EB}
 @supports(clip-path:polygon(0 0,100% 0,100% 100%,0 100%)){
- .fl .fh .go>a.btn.solid[href="#next"]::after{content:"";width:30px;height:22px;background:currentColor;clip-path:polygon(0 44%,79% 44%,57% 15%,64% 5%,100% 50%,64% 95%,57% 85%,79% 56%,0 56%)}
+ .fl .fh .go>a.btn.solid[href="#next"]::after{content:none}
 }
 .fl .fh .go>a.btn.solid[href="#next"]:focus-visible{opacity:1!important;transform:none!important;outline:2px solid #EEEAE1;outline-offset:4px}
 .fl .fh .jump{margin:0;padding:24px 20px 16px;background:#EEEAE1;color:#161512;text-align:left;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 16px}
@@ -659,7 +659,7 @@ html body .fl .fh .go>a.btn.solid[href="#next"]:focus-visible{outline:2px solid 
 html body .fl .fh .go>a.btn.solid[href="#next"]{justify-content:flex-start;gap:0;width:100%;max-width:none;min-height:56px;padding:0 6px;border-radius:0;background:transparent;border:0;
  border-top:1px solid rgba(238,234,225,.6);border-bottom:1px solid rgba(238,234,225,.6);color:#EEEAE1;font-size:16px;text-align:left}
 html body .fl .fh .go>a.btn.solid[href="#next"]::before{content:"Next run";margin-right:14px;font-family:'Cousine','Noto Sans Thai',monospace;font-weight:700;text-transform:uppercase;font-size:11px;letter-spacing:.16em;color:#B9B3A6}
-html body .fl .fh .go>a.btn.solid[href="#next"]::after{content:"\2193";margin-left:auto;font:400 20px/1 Arial,sans-serif;transition:transform .2s ease}
+html body .fl .fh .go>a.btn.solid[href="#next"]::after{content:none;display:none;margin-left:auto;font:400 20px/1 Arial,sans-serif;transition:transform .2s ease}
 html body .fl .fh .go>a.btn.solid[href="#next"]:hover{background:rgba(238,234,225,.08)}
 html body .fl .fh .go>a.btn.solid[href="#next"]:hover::after{transform:translateY(3px)}
 @media (max-width:1023.98px){ html body .fl .fh .go>a.btn.solid[href="#next"]{max-width:none} html body .fl .fh .go{padding-inline:20px} }
@@ -729,6 +729,8 @@ html body .fl .head p.mut,html body .fl .t p.mut{max-width:42rem}
 #next .fn-none-t{font-size:22px;font-weight:700;line-height:1.4;margin:0}
 #next .fn-none .act{padding:20px 0 0}
 @media (min-width:1024px){#next .fn-none-t{font-size:30px}#next .fn-none .act .btn{width:auto;min-width:280px}}
+/* Event system (16 Dec 2026): on phones the back-office picture sits in a shorter box, so it does not fill the whole screen (แมน: "ยาวเต็ม เกินไป"). */
+@media (max-width:1023.98px){#next .pic.has-poster .im{aspect-ratio:1/1!important;max-height:56svh}#next .pic.has-poster img{object-position:50% 30%}}
 </style>
 <link rel="stylesheet" href="/assets/editorial/v9-header.css"><script src="/assets/editorial/v9-header.js" defer></script></head>
 <body>
@@ -767,7 +769,7 @@ d.addEventListener('keydown',e=>{if(e.key==='ArrowLeft')step(-1);if(e.key==='Arr
 let x0=null;d.addEventListener('touchstart',e=>{x0=e.touches[0].clientX},{passive:true});
 d.addEventListener('touchend',e=>{if(x0===null)return;const dx=e.changedTouches[0].clientX-x0;if(Math.abs(dx)>40)step(dx<0?1:-1);x0=null;});})();</script>
 <script>(()=>{const n=document.getElementById("next");if(!n)return;const u=Date.parse(n.dataset.until||""),q=new URLSearchParams(location.search).get("show");if(q==="none"||(q!=="open"&&u&&Date.now()>u)){n.classList.add("is-empty");n.setAttribute("aria-labelledby","next-none-h");const f=n.querySelector(".fn-none");if(f)f.hidden=false}})();</script>
-<script>window.NORX_API="/api/orders";window.NORX_PAGE={"root":"./"};</script>
+<script type="module" src="/events/events-live.mjs"></script><script>window.NORX_API="/api/orders";window.NORX_PAGE={"root":"./"};</script>
 <script src="/shop.js?v=5"></script>
 </body>
 </html>
