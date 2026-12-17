@@ -37,9 +37,9 @@
   <label class="f" for="fit">เหมาะกับใคร</label><input id="fit" maxlength="200" placeholder="เช่น มือใหม่วิ่งเทรล เดินสลับวิ่งได้">
 </fieldset>
 <fieldset><legend>4. รายละเอียด</legend>
-  <label class="f" for="description">เล่าเรื่องกิจกรรม <span class="opt">ไม่บังคับ</span></label><textarea id="description" rows="5" maxlength="3000"></textarea>
-  <p class="f">กำหนดการ <span class="opt">ไม่บังคับ</span></p><ol id="schedule" class="em-schedule"></ol><button type="button" class="secondary small" id="add-row">เพิ่มแถว</button>
-  <label class="f" for="bring">สิ่งที่ต้องเตรียม <span class="opt">ไม่บังคับ</span></label><textarea id="bring" rows="3" maxlength="600" placeholder="เช่น น้ำ 500 มล. รองเท้าเทรล ไฟฉาย"></textarea>
+  <label class="f" for="description">เล่าเรื่องกิจกรรม <span class="opt">ไม่บังคับ</span></label><textarea id="description" rows="4" maxlength="3000" aria-describedby="description-hint"></textarea><p id="description-hint" class="muted small-note">เขียนสั้น ๆ 1 ถึง 3 บรรทัด ว่าวิ่งแบบไหน เหมาะกับใคร วันที่ เวลา ระยะทาง จุดนัด และค่าสมัคร ขึ้นบนหน้านัดให้เองจากช่องด้านบนแล้ว</p>
+  <p class="f" id="schedule-label">กำหนดการเพิ่มเติม <span class="opt">ไม่บังคับ</span></p><p id="schedule-hint" class="muted small-note">เวลานัดกับเวลาออกวิ่งขึ้นในกำหนดการให้เองแล้ว ใส่เฉพาะช่วงอื่น เช่น 11:00 จบการซ้อม ถ้าใส่เวลาเดียวกับเวลานัด จะรวมเป็นบรรทัดเดียว</p><ol id="schedule" class="em-schedule" aria-labelledby="schedule-label" aria-describedby="schedule-hint"></ol><button type="button" class="secondary small" id="add-row">เพิ่มแถว</button>
+  <fieldset class="em-bring"><legend class="f">สิ่งที่ต้องเตรียม <span class="opt">ไม่บังคับ</span></legend><div id="bring-items" class="em-checks"></div><label class="f" for="bring">อื่น ๆ <span class="opt">ไม่บังคับ</span></label><textarea id="bring" rows="2" maxlength="600" placeholder="เช่น น้ำอย่างน้อย 500 ml"></textarea></fieldset>
   <label class="f" for="chatUrl">ลิงก์ห้องพูดคุย <span class="opt">ไม่บังคับ</span></label><input id="chatUrl" type="url" maxlength="500" placeholder="https://m.me/ch/…" aria-describedby="chatUrl-hint"><p id="chatUrl-hint" class="muted small-note">ใส่ลิงก์ห้อง Messenger หรือ LINE แล้วหน้านัดจะมีปุ่ม "เข้าห้องพูดคุยของนัดนี้"</p>
 </fieldset>
 <fieldset><legend>5. ผู้ร่วมจัด</legend>

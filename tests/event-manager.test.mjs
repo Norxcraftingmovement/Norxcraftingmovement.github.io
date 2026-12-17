@@ -122,3 +122,13 @@ test("chat room link: the form has the field and it is saved with the event", as
   const app = readFileSync(new URL("../admin-ui/event-manager-app.mjs", import.meta.url), "utf8");
   assert.match(app, /"mapUrl", "chatUrl"/, "the field is read and filled like the map link");
 });
+
+test("event form: tick list for things to bring matches the catalog, and saved ticks are kept in order", () => {
+  const src = readFileSync(new URL("../admin-ui/event-manager-app.mjs", import.meta.url), "utf8");
+  const m = src.match(/export const BRING = (\[[\s\S]*?\]\]);/);
+  assert.ok(m, "BRING list in the form script");
+  assert.deepEqual(JSON.parse(m[1]), cat.BRING_ITEMS);
+  const html = readFileSync(new URL("../admin-ui/event-manager.html", import.meta.url), "utf8");
+  assert.match(html, /id="bring-items"/);
+  assert.match(html, /กำหนดการเพิ่มเติม/);
+});

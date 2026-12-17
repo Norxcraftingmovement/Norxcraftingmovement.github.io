@@ -10,11 +10,12 @@ const root = fileURLToPath(new URL("../admin-ui/", import.meta.url));
 const types = { ".html": "text/html; charset=utf-8", ".css": "text/css; charset=utf-8", ".mjs": "text/javascript; charset=utf-8", ".woff2": "font/woff2", ".png": "image/png", ".txt": "text/plain; charset=utf-8" };
 // One menu for every admin page (server-rendered into the HTML, no JS needed). Content is intentionally absent until built.
 // Layout approved by แมน 12 Dec 2026: overview on top, two groups, settings as a direct link.
+// 18 Dec 2026 (แมน): the old homepage editor (/admin/website/) is out of the menu until it matches the live site; the page itself stays.
 // Entry: [page file or null, href, label, group heading shown before it ("-" = separator line)].
 export const MENU = [["overview.html", "/admin/", "ภาพรวม"],
   ["orders.html", "/admin/orders/", "ออเดอร์", "ออเดอร์และจัดส่ง"], ["production.html", "/admin/production/", "รับของ"], ["packing.html", "/admin/packing/", "แพ็ก"],
   ["shipping.html", "/admin/shipping/", "จัดส่ง"], ["products.html", "/admin/products/", "จัดการสินค้า"],
-  ["website.html", "/admin/website/", "แก้เนื้อหาเว็บ", "เว็บและกิจกรรม"], ["event-manager.html", "/admin/event-manager/", "กิจกรรม"], [null, "/admin/media/", "คลังรูปและสื่อ"], ["stats.html", "/admin/stats/", "สถิติเข้าเว็บ"],
+  ["event-manager.html", "/admin/event-manager/", "กิจกรรม", "เว็บและกิจกรรม"], [null, "/admin/media/", "คลังรูปและสื่อ"], ["stats.html", "/admin/stats/", "สถิติเข้าเว็บ"],
   ["settings.html", "/admin/settings/", "ตั้งค่า", "-"]];
 // Phone bottom bar: the five daily shirt-work pages, same words as the menu.
 export const DAILY = ["overview.html", "orders.html", "production.html", "packing.html", "shipping.html"];

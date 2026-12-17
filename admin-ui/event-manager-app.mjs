@@ -1,6 +1,9 @@
 import { $, api, notice, el, errText } from "./common.mjs";
 const BASE = "/api/admin/event-manager";
 const SITE = document.body.dataset.site || "https://norxcraftingmovement.com";
+// Things to bring (แมน, 18 Dec 2026). Same keys and labels as BRING_ITEMS in src/event-catalog.mjs; a test checks they match.
+export const BRING = [["water", "เป้น้ำหรือขวดน้ำ"], ["electrolyte", "เกลือแร่"], ["food", "อาหารหรือเจล"], ["medicine", "ยาประจำตัว"],
+  ["firstaid", "ชุดปฐมพยาบาล"], ["headlamp", "ไฟฉายคาดหัว"], ["jacket", "เสื้อกันลมหรือกันฝน"], ["powerbank", "โทรศัพท์และแบตสำรอง"]];
 const TEXT = ["title", "subtitle", "date", "meetTime", "startTime", "route", "place", "area", "mapUrl", "chatUrl", "feeNote", "cutoff", "fit", "description", "bring", "partner", "hashtag"];
 const NUM = ["distanceKm", "elevationM", "fee"];
 const REG_COLS = ["เลขสมัคร", "ชื่อ", "ชื่อเล่น", "อายุ", "ประสบการณ์", "ใช้รูปได้"];
@@ -49,6 +52,7 @@ function fill(ev) {
   $("capacity").value = ev?.capacity ?? "";
   $("slug").value = ev?.slug ?? "";
   $("schedule").replaceChildren(...(c.schedule?.length ? c.schedule : [{ time: "", text: "" }]).map(row));
+  for (const box of $("bring-items").querySelectorAll("input")) box.checked = (c.bringItems || []).includes(box.value);
   slugTouched = !!ev;
   dirty = false;
 }
@@ -103,11 +107,13 @@ function read() {
   for (const k of TEXT) content[k] = $(k).value;
   for (const k of NUM) content[k] = $(k).value.trim() === "" ? null : $(k).value.trim();
   if (content.fee === null) content.fee = 0;
+  content.bringItems = [...$("bring-items").querySelectorAll("input:checked")].map((b) => b.value);
   content.schedule = [...$("schedule").children].map((li) => { const [t, x] = li.querySelectorAll("input"); return { time: t.value, text: x.value }; }).filter((s) => s.time || s.text.trim());
   return { slug: $("slug").value.trim(), content, capacity: $("capacity").value.trim() || null };
 }
 $("date").addEventListener("change", () => { if (!slugTouched && $("date").value) $("slug").value = (document.querySelector("input[name=kind]:checked").value) + "-" + $("date").value; });
 $("slug").addEventListener("input", () => { slugTouched = true; });
+$("bring-items").replaceChildren(...BRING.map(([k, t]) => { const l = el("label", "em-check"), b = el("input"); b.type = "checkbox"; b.name = "bringItems"; b.value = k; l.append(b, el("span", "", t)); return l; }));
 $("add-row").onclick = () => { if ($("schedule").children.length < 20) { $("schedule").append(row()); dirty = true; } };
 $("form").addEventListener("input", () => { dirty = true; });
 $("form").addEventListener("change", () => { dirty = true; });
@@ -132,7 +138,7 @@ $("form").addEventListener("submit", async (e) => {
 });
 // Show a save problem next to the button and move to the field it is about.
 const FIELD_WORDS = [["ปิดรับสมัคร", "cutoff"], ["ชื่อลิงก์", "slug"], ["เวลาในกำหนดการ", "schedule"], ["รายการในกำหนดการ", "schedule"], ["เวลาออกวิ่ง", "startTime"], ["เวลานัด", "meetTime"],
-  ["ลิงก์แผนที่", "mapUrl"], ["ลิงก์ห้องพูดคุย", "chatUrl"], ["คำโปรย", "subtitle"], ["ผู้ร่วมจัด", "partner"], ["จำนวนรับ", "capacity"], ["รับกี่คน", "capacity"]];
+  ["ลิงก์แผนที่", "mapUrl"], ["ลิงก์ห้องพูดคุย", "chatUrl"], ["สิ่งที่ต้องเตรียม", "bring"], ["คำโปรย", "subtitle"], ["ผู้ร่วมจัด", "partner"], ["จำนวนรับ", "capacity"], ["รับกี่คน", "capacity"]];
 function saveError(text) {
   $("save-status").textContent = text; $("save-status").classList.add("err"); msg(text, true);
   let id = FIELD_WORDS.find(([w]) => text.includes(w))?.[1];
