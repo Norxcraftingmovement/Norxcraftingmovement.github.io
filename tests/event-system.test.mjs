@@ -130,3 +130,15 @@ test("closed sign-up: the page still opens, but nothing invites people to sign u
   assert.match(html, /<p class="reg-state">ตอนนี้ปิดรับสมัคร<\/p>/);
   assert.match(html, /<dt>รับสมัคร<\/dt><dd>ตอนนี้ปิดรับสมัคร<\/dd>/, "facts don't promise a closing date");
 });
+
+test("chat room link: shown as a button only when set, https only", async () => {
+  const { env, db } = setup();
+  await make(db, { slug: "with-chat", chatUrl: "https://m.me/ch/TESTROOM/" });
+  await make(db, { slug: "no-chat" });
+  const withChat = await (await req(env, PROD + "/events/with-chat/")).text();
+  assert.equal((withChat.match(/href="https:\/\/m\.me\/ch\/TESTROOM\/"[^>]*>เข้าห้องพูดคุยของนัดนี้</g) || []).length, 2, "info section + after sign-up");
+  const noChat = await (await req(env, PROD + "/events/no-chat/")).text();
+  assert.doesNotMatch(noChat, /เข้าห้องพูดคุย/);
+  for (const bad of ["javascript:alert(1)", "http://m.me/ch/x", "https://u:p@m.me/x", "not a link"])
+    await assert.rejects(cat.adminCreate(db, "t", { slug: "bad-chat-" + Math.random().toString(36).slice(2, 7), content: content({ chatUrl: bad }) }, NOW), /ห้องพูดคุย/);
+});

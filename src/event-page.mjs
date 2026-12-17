@@ -83,6 +83,7 @@ export function renderEventPage(ev, origin = "https://norxcraftingmovement.com")
         ${bring}
         ${c.hashtag ? `<p>แท็กรูปของคุณด้วย <b>#${esc(c.hashtag)}</b></p>` : ""}
         ${c.mapUrl ? `<a class="map" href="${esc(c.mapUrl)}" target="_blank" rel="noopener noreferrer">เปิดแผนที่จุดนัด</a>` : ""}
+        ${c.chatUrl ? `<a class="map" href="${esc(c.chatUrl)}" target="_blank" rel="noopener noreferrer">เข้าห้องพูดคุยของนัดนี้</a>` : ""}
       </section>
       ${sched}
     </div>
@@ -146,6 +147,7 @@ export function renderEventPage(ev, origin = "https://norxcraftingmovement.com")
           <dl class="success-facts">${success}</dl>
           ${c.hashtag ? `<p>แท็กรูปของคุณด้วย <b>#${esc(c.hashtag)}</b></p>` : ""}
           ${c.mapUrl ? `<a class="button" href="${esc(c.mapUrl)}" target="_blank" rel="noopener noreferrer">เปิดแผนที่จุดนัด</a>` : ""}
+          ${c.chatUrl ? `<a class="button" href="${esc(c.chatUrl)}" target="_blank" rel="noopener noreferrer">เข้าห้องพูดคุยของนัดนี้</a>` : ""}
           <button type="button" class="success-back" id="register-another">สมัครให้อีกคน</button>
         </section>
       </div>
