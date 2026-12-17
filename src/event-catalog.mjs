@@ -55,6 +55,8 @@ export function cleanContent(raw) {
   c.area = line(raw.area, 80, "อำเภอ / จังหวัด");
   c.mapUrl = line(raw.mapUrl, 500, "ลิงก์แผนที่");
   if (c.mapUrl) { let u; try { u = new URL(c.mapUrl); } catch { bad("ลิงก์แผนที่ไม่ถูกต้อง"); } if (u.protocol !== "https:" || u.username || u.password) bad("ลิงก์แผนที่ต้องขึ้นต้นด้วย https://"); c.mapUrl = u.href; }
+  c.chatUrl = line(raw.chatUrl, 500, "ลิงก์ห้องพูดคุย");
+  if (c.chatUrl) { let u; try { u = new URL(c.chatUrl); } catch { bad("ลิงก์ห้องพูดคุยไม่ถูกต้อง"); } if (u.protocol !== "https:" || u.username || u.password) bad("ลิงก์ห้องพูดคุยต้องขึ้นต้นด้วย https://"); c.chatUrl = u.href; }
   c.description = text(raw.description, 3000, "เล่าเรื่องกิจกรรม");
   c.bring = text(raw.bring, 600, "สิ่งที่ต้องเตรียม");
   c.partner = line(raw.partner, 80, "ผู้ร่วมจัด / สปอนเซอร์");
