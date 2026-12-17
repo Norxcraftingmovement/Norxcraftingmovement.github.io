@@ -308,3 +308,29 @@ body.overview-page .overview .flow-overview{padding:20px 24px;border:1px solid v
 @media(max-width:600px){body.overview-page .overview .dashboard-queues{grid-template-columns:1fr}body.overview-page .overview .flow-overview{padding:16px}}
 @media print{body.overview-page .overview .dashboard-queue-content,body.overview-page .overview .dashboard-round,body.overview-page .overview .workflow-step{background:#fff!important;color:#000!important;border-color:#999!important}body.overview-page .overview .dashboard-round *,body.overview-page .overview .dashboard-badge{color:#000!important}body.overview-page .overview .dashboard-badge{background:#fff!important;border:1px solid #000}}
 body.overview-page .overview .flow-overview{margin:32px 0 8px}
+/* Overview black accents (17 Dec, round 2). Black frames the page: the header band, panel title strips, the step
+   numbers with nothing waiting and the button on each card that has work. Orange still means only "waiting now". */
+body.overview-page .overview .dashboard-top{background:var(--o-ink);color:var(--o-cream);border:0;border-radius:18px;padding:28px 32px;margin-bottom:16px}
+body.overview-page .overview .dashboard-top::before{display:none}
+body.overview-page main.overview .dashboard-top h1{color:var(--o-cream);margin-bottom:6px}
+body.overview-page .overview .dashboard-top p,body.overview-page .overview .dashboard-top .muted{color:#d9d3c7}
+body.overview-page .overview .dashboard-top #refresh{min-height:44px;padding:8px 20px;border:1px solid var(--o-cream);border-radius:999px;background:var(--o-cream);color:var(--o-ink);font-weight:700}
+body.overview-page .overview .dashboard-top #refresh:hover{background:transparent;color:var(--o-cream)}
+body.overview-page .overview .dashboard-top #refresh:focus-visible{outline:3px solid var(--o-orange);outline-offset:3px}
+body.overview-page .overview .quick-links{margin:0 0 20px}
+body.overview-page .overview .quick-link{background:#fff;border:1px solid var(--o-ink);border-radius:999px;padding:8px 18px}
+body.overview-page .overview .workflow-step .workflow-no{background:var(--o-ink);color:var(--o-cream)}
+body.overview-page .overview .dashboard-section h2,body.overview-page .overview .flow-overview>h2{display:flex;align-items:center;gap:10px}
+body.overview-page .overview .dashboard-section h2::before,body.overview-page .overview .flow-overview>h2::before{content:'';width:4px;height:1.1em;border-radius:2px;background:var(--o-ink)}
+body.overview-page .overview .dashboard-queue h3{font-size:17px}
+body.overview-page .overview .dashboard-queue[data-has-work=true] .dashboard-action{justify-self:start;display:inline-flex;align-items:center;min-height:40px;margin-top:6px;padding:6px 18px;border-radius:999px;background:var(--o-ink);color:var(--o-cream);text-decoration:none}
+body.overview-page .overview .dashboard-queue[data-has-work=true] a.dashboard-queue-content:hover .dashboard-action{background:#000}
+body.overview-page .overview .dashboard-round{padding:0 22px 22px;border:1px solid var(--o-ink);border-radius:16px;overflow:hidden;background:#fff}
+body.overview-page .overview .dashboard-round>h2{margin:0 -22px 4px;padding:14px 22px;background:var(--o-ink);color:var(--o-cream);font-size:17px}
+body.overview-page .overview .dashboard-sales{border-width:1px}
+body.overview-page .overview .dashboard-sales h2{color:var(--o-cream)}
+body.overview-page .overview .dashboard-sales .dashboard-status{background:var(--o-cream);color:var(--o-ink);border:1px solid var(--o-ink)}
+body.overview-page .overview .dashboard-batch[data-has-work=true]{border-top:1px solid var(--o-ink);background:var(--o-cream)}
+body.overview-page .overview .dashboard-batch[data-has-work=true]>h2{box-shadow:inset 0 -5px 0 var(--o-orange)}
+@media(max-width:600px){body.overview-page .overview .dashboard-top{padding:22px 20px;border-radius:14px}body.overview-page .overview .dashboard-top .dashboard-controls{width:100%}body.overview-page .overview .dashboard-top #refresh{width:100%}}
+@media print{body.overview-page .overview .dashboard-top,body.overview-page .overview .dashboard-round>h2{background:#fff!important;color:#000!important}body.overview-page .overview .dashboard-top *{color:#000!important}body.overview-page .overview .dashboard-queue[data-has-work=true] .dashboard-action,body.overview-page .overview .workflow-step .workflow-no{background:#fff!important;color:#000!important;border:1px solid #000}}
