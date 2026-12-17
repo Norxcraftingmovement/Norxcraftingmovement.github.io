@@ -20,3 +20,8 @@
 .detail-head h1 { overflow-wrap: anywhere; text-wrap: balance; }
 .detail .map.chat, .button.chat { align-items: center; gap: 8px; }
 .chat-icon { width: 20px; height: 20px; flex: none; }
+
+/* Things to bring: ticked items as a list, with room above the heading (แมน, 18 Dec 2026). */
+.detail .facts + h3 { margin-top: 32px; }
+.detail ul.bring { margin: 12px 0 16px; padding-left: 1.3em; font-size: 17px; line-height: 1.6; }
+.detail ul.bring li { margin: 2px 0; }

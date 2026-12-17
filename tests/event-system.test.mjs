@@ -150,3 +150,27 @@ test("chat room link: shown as a button only when set, https only", async () => 
   for (const bad of ["javascript:alert(1)", "http://m.me/ch/x", "https://u:p@m.me/x", "not a link"])
     await assert.rejects(cat.adminCreate(db, "t", { slug: "bad-chat-" + Math.random().toString(36).slice(2, 7), content: content({ chatUrl: bad }) }, NOW), /ห้องพูดคุย/);
 });
+
+test("schedule: meet and start times come from their own fields, same times join into one line", async () => {
+  const { env, db } = setup();
+  await make(db, { slug: "plan-merge", meetTime: "06:00", startTime: "06:30", schedule: [{ time: "06:00", text: "รวมตัวเช็คชื่อ" }, { time: "11:00", text: "จบการซ้อม" }] });
+  await make(db, { slug: "plan-none", meetTime: "06:00", startTime: "06:30", schedule: [] });
+  const html = await (await req(env, PROD + "/events/plan-merge/")).text();
+  const plan = html.slice(html.indexOf('id="schedule"'));
+  assert.match(plan, /<dt>06:00<\/dt><dd>นัดพบ · รวมตัวเช็คชื่อ<\/dd>/, "same time joined");
+  assert.match(plan, /<dt>06:30<\/dt><dd>ออกวิ่ง<\/dd>[^]*<dt>11:00<\/dt><dd>จบการซ้อม<\/dd>/, "start time added, rows in time order");
+  assert.equal((plan.match(/<dt>06:00<\/dt>/g) || []).length, 1, "no second 06:00 row");
+  const none = await (await req(env, PROD + "/events/plan-none/")).text();
+  assert.doesNotMatch(none, /id="schedule"/, "no extra rows: times stay in the facts only");
+});
+
+test("things to bring: ticked items show as a list, the free text follows, unknown items are refused", async () => {
+  const { env, db } = setup();
+  await make(db, { slug: "bring-list", bringItems: ["water", "headlamp"], bring: "น้ำอย่างน้อย 500 ml" });
+  await make(db, { slug: "bring-old", bring: "ข้อความเดิมแบบพิมพ์" });
+  const html = await (await req(env, PROD + "/events/bring-list/")).text();
+  assert.match(html, /<ul class="bring"><li>เป้น้ำหรือขวดน้ำ<\/li><li>ไฟฉายคาดหัว<\/li><\/ul><p>น้ำอย่างน้อย 500 ml<\/p>/);
+  const old = await (await req(env, PROD + "/events/bring-old/")).text();
+  assert.match(old, /<h3>สิ่งที่ต้องเตรียม<\/h3><p>ข้อความเดิมแบบพิมพ์<\/p>/, "older events keep their typed text");
+  await assert.rejects(cat.adminCreate(db, "t", { slug: "bring-bad", content: content({ bringItems: ["rocket"] }) }, NOW), /สิ่งที่ต้องเตรียม/);
+});

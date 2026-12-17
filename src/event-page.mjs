@@ -3,6 +3,7 @@
 // Round-1 fixes from the plan: one year style on the page (ค.ศ., like the rest of the site — Claude's pick,
 // not yet confirmed by แมน), photo consent names this event, experience wording follows trail/road,
 // optional items say "ไม่บังคับ".
+import { BRING_ITEMS } from "./event-catalog.mjs";
 const DAYS = ["อาทิตย์", "จันทร์", "อังคาร", "พุธ", "พฤหัสบดี", "ศุกร์", "เสาร์"];
 const MONTHS = ["มกราคม", "กุมภาพันธ์", "มีนาคม", "เมษายน", "พฤษภาคม", "มิถุนายน", "กรกฎาคม", "สิงหาคม", "กันยายน", "ตุลาคม", "พฤศจิกายน", "ธันวาคม"];
 const SHORT = ["ม.ค.", "ก.พ.", "มี.ค.", "เม.ย.", "พ.ค.", "มิ.ย.", "ก.ค.", "ส.ค.", "ก.ย.", "ต.ค.", "พ.ย.", "ธ.ค."];
@@ -32,6 +33,20 @@ export const shortDate = (d) => { const p = parts(d); return p.day + " " + SHORT
 const stamp = (iso) => { const m = /^(\d{4}-\d{2}-\d{2})T(\d{2}:\d{2})/.exec(iso); return m ? shortDate(m[1]) + " " + m[2] + " น." : ""; };
 export const feeText = (c) => (c.fee ? c.fee.toLocaleString("en-US") + " บาท" : "ฟรี");
 export const routeText = (c) => [c.kind === "trail" ? "Trail" : "Road", c.distanceKm ? "ประมาณ " + c.distanceKm + " กม." : "", c.elevationM ? "ขึ้นเขาสะสม +" + c.elevationM + " ม." : ""].filter(Boolean).join(" · ");
+const BRING_LABEL = new Map(BRING_ITEMS);
+// Schedule shown on the page: meet and start times come from their own fields, extra rows are added,
+// and rows at the same time are joined into one line (แมน, 18 Dec 2026).
+export function fullSchedule(c) {
+  const rows = [c.meetTime && { time: c.meetTime, text: "นัดพบ" }, c.startTime && { time: c.startTime, text: "ออกวิ่ง" }, ...(c.schedule || [])].filter(Boolean);
+  const out = [];
+  for (const r of rows) {
+    const same = r.time && out.find((o) => o.time === r.time);
+    if (!same) { out.push({ time: r.time || "", text: r.text || "" }); continue; }
+    if (r.text && !same.text.split(" · ").includes(r.text)) same.text = same.text ? same.text + " · " + r.text : r.text;
+  }
+  if (!(c.schedule || []).length) return [];
+  return [...out.filter((r) => r.time).sort((a, b) => a.time.localeCompare(b.time)), ...out.filter((r) => !r.time)];
+}
 export const timeText = (c) => [c.meetTime && "นัดพบ " + c.meetTime + " น.", c.startTime && "ออกวิ่ง " + c.startTime + " น."].filter(Boolean).join(" · ");
 export const EXPERIENCE = {
   trail: [["regular", "เคยวิ่งเทรลเป็นประจำ"], ["some", "เคยวิ่งเทรลบ้าง"], ["new", "มือใหม่ ยังไม่เคยวิ่งเทรล"]],
@@ -52,8 +67,10 @@ export function renderEventPage(ev, origin = "https://norxcraftingmovement.com")
     ["เส้นทาง", esc([c.route, routeText(c)].filter(Boolean).join(" · "))], ["ค่าสมัคร", esc(feeText(c) + (c.feeNote ? " · " + c.feeNote : ""))], ["เหมาะกับ", esc(c.fit)],
     ["รับสมัคร", esc(ev.registration.open ? (ev.registration.spotsLeft !== null ? "เหลือ " + ev.registration.spotsLeft + " ที่ · " : "") + "ปิดรับ " + stamp(ev.registration.closesAt) : ev.registration.full ? "เต็มแล้ว" : "ตอนนี้ปิดรับสมัคร")]]
     .filter(([, v]) => v).map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join("");
-  const sched = c.schedule.length ? `<section aria-labelledby="schedule"><h2 id="schedule">กำหนดการ</h2><dl class="facts">${c.schedule.map((s) => `<div><dt>${esc(s.time || "–")}</dt><dd>${esc(s.text)}</dd></div>`).join("")}</dl><p>เวลาอาจเปลี่ยนตามสภาพเส้นทาง</p></section>` : "";
-  const bring = c.bring ? `<h3>สิ่งที่ต้องเตรียม</h3>${paras(c.bring)}` : "";
+  const plan = fullSchedule(c);
+  const sched = plan.length ? `<section aria-labelledby="schedule"><h2 id="schedule">กำหนดการ</h2><dl class="facts">${plan.map((s) => `<div><dt>${esc(s.time || "–")}</dt><dd>${esc(s.text)}</dd></div>`).join("")}</dl><p>เวลาอาจเปลี่ยนตามสภาพเส้นทาง</p></section>` : "";
+  const items = (c.bringItems || []).map((k) => BRING_LABEL.get(k)).filter(Boolean);
+  const bring = items.length || c.bring ? `<h3>สิ่งที่ต้องเตรียม</h3>${items.length ? `<ul class="bring">${items.map((t) => `<li>${esc(t)}</li>`).join("")}</ul>` : ""}${c.bring ? paras(c.bring) : ""}` : "";
   const exp = EXPERIENCE[c.kind].map(([v, t], i) => `<label class="choice"><input name="experience" type="radio" value="${v}"${i ? "" : " required"}><span>${t}</span></label>`).join("");
   const short = [shortDate(c.date), c.area, feeText(c)].filter(Boolean).join(" · ");
   const success = [["วันจัด", longDate(c.date)], ["เวลา", timeText(c)], ["จุดนัด", c.place]].filter(([, v]) => v).map(([k, v]) => `<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join("");

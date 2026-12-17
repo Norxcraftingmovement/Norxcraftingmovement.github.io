@@ -59,6 +59,10 @@ export function cleanContent(raw) {
   if (c.chatUrl) { let u; try { u = new URL(c.chatUrl); } catch { bad("ลิงก์ห้องพูดคุยไม่ถูกต้อง"); } if (u.protocol !== "https:" || u.username || u.password) bad("ลิงก์ห้องพูดคุยต้องขึ้นต้นด้วย https://"); c.chatUrl = u.href; }
   c.description = text(raw.description, 3000, "เล่าเรื่องกิจกรรม");
   c.bring = text(raw.bring, 600, "สิ่งที่ต้องเตรียม");
+  const picked = raw.bringItems ?? [];
+  if (!Array.isArray(picked)) bad("รายการสิ่งที่ต้องเตรียมไม่ถูกต้อง");
+  c.bringItems = BRING_ITEMS.map(([k]) => k).filter((k) => picked.includes(k));
+  if (picked.some((k) => !BRING_KEYS.has(k))) bad("รายการสิ่งที่ต้องเตรียมไม่ถูกต้อง");
   c.partner = line(raw.partner, 80, "ผู้ร่วมจัด / สปอนเซอร์");
   c.hashtag = line(raw.hashtag, 60, "แฮชแท็ก").replace(/^#*/, "");
   if (c.hashtag && !/^[\p{L}\p{N}\p{M}_]+$/u.test(c.hashtag)) bad("แฮชแท็กใช้ตัวอักษรหรือตัวเลขติดกัน ไม่มีช่องว่าง");
@@ -71,6 +75,11 @@ export function cleanContent(raw) {
   for (const s of c.schedule) if (s.time && !TIME.test(s.time)) bad("เวลาในกำหนดการใช้รูปแบบ 06:00");
   return c;
 }
+
+// Things to bring, ticked per event in the admin form (แมน, 18 Dec 2026). Keys are stored; labels show on the page.
+export const BRING_ITEMS = [["water", "เป้น้ำหรือขวดน้ำ"], ["electrolyte", "เกลือแร่"], ["food", "อาหารหรือเจล"], ["medicine", "ยาประจำตัว"],
+  ["firstaid", "ชุดปฐมพยาบาล"], ["headlamp", "ไฟฉายคาดหัว"], ["jacket", "เสื้อกันลมหรือกันฝน"], ["powerbank", "โทรศัพท์และแบตสำรอง"]];
+const BRING_KEYS = new Set(BRING_ITEMS.map(([k]) => k));
 
 export function cleanSlug(v) {
   const s = typeof v === "string" ? v.trim().toLowerCase() : "";
