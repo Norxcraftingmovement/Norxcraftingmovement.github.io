@@ -52,6 +52,19 @@ function homepage(ev) {
     img.removeAttribute("srcset"); img.removeAttribute("sizes");
     img.src = picture; img.alt = (ev.cover ? "ภาพ " : "โปสเตอร์ ") + c.title;
     if (pic) pic.classList.add("has-poster");
+    // แมน (18 Dec 2026): a poster has its own words, so the big name laid over it clashes (on phones the name sits
+    // on the picture). With a poster only (no homepage picture), the name goes above the picture as a normal heading.
+    // A homepage picture ("รูปหน้าแรก") keeps the big name on it, like MOVE KIDS.
+    if (!ev.cover && title && pic) {
+      const box = pic.querySelector(".im"); if (box) pic.insertBefore(title, box);
+      pic.classList.add("poster-only");
+      const imp = { position: "static", left: "auto", right: "auto", top: "auto", bottom: "auto", "mix-blend-mode": "normal", "text-shadow": "none",
+        "overflow-wrap": "anywhere", "text-wrap": "balance" };
+      // The phone layout lays the name over the picture in white; give it the normal heading look there.
+      if (matchMedia("(max-width: 1023px)").matches) Object.assign(imp, { color: "#161512", "font-size": "clamp(30px, 8vw, 56px)", "line-height": "1.1",
+        "letter-spacing": "-0.02em", margin: "0 0 16px", padding: "0 20px" });
+      for (const [k, v] of Object.entries(imp)) title.style.setProperty(k, v, "important");
+    }
   } else {
     // No poster: no photo, and the event name becomes a normal heading above the details (not the big name, which needs a picture under it).
     if (img) { const box = img.closest(".im") || img; box.hidden = true; box.style.display = "none"; box.classList.add("no-poster"); img.removeAttribute("srcset"); img.removeAttribute("src"); img.alt = ""; }
