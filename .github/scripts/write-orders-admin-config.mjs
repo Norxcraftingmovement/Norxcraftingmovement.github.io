@@ -26,7 +26,7 @@ const config = {
 };
 if (EVENTS_D1_NAME && EVENTS_D1_ID) config.d1_databases.push({ binding: "EVENTS_DB", database_name: EVENTS_D1_NAME, database_id: EVENTS_D1_ID });
 // Event system round 1: R2 EVENT_MEDIA (event posters) only when the workflow sets EVENT_MEDIA_BUCKET.
-// The workflow does NOT set it yet: binding the live poster bucket waits for the owner's OK.
+// The deploy workflow sets it (owner OK 17 Dec 2026).
 if (EVENT_MEDIA_BUCKET === "norx-event-media") config.r2_buckets = [{ binding: "EVENT_MEDIA", bucket_name: EVENT_MEDIA_BUCKET }];
 if (/^[0-9a-f]{32}$/.test(CLOUDFLARE_ACCOUNT_ID ?? "")) config.vars = { CF_ACCOUNT_ID: CLOUDFLARE_ACCOUNT_ID };
 writeFileSync(out, JSON.stringify(config, null, 2) + "\n");
