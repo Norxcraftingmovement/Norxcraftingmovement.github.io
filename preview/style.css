@@ -301,3 +301,4 @@ body.overview-page .overview .dashboard-follow{background:#fde3d4;border:1px sol
 body.overview-page .overview .flow-overview{padding:20px 24px;border:1px solid var(--o-line);border-radius:16px;background:#fff}
 @media(max-width:600px){body.overview-page .overview .dashboard-queues{grid-template-columns:1fr}body.overview-page .overview .flow-overview{padding:16px}}
 @media print{body.overview-page .overview .dashboard-queue-content,body.overview-page .overview .dashboard-round,body.overview-page .overview .workflow-step{background:#fff!important;color:#000!important;border-color:#999!important}body.overview-page .overview .dashboard-round *{color:#000!important}}
+body.overview-page .overview .flow-overview{margin:32px 0 8px}
