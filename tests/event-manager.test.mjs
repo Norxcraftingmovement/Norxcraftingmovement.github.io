@@ -55,6 +55,7 @@ test("bad input gets a Thai message, not a crash", async () => {
     [{ slug: "trail-x", content: content({ date: "2027-02-30" }) }, /วันที่/],
     [{ slug: "trail-x", content: content({ kind: "ultra" }) }, /ประเภท/],
     [{ slug: "trail-x", content: content({ mapUrl: "javascript:alert(1)" }) }, /แผนที่/],
+    [{ slug: "trail-x", content: content({ chatUrl: "javascript:alert(1)" }) }, /ห้องพูดคุย/],
     [{ slug: "trail-x", content: content({ meetTime: "6 โมง" }) }, /เวลานัด/],
   ]) {
     const r = await call(worker, E, ctx, "/api/admin/event-manager", { method: "POST", body });
@@ -112,4 +113,12 @@ test("homepage picture (cover) is separate from the poster and optional", async 
   assert.equal(ev.cover, "/media/events/e/cover-test/cover"); assert.equal(ev.poster, "/media/events/e/cover-test/poster");
   r = await worker.fetch(new Request(origin + "/api/admin/event-manager/" + id + "/banner", { method: "POST", headers: { Origin: origin, "Content-Type": "image/jpeg" }, body: jpg }), E, ctx);
   assert.equal(r.status, 404, "only poster and cover");
+});
+
+test("chat room link: the form has the field and it is saved with the event", async () => {
+  const html = readFileSync(new URL("../admin-ui/event-manager.html", import.meta.url), "utf8");
+  assert.match(html, /<label class="f" for="chatUrl">ลิงก์ห้องพูดคุย/);
+  assert.match(html, /id="chatUrl" type="url"/);
+  const app = readFileSync(new URL("../admin-ui/event-manager-app.mjs", import.meta.url), "utf8");
+  assert.match(app, /"mapUrl", "chatUrl"/, "the field is read and filled like the map link");
 });

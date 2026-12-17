@@ -1,7 +1,7 @@
 import { $, api, notice, el, errText } from "./common.mjs";
 const BASE = "/api/admin/event-manager";
 const SITE = document.body.dataset.site || "https://norxcraftingmovement.com";
-const TEXT = ["title", "subtitle", "date", "meetTime", "startTime", "route", "place", "area", "mapUrl", "feeNote", "cutoff", "fit", "description", "bring", "partner", "hashtag"];
+const TEXT = ["title", "subtitle", "date", "meetTime", "startTime", "route", "place", "area", "mapUrl", "chatUrl", "feeNote", "cutoff", "fit", "description", "bring", "partner", "hashtag"];
 const NUM = ["distanceKm", "elevationM", "fee"];
 const REG_COLS = ["เลขสมัคร", "ชื่อ", "ชื่อเล่น", "อายุ", "ประสบการณ์", "ใช้รูปได้"];
 const EXP = { regular: "วิ่งประจำ", some: "เคยวิ่งบ้าง", new: "มือใหม่" };
@@ -132,7 +132,7 @@ $("form").addEventListener("submit", async (e) => {
 });
 // Show a save problem next to the button and move to the field it is about.
 const FIELD_WORDS = [["ปิดรับสมัคร", "cutoff"], ["ชื่อลิงก์", "slug"], ["เวลาในกำหนดการ", "schedule"], ["รายการในกำหนดการ", "schedule"], ["เวลาออกวิ่ง", "startTime"], ["เวลานัด", "meetTime"],
-  ["ลิงก์แผนที่", "mapUrl"], ["คำโปรย", "subtitle"], ["ผู้ร่วมจัด", "partner"], ["จำนวนรับ", "capacity"], ["รับกี่คน", "capacity"]];
+  ["ลิงก์แผนที่", "mapUrl"], ["ลิงก์ห้องพูดคุย", "chatUrl"], ["คำโปรย", "subtitle"], ["ผู้ร่วมจัด", "partner"], ["จำนวนรับ", "capacity"], ["รับกี่คน", "capacity"]];
 function saveError(text) {
   $("save-status").textContent = text; $("save-status").classList.add("err"); msg(text, true);
   let id = FIELD_WORDS.find(([w]) => text.includes(w))?.[1];
