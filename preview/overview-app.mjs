@@ -60,8 +60,9 @@ function queueCard(title, count, unit, detail, href, label) {
   const card = href ? link("", href, "dashboard-queue-content") : el("div", "dashboard-queue-content");
   const metric = el("p", "dashboard-count");
   metric.append(el("strong", "", number.format(count)), el("span", "", unit));
-  if (count > 0) card.append(el("span", "dashboard-badge", "รอทำ"));
-  card.append(el("h3", "", title), metric);
+  const heading = el("h3", "", title);
+  if (count > 0) heading.append(" ", el("span", "dashboard-badge", "รอทำ"));
+  card.append(heading, metric);
   if (detail) card.append(el("p", "dashboard-detail", detail));
   if (href) {
     card.append(el("span", "dashboard-action", label));
