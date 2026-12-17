@@ -72,7 +72,7 @@ function queueCard(title, count, unit, detail, href, label) {
 function renderFlow(d, scope) {
   const lots = d.factory ?? [], sum = key => lots.reduce((n, r) => n + r[key], 0);
   const waiting = sum("atFactory") + sum("waitingReceipt");
-  $("flowSummary").textContent = waiting ? "รอของจากโรงงาน " + number.format(waiting) + " ตัว จาก " + lots.filter(r => r.atFactory + r.waitingReceipt > 0).length + " รอบ" : lots.length ? "รับของครบแล้ว งานถัดไปอยู่ด้านล่าง" : "ไม่มีของค้างที่โรงงาน งานถัดไปอยู่ด้านล่าง";
+  $("flowSummary").textContent = waiting ? "รอของจากโรงงาน " + number.format(waiting) + " ตัว จาก " + lots.filter(r => r.atFactory + r.waitingReceipt > 0).length + " รอบ" : lots.length ? "รับของครบแล้ว งานที่ต้องทำอยู่ด้านบน" : "ไม่มีของค้างที่โรงงาน งานที่ต้องทำอยู่ด้านบน";
   const values = [["ยังไม่ส่งโรงงาน", d.readyForProduction.pieces], ["อยู่ที่โรงงาน", sum("atFactory")], ["ผลิตเสร็จ รอรับ", sum("waitingReceipt")], ["รับแล้ว รอส่งลูกค้า", sum("received")]];
   const max = Math.max(1, ...values.map(([, n]) => n));
   $("flowChart").replaceChildren(...values.map(([label, n]) => {
