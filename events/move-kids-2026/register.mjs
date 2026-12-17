@@ -126,6 +126,12 @@ try {
     const response = await fetch(route, {cache:"no-store"});
     const settings = await response.json();
     if (response.ok && settings.open === true) showOpen(settings.test === true);
+    else if (Date.now() > Date.parse("2026-12-13T23:59:59+07:00")) {
+      // The event day has passed: say registration is closed, not "not open yet".
+      showClosed("ปิดรับสมัครแล้ว");
+      const note = closed.querySelector("p");
+      if (note) note.textContent = "ติดตามกิจกรรมครั้งถัดไปได้ทางเพจ NORX";
+    }
     else showClosed();
   }
 } catch {
