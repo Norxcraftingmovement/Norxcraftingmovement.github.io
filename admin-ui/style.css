@@ -266,39 +266,45 @@ body.print-surface main{width:auto;max-width:760px;margin:0 auto;padding:20px 16
 .stats-made code{overflow-wrap:anywhere;word-break:break-all;font-size:15px}
 .stats-made button{justify-self:start}
 @media (min-width:720px){.stats-make{grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;align-items:end}}
-/* Overview priority colours (NORX black, orange, cream). Orange = work waiting now, black = the open order round,
-   cream = nothing waiting. Prefixed with body.overview-page .overview so it wins over theme.css, which loads after. */
+/* Overview priority colours (NORX black, orange, cream). Orange marks work waiting now, as a top bar, a "รอทำ" tag
+   and the step number, never as a full fill, so it stays the one thing that stands out. Black is kept for the menu bar
+   and text; panels are cream or white. Prefixed with body.overview-page .overview so it wins over theme.css. */
 body.overview-page .overview{--o-ink:#20211f;--o-orange:#ed713b;--o-cream:#faf7f1;--o-line:#e2dccf}
 body.overview-page .overview .quick-link{background:var(--o-cream);border-color:var(--o-ink)}
 body.overview-page .overview .quick-link:hover{background:var(--o-ink);color:var(--o-cream)}
-body.overview-page .overview .workflow-step{background:var(--o-cream);border-color:var(--o-line)}
-body.overview-page .overview .workflow-step .workflow-no{background:#ebe5d9}
-body.overview-page .overview .workflow-step.has-work{background:var(--o-orange);border-color:var(--o-orange)}
-body.overview-page .overview .workflow-step.has-work .workflow-no{background:var(--o-ink);color:#fff}
-body.overview-page .overview .workflow-step.has-work .workflow-count{color:var(--o-ink)}
+body.overview-page .overview .workflow-step{background:#fff;border-color:var(--o-line)}
+body.overview-page .overview .workflow-step .workflow-no{background:#ebe5d9;color:#5b564d}
+body.overview-page .overview .workflow-step.has-work{background:#fff;border-color:var(--o-line)}
+body.overview-page .overview .workflow-step.has-work .workflow-no{background:var(--o-orange);color:var(--o-ink);font-weight:700}
+body.overview-page .overview .workflow-step.has-work .workflow-count{color:var(--o-ink);font-weight:700}
+body.overview-page .overview .workflow-step:not(.has-work) .workflow-count{color:#8a857a}
 body.overview-page .overview .work-summary{margin:-8px 0 14px;font-weight:700}
 body.overview-page .overview .dashboard-queues{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;padding:0;background:transparent;box-shadow:none;border-radius:0}
 body.overview-page .overview .dashboard-queue+.dashboard-queue{border-top:0}
-body.overview-page .overview .dashboard-queue-content{height:100%;padding:18px 20px;border:1px solid var(--o-line);border-radius:14px;background:var(--o-cream)}
+body.overview-page .overview .dashboard-queue-content{position:relative;height:100%;padding:18px 20px;border:1px solid var(--o-line);border-radius:14px;background:#fff}
+body.overview-page .overview .dashboard-queue[data-has-work=false] .dashboard-queue-content{background:#fff}
 body.overview-page .overview .dashboard-queue[data-has-work=false] h3{color:#4f4c45;font-weight:600}
 body.overview-page .overview .dashboard-queue[data-has-work=false] .dashboard-count strong{color:#8a857a;font-size:26px}
 body.overview-page .overview .dashboard-queue[data-has-work=false] .dashboard-action{color:#5b564d}
-body.overview-page .overview .dashboard-queue[data-has-work=true] .dashboard-queue-content{background:var(--o-orange);border-color:var(--o-orange);color:var(--o-ink)}
+body.overview-page .overview .dashboard-queue[data-has-work=true] .dashboard-queue-content{background:var(--o-cream);border-color:var(--o-line);border-top:6px solid var(--o-orange);color:var(--o-ink)}
+body.overview-page .overview .dashboard-badge{display:inline-block;margin:0 0 0 6px;vertical-align:2px;padding:2px 10px;border-radius:999px;background:var(--o-orange);color:var(--o-ink);font-size:13px;font-weight:700;line-height:1.6}
 body.overview-page .overview .dashboard-queue[data-has-work=true] .dashboard-detail,body.overview-page .overview .dashboard-queue[data-has-work=true] .dashboard-count span{color:var(--o-ink)}
-body.overview-page .overview .dashboard-queue[data-has-work=true] .dashboard-count strong{color:var(--o-ink);font-size:38px}
-body.overview-page .overview .dashboard-queue[data-has-work=true] .dashboard-action{color:var(--o-ink);font-weight:700;text-decoration:underline;text-underline-offset:4px}
+body.overview-page .overview .dashboard-queue[data-has-work=true] .dashboard-count strong{color:var(--o-ink);font-size:40px}
+body.overview-page .overview .dashboard-queue[data-has-work=true] .dashboard-action{color:var(--o-ink);font-weight:700;text-decoration:underline;text-decoration-color:var(--o-orange);text-decoration-thickness:2px;text-underline-offset:4px}
 body.overview-page .overview a.dashboard-queue-content:hover{border-color:var(--o-ink)}
+body.overview-page .overview .dashboard-queue[data-has-work=true] a.dashboard-queue-content:hover{border-top-color:var(--o-orange)}
 body.overview-page .overview a.dashboard-queue-content:focus-visible{outline:3px solid var(--o-ink);outline-offset:3px}
-body.overview-page .overview .dashboard-sales{background:var(--o-ink);color:var(--o-cream);-webkit-backdrop-filter:none;backdrop-filter:none}
-body.overview-page .overview .dashboard-sales h2,body.overview-page .overview .dashboard-sales .muted{color:#d9d3c7}
-body.overview-page .overview .dashboard-sales .dashboard-status{background:var(--o-orange);color:var(--o-ink);font-weight:700}
-body.overview-page .overview .dashboard-sales .dashboard-link{color:var(--o-cream)}
-body.overview-page .overview .dashboard-sales .dashboard-link:focus-visible{outline:3px solid var(--o-orange);outline-offset:3px}
-body.overview-page .overview .dashboard-batch{background:var(--o-cream);border:1px solid var(--o-line);box-shadow:none}
-body.overview-page .overview .dashboard-batch[data-has-work=true]{background:var(--o-orange);border-color:var(--o-orange);color:var(--o-ink)}
+body.overview-page .overview .dashboard-sales{background:#fff;color:var(--o-ink);border:2px solid var(--o-ink);box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none}
+body.overview-page .overview .dashboard-sales h2{color:var(--o-ink)}
+body.overview-page .overview .dashboard-sales .muted{color:#4f4c45}
+body.overview-page .overview .dashboard-sales .dashboard-status{background:var(--o-ink);color:#fff;font-weight:700}
+body.overview-page .overview .dashboard-sales .dashboard-link{color:var(--o-ink)}
+body.overview-page .overview .dashboard-sales .dashboard-link:focus-visible{outline:3px solid var(--o-ink);outline-offset:3px}
+body.overview-page .overview .dashboard-batch{background:#fff;border:1px solid var(--o-line);box-shadow:none}
+body.overview-page .overview .dashboard-batch[data-has-work=true]{background:var(--o-cream);border-top:6px solid var(--o-orange);color:var(--o-ink)}
 body.overview-page .overview .dashboard-batch[data-has-work=true] .muted{color:var(--o-ink)}
 body.overview-page .overview .dashboard-follow{background:#fde3d4;border:1px solid var(--o-orange);border-radius:12px}
 body.overview-page .overview .flow-overview{padding:20px 24px;border:1px solid var(--o-line);border-radius:16px;background:#fff}
 @media(max-width:600px){body.overview-page .overview .dashboard-queues{grid-template-columns:1fr}body.overview-page .overview .flow-overview{padding:16px}}
-@media print{body.overview-page .overview .dashboard-queue-content,body.overview-page .overview .dashboard-round,body.overview-page .overview .workflow-step{background:#fff!important;color:#000!important;border-color:#999!important}body.overview-page .overview .dashboard-round *{color:#000!important}}
+@media print{body.overview-page .overview .dashboard-queue-content,body.overview-page .overview .dashboard-round,body.overview-page .overview .workflow-step{background:#fff!important;color:#000!important;border-color:#999!important}body.overview-page .overview .dashboard-round *,body.overview-page .overview .dashboard-badge{color:#000!important}body.overview-page .overview .dashboard-badge{background:#fff!important;border:1px solid #000}}
 body.overview-page .overview .flow-overview{margin:32px 0 8px}
