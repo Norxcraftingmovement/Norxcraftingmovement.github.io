@@ -32,7 +32,7 @@ const overlap=(a,b)=>{const r=a.getBoundingClientRect(),s=b.getBoundingClientRec
    if(v.getComputedStyle(d.querySelector(".daily-nav")).display!=="none")bad.push("แถบล่างโผล่บนเดสก์ท็อป");
   }
   if(p==="index.html"){const q=d.querySelector('.quick-links a[href="website.html"]');if(!q)bad.push("ไม่มีทางลัดแก้เนื้อหาเว็บ");else{const r=q.getBoundingClientRect();if(r.top>(mobile?700:900))bad.push("ทางลัดอยู่ต่ำเกินจอแรก");}}
-  out.push((bad.length?"✗ ":"✓ ")+w+"px "+p+(bad.length?" → "+bad.join(" | "):""));
+  out.push((bad.length?"✗ ":"✓ ")+w+"px "+p+(bad.length?": "+bad.join(" | "):""));
   document.getElementById("out").textContent=out.join("\n");
  }
  document.title="ตรวจเมนู เสร็จ "+out.filter(x=>x[0]==="✓").length+"/"+out.length;
