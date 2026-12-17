@@ -1,0 +1,115 @@
+// Event system round 1 — admin API. Every value here is made up (no real participants).
+import test from "node:test";
+import assert from "node:assert/strict";
+import { DatabaseSync } from "node:sqlite";
+import { readFileSync, readdirSync } from "node:fs";
+import worker from "../src/orders-admin-worker.mjs";
+import { setup, d1, call, origin } from "./helpers/orders-env.mjs";
+import * as cat from "../src/event-catalog.mjs";
+
+const eventsDb = ({ withCore = true } = {}) => {
+  const s = new DatabaseSync(":memory:"); s.exec("PRAGMA foreign_keys=ON");
+  for (const f of readdirSync(new URL("../migrations/events/", import.meta.url)).filter((f) => f.endsWith(".sql")).sort()) {
+    if (f.startsWith("0007")) continue;
+    if (!withCore && f >= "0006") continue;
+    s.exec(readFileSync(new URL("../migrations/events/" + f, import.meta.url), "utf8"));
+  }
+  return s;
+};
+const bucket = () => { const m = new Map(); return { m, put: async (k, v, o) => { m.set(k, { v, o }); }, get: async (k) => m.has(k) ? { body: m.get(k).v, httpMetadata: m.get(k).o.httpMetadata } : null, delete: async (k) => { m.delete(k); } }; };
+const content = (o = {}) => ({ title: "ทดสอบ เทรลเช้า", kind: "trail", date: "2027-01-10", meetTime: "05:45", startTime: "06:00", distanceKm: "10", fee: "0", place: "จุดนัดสมมติ", route: "ลูปทดสอบ", schedule: [{ time: "05:45", text: "รวมตัว" }], ...o });
+async function env(opts) { const e = await setup(); const s = eventsDb(opts); e.env.EVENTS_DB = d1(s); e.env.EVENT_MEDIA = bucket(); return { ...e, events: s }; }
+
+test("create → edit → publish → open registration → poster, all through the admin API", async () => {
+  const { env: E, ctx } = await env();
+  let r = await call(worker, E, ctx, "/api/admin/event-manager", { method: "POST", body: { slug: "trail-2027-01-10", content: content(), capacity: "40" } });
+  let d = await r.json(); assert.equal(r.status, 200, JSON.stringify(d));
+  assert.equal(d.event.status, "draft"); assert.equal(d.event.capacity, 40); assert.equal(d.event.content.distanceKm, 10);
+  const id = d.event.id;
+  r = await call(worker, E, ctx, "/api/admin/event-manager/" + id, { method: "PUT", body: { slug: "trail-jan", content: content({ title: "ทดสอบ แก้ชื่อ" }), capacity: 50 } });
+  d = await r.json(); assert.equal(d.event.slug, "trail-jan"); assert.equal(d.event.content.title, "ทดสอบ แก้ชื่อ");
+  r = await call(worker, E, ctx, "/api/admin/event-manager/" + id + "/status", { method: "POST", body: { registrationOpen: true } });
+  d = await r.json(); assert.equal(d.event.registrationOpen, false, "draft cannot take sign-ups");
+  r = await call(worker, E, ctx, "/api/admin/event-manager/" + id + "/status", { method: "POST", body: { status: "published", registrationOpen: true } });
+  d = await r.json(); assert.equal(d.event.status, "published"); assert.equal(d.event.registrationOpen, true);
+  r = await call(worker, E, ctx, "/api/admin/event-manager/" + id, { method: "PUT", body: { slug: "other-slug", content: content(), capacity: 50 } });
+  assert.equal(r.status, 400); assert.match((await r.json()).message, /เปลี่ยนชื่อลิงก์/);
+  const jpg = new Uint8Array([255, 216, 255, 224, 0, 16, 1, 2, 255, 217]);
+  r = await worker.fetch(new Request(origin + "/api/admin/event-manager/" + id + "/poster", { method: "POST", headers: { Origin: origin, "Content-Type": "image/jpeg" }, body: jpg }), E, ctx);
+  d = await r.json(); assert.equal(r.status, 200, JSON.stringify(d)); assert.equal(d.event.hasPoster, true);
+  assert.equal(E.EVENT_MEDIA.m.size, 1); const key = [...E.EVENT_MEDIA.m.keys()][0]; assert.match(key, /^event-system\/trail-jan\/poster-/);
+  r = await worker.fetch(new Request(origin + "/api/admin/event-manager/" + id + "/poster", { method: "POST", headers: { Origin: origin, "Content-Type": "image/jpeg" }, body: jpg }), E, ctx);
+  assert.equal(E.EVENT_MEDIA.m.size, 1, "old poster is removed"); assert.notEqual([...E.EVENT_MEDIA.m.keys()][0], key);
+  r = await call(worker, E, ctx, "/api/admin/event-manager/" + id + "/poster");
+  assert.equal(r.status, 200); assert.equal(r.headers.get("content-type"), "image/jpeg");
+  r = await call(worker, E, ctx, "/api/admin/event-manager");
+  d = await r.json(); assert.equal(d.events.length, 1); assert.equal(d.events[0].registrations, 0);
+});
+
+test("bad input gets a Thai message, not a crash", async () => {
+  const { env: E, ctx } = await env();
+  for (const [body, re] of [
+    [{ slug: "move-kids-2026", content: content() }, /มีหน้าอยู่แล้ว/],
+    [{ slug: "OK", content: content() }, /ชื่อลิงก์/],
+    [{ slug: "trail-x", content: content({ title: "" }) }, /ชื่อกิจกรรม/],
+    [{ slug: "trail-x", content: content({ date: "2027-02-30" }) }, /วันที่/],
+    [{ slug: "trail-x", content: content({ kind: "ultra" }) }, /ประเภท/],
+    [{ slug: "trail-x", content: content({ mapUrl: "javascript:alert(1)" }) }, /แผนที่/],
+    [{ slug: "trail-x", content: content({ meetTime: "6 โมง" }) }, /เวลานัด/],
+  ]) {
+    const r = await call(worker, E, ctx, "/api/admin/event-manager", { method: "POST", body });
+    const d = await r.json(); assert.equal(r.status, 400, JSON.stringify(body)); assert.equal(d.error, "USER_ERROR"); assert.match(d.message, re);
+  }
+  await call(worker, E, ctx, "/api/admin/event-manager", { method: "POST", body: { slug: "trail-x", content: content() } });
+  const r = await call(worker, E, ctx, "/api/admin/event-manager", { method: "POST", body: { slug: "trail-x", content: content() } });
+  assert.match((await r.json()).message, /ถูกใช้แล้ว/);
+});
+
+test("guards: owner only, same-origin writes, no poster bucket, tables not installed yet", async () => {
+  const { env: E, ctx } = await env();
+  assert.equal((await call(worker, E, { access: { aud: "aud", getIdentity: async () => ({ email: "someone@example.test" }) } }, "/api/admin/event-manager")).status, 403);
+  const cross = await worker.fetch(new Request(origin + "/api/admin/event-manager", { method: "POST", headers: { Origin: "https://evil.example.test", "Content-Type": "application/json" }, body: "{}" }), E, ctx);
+  assert.equal(cross.status, 403);
+  const id = (await (await call(worker, E, ctx, "/api/admin/event-manager", { method: "POST", body: { slug: "trail-y", content: content() } })).json()).event.id;
+  const noBucket = { ...E, EVENT_MEDIA: undefined };
+  let r = await worker.fetch(new Request(origin + "/api/admin/event-manager/" + id + "/poster", { method: "POST", headers: { Origin: origin, "Content-Type": "image/jpeg" }, body: new Uint8Array([255, 216, 255, 255, 217]) }), noBucket, ctx);
+  assert.match((await r.json()).message, /พื้นที่เก็บรูป/);
+  assert.equal((await (await call(worker, noBucket, ctx, "/api/admin/event-manager")).json()).posterReady, false);
+  const { env: old } = await env({ withCore: false });
+  r = await call(worker, old, ctx, "/api/admin/event-manager");
+  assert.equal(r.status, 400); assert.match((await r.json()).message, /0006/);
+  assert.equal((await call(worker, E, ctx, "/admin/event-manager/")).status, 200);
+});
+
+test("migrations are additive and the MOVE KIDS copy is a safe, repeatable snapshot", () => {
+  const s = eventsDb();
+  s.prepare("INSERT INTO move_kids_registrations(request_key,reference,payload) VALUES (?,?,?)").run("00000000-0000-4000-8000-0000000000a1", "MK-TEST01", JSON.stringify({ fullName: "ทดสอบ หนึ่ง" })); // fake key preflight-allow
+  const before = s.prepare("SELECT * FROM move_kids_registrations").all();
+  const copy = readFileSync(new URL("../migrations/events/0007_copy_move_kids.sql", import.meta.url), "utf8");
+  s.exec(copy); s.exec(copy);
+  assert.deepEqual(s.prepare("SELECT * FROM move_kids_registrations").all(), before);
+  assert.equal(s.prepare("SELECT COUNT(*) n FROM event_registrations").get().n, 1);
+  const ev = s.prepare("SELECT * FROM events WHERE slug='move-kids-2026'").get();
+  assert.equal(ev.status, "archived"); assert.equal(ev.registration_open, 0);
+  assert.doesNotThrow(() => cat.cleanContent(JSON.parse(ev.content)), "copied content passes the same checks as a new event");
+  for (const f of ["0006_events_core.sql", "0007_copy_move_kids.sql"]) assert.doesNotMatch(readFileSync(new URL("../migrations/events/" + f, import.meta.url), "utf8"), /\b(DROP|DELETE|UPDATE|ALTER)\b/i);
+});
+
+test("homepage picture (cover) is separate from the poster and optional", async () => {
+  const { env: E, ctx } = await env();
+  let r = await call(worker, E, ctx, "/api/admin/event-manager", { method: "POST", body: { slug: "cover-test", content: content() } });
+  const id = (await r.json()).event.id;
+  const jpg = new Uint8Array([255, 216, 255, 224, 0, 16, 1, 2, 255, 217]);
+  const up = (kind) => worker.fetch(new Request(origin + "/api/admin/event-manager/" + id + "/" + kind, { method: "POST", headers: { Origin: origin, "Content-Type": "image/jpeg" }, body: jpg }), E, ctx);
+  r = await up("poster"); let d = await r.json(); assert.equal(d.event.hasPoster, true); assert.equal(d.event.hasCover, false);
+  r = await call(worker, E, ctx, "/api/admin/event-manager/" + id + "/cover"); assert.equal(r.status, 404, "no cover yet");
+  r = await up("cover"); d = await r.json(); assert.equal(r.status, 200, JSON.stringify(d)); assert.equal(d.event.hasCover, true); assert.equal(d.event.hasPoster, true);
+  const keys = [...E.EVENT_MEDIA.m.keys()]; assert.equal(keys.length, 2); assert.ok(keys.some((k) => /^event-system\/cover-test\/cover-/.test(k)));
+  r = await up("cover"); assert.equal(E.EVENT_MEDIA.m.size, 2, "old cover is removed, poster kept");
+  r = await call(worker, E, ctx, "/api/admin/event-manager/" + id + "/cover"); assert.equal(r.status, 200);
+  await cat.adminSetStatus(E.EVENTS_DB, "t", id, { status: "published" });
+  const [ev] = await cat.publicList(E.EVENTS_DB, Date.parse("2027-01-01T00:00:00Z"));
+  assert.equal(ev.cover, "/media/events/e/cover-test/cover"); assert.equal(ev.poster, "/media/events/e/cover-test/poster");
+  r = await worker.fetch(new Request(origin + "/api/admin/event-manager/" + id + "/banner", { method: "POST", headers: { Origin: origin, "Content-Type": "image/jpeg" }, body: jpg }), E, ctx);
+  assert.equal(r.status, 404, "only poster and cover");
+});

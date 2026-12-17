@@ -9,14 +9,21 @@ import { productPublicationAssetModule } from "./product-publication-source.mjs"
 const root = fileURLToPath(new URL("../admin-ui/", import.meta.url));
 const types = { ".html": "text/html; charset=utf-8", ".css": "text/css; charset=utf-8", ".mjs": "text/javascript; charset=utf-8", ".woff2": "font/woff2", ".png": "image/png", ".txt": "text/plain; charset=utf-8" };
 // One menu for every admin page (server-rendered into the HTML, no JS needed). Content is intentionally absent until built.
-export const MENU = [["overview.html", "/admin/", "ภาพรวม"], ["orders.html", "/admin/orders/", "ออเดอร์"], ["production.html", "/admin/production/", "การผลิต", "รับของ"], ["packing.html", "/admin/packing/", "เตรียมแพ็ก", "แพ็ก"],
-  ["shipping.html", "/admin/shipping/", "จัดส่ง"],
-  ["products.html", "/admin/products/", "สินค้า"], ["website.html", "/admin/website/", "เว็บไซต์"], ["stats.html", "/admin/stats/", "สถิติเว็บ"], [null, "/admin/events/", "กิจกรรม"], [null, "/admin/media/", "สื่อ"], ["settings.html", "/admin/settings/", "ตั้งค่า"]];
+// Layout approved by แมน 12 Dec 2026: overview on top, two groups, settings as a direct link.
+// Entry: [page file or null, href, label, group heading shown before it ("-" = separator line)].
+export const MENU = [["overview.html", "/admin/", "ภาพรวม"],
+  ["orders.html", "/admin/orders/", "ออเดอร์", "ออเดอร์และจัดส่ง"], ["production.html", "/admin/production/", "รับของ"], ["packing.html", "/admin/packing/", "แพ็ก"],
+  ["shipping.html", "/admin/shipping/", "จัดส่ง"], ["products.html", "/admin/products/", "จัดการสินค้า"],
+  ["website.html", "/admin/website/", "แก้เนื้อหาเว็บ", "เว็บและกิจกรรม"], ["event-manager.html", "/admin/event-manager/", "กิจกรรม"], [null, "/admin/media/", "คลังรูปและสื่อ"], ["stats.html", "/admin/stats/", "สถิติเข้าเว็บ"],
+  ["settings.html", "/admin/settings/", "ตั้งค่า", "-"]];
+// Phone bottom bar: the five daily shirt-work pages, same words as the menu.
+export const DAILY = ["overview.html", "orders.html", "production.html", "packing.html", "shipping.html"];
+const isCurrent = (f, page) => f === page || (page === "product-content.html" && f === "products.html");
 const nav = (page) => {
-  const links = MENU.map(([f, href, label], i) => (i === 0 ? '<p class="nav-group">งานประจำวัน</p>' : i === 5 ? '<p class="nav-group">จัดการ NORX</p>' : '') + `<a href="${href}"${(f === page || (page === "product-content.html" && f === "products.html")) ? ' aria-current="page"' : ""}>${label}</a>`).join("");
-  const label = page === "product-content.html" ? "สินค้า" : MENU.find(([f]) => f === page)?.[2] || "เมนู";
-  const daily = '<nav class="daily-nav" aria-label="งานประจำวันบนมือถือ">' + MENU.slice(0,5).map(([f,href,label,short]) => '<a href="' + href + '"' + (f === page ? ' aria-current="page"' : '') + '>' + (short || label) + '</a>').join('') + '</nav>';
-  return '<header class="admin-shell"><a class="admin-brand" href="/admin/">NORX<span>ADMIN CONSOLE</span></a><nav class="main desktop-nav" aria-label="เมนูหลัก">' + links + '</nav><details class="mobile-nav"><summary>เมนู <span>' + label + '</span></summary><nav class="main" aria-label="เมนูหลักบนมือถือ">' + links + '</nav></details></header>' + daily;
+  const links = MENU.map(([f, href, label, group]) => (group === "-" ? '<hr class="nav-sep">' : group ? '<p class="nav-group">' + group + "</p>" : "") + `<a href="${href}"${isCurrent(f, page) ? ' aria-current="page"' : ""}>${label}</a>`).join("");
+  const label = MENU.find(([f]) => isCurrent(f, page))?.[2] || "เมนู";
+  const daily = '<nav class="daily-nav" aria-label="งานเสื้อบนมือถือ">' + MENU.filter(([f]) => DAILY.includes(f)).map(([f, href, label]) => '<a href="' + href + '"' + (f === page ? ' aria-current="page"' : '') + '>' + label + '</a>').join('') + '</nav>';
+  return '<header class="admin-shell"><a class="admin-brand" href="/admin/">NORX<span>ADMIN CONSOLE</span></a><nav class="main desktop-nav" aria-label="เมนูหลัก">' + links + '</nav><details class="mobile-nav"><summary><b>เมนู</b><span aria-label="หน้าปัจจุบัน">' + label + '</span></summary><nav class="main" aria-label="เมนูหลักบนมือถือ">' + links + '</nav></details></header>' + daily;
 };
 export function generate() {
   const files = [];

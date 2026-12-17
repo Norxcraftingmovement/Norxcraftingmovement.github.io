@@ -1,0 +1,68 @@
+<!doctype html><html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>NORX | จัดการกิจกรรม</title><link rel="stylesheet" href="/admin/assets/style.css?v=menu-1215"><link rel="stylesheet" href="/admin/assets/event-manager.css"></head>
+<body class="em-page" data-site="https://norxcraftingmovement.com"><a class="skip" href="#main">ข้ามไปเนื้อหา</a><!--NAV-->
+<main id="main" class="em-main">
+<div class="em-top"><div><h1>จัดการกิจกรรม</h1><p class="muted">สร้างกิจกรรมใหม่ แก้ไข เปิดหรือปิดรับสมัคร และใส่โปสเตอร์ กิจกรรมจะขึ้นเว็บเมื่อกด "แสดงบนเว็บ"</p></div><button type="button" id="new">สร้างกิจกรรมใหม่</button></div>
+<div id="notice" class="notice" role="status" aria-live="polite" hidden></div>
+<div class="em-layout">
+<section class="panel em-list-panel" aria-labelledby="h-list"><h2 id="h-list">กิจกรรมทั้งหมด</h2><p id="count" class="muted" role="status">กำลังโหลด…</p><ul id="list" class="em-list"></ul></section>
+<section class="panel em-editor" aria-labelledby="h-edit" id="editor" hidden><button type="button" class="secondary small em-back" id="back">กิจกรรมทั้งหมด</button>
+<div class="em-edit-head"><div><h2 id="h-edit">กิจกรรมใหม่</h2><p id="state" class="muted"></p></div><a id="view" class="btn secondary em-view" target="_blank" rel="noopener" hidden>ดูหน้าเว็บ</a></div>
+
+<div id="live" class="em-live" hidden>
+  <div class="em-live-row"><span>บนเว็บ</span><strong id="live-status"></strong><button type="button" class="secondary small" id="publish">แสดงบนเว็บ</button><button type="button" class="secondary small" id="unpublish">ซ่อนจากเว็บ</button><button type="button" class="secondary small danger-text" id="archive">เก็บเข้าคลัง</button></div>
+  <div class="em-live-row"><span>รับสมัคร</span><strong id="reg-status"></strong><button type="button" class="small" id="open">เปิดรับสมัคร</button><button type="button" class="secondary small" id="close">ปิดรับสมัคร</button></div>
+</div>
+
+<form id="form" novalidate autocomplete="off">
+<fieldset><legend>1. ข้อมูลหลัก</legend>
+  <label class="f" for="title">ชื่อกิจกรรม</label><input id="title" maxlength="120" required placeholder="เช่น NORX Trail Morning">
+  <label class="f" for="subtitle">คำโปรยสั้น ๆ <span class="opt">ไม่บังคับ</span></label><input id="subtitle" maxlength="160" placeholder="เช่น วิ่งเทรลเช้าวันอาทิตย์ ชวนเพื่อนมาด้วย">
+  <p class="f">ประเภท</p><div class="em-radio" role="radiogroup" aria-label="ประเภท"><label><input type="radio" name="kind" value="trail" checked> เทรล</label><label><input type="radio" name="kind" value="road"> ถนน</label></div>
+  <div class="em-row3"><div><label class="f" for="date">วันที่</label><input id="date" type="date" required></div><div><label class="f" for="meetTime">เวลานัด</label><input id="meetTime" type="time"></div><div><label class="f" for="startTime">ออกวิ่ง</label><input id="startTime" type="time"></div></div>
+  <label class="f" for="slug">ชื่อลิงก์ของหน้า (อังกฤษ ตัวเลข ขีด)</label><div class="em-slug"><span>/events/</span><input id="slug" maxlength="60" pattern="[a-z0-9-]{3,60}" autocomplete="off" placeholder="trail-2027-01-10"><span>/</span></div>
+  <p class="muted small-note" id="slug-note">ตั้งให้อัตโนมัติจากวันที่ แก้ได้จนกว่าจะเปิดรับสมัคร</p>
+</fieldset>
+<fieldset><legend>2. เส้นทางและจุดนัด</legend>
+  <div class="em-row2"><div><label class="f" for="distanceKm">ระยะทาง (กม.)</label><input id="distanceKm" inputmode="decimal" placeholder="10"></div><div><label class="f" for="elevationM">ขึ้นเขาสะสม (ม.) <span class="opt">ไม่บังคับ</span></label><input id="elevationM" inputmode="numeric" placeholder="350"></div></div>
+  <label class="f" for="route">เส้นทาง</label><input id="route" maxlength="200" placeholder="เช่น ลูปสันดอย ทางดินผสมถนนคอนกรีต">
+  <label class="f" for="place">จุดนัด</label><input id="place" maxlength="160" placeholder="เช่น ลานจอดรถหน้าวัด">
+  <label class="f" for="area">อำเภอ / จังหวัด</label><input id="area" maxlength="80" placeholder="เช่น เทิง เชียงราย">
+  <label class="f" for="mapUrl">ลิงก์แผนที่ <span class="opt">ไม่บังคับ</span></label><input id="mapUrl" type="url" maxlength="500" placeholder="https://maps.app.goo.gl/…">
+</fieldset>
+<fieldset><legend>3. การสมัคร</legend>
+  <div class="em-row2"><div><label class="f" for="fee">ค่าสมัคร (บาท)</label><input id="fee" inputmode="numeric" placeholder="0 = ฟรี"></div><div><label class="f" for="capacity">รับกี่คน <span class="opt">ไม่บังคับ</span></label><input id="capacity" inputmode="numeric" placeholder="เว้นว่าง = ไม่จำกัด"></div></div>
+  <label class="f" for="feeNote">หมายเหตุค่าสมัคร <span class="opt">ไม่บังคับ</span></label><input id="feeNote" maxlength="160" placeholder="เช่น จ่ายหน้างาน">
+  <label class="f" for="cutoff">ปิดรับสมัครเมื่อ <span class="opt">ไม่บังคับ</span></label><input id="cutoff" type="datetime-local">
+  <p class="muted small-note">ถ้าเว้นว่าง ปิดรับเองตอนเวลาออกวิ่ง</p>
+  <label class="f" for="fit">เหมาะกับใคร</label><input id="fit" maxlength="200" placeholder="เช่น มือใหม่วิ่งเทรล เดินสลับวิ่งได้">
+</fieldset>
+<fieldset><legend>4. รายละเอียด</legend>
+  <label class="f" for="description">เล่าเรื่องกิจกรรม <span class="opt">ไม่บังคับ</span></label><textarea id="description" rows="5" maxlength="3000"></textarea>
+  <p class="f">กำหนดการ <span class="opt">ไม่บังคับ</span></p><ol id="schedule" class="em-schedule"></ol><button type="button" class="secondary small" id="add-row">เพิ่มแถว</button>
+  <label class="f" for="bring">สิ่งที่ต้องเตรียม <span class="opt">ไม่บังคับ</span></label><textarea id="bring" rows="3" maxlength="600" placeholder="เช่น น้ำ 500 มล. รองเท้าเทรล ไฟฉาย"></textarea>
+</fieldset>
+<fieldset><legend>5. ผู้ร่วมจัด</legend>
+  <label class="f" for="partner">ผู้ร่วมจัด / สปอนเซอร์ <span class="opt">ไม่บังคับ</span></label><input id="partner" maxlength="80">
+  <p class="muted small-note">ชื่อนี้จะไปอยู่ในข้อความยินยอมให้ใช้รูป ของหน้าสมัคร</p>
+  <label class="f" for="hashtag">แฮชแท็ก <span class="opt">ไม่บังคับ</span></label><input id="hashtag" maxlength="60" placeholder="NORXRUN">
+</fieldset>
+<div class="em-save"><button type="submit" id="save">บันทึก</button><span id="save-status" class="muted" role="status"></span></div>
+</form>
+
+<fieldset class="em-poster" id="poster-box"><legend>6. โปสเตอร์</legend>
+  <p class="muted small-note" id="poster-note">บันทึกกิจกรรมก่อน แล้วค่อยใส่โปสเตอร์</p>
+  <img id="poster" alt="โปสเตอร์กิจกรรม" hidden>
+  <label class="btn secondary em-file" for="poster-file">เลือกรูปโปสเตอร์</label><input id="poster-file" type="file" accept="image/jpeg,image/png,image/webp" class="sr" disabled>
+  <span id="poster-status" class="muted" role="status"></span>
+</fieldset>
+<fieldset class="em-poster" id="cover-box"><legend>7. รูปหน้าแรก (ไม่ใส่ก็ได้)</legend>
+  <p class="muted small-note" id="cover-note">บันทึกกิจกรรมก่อน แล้วค่อยใส่รูปหน้าแรก</p>
+  <img id="cover" alt="รูปหน้าแรกของกิจกรรม" hidden>
+  <label class="btn secondary em-file" for="cover-file">เลือกรูปหน้าแรก</label><input id="cover-file" type="file" accept="image/jpeg,image/png,image/webp" class="sr" disabled>
+  <span id="cover-status" class="muted" role="status"></span>
+</fieldset>
+
+<section class="em-regs" aria-labelledby="h-regs" id="regs-box" hidden><h3 id="h-regs">คนสมัคร</h3><p id="regs-count" class="muted"></p><div class="tablewrap"><table><thead><tr><th>เลขสมัคร</th><th>ชื่อ</th><th>ชื่อเล่น</th><th>อายุ</th><th>ประสบการณ์</th><th>ใช้รูปได้</th></tr></thead><tbody id="regs"></tbody></table></div></section>
+</section>
+</div>
+</main><script type="module" src="/admin/assets/event-manager-app.mjs"></script></body></html>

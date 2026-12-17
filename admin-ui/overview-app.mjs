@@ -62,11 +62,8 @@ function queueCard(title, count, unit, detail, href, label) {
   card.append(el("h3", "", title), metric);
   if (detail) card.append(el("p", "dashboard-detail", detail));
   if (href) {
-    const action = el("span", "dashboard-action", label);
-    const arrow = el("span", "dashboard-arrow", "↗");
-    arrow.setAttribute("aria-hidden", "true");
-    action.append(arrow);
-    card.append(action);
+    // No arrow icon here: แมน asked for no arrow marks in NORX screens (16 Dec 2026).
+    card.append(el("span", "dashboard-action", label));
   }
   section.append(card);
   return section;
