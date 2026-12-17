@@ -37,7 +37,8 @@ function renderRounds(round, production, scope) {
     sales.append(el("p", "muted", "ยังไม่มีรอบรับออเดอร์"));
   }
 
-  const batch = roundPanel("รอบที่พร้อมส่งโรงงาน");
+  const batch = roundPanel("รอบที่พร้อมส่งโรงงาน", "dashboard-batch");
+  batch.dataset.hasWork = String(production.length > 0);
   if (production.length) {
     const list = el("ul", "dashboard-round-list");
     for (const [i, r] of production.entries()) {
@@ -62,11 +63,7 @@ function queueCard(title, count, unit, detail, href, label) {
   card.append(el("h3", "", title), metric);
   if (detail) card.append(el("p", "dashboard-detail", detail));
   if (href) {
-    const action = el("span", "dashboard-action", label);
-    const arrow = el("span", "dashboard-arrow", "↗");
-    arrow.setAttribute("aria-hidden", "true");
-    action.append(arrow);
-    card.append(action);
+    card.append(el("span", "dashboard-action", label));
   }
   section.append(card);
   return section;
@@ -75,7 +72,7 @@ function queueCard(title, count, unit, detail, href, label) {
 function renderFlow(d, scope) {
   const lots = d.factory ?? [], sum = key => lots.reduce((n, r) => n + r[key], 0);
   const waiting = sum("atFactory") + sum("waitingReceipt");
-  $("flowSummary").textContent = waiting ? "รอของจากโรงงาน " + number.format(waiting) + " ตัว จาก " + lots.filter(r => r.atFactory + r.waitingReceipt > 0).length + " รอบ" : lots.length ? "รับของครบแล้ว งานถัดไปอยู่ด้านล่าง" : "ไม่มีของค้างที่โรงงาน งานถัดไปอยู่ด้านล่าง";
+  $("flowSummary").textContent = waiting ? "รอของจากโรงงาน " + number.format(waiting) + " ตัว จาก " + lots.filter(r => r.atFactory + r.waitingReceipt > 0).length + " รอบ" : lots.length ? "รับของครบแล้ว งานที่ต้องทำอยู่ด้านบน" : "ไม่มีของค้างที่โรงงาน งานที่ต้องทำอยู่ด้านบน";
   const values = [["ยังไม่ส่งโรงงาน", d.readyForProduction.pieces], ["อยู่ที่โรงงาน", sum("atFactory")], ["ผลิตเสร็จ รอรับ", sum("waitingReceipt")], ["รับแล้ว รอส่งลูกค้า", sum("received")]];
   const max = Math.max(1, ...values.map(([, n]) => n));
   $("flowChart").replaceChildren(...values.map(([label, n]) => {
@@ -114,14 +111,19 @@ function renderDashboard(d, includeTest) {
   const shipmentUrl = "/admin/shipping/?" + new URLSearchParams({ queue: "ready", ...scope });
   renderRounds(d.round, production, scope);
   renderFlow(d, scope);
-  $("cards").replaceChildren(
+  // Cards with work waiting come first and are coloured orange; empty ones drop to the end in cream, so the eye lands
+  // on what needs doing before what is only there for reference.
+  const cards = [
     paymentReview
       ? queueCard("ตรวจยอดโอน", paymentReview, "รายการ", "ลูกค้าส่งสลิปแล้ว", reviewUrl, "ไปตรวจยอดโอน")
       : queueCard("รอโอน", pending, "รายการ", "ยังไม่ได้ส่งสลิป", unpaidUrl, "ดูออเดอร์รอโอน"),
     queueCard("ส่งยอดให้โรงงาน", pieces, "ตัว", pieces ? "จาก " + number.format(production.length) + " รอบที่ปิดรับ" : "ยังไม่มียอดรอส่ง", productionUrl || (pieces ? "#rounds" : ""), productionUrl ? "ดูยอดแยกไซส์" : "เลือกรอบ"),
     queueCard("เตรียมจัดส่ง", readyToShip, "พัสดุ", readyToShip ? "ของครบ พร้อมแพ็กส่ง" : "ยังไม่มีพัสดุพร้อมส่ง", shipmentUrl, "ไปหน้าส่งพัสดุ"),
     queueCard("รอลูกค้ามารับ", readyToPickUp, "ออเดอร์", "นัดรับในเมืองหรือรับที่งาน", "/admin/pickup/?" + new URLSearchParams({ ...scope }), "ไปหน้านัดรับ"),
-  );
+  ];
+  const busyCards = cards.filter(c => c.dataset.hasWork === "true");
+  $("cards").replaceChildren(...busyCards, ...cards.filter(c => c.dataset.hasWork !== "true"));
+  $("workSummary").textContent = busyCards.length ? "มีงานรอทำ " + busyCards.length + " เรื่อง" : "ตอนนี้ไม่มีงานค้าง";
   const alerts = $("alerts");
   alerts.replaceChildren();
   if (paymentReview && pending) {
