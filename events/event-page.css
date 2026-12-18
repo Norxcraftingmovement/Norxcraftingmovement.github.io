@@ -31,3 +31,7 @@
 #registration-success .button.outline { background: transparent; color: #161512; border: 1px solid #161512; }
 #registration-success .button.outline:hover { background: #161512; color: #EEEAE1; }
 #registration-success .success-back { display: block; margin: 18px auto 0; padding: 8px 4px; min-height: 44px; border: 0; background: none; color: #161512; font: inherit; font-size: 15px; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+main .detail .detail-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 28px; }
+main .detail .detail-actions .button.outline { background: transparent; color: #161512; border: 1px solid #161512; }
+main .detail .detail-actions .button.outline:hover { background: #161512; color: #EEEAE1; }
+@media (max-width: 660px) { main .detail .detail-actions { flex-direction: column; align-items: stretch; } main .detail .detail-actions .button { width: 100%; min-height: 52px; } }

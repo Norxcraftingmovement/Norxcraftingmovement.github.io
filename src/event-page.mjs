@@ -107,7 +107,8 @@ export function renderEventPage(ev, origin = "https://norxcraftingmovement.com")
   const plan = fullSchedule(c);
   const sched = plan.length ? `<section aria-labelledby="schedule"><h2 id="schedule">กำหนดการ</h2><dl class="facts">${plan.map((s) => `<div><dt>${esc(s.time || "–")}</dt><dd>${esc(s.text)}</dd></div>`).join("")}</dl><p>เวลาอาจเปลี่ยนตามสภาพเส้นทาง</p></section>` : "";
   const items = (c.bringItems || []).map((k) => BRING_LABEL.get(k)).filter(Boolean);
-  const bring = items.length || c.bring ? `<h3>สิ่งที่ต้องเตรียม</h3>${items.length ? `<ul class="bring">${items.map((t) => `<li>${esc(t)}</li>`).join("")}</ul>` : ""}${c.bring ? paras(c.bring) : ""}` : "";
+  const bringList = [...items, ...String(c.bring || "").split(/\n+/).map((t) => t.trim()).filter(Boolean)];
+  const bring = items.length ? `<h3>สิ่งที่ต้องเตรียม</h3><ul class="bring">${bringList.map((t) => `<li>${esc(t)}</li>`).join("")}</ul>` : c.bring ? `<h3>สิ่งที่ต้องเตรียม</h3>${paras(c.bring)}` : "";
   const exp = EXPERIENCE[c.kind].map(([v, t], i) => `<label class="choice"><input name="experience" type="radio" value="${v}"${i ? "" : " required"}><span>${t}</span></label>`).join("");
   const short = [shortDate(c.date), c.area, P ? "" : feeText(c)].filter(Boolean).join(" · ");
   const success = [["วันจัด", longDate(c.date)], ["เวลา", timeText(c)], ["จุดนัด", c.place]].filter(([, v]) => v).map(([k, v]) => `<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join("");
@@ -155,8 +156,7 @@ export function renderEventPage(ev, origin = "https://norxcraftingmovement.com")
         <dl class="facts">${facts}</dl>
         ${bring}
         ${c.hashtag ? `<p>แท็กรูปของคุณด้วย <b>#${esc(c.hashtag)}</b></p>` : ""}
-        ${c.mapUrl ? `<a class="map" href="${esc(c.mapUrl)}" target="_blank" rel="noopener noreferrer">เปิดแผนที่จุดนัด</a>` : ""}
-        ${c.chatUrl ? chatLink(c.chatUrl, "map chat") : ""}
+        ${c.mapUrl || c.chatUrl ? `<div class="detail-actions">${c.chatUrl ? chatLink(c.chatUrl, "button chat") : ""}${c.mapUrl ? `<a class="button${c.chatUrl ? " outline" : ""}" href="${esc(c.mapUrl)}" target="_blank" rel="noopener noreferrer">เปิดแผนที่จุดนัด</a>` : ""}</div>` : ""}
       </section>
       ${sched}
     </div>
