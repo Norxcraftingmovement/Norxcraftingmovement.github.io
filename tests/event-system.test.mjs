@@ -234,3 +234,24 @@ test("sign-up count: shown on the event page and in the list from the first pers
   const live = readFileSync(new URL("../events/events-live.mjs", import.meta.url), "utf8");
   assert.match(live, /ev\.registration\.signedUp/, "event cards read the count");
 });
+
+test("food and places to stay near the meet point (แมน picked list B): nearest first, straight-line distance, hidden when empty", async () => {
+  const { env, db } = setup();
+  await make(db, { slug: "no-nearby" });
+  assert.doesNotMatch(await (await req(env, PROD + "/events/no-nearby/")).text(), /ที่กิน ที่พัก ใกล้จุดนัด/, "nothing shows until places or a note are added");
+  await make(db, { slug: "with-nearby", meetPoint: "19.8978160, 99.6192928", nearbyNote: "ค้างคืนที่ลานกางเต็นท์ได้",
+    nearby: [{ kind: "food", name: "ร้านสมมติไกล", point: "19.95, 99.65", source: "https://www.example.com/far", checked: "2026-12-18" },
+      { kind: "stay", name: "ที่พักสมมติใกล้ <x>", point: "(19.9, 99.62)", note: "ถามห้องก่อน" }, { kind: "cafe", name: "กาแฟไม่มีพิกัด" }] });
+  const page = await (await req(env, PROD + "/events/with-nearby/")).text();
+  const sec = page.slice(page.indexOf('id="nearby-section"'), page.indexOf("</section>", page.indexOf('id="nearby-section"')));
+  assert.ok(sec.indexOf("ที่พักสมมติใกล้") < sec.indexOf("ร้านสมมติไกล") && sec.indexOf("ร้านสมมติไกล") < sec.indexOf("กาแฟไม่มีพิกัด"), "nearest first, places without a pin last");
+  assert.match(sec, /ที่พักสมมติใกล้ &lt;x&gt;/, "names are escaped");
+  assert.match(sec, /ประมาณ 0\.3 กม\. จากจุดนัด/);
+  assert.match(sec, /maps\/dir\/\?api=1&amp;origin=19\.897816,99\.619293&amp;destination=19\.9,99\.62"[^>]*>เส้นทางจากจุดนัด/);
+  assert.match(sec, /แหล่งข้อมูล: example\.com · ตรวจ 18 ธ\.ค\. 2026/);
+  assert.match(sec, /ดูที่อื่นใกล้จุดนัดใน Google Maps/);
+  assert.match(sec, /data-kind="stay" aria-pressed="false">ที่พัก/, "type filter buttons when there is more than one type");
+  assert.doesNotMatch(sec, /[→←↗↓]/, "no arrow icons (แมน)");
+  for (const bad of [{ meetPoint: "somewhere" }, { meetPoint: "99, 199" }, { nearby: [{ kind: "bar", name: "x" }] }, { nearby: [{ name: "x", source: "http://x.com" }] }, { nearby: [{ point: "19.9, 99.6" }] }])
+    await assert.rejects(cat.adminCreate(db, "t", { slug: "bad-near-" + Math.random().toString(36).slice(2, 7), content: content(bad) }, NOW), /จุดนัด|ที่กินที่พัก|แหล่งข้อมูล/);
+});
