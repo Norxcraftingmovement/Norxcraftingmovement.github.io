@@ -35,6 +35,11 @@ function eventRow(e, today) {
     el("span", "next-event-count", (practice ? "ลงชื่อแล้ว " : "สมัครแล้ว ") + number.format(e.registrations || 0) + (e.capacity ? "/" + number.format(e.capacity) : "") + " คน"),
     el("span", "next-event-state tone-" + state.tone, state.text));
   row.append(when, body);
+  if (e.status === "published" && e.slug) {
+    const ci = el("a", "next-event-checkin", "เช็กอิน");
+    ci.href = "/admin/checkin/?e=" + encodeURIComponent(e.slug);
+    row.append(ci);
+  }
   return row;
 }
 

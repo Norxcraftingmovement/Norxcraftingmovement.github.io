@@ -15,7 +15,7 @@ const types = { ".html": "text/html; charset=utf-8", ".css": "text/css; charset=
 export const MENU = [["overview.html", "/admin/", "ภาพรวม"],
   ["orders.html", "/admin/orders/", "ออเดอร์", "ออเดอร์และจัดส่ง"], ["production.html", "/admin/production/", "รับของ"], ["packing.html", "/admin/packing/", "แพ็ก"],
   ["shipping.html", "/admin/shipping/", "จัดส่ง"], ["products.html", "/admin/products/", "จัดการสินค้า"],
-  ["event-manager.html", "/admin/event-manager/", "กิจกรรม", "เว็บและกิจกรรม"], [null, "/admin/media/", "คลังรูปและสื่อ"], ["stats.html", "/admin/stats/", "สถิติเข้าเว็บ"],
+  ["event-manager.html", "/admin/event-manager/", "กิจกรรม", "เว็บและกิจกรรม"], [null, "/admin/checkin/", "เช็กอิน"], [null, "/admin/media/", "คลังรูปและสื่อ"], ["stats.html", "/admin/stats/", "สถิติเข้าเว็บ"],
   ["settings.html", "/admin/settings/", "ตั้งค่า", "-"]];
 // Phone bottom bar: the five daily shirt-work pages, same words as the menu.
 export const DAILY = ["overview.html", "orders.html", "production.html", "packing.html", "shipping.html"];

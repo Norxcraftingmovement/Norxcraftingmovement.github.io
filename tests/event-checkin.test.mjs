@@ -188,3 +188,10 @@ test("check-in helper: on their own phone they reach only the check-in desk; ref
   assert.equal((await call(worker, c.env, as("owner@example.test", DESK), P)).status, 200, "the owner may also come in through the desk app");
   assert.equal((await call(worker, c.env, c.ctx, "/admin/checkin/")).status, 200, "the owner still opens it");
 });
+
+test("check-in links: picker hides its parts for real; events page and overview link to one meetup's desk", () => {
+  assert.match(assets["checkin.css"].text, /\.ci-page \[hidden\]\{display:none!important\}/);
+  assert.match(assets["event-manager.html"].text, /<a id="checkin"[^>]*hidden>เปิดหน้าเช็กอิน<\/a>/);
+  assert.match(assets["event-manager-app.mjs"].text, /"\/admin\/checkin\/\?e=" \+ encodeURIComponent\(ev\.slug\)/);
+  assert.match(assets["overview-extra.mjs"].text, /"\/admin\/checkin\/\?e=" \+ encodeURIComponent\(e\.slug\)/);
+});

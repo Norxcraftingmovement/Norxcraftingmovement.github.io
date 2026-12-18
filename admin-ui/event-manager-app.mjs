@@ -103,6 +103,8 @@ function open(ev, type = "event") {
   $("slug-note").textContent = locked ? "ลิงก์นี้ใช้แล้ว เปลี่ยนไม่ได้" : "ตั้งให้อัตโนมัติจากวันที่ แก้ได้จนกว่าจะแสดงบนเว็บ";
   $("live").hidden = !ev;
   $("view").hidden = !ev || ev.status !== "published";
+  $("checkin").hidden = !ev || ev.status === "draft";
+  if (ev) $("checkin").href = "/admin/checkin/?e=" + encodeURIComponent(ev.slug);
   if (ev) {
     $("view").href = SITE + "/events/" + ev.slug + "/";
     $("live-status").textContent = ev.status === "published" ? "แสดงอยู่" : ev.status === "archived" ? "เก็บเข้าคลังแล้ว" : "ยังไม่แสดง (ร่าง)";

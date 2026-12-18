@@ -361,5 +361,8 @@ body.overview-page .overview .more-panel h2::before { display: none; }
 .week-value { font-size: 1.6rem; line-height: 1.2; color: #20211f; }
 .week-before { font-size: .85rem; color: #5d5a52; }
 @media (max-width: 860px) { body.overview-page .overview .norx-more { grid-template-columns: 1fr; } }
-@media (max-width: 600px) { .next-event { grid-template-columns: 1fr; gap: 6px; } .next-event-when { grid-auto-flow: column; justify-content: start; align-items: baseline; gap: 10px; } }
+.next-event-checkin { grid-column: 2; justify-self: start; display: inline-flex; align-items: center; min-height: 44px; padding: 8px 18px; border: 1px solid #20211f; border-radius: 999px; background: #fff; color: #20211f; font-weight: 700; text-decoration: none; }
+.next-event-checkin:hover { background: #20211f; color: #fff; }
+.next-event-checkin:focus-visible { outline: 3px solid #e5531a; outline-offset: 2px; }
+@media (max-width: 600px) { .next-event-checkin { grid-column: 1; } .next-event { grid-template-columns: 1fr; gap: 6px; } .next-event-when { grid-auto-flow: column; justify-content: start; align-items: baseline; gap: 10px; } }
 @media print { body.overview-page .overview .norx-more { display: none; } }
