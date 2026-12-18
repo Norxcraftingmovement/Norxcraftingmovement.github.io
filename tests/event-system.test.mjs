@@ -215,3 +215,21 @@ test("practice run: short sign-up form, practice wording, no fee; older events s
   assert.deepEqual(Object.keys(payload).sort(), ["emergencyName", "emergencyPhone", "fullName", "mediaConsent", "phone", "safetyAccepted", "type"]);
   const rows = await cat.adminRegistrations(db, ev.id); assert.equal(rows[0].fullName, "ทดสอบ ซ้อม");
 });
+
+test("sign-up count: shown on the event page and in the list from the first person (แมน: โชว์ทุกจำนวน)", async () => {
+  const { env, db } = setup();
+  await make(db, { slug: "count-run" });
+  let html = await (await req(env, PROD + "/events/count-run/")).text();
+  assert.doesNotMatch(html, /class="reg-count"/, "no count before anyone signs up");
+  assert.equal((await post(env, PROD, "count-run", person())).status, 201);
+  html = await (await req(env, PROD + "/events/count-run/")).text();
+  assert.match(html, /<p class="reg-count">สมัครแล้ว 1 คน<\/p>/);
+  const list = await (await req(env, PROD + "/api/events/list")).json();
+  assert.equal(list.events.find((e) => e.slug === "count-run").registration.signedUp, 1);
+  assert.doesNotMatch(JSON.stringify(list), /ทดสอบ สมมติ|0800000000/, "the list carries a number only, no names or phones");
+  await make(db, { slug: "count-practice", type: "practice" });
+  assert.equal((await post(env, PROD, "count-practice", { key: crypto.randomUUID(), fullName: "ทดสอบ ซ้อม", phone: "0800000000", emergencyName: "ผู้ติดต่อ สมมติ", emergencyPhone: "0800000001", safetyAccepted: true })).status, 201);
+  assert.match(await (await req(env, PROD + "/events/count-practice/")).text(), /<p class="reg-count">ลงชื่อแล้ว 1 คน<\/p>/);
+  const live = readFileSync(new URL("../events/events-live.mjs", import.meta.url), "utf8");
+  assert.match(live, /ev\.registration\.signedUp/, "event cards read the count");
+});
