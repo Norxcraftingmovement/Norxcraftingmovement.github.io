@@ -9,7 +9,12 @@ test("help page: static, script-free, keeps the order rules from the cart page",
   // [Claude] the only script allowed is the shared v9 header fade (no network calls); nothing that loads the shop or calls the API
   const header = '<script src="/assets/editorial/v9-header.js" defer></script>';
   assert.equal(html.split(header).length - 1, 1, "help page should use the shared v9 header script once");
-  assert.doesNotMatch(html.replace(header, ""), /<script/i, "help page must not load other scripts or call the API");
+  // [Claude] cart count: a tiny script that only reads the saved cart in this browser (no network)
+  const count = '<script src="/assets/editorial/cart-count.js" defer></script>';
+  assert.equal(html.split(count).length - 1, 1, "help page should load the cart-count script once");
+  assert.doesNotMatch(html.replace(header, "").replace(count, ""), /<script/i, "help page must not load other scripts or call the API");
+  assert.doesNotMatch(read("assets/editorial/cart-count.js"), /fetch\(|XMLHttpRequest|sendBeacon|\/api\/|import\(/, "cart-count script must not call the network");
+  assert.match(html, /data-cart-count/, "help page header should show the cart count");
   assert.doesNotMatch(html, /src="[^"]*shop\.js|NORX_API|fetch\(/, "help page must not load the shop or call the API");
   assert.doesNotMatch(read("assets/editorial/v9-header.js"), /fetch\(|XMLHttpRequest|sendBeacon|\/api\//, "header script must not call the network");
   assert.match(html, /<meta name="viewport"/);
