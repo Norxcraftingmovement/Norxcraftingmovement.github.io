@@ -59,4 +59,11 @@ main .detail .near-src { margin: 10px 0 0; font-size: 12px; color: #555149; }
 main .detail .near-more { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 16px 0 0; }
 main .detail .near-more .button { display: flex; align-items: center; text-align: center; }
 main .detail .near-foot { margin: 12px 0 0; font-size: 13px; line-height: 1.55; color: #555149; }
-@media (max-width: 660px) { main .detail .near-actions .button { flex: 1 1 140px; } main .detail .near-more { grid-template-columns: 1fr; } }
+main .detail .near-pick { margin-left: 6px; padding: 2px 8px; background: #161512; color: #EEEAE1; font-size: 11px; }
+main .detail .near-dist span { font-size: 12px; font-weight: 400; color: #555149; }
+main .detail .near-src a { color: inherit; }
+main .detail .near-show { display: block; width: 100%; min-height: 46px; margin: 12px 0 0; border: 1px solid #161512; background: transparent; color: #161512; font: inherit; font-size: 15px; font-weight: 700; cursor: pointer; }
+main .detail .near-show[hidden] { display: none; }
+main .detail .near-empty { margin: 14px 0 0; font-size: 15px; color: #555149; }
+@media (max-width: 660px) { main .detail .near-actions .button { flex: 1 1 90px; } main .detail .near-more { grid-template-columns: 1fr; } main .detail .near-list[data-collapsed] .near-extra { display: none; } }
+@media (min-width: 661px) { main .detail .near-list { grid-template-columns: 1fr 1fr; } main .detail .near-show { display: none; } }
