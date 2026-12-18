@@ -220,8 +220,8 @@ ${P ? practiceForm(c) : `          <p class="form-intro">ช่องที่�
           <p>${W.ref} <b id="success-ref"></b> · ${P ? "วันซ้อมแจ้งชื่อกับทีม NORX ที่จุดนัดได้เลย" : "วันงานแจ้งชื่อกับทีมงาน NORX เพื่อเช็กอินได้เลย"}</p>
           <dl class="success-facts">${success}</dl>
           ${c.hashtag ? `<p>แท็กรูปของคุณด้วย <b>#${esc(c.hashtag)}</b></p>` : ""}
-          ${c.mapUrl ? `<a class="button" href="${esc(c.mapUrl)}" target="_blank" rel="noopener noreferrer">เปิดแผนที่จุดนัด</a>` : ""}
           ${c.chatUrl ? chatLink(c.chatUrl, "button chat") : ""}
+          ${c.mapUrl ? `<a class="button${c.chatUrl ? " outline" : ""}" href="${esc(c.mapUrl)}" target="_blank" rel="noopener noreferrer">เปิดแผนที่จุดนัด</a>` : ""}
           <button type="button" class="success-back" id="register-another">${W.again}</button>
         </section>
       </div>

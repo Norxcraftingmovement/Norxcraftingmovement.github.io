@@ -25,7 +25,9 @@
 .detail .facts + h3 { margin-top: 32px; }
 .detail ul.bring, #register ul.bring { margin: 12px 0 16px; padding-left: 1.3em; font-size: 17px; line-height: 1.6; }
 .detail ul.bring li, #register ul.bring li { margin: 2px 0; }
-/* Success screen buttons: space between the stacked buttons, and "sign up another" as a quiet outlined button (แมน, 18 Dec 2026). */
+/* Success screen: one main button (chat room, or the map when there is no chat room), the map as an outlined second button,
+   and "sign up another" as an underlined text link (แมน, 18 Dec 2026). */
 #registration-success .button { margin-top: 10px; }
-#registration-success .success-back { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 48px; margin-top: 10px; padding: 0 22px; border: 1px solid #161512; border-radius: 999px; background: transparent; color: #161512; font: inherit; font-size: 15px; font-weight: 700; cursor: pointer; }
-#registration-success .success-back:hover { background: #161512; color: #EEEAE1; }
+#registration-success .button.outline { background: transparent; color: #161512; border: 1px solid #161512; }
+#registration-success .button.outline:hover { background: #161512; color: #EEEAE1; }
+#registration-success .success-back { display: block; margin: 18px auto 0; padding: 8px 4px; min-height: 44px; border: 0; background: none; color: #161512; font: inherit; font-size: 15px; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
