@@ -6,7 +6,10 @@ const STATUS = { open: "เปิดอยู่", unsure: "ไม่แน่�
 const MONTHS = ["ม.ค.", "ก.พ.", "มี.ค.", "เม.ย.", "พ.ค.", "มิ.ย.", "ก.ค.", "ส.ค.", "ก.ย.", "ต.ค.", "พ.ย.", "ธ.ค."];
 const shortDate = (d) => { const [y, m, day] = String(d || "").split("-").map(Number); return y ? day + " " + MONTHS[m - 1] + " " + y : ""; };
 const host = (u) => { try { return new URL(u).hostname.replace(/^www\./, ""); } catch { return u; } };
-let places = [], hiddenIds = new Set(), ready = true, filter = "";
+let places = [], hiddenIds = new Set(), ready = true, filter = "", district = "";
+const KIND_ORDER = { stay: 0, food: 1, cafe: 2 };
+const NO_DISTRICT = "ยังไม่ระบุอำเภอ";
+const districtOf = (p) => (p.district ? "อ." + p.district : NO_DISTRICT);
 // What the meetup page sees: hidden here wins over the status in the library.
 const shownStatus = (p) => (hiddenIds.has(p.id) || p.status === "hidden" ? "hidden" : p.status);
 
@@ -22,22 +25,42 @@ async function load() {
   render();
 }
 
+// Grouped by อำเภอ (แมน: "เพิ่มกลุ่มตามอำเภอ", 18 Dec 2026): status chips and อำเภอ chips, then one block
+// per อำเภอ with its count; inside, places to stay first, then food, then coffee, each by name.
+function chips(box, keys, current, label, count, pick) {
+  box.replaceChildren();
+  for (const k of keys) {
+    const b = el("button", "pl-filter", label(k) + " " + count(k));
+    b.type = "button"; b.setAttribute("aria-pressed", String(current === k));
+    b.onclick = () => pick(k);
+    box.append(b);
+  }
+}
 function render() {
   const counts = { "": places.length };
   for (const p of places) counts[shownStatus(p)] = (counts[shownStatus(p)] || 0) + 1;
   $("count").textContent = places.length ? "ทั้งหมด " + places.length + " ที่ · ขึ้นหน้านัด " + (counts.open || 0) + " ที่" : "";
-  const f = $("filters"); f.replaceChildren();
-  for (const k of ["", "open", "unsure", "closed", "hidden"]) {
-    if (k && !counts[k]) continue;
-    const b = el("button", "pl-filter", (k ? STATUS[k] : "ทั้งหมด") + " " + (counts[k] || 0));
-    b.type = "button"; b.setAttribute("aria-pressed", String(filter === k));
-    b.onclick = () => { filter = k; render(); };
-    f.append(b);
-  }
-  f.hidden = !places.length;
+  chips($("filters"), ["", "open", "unsure", "closed", "hidden"].filter((k) => !k || counts[k]), filter,
+    (k) => (k ? STATUS[k] : "ทุกสถานะ"), (k) => counts[k] || 0, (k) => { filter = k; render(); });
+  $("filters").hidden = !places.length;
+  const byStatus = places.filter((p) => !filter || shownStatus(p) === filter);
+  const names = [...new Set(places.map(districtOf))].sort((a, b) => (a === NO_DISTRICT) - (b === NO_DISTRICT) || a.localeCompare(b, "th"));
+  if (district && !names.includes(district)) district = "";
+  chips($("districts"), ["", ...names], district, (k) => k || "ทุกอำเภอ",
+    (k) => byStatus.filter((p) => !k || districtOf(p) === k).length, (k) => { district = k; render(); });
+  $("districts").hidden = names.length < 2;
   const list = $("list"); list.replaceChildren();
   $("empty").hidden = !!places.length;
-  for (const p of places.filter((p) => !filter || shownStatus(p) === filter).sort((a, b) => (a.area || "").localeCompare(b.area || "", "th") || a.name.localeCompare(b.name, "th"))) list.append(card(p));
+  for (const d of names.filter((d) => !district || d === district)) {
+    const rows = byStatus.filter((p) => districtOf(p) === d)
+      .sort((a, b) => (KIND_ORDER[a.kind] ?? 9) - (KIND_ORDER[b.kind] ?? 9) || a.name.localeCompare(b.name, "th"));
+    if (!rows.length) continue;
+    const group = el("section", "pl-group");
+    const h = el("h3", "pl-group-head", d); h.append(el("span", "muted", " " + rows.length + " ที่"));
+    const ul = el("ul", "pl-list"); for (const p of rows) ul.append(card(p));
+    group.append(h, ul); list.append(group);
+  }
+  if (places.length && !list.children.length) list.append(el("p", "muted", "ไม่มีร้านตามที่เลือก"));
 }
 
 function card(p) {
@@ -45,7 +68,7 @@ function card(p) {
   const top = el("div", "pl-card-top");
   top.append(el("span", "pl-badge " + st, STATUS[st] || st), el("span", "pl-kind", KIND[p.kind] || p.kind));
   if (p.norx) top.append(el("span", "pl-badge pick", "NORX แนะนำ"));
-  li.append(top, el("h3", "", p.name));
+  li.append(top, el("h4", "", p.name));
   const meta = [p.area, p.checked && "ตรวจ " + shortDate(p.checked)].filter(Boolean).join(" · ");
   if (meta) li.append(el("p", "muted", meta));
   if (p.why) li.append(el("p", "", p.why));

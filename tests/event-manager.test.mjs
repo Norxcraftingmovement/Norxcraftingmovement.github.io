@@ -169,4 +169,5 @@ test("place library page (/admin/places/): hide switch, before and after table 0
   assert.equal(r.status, 400); assert.match((await r.json()).message, /0010/);
   r = await call(worker, E, ctx, "/admin/places/");
   const html = await r.text(); assert.equal(r.status, 200); assert.match(html, /คลังที่กินที่พัก/); assert.doesNotMatch(html, /[→←↗↓]/);
+  assert.match(html, /id="districts"/, "อำเภอ filter (แมน: เพิ่มกลุ่มตามอำเภอ)");
 });
