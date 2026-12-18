@@ -3,7 +3,7 @@
 // Round-1 fixes from the plan: one year style on the page (ค.ศ., like the rest of the site — Claude's pick,
 // not yet confirmed by แมน), photo consent names this event, experience wording follows trail/road,
 // optional items say "ไม่บังคับ".
-import { BRING_ITEMS } from "./event-catalog.mjs";
+import { BRING_ITEMS, typeOf } from "./event-catalog.mjs";
 const DAYS = ["อาทิตย์", "จันทร์", "อังคาร", "พุธ", "พฤหัสบดี", "ศุกร์", "เสาร์"];
 const MONTHS = ["มกราคม", "กุมภาพันธ์", "มีนาคม", "เมษายน", "พฤษภาคม", "มิถุนายน", "กรกฎาคม", "สิงหาคม", "กันยายน", "ตุลาคม", "พฤศจิกายน", "ธันวาคม"];
 const SHORT = ["ม.ค.", "ก.พ.", "มี.ค.", "เม.ย.", "พ.ค.", "มิ.ย.", "ก.ค.", "ส.ค.", "ก.ย.", "ต.ค.", "พ.ย.", "ธ.ค."];
@@ -56,23 +56,56 @@ export const consentText = (c) => "ยินยอมให้ NORX" + (c.partne
 const paras = (t) => esc(t).split(/\n{2,}/).map((p) => "<p>" + p.replace(/\n/g, "<br>") + "</p>").join("");
 const PAGE_FB = "https://www.facebook.com/profile.php?id=61587303667289";
 
+// Words that differ between a full event and a practice run (แมน, 18 Dec 2026: two forms, picked when the meetup is made).
+export const WORDS = {
+  event: { heading: "สมัครเข้าร่วม", open: "เปิดรับสมัคร", closed: "ตอนนี้ปิดรับสมัคร", see: "ดูการรับสมัคร", jump: "สมัครเลย", submit: "ส่งใบสมัคร",
+    row: "รับสมัคร", closes: "ปิดรับ ", done: "ลงทะเบียนสำเร็จ!", ref: "เลขสมัคร", again: "สมัครให้อีกคน", checking: "กำลังตรวจสอบสถานะการรับสมัคร…" },
+  practice: { heading: "ลงชื่อไปซ้อม", open: "เปิดลงชื่อ", closed: "ตอนนี้ปิดลงชื่อ", see: "ลงชื่อไปซ้อม", jump: "ลงชื่อไปซ้อม", submit: "ลงชื่อ",
+    row: "ลงชื่อ", closes: "ปิดลงชื่อ ", done: "ลงชื่อแล้ว เจอกันวันซ้อม!", ref: "เลขลงชื่อ", again: "ลงชื่อให้อีกคน", checking: "กำลังตรวจสอบการลงชื่อ…" },
+};
+// Short sign-up for a practice run: name, phone, emergency contact, one safety tick, optional photo consent.
+function practiceForm(c) {
+  return `          <p class="form-intro">ลงชื่อไว้ให้ทีมรู้ว่าใครไปซ้อมบ้าง ใช้เวลาไม่ถึงนาที<br>ข้อมูลใช้ติดต่อและดูแลความปลอดภัยในวันซ้อมเท่านั้น</p>
+          <fieldset>
+            <legend><span class="form-number">01</span> คนไปซ้อม</legend>
+            <div class="field-grid">
+              <label class="field-wide">ชื่อ หรือชื่อเล่น <input name="fullName" maxlength="120" autocomplete="name" required></label>
+              <label class="field-wide">เบอร์โทรศัพท์ <input name="phone" maxlength="25" type="tel" inputmode="tel" autocomplete="tel" required></label>
+            </div>
+          </fieldset>
+          <fieldset>
+            <legend><span class="form-number">02</span> ผู้ติดต่อฉุกเฉิน</legend>
+            <p class="form-hint">ทีมงานจะใช้เมื่อจำเป็นเท่านั้น</p>
+            <div class="field-grid">
+              <label>ชื่อผู้ติดต่อ <input name="emergencyName" maxlength="120" autocomplete="off" required></label>
+              <label>เบอร์โทรศัพท์ <input name="emergencyPhone" maxlength="25" type="tel" inputmode="tel" autocomplete="off" required></label>
+            </div>
+          </fieldset>
+          <fieldset>
+            <legend><span class="form-number">03</span> ก่อนไปซ้อม</legend>
+            <label class="choice check"><input name="safetyAccepted" type="checkbox" required><span>เข้าใจว่าเป็นการซ้อมแบบดูแลตัวเอง และจะเตรียมน้ำ อาหาร และยาประจำตัว (ถ้ามี) มาเอง</span></label>
+            <label class="choice check"><input name="mediaConsent" type="checkbox"><span>${esc(consentText(c))} <span class="optional">ไม่บังคับ</span></span></label>
+          </fieldset>
+`;
+}
 export function renderEventPage(ev, origin = "https://norxcraftingmovement.com") {
   const c = ev.content, url = origin + ev.url, title = c.title + (c.partner ? " | NORX × " + c.partner : " | NORX");
-  const desc = [c.subtitle, longDate(c.date), c.area, routeText(c), "ค่าสมัคร " + feeText(c)].filter(Boolean).join(" · ");
+  const type = typeOf(c), P = type === "practice", W = WORDS[type];
+  const desc = [c.subtitle, P ? "นัดซ้อม" : "", longDate(c.date), c.area, routeText(c), P ? "" : "ค่าสมัคร " + feeText(c)].filter(Boolean).join(" · ");
   const ld = { "@context": "https://schema.org", "@type": "SportsEvent", name: c.title, description: desc, startDate: ev.startsAt,
     eventStatus: "https://schema.org/EventScheduled", eventAttendanceMode: "https://schema.org/OfflineEventAttendanceMode", isAccessibleForFree: !c.fee,
     location: { "@type": "Place", name: c.place || c.area || "เชียงราย", address: { "@type": "PostalAddress", addressRegion: c.area || "เชียงราย", addressCountry: "TH" }, ...(c.mapUrl ? { hasMap: c.mapUrl } : {}) },
     organizer: { "@type": "Organization", name: "NORX : Crafting Movement", url: origin + "/" }, url, ...(ev.poster ? { image: [origin + ev.poster] } : {}) };
   const facts = [["วันจัด", `<time datetime="${esc(c.date)}">${esc(longDate(c.date))}</time>`], ["เวลา", esc(timeText(c))], ["จุดนัด", esc([c.place, c.area].filter(Boolean).join(" · "))],
-    ["เส้นทาง", esc([c.route, routeText(c)].filter(Boolean).join(" · "))], ["ค่าสมัคร", esc(feeText(c) + (c.feeNote ? " · " + c.feeNote : ""))], ["เหมาะกับ", esc(c.fit)],
-    ["รับสมัคร", esc(ev.registration.open ? (ev.registration.spotsLeft !== null ? "เหลือ " + ev.registration.spotsLeft + " ที่ · " : "") + "ปิดรับ " + stamp(ev.registration.closesAt) : ev.registration.full ? "เต็มแล้ว" : "ตอนนี้ปิดรับสมัคร")]]
+    ["เส้นทาง", esc([c.route, routeText(c)].filter(Boolean).join(" · "))], ["ค่าสมัคร", P ? "" : esc(feeText(c) + (c.feeNote ? " · " + c.feeNote : ""))], ["เหมาะกับ", esc(c.fit)],
+    [W.row, esc(ev.registration.open ? (ev.registration.spotsLeft !== null ? "เหลือ " + ev.registration.spotsLeft + " ที่ · " : "") + W.closes + stamp(ev.registration.closesAt) : ev.registration.full ? "เต็มแล้ว" : W.closed)]]
     .filter(([, v]) => v).map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join("");
   const plan = fullSchedule(c);
   const sched = plan.length ? `<section aria-labelledby="schedule"><h2 id="schedule">กำหนดการ</h2><dl class="facts">${plan.map((s) => `<div><dt>${esc(s.time || "–")}</dt><dd>${esc(s.text)}</dd></div>`).join("")}</dl><p>เวลาอาจเปลี่ยนตามสภาพเส้นทาง</p></section>` : "";
   const items = (c.bringItems || []).map((k) => BRING_LABEL.get(k)).filter(Boolean);
   const bring = items.length || c.bring ? `<h3>สิ่งที่ต้องเตรียม</h3>${items.length ? `<ul class="bring">${items.map((t) => `<li>${esc(t)}</li>`).join("")}</ul>` : ""}${c.bring ? paras(c.bring) : ""}` : "";
   const exp = EXPERIENCE[c.kind].map(([v, t], i) => `<label class="choice"><input name="experience" type="radio" value="${v}"${i ? "" : " required"}><span>${t}</span></label>`).join("");
-  const short = [shortDate(c.date), c.area, feeText(c)].filter(Boolean).join(" · ");
+  const short = [shortDate(c.date), c.area, P ? "" : feeText(c)].filter(Boolean).join(" · ");
   const success = [["วันจัด", longDate(c.date)], ["เวลา", timeText(c)], ["จุดนัด", c.place]].filter(([, v]) => v).map(([k, v]) => `<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join("");
   return `<!doctype html>
 <html lang="th">
@@ -105,10 +138,10 @@ export function renderEventPage(ev, origin = "https://norxcraftingmovement.com")
 </div></div><main id="main">
     <section class="detail-head">
       <a class="back" href="/events/">กิจกรรมทั้งหมด</a>
-      <p class="meta">${esc(c.partner ? "NORX × " + c.partner : "NORX · " + (c.kind === "trail" ? "Trail" : "Road"))}</p>
+      <p class="meta">${esc(c.partner ? "NORX × " + c.partner : "NORX · " + (P ? "นัดซ้อม · " : "") + (c.kind === "trail" ? "Trail" : "Road"))}</p>
       <h1>${esc(c.title)}</h1>
       ${c.subtitle ? `<p>${esc(c.subtitle)}</p>` : ""}
-      ${ev.registration.open ? `<a class="button" href="#register">ดูการรับสมัคร</a>` : `<p class="reg-state">${ev.registration.full ? "เต็มแล้ว" : "ตอนนี้ปิดรับสมัคร"}</p>`}
+      ${ev.registration.open ? `<a class="button" href="#register">${W.see}</a>` : `<p class="reg-state">${ev.registration.full ? "เต็มแล้ว" : W.closed}</p>`}
     </section>
     ${ev.poster ? `<figure class="event-poster" style="margin:0 auto;max-width:1000px;padding:24px 20px 0"><img src="${esc(ev.poster)}" alt="โปสเตอร์กิจกรรม ${esc(c.title)}" style="display:block;max-width:100%;height:auto;margin:auto"></figure>` : ""}
     <div class="section detail">
@@ -123,18 +156,18 @@ export function renderEventPage(ev, origin = "https://norxcraftingmovement.com")
       </section>
       ${sched}
     </div>
-    <section class="section registration" id="register" aria-labelledby="register-title" data-slug="${esc(ev.slug)}">
+    <section class="section registration" id="register" aria-labelledby="register-title" data-slug="${esc(ev.slug)}" data-type="${type}">
       <div class="registration-shell">
         <p class="registration-eyebrow">${esc(c.title)}</p>
-        <h2 id="register-title">สมัครเข้าร่วม</h2>
+        <h2 id="register-title">${W.heading}</h2>
         <p class="registration-summary">${esc(short)}</p>
-        <div class="registration-status" role="status" aria-live="polite" tabindex="-1">กำลังตรวจสอบสถานะการรับสมัคร…</div>
+        <div class="registration-status" role="status" aria-live="polite" tabindex="-1">${W.checking}</div>
         <div id="registration-closed" class="registration-message" hidden>
           <p id="closed-text">ติดตามประกาศเปิดรับสมัครได้ทางเพจ NORX</p>
           <a href="${PAGE_FB}" target="_blank" rel="noopener noreferrer">ไปที่เพจ NORX</a>
         </div>
         <form class="registration-form" hidden novalidate>
-          <p class="form-intro">ช่องที่เขียนว่า "ไม่บังคับ" เว้นว่างได้<br>ข้อมูลใช้สำหรับจัดกิจกรรม ติดต่อ และดูแลความปลอดภัยเท่านั้น</p>
+${P ? practiceForm(c) : `          <p class="form-intro">ช่องที่เขียนว่า "ไม่บังคับ" เว้นว่างได้<br>ข้อมูลใช้สำหรับจัดกิจกรรม ติดต่อ และดูแลความปลอดภัยเท่านั้น</p>
           <fieldset>
             <legend><span class="form-number">01</span> ข้อมูลผู้สมัคร</legend>
             <div class="field-grid">
@@ -168,27 +201,28 @@ export function renderEventPage(ev, origin = "https://norxcraftingmovement.com")
             <label class="choice check"><input name="mediaConsent" type="checkbox"><span>${esc(consentText(c))}</span></label>
             <p class="form-hint">ไม่ยินยอมก็สมัครได้</p>
           </fieldset>
+`}
           <details class="privacy-note">
             <summary>การใช้ข้อมูลส่วนบุคคล</summary>
             <p>ทีมงาน NORX ใช้ข้อมูลผู้สมัครเพื่อจัดการรายชื่อ ติดต่อและดูแลความปลอดภัยในกิจกรรม ส่วนข้อมูลผู้ติดต่อฉุกเฉินใช้เมื่อจำเป็น สอบถามหรือขอแก้ไขข้อมูลได้ทางเพจ NORX</p>
           </details>
           <p id="form-feedback" class="form-feedback" role="alert" tabindex="-1" hidden></p>
-          <button class="button registration-submit" type="submit">ส่งใบสมัคร</button>
+          <button class="button registration-submit" type="submit">${W.submit}</button>
           <p class="submit-note">ไม่ต้องสร้างบัญชีหรือใช้รหัสยืนยันวันงาน</p>
         </form>
         <section id="registration-success" class="registration-message success" aria-labelledby="success-title" hidden>
           <div class="success-mark" aria-hidden="true">✓</div>
-          <h3 id="success-title" tabindex="-1">ลงทะเบียนสำเร็จ!</h3>
-          <p>เลขสมัคร <b id="success-ref"></b> · วันงานแจ้งชื่อกับทีมงาน NORX เพื่อเช็กอินได้เลย</p>
+          <h3 id="success-title" tabindex="-1">${W.done}</h3>
+          <p>${W.ref} <b id="success-ref"></b> · ${P ? "วันซ้อมแจ้งชื่อกับทีม NORX ที่จุดนัดได้เลย" : "วันงานแจ้งชื่อกับทีมงาน NORX เพื่อเช็กอินได้เลย"}</p>
           <dl class="success-facts">${success}</dl>
           ${c.hashtag ? `<p>แท็กรูปของคุณด้วย <b>#${esc(c.hashtag)}</b></p>` : ""}
           ${c.mapUrl ? `<a class="button" href="${esc(c.mapUrl)}" target="_blank" rel="noopener noreferrer">เปิดแผนที่จุดนัด</a>` : ""}
           ${c.chatUrl ? chatLink(c.chatUrl, "button chat") : ""}
-          <button type="button" class="success-back" id="register-another">สมัครให้อีกคน</button>
+          <button type="button" class="success-back" id="register-another">${W.again}</button>
         </section>
       </div>
     </section>
-    <a class="jump-register" id="jump-register" href="#register" hidden>สมัครเลย</a>
+    <a class="jump-register" id="jump-register" href="#register" hidden>${W.jump}</a>
   </main>
   <footer class="ft"><div class="in"><div class="grid"><div><p class="lab">NORX : Crafting Movement</p><p class="root">Rooted in<br>Chiang Rai.</p><div class="cbox"><p style="font-size:16px;font-weight:700;line-height:1.5">สอบถามเรื่องไซส์ การสั่งซื้อ หรือกิจกรรมวิ่ง</p><a href="${PAGE_FB}" target="_blank" rel="noopener noreferrer">ทักแชทเพจ NORX</a></div></div><nav class="fnav" aria-label="ลิงก์ท้ายหน้า"><div><p class="h">Shop</p><ul><li><a href="/home-terrain/" data-internal>Home Terrain</a></li><li><a href="/woven-stride/" data-internal>Woven Stride</a></li><li><a href="/help/" data-internal>วิธีสั่งซื้อและจัดส่ง</a></li><li><a href="/cart/" data-internal>ตะกร้า</a></li></ul></div><div><p class="h">Events</p><ul><li><a href="/events/#upcoming" data-internal>นัดวิ่งครั้งถัดไป</a></li><li><a href="/events/" data-internal>กิจกรรมทั้งหมด</a></li></ul></div><div><p class="h">Community</p><ul><li><a href="/community/" data-internal>ภาพกิจกรรม</a></li><li><a href="${PAGE_FB}" target="_blank" rel="noopener noreferrer">Facebook</a></li><li><a href="https://www.instagram.com/norx.craftingmovement/" target="_blank" rel="noopener noreferrer">Instagram</a></li></ul></div><div><p class="h">About</p><ul><li><a href="/story/" data-internal>เรื่องของ NORX</a></li></ul></div></nav></div><div class="fbot"><img decoding="async" src="/assets/editorial/logo-white.png" alt="NORX Crafting Movement" width="120" height="40"><p>Road · Trail · Community</p></div></div></footer>
   <script type="module" src="/events/event-register.mjs"></script>

@@ -9,19 +9,22 @@ const route = (c) => [c.kind === "trail" ? "Trail" : "Road", c.distanceKm && "�
 const time = (c) => [c.meetTime && "นัดพบ " + c.meetTime + " น.", c.startTime && "ออกวิ่ง " + c.startTime + " น."].filter(Boolean).join(" · ");
 const h = (tag, attrs = {}, ...kids) => { const n = document.createElement(tag); for (const [k, v] of Object.entries(attrs)) if (v !== undefined && v !== null && v !== false) n.setAttribute(k, v); n.append(...kids.filter((k) => k !== null && k !== undefined && k !== "")); return n; };
 // Invite sign-up only while registration is open; otherwise the same link just opens the details.
-const cta = (ev) => (ev.registration.open ? "ดูรายละเอียดและสมัคร" : "ดูรายละเอียด");
+// A practice run (content.type "practice", แมน 18 Dec 2026) says ลงชื่อ instead of สมัคร and shows no fee.
+const practice = (ev) => ev.content.type === "practice";
+const cta = (ev) => (ev.registration.open ? (practice(ev) ? "ดูรายละเอียดและลงชื่อ" : "ดูรายละเอียดและสมัคร") : "ดูรายละเอียด");
+const openTxt = (ev) => (practice(ev) ? "เปิดลงชื่อ" : "เปิดรับสมัคร");
 const show = new URLSearchParams(location.search).get("show");
 const API = document.documentElement.dataset.eventsApi || "/api/events/list";
 
 function card(ev) {
-  const c = ev.content, regTxt = ev.registration.open ? "เปิดรับสมัคร" : ev.registration.full ? "เต็มแล้ว" : "ตอนนี้ปิดรับสมัคร";
+  const c = ev.content, regTxt = ev.registration.open ? openTxt(ev) : ev.registration.full ? "เต็มแล้ว" : practice(ev) ? "ตอนนี้ปิดลงชื่อ" : "ตอนนี้ปิดรับสมัคร";
   const row = (field, dt, dd) => dd ? h("div", { "data-field": field }, h("dt", {}, dt), h("dd", {}, dd)) : null;
   const place = c.place || c.area ? h("dd", { class: "ev-place" }, [c.place, c.area].filter(Boolean).join(" · "), ...(c.mapUrl ? [" · ", h("a", { class: "nw", href: c.mapUrl, target: "_blank", rel: "noopener" }, "เปิดแผนที่")] : [])) : null;
   const st = h("p", { class: "ev-status" + (ev.registration.open ? " is-open" : ""), role: "status" }, regTxt);
   return h("article", { class: "event next", "data-until": ev.showUntil, "data-source": "back-office" },
     ev.poster ? h("img", { class: "ev-ph ev-poster", src: ev.poster, width: "959", height: "1200", alt: "โปสเตอร์ " + c.title, loading: "lazy", decoding: "async" }) : null,
-    h("div", { class: "ev-tx" }, h("p", { class: "meta" }, [longDate(c.date), c.area].filter(Boolean).join(" · ")), h("h3", { style: "overflow-wrap:anywhere;text-wrap:balance" }, c.title),
-      h("dl", { class: "ev-facts" }, row("time", "เวลา", time(c)), row("route", "เส้นทาง", [c.route, route(c)].filter(Boolean).join(" · ")), row("fee", "ค่าสมัคร", fee(c)), row("fit", "เหมาะกับ", c.fit),
+    h("div", { class: "ev-tx" }, h("p", { class: "meta" }, [practice(ev) ? "นัดซ้อม" : "", longDate(c.date), c.area].filter(Boolean).join(" · ")), h("h3", { style: "overflow-wrap:anywhere;text-wrap:balance" }, c.title),
+      h("dl", { class: "ev-facts" }, row("time", "เวลา", time(c)), row("route", "เส้นทาง", [c.route, route(c)].filter(Boolean).join(" · ")), practice(ev) ? null : row("fee", "ค่าสมัคร", fee(c)), row("fit", "เหมาะกับ", c.fit),
         place ? h("div", { "data-field": "place" }, h("dt", {}, "จุดนัด"), place) : null), st),
     h("a", { href: ev.url, class: "button" }, cta(ev)));
 }
@@ -82,7 +85,7 @@ function homepage(ev) {
   const lines = n.querySelector("dl.lines");
   if (lines) {
     const rows = [["เวลา", time(c)], ["ระยะ", [c.route, route(c)].filter(Boolean).join(" · ")], ["เหมาะกับ", c.fit], ["จุดนัดพบ", [c.place, c.area].filter(Boolean).join(" ")],
-      ["เข้าร่วม", fee(c) + (ev.registration.open ? " · เปิดรับสมัคร" : "")], ["ร่วมกับ", c.partner]].filter(([, v]) => v);
+      ["เข้าร่วม", (practice(ev) ? "นัดซ้อม" : fee(c)) + (ev.registration.open ? " · " + openTxt(ev) : "")], ["ร่วมกับ", c.partner]].filter(([, v]) => v);
     lines.replaceChildren(...rows.map(([k, v]) => h("div", {}, h("dt", {}, k), h("dd", {}, v))));
   }
   const act = n.querySelector(".info .act");
