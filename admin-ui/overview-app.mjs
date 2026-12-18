@@ -1,6 +1,7 @@
 import { $, api, notice, el } from "./common.mjs";
 import { startAutoRefresh, trackInteraction, store } from "./autorefresh.mjs";
 import { mountWorkflowBar } from "./workflow-bar.mjs";
+import { loadExtras } from "./overview-extra.mjs";
 
 const PHASE = { draft: "ยังไม่เปิดรับ", scheduled: "ตั้งเวลาเปิด", accepting: "เปิดรับ", closed: "ปิดรับแล้ว", sent: "ส่งโรงงานแล้ว" };
 const dateTime = new Intl.DateTimeFormat("th-TH", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Bangkok" });
@@ -152,6 +153,7 @@ async function load({ quiet = false } = {}) {
     const [d, pulse] = await Promise.all([api("/api/admin/dashboard" + (includeTest ? "?includeTest=1" : "")), api("/api/admin/pulse")]);
     if ($("test").checked !== includeTest) return;
     renderDashboard(d, includeTest);
+    void loadExtras();
     notice($("notice"), "");
     $("fresh").hidden = true;
     $("live").textContent = "อัปเดตล่าสุด " + time.format(new Date());

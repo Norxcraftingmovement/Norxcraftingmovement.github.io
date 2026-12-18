@@ -334,3 +334,32 @@ body.overview-page .overview .dashboard-batch[data-has-work=true]{border-top:1px
 body.overview-page .overview .dashboard-batch[data-has-work=true]>h2{box-shadow:inset 0 -5px 0 var(--o-orange)}
 @media(max-width:600px){body.overview-page .overview .dashboard-top{padding:22px 20px;border-radius:14px}body.overview-page .overview .dashboard-top .dashboard-controls{width:100%}body.overview-page .overview .dashboard-top #refresh{width:100%}}
 @media print{body.overview-page .overview .dashboard-top,body.overview-page .overview .dashboard-round>h2{background:#fff!important;color:#000!important}body.overview-page .overview .dashboard-top *{color:#000!important}body.overview-page .overview .dashboard-queue[data-has-work=true] .dashboard-action,body.overview-page .overview .workflow-step .workflow-no{background:#fff!important;color:#000!important;border:1px solid #000}}
+
+/* Overview: NORX beyond shirts (18 Dec 2026) — next events and the last 7 days, under the shirt work. */
+body.overview-page .overview .norx-more { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 20px; margin-top: 24px; }
+body.overview-page .overview .more-panel { background: #fff; border: 1px solid #20211f; border-radius: 14px; padding: 0 22px 20px; overflow: hidden; }
+body.overview-page .overview .more-panel h2 { margin: 0 -22px 14px; padding: 14px 22px; background: #20211f; color: #faf7f1; font-size: 1.05rem; }
+body.overview-page .overview .more-panel h2::before { display: none; }
+.next-events { list-style: none; margin: 0 0 16px; padding: 0; display: grid; gap: 10px; }
+.next-event { display: grid; grid-template-columns: 112px minmax(0, 1fr); gap: 14px; padding: 12px 14px; border: 1px solid #e2dccf; border-radius: 12px; background: #faf7f1; }
+.next-event.is-draft { border-color: #ed713b; box-shadow: inset 4px 0 0 #ed713b; }
+.next-event-when { display: grid; align-content: start; gap: 2px; }
+.next-event-when strong { font-size: 1.25rem; line-height: 1.2; color: #20211f; }
+.next-event-when span { font-size: .88rem; color: #5d5a52; }
+.next-event-body { display: grid; gap: 4px; min-width: 0; }
+.next-event-type { justify-self: start; font-size: .78rem; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: #20211f; color: #faf7f1; }
+.next-event-title { font-size: 1.02rem; overflow-wrap: anywhere; }
+.next-event-count { font-size: .95rem; color: #20211f; }
+.next-event-state { font-size: .88rem; font-weight: 700; }
+.next-event-state.tone-todo { color: #b94a1c; }
+.next-event-state.tone-ok { color: #2f6b3a; }
+.next-event-state.tone-quiet { color: #5d5a52; }
+.next-empty { padding: 12px 0; color: #5d5a52; }
+.week-figures { display: grid; gap: 12px; margin-bottom: 14px; }
+.week-figure { display: grid; gap: 2px; padding: 12px 14px; border-radius: 12px; background: #faf7f1; border: 1px solid #e2dccf; }
+.week-label { font-size: .88rem; color: #5d5a52; }
+.week-value { font-size: 1.6rem; line-height: 1.2; color: #20211f; }
+.week-before { font-size: .85rem; color: #5d5a52; }
+@media (max-width: 860px) { body.overview-page .overview .norx-more { grid-template-columns: 1fr; } }
+@media (max-width: 600px) { .next-event { grid-template-columns: 1fr; gap: 6px; } .next-event-when { grid-auto-flow: column; justify-content: start; align-items: baseline; gap: 10px; } }
+@media print { body.overview-page .overview .norx-more { display: none; } }
