@@ -35,6 +35,6 @@ main .detail .detail-actions { display: flex; flex-wrap: wrap; align-items: cent
 main .detail .detail-actions .button.outline { background: transparent; color: #161512; border: 1px solid #161512; }
 main .detail .detail-actions .button.outline:hover { background: #161512; color: #EEEAE1; }
 @media (max-width: 660px) { main .detail .detail-actions { flex-direction: column; align-items: stretch; } main .detail .detail-actions .button { width: 100%; min-height: 52px; } }
-.detail-head .reg-count { display: flex; align-items: baseline; gap: 10px; margin: 18px 0 0; }
-.detail-head .reg-count strong { font-size: clamp(40px, 6vw, 56px); line-height: 1; font-weight: 800; letter-spacing: -0.02em; }
+.detail-head .reg-count { display: flex; align-items: baseline; gap: 8px; margin: 22px 0 16px; }
+.detail-head .reg-count strong { font-size: clamp(28px, 4vw, 32px); line-height: 1; font-weight: 800; letter-spacing: -0.01em; }
 .detail-head .reg-count span { font-size: 16px; font-weight: 700; }
