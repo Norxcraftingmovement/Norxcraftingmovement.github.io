@@ -146,8 +146,8 @@ export function renderEventPage(ev, origin = "https://norxcraftingmovement.com")
       <p class="meta">${esc(c.partner ? "NORX × " + c.partner : "NORX · " + (P ? "นัดซ้อม · " : "") + (c.kind === "trail" ? "Trail" : "Road"))}</p>
       <h1>${esc(c.title)}</h1>
       ${c.subtitle ? `<p>${esc(c.subtitle)}</p>` : ""}
+      ${ev.registration.signedUp ? `<p class="reg-count"><strong>${ev.registration.signedUp}</strong> <span>${P ? "คนลงชื่อแล้ว" : "คนสมัครแล้ว"}</span></p>` : ""}
       ${ev.registration.open ? `<a class="button" href="#register">${W.see}</a>` : `<p class="reg-state">${ev.registration.full ? "เต็มแล้ว" : W.closed}</p>`}
-      ${ev.registration.signedUp ? `<p class="reg-count">${P ? "ลงชื่อแล้ว" : "สมัครแล้ว"} ${ev.registration.signedUp} คน</p>` : ""}
     </section>
     ${ev.poster ? `<figure class="event-poster" style="margin:0 auto;max-width:1000px;padding:24px 20px 0"><img src="${esc(ev.poster)}" alt="โปสเตอร์กิจกรรม ${esc(c.title)}" style="display:block;max-width:100%;height:auto;margin:auto"></figure>` : ""}
     <div class="section detail">
