@@ -149,3 +149,24 @@ test("practice run: chosen when creating, saved as type, no fee or partner; the 
   const hides = app.match(/for \(const id of \[([^\]]*)\]\) \$\(id\)\.hidden = p;/);
   assert.ok(hides, "applyType hides a fixed list"); assert.doesNotMatch(hides[1], /bring/, "the things-to-bring ticks stay on a practice run");
 });
+
+test("place library page (/admin/places/): hide switch, before and after table 0010", async () => {
+  const { env: E, ctx } = await env();
+  let r = await call(worker, E, ctx, "/api/admin/places/hidden");
+  let d = await r.json(); assert.equal(r.status, 200); assert.equal(d.ready, true); assert.deepEqual(d.hidden, []);
+  r = await call(worker, E, ctx, "/api/admin/places/hide", { method: "POST", body: { id: "shop-a", hidden: true } });
+  assert.equal(r.status, 200, await r.clone().text());
+  d = await (await call(worker, E, ctx, "/api/admin/places/hidden")).json(); assert.deepEqual(d.hidden.map((h) => h.id), ["shop-a"]);
+  await call(worker, E, ctx, "/api/admin/places/hide", { method: "POST", body: { id: "shop-a", hidden: false } });
+  d = await (await call(worker, E, ctx, "/api/admin/places/hidden")).json(); assert.deepEqual(d.hidden, []);
+  for (const bad of [{ id: "Bad Id", hidden: true }, { id: "shop-a", hidden: "yes" }]) {
+    r = await call(worker, E, ctx, "/api/admin/places/hide", { method: "POST", body: bad }); assert.equal(r.status, 400);
+  }
+  const old = await env({ withCore: false });
+  old.events.exec("DROP TABLE IF EXISTS place_hidden");
+  d = await (await call(worker, old.env, old.ctx, "/api/admin/places/hidden")).json(); assert.equal(d.ready, false);
+  r = await call(worker, old.env, old.ctx, "/api/admin/places/hide", { method: "POST", body: { id: "shop-a", hidden: true } });
+  assert.equal(r.status, 400); assert.match((await r.json()).message, /0010/);
+  r = await call(worker, E, ctx, "/admin/places/");
+  const html = await r.text(); assert.equal(r.status, 200); assert.match(html, /คลังที่กินที่พัก/); assert.doesNotMatch(html, /[→←↗↓]/);
+});

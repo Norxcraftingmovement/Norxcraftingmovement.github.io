@@ -11,6 +11,7 @@ import { saveHomeRequest, websiteJson } from "./website-home-request.mjs";
 import { siteStats } from "./site-stats.mjs";
 import * as eventManager from "./event-manager.mjs";
 import { checkinEvents, checkinGift, checkinList, checkinSet, walkinAdd, walkinRemove } from "./event-checkin.mjs";
+import * as places from "./admin-places.mjs";
 
 import { productPublicationState, reviewProduct, publishProduct } from "./product-publication.mjs";
 import { saveContentRequest } from "./product-content-request.mjs";
@@ -52,6 +53,10 @@ const routes = [
   ["GET", /^\/admin\/stats\/?$/, "page", () => page("stats.html")],
   // Event system round 1 (test setup). Deliberately NOT /admin/events* — that path belongs to the older admin worker.
   ["GET", /^\/admin\/event-manager\/?$/, "page", () => page("event-manager.html")],
+  // NORX place library (18 Dec 2026): list comes from the site's /api/events/places, the hide switch is here.
+  ["GET", /^\/admin\/places\/?$/, "page", () => page("places.html")],
+  ["GET", /^\/api\/admin\/places\/hidden$/, "api", places.hidden],
+  ["POST", /^\/api\/admin\/places\/hide$/, "write", places.hide],
   ["GET", /^\/api\/admin\/event-manager$/, "api", eventManager.list],
   ["POST", /^\/api\/admin\/event-manager$/, "write", eventManager.create],
   ["GET", /^\/api\/admin\/event-manager\/(\d{1,12})$/, "api", eventManager.get],
