@@ -231,7 +231,7 @@ test("sign-up count: shown on the event page and in the list from the first pers
   await make(db, { slug: "count-practice", type: "practice" });
   assert.equal((await post(env, PROD, "count-practice", { key: crypto.randomUUID(), fullName: "ทดสอบ ซ้อม", phone: "0800000000", emergencyName: "ผู้ติดต่อ สมมติ", emergencyPhone: "0800000001", safetyAccepted: true })).status, 201);
   assert.match(await (await req(env, PROD + "/events/count-practice/")).text(), /<p class="reg-count"><strong>1<\/strong> <span>คนลงชื่อแล้ว<\/span><\/p>/);
-  const live = readFileSync(new URL("../events/events-live.mjs", import.meta.url), "utf8");
+  const live = readFileSync(new URL("../events/event-view.mjs", import.meta.url), "utf8");
   assert.match(live, /ev\.registration\.signedUp/, "event cards read the count");
 });
 

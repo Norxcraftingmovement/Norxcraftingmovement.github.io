@@ -4,6 +4,7 @@ import { mediaFetch } from "./media-worker.mjs";
 import { adminEntry, consolePath } from "./admin-console.mjs";
 import { clickFetch } from "./site-clicks.mjs";
 import { eventPublicFetch } from "./event-public.mjs";
+import { livePageFetch } from "./home-next-run.mjs";
 const route = "/api/events/move-kids-2026/registration";
 const qaRoute = "/api/events/move-kids-2026/qa";
 const qaOrigin = "https://feature-move-kids-qa-norx-crafting-movement.norx-craftingmovement.workers.dev";
@@ -156,6 +157,8 @@ export default {
     if (media) return media;
     const click = await clickFetch(request, env);
     if (click) return click;
+    const live = await livePageFetch(request, env); // "/" and "/events/": first HTML shows the current run (18 Dec 2026)
+    if (live) return live;
     const central = await eventPublicFetch(request, env); // event system round 1 (central events table)
     if (central) return central;
     const url = new URL(request.url);
