@@ -107,3 +107,13 @@ p.f{display:block;margin:12px 0 4px;font-weight:700}
 .em-check input{width:20px;height:20px;margin:0;flex:none;accent-color:#161512}
 .em-check:has(input:checked){border-color:#161512;background:#f1eee8}
 @media (max-width:360px){.em-checks{grid-template-columns:1fr}}
+
+/* Pick event or practice run before the form opens (แมน, 18 Dec 2026). */
+.em-pick{margin-bottom:20px}
+.em-pick h2{margin-top:0}
+.em-pick-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin-bottom:12px}
+.em-pick-btn{display:flex;flex-direction:column;align-items:flex-start;gap:6px;text-align:left;min-height:96px;padding:16px;border:1px solid #a4a69a;border-radius:8px;background:#fff;color:var(--ink);cursor:pointer}
+.em-pick-btn strong{font-size:18px}
+.em-pick-btn span{font-weight:400;font-size:14px;line-height:1.5;color:#555}
+.em-pick-btn:hover,.em-pick-btn:focus-visible{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
+.em-tag.practice{background:#e6eef7;border-color:#8aa3c2}

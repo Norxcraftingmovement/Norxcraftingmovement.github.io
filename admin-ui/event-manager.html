@@ -3,6 +3,13 @@
 <main id="main" class="em-main">
 <div class="em-top"><div><h1>จัดการกิจกรรม</h1><p class="muted">สร้างกิจกรรมใหม่ แก้ไข เปิดหรือปิดรับสมัคร และใส่โปสเตอร์ กิจกรรมจะขึ้นเว็บเมื่อกด "แสดงบนเว็บ"</p></div><button type="button" id="new">สร้างกิจกรรมใหม่</button></div>
 <div id="notice" class="notice" role="status" aria-live="polite" hidden></div>
+<section class="panel em-pick" id="type-pick" aria-labelledby="h-pick" hidden><h2 id="h-pick">สร้างนัดแบบไหน</h2>
+  <div class="em-pick-row">
+    <button type="button" class="em-pick-btn" data-type="event"><strong>อีเวนต์</strong><span>ฟอร์มสมัครเต็ม: อายุ ประสบการณ์ ข้อตกลง มีค่าสมัครและผู้ร่วมจัดได้</span></button>
+    <button type="button" class="em-pick-btn" data-type="practice"><strong>นัดซ้อม</strong><span>ลงชื่อสั้น: ชื่อ เบอร์โทร ผู้ติดต่อฉุกเฉิน ไม่มีค่าสมัคร</span></button>
+  </div>
+  <button type="button" class="secondary small" id="pick-cancel">ยกเลิก</button>
+</section>
 <div class="em-layout">
 <section class="panel em-list-panel" aria-labelledby="h-list"><h2 id="h-list">กิจกรรมทั้งหมด</h2><p id="count" class="muted" role="status">กำลังโหลด…</p><ul id="list" class="em-list"></ul></section>
 <section class="panel em-editor" aria-labelledby="h-edit" id="editor" hidden><button type="button" class="secondary small em-back" id="back">กิจกรรมทั้งหมด</button>
@@ -10,14 +17,16 @@
 
 <div id="live" class="em-live" hidden>
   <div class="em-live-row"><span>บนเว็บ</span><strong id="live-status"></strong><button type="button" class="secondary small" id="publish">แสดงบนเว็บ</button><button type="button" class="secondary small" id="unpublish">ซ่อนจากเว็บ</button><button type="button" class="secondary small danger-text" id="archive">เก็บเข้าคลัง</button></div>
-  <div class="em-live-row"><span>รับสมัคร</span><strong id="reg-status"></strong><button type="button" class="small" id="open">เปิดรับสมัคร</button><button type="button" class="secondary small" id="close">ปิดรับสมัคร</button></div>
+  <div class="em-live-row"><span id="reg-word">รับสมัคร</span><strong id="reg-status"></strong><button type="button" class="small" id="open">เปิดรับสมัคร</button><button type="button" class="secondary small" id="close">ปิดรับสมัคร</button></div>
 </div>
 
 <form id="form" novalidate autocomplete="off">
 <fieldset><legend>1. ข้อมูลหลัก</legend>
+  <p class="f">แบบของนัด</p><div class="em-radio" role="radiogroup" aria-label="แบบของนัด"><label><input type="radio" name="type" value="event" checked> อีเวนต์</label><label><input type="radio" name="type" value="practice"> นัดซ้อม</label></div>
+  <p class="muted small-note" id="type-note"></p>
   <label class="f" for="title">ชื่อกิจกรรม</label><input id="title" maxlength="120" required placeholder="เช่น NORX Trail Morning">
   <label class="f" for="subtitle">คำโปรยสั้น ๆ <span class="opt">ไม่บังคับ</span></label><input id="subtitle" maxlength="160" placeholder="เช่น วิ่งเทรลเช้าวันอาทิตย์ ชวนเพื่อนมาด้วย">
-  <p class="f">ประเภท</p><div class="em-radio" role="radiogroup" aria-label="ประเภท"><label><input type="radio" name="kind" value="trail" checked> เทรล</label><label><input type="radio" name="kind" value="road"> ถนน</label></div>
+  <p class="f">ประเภทวิ่ง</p><div class="em-radio" role="radiogroup" aria-label="ประเภทวิ่ง"><label><input type="radio" name="kind" value="trail" checked> เทรล</label><label><input type="radio" name="kind" value="road"> ถนน</label></div>
   <div class="em-row3"><div><label class="f" for="date">วันที่</label><input id="date" type="date" required></div><div><label class="f" for="meetTime">เวลานัด</label><input id="meetTime" type="time"></div><div><label class="f" for="startTime">ออกวิ่ง</label><input id="startTime" type="time"></div></div>
   <label class="f" for="slug">ชื่อลิงก์ของหน้า (อังกฤษ ตัวเลข ขีด)</label><div class="em-slug"><span>/events/</span><input id="slug" maxlength="60" pattern="[a-z0-9-]{3,60}" autocomplete="off" placeholder="trail-2027-01-10"><span>/</span></div>
   <p class="muted small-note" id="slug-note">ตั้งให้อัตโนมัติจากวันที่ แก้ได้จนกว่าจะเปิดรับสมัคร</p>
@@ -29,10 +38,10 @@
   <label class="f" for="area">อำเภอ / จังหวัด</label><input id="area" maxlength="80" placeholder="เช่น เทิง เชียงราย">
   <label class="f" for="mapUrl">ลิงก์แผนที่ <span class="opt">ไม่บังคับ</span></label><input id="mapUrl" type="url" maxlength="500" placeholder="https://maps.app.goo.gl/…">
 </fieldset>
-<fieldset><legend>3. การสมัคร</legend>
-  <div class="em-row2"><div><label class="f" for="fee">ค่าสมัคร (บาท)</label><input id="fee" inputmode="numeric" placeholder="0 = ฟรี"></div><div><label class="f" for="capacity">รับกี่คน <span class="opt">ไม่บังคับ</span></label><input id="capacity" inputmode="numeric" placeholder="เว้นว่าง = ไม่จำกัด"></div></div>
-  <label class="f" for="feeNote">หมายเหตุค่าสมัคร <span class="opt">ไม่บังคับ</span></label><input id="feeNote" maxlength="160" placeholder="เช่น จ่ายหน้างาน">
-  <label class="f" for="cutoff">ปิดรับสมัครเมื่อ <span class="opt">ไม่บังคับ</span></label><input id="cutoff" type="datetime-local">
+<fieldset><legend id="reg-legend">3. การสมัคร</legend>
+  <div class="em-row2"><div id="fee-wrap"><label class="f" for="fee">ค่าสมัคร (บาท)</label><input id="fee" inputmode="numeric" placeholder="0 = ฟรี"></div><div><label class="f" for="capacity">รับกี่คน <span class="opt">ไม่บังคับ</span></label><input id="capacity" inputmode="numeric" placeholder="เว้นว่าง = ไม่จำกัด"></div></div>
+  <div id="feeNote-wrap"><label class="f" for="feeNote">หมายเหตุค่าสมัคร <span class="opt">ไม่บังคับ</span></label><input id="feeNote" maxlength="160" placeholder="เช่น จ่ายหน้างาน"></div>
+  <label class="f" for="cutoff" id="cutoff-label">ปิดรับสมัครเมื่อ <span class="opt">ไม่บังคับ</span></label><input id="cutoff" type="datetime-local">
   <p class="muted small-note">ถ้าเว้นว่าง ปิดรับเองตอนเวลาออกวิ่ง</p>
   <label class="f" for="fit">เหมาะกับใคร</label><input id="fit" maxlength="200" placeholder="เช่น มือใหม่วิ่งเทรล เดินสลับวิ่งได้">
 </fieldset>
@@ -42,9 +51,9 @@
   <fieldset class="em-bring"><legend class="f">สิ่งที่ต้องเตรียม <span class="opt">ไม่บังคับ</span></legend><div id="bring-items" class="em-checks"></div><label class="f" for="bring">อื่น ๆ <span class="opt">ไม่บังคับ</span></label><textarea id="bring" rows="2" maxlength="600" placeholder="เช่น น้ำอย่างน้อย 500 ml"></textarea></fieldset>
   <label class="f" for="chatUrl">ลิงก์ห้องพูดคุย <span class="opt">ไม่บังคับ</span></label><input id="chatUrl" type="url" maxlength="500" placeholder="https://m.me/ch/…" aria-describedby="chatUrl-hint"><p id="chatUrl-hint" class="muted small-note">ใส่ลิงก์ห้อง Messenger หรือ LINE แล้วหน้านัดจะมีปุ่ม "เข้าห้องพูดคุยของนัดนี้"</p>
 </fieldset>
-<fieldset><legend>5. ผู้ร่วมจัด</legend>
-  <label class="f" for="partner">ผู้ร่วมจัด / สปอนเซอร์ <span class="opt">ไม่บังคับ</span></label><input id="partner" maxlength="80">
-  <p class="muted small-note">ชื่อนี้จะไปอยู่ในข้อความยินยอมให้ใช้รูป ของหน้าสมัคร</p>
+<fieldset><legend id="partner-legend">5. ผู้ร่วมจัด</legend>
+  <div id="partner-wrap"><label class="f" for="partner">ผู้ร่วมจัด / สปอนเซอร์ <span class="opt">ไม่บังคับ</span></label><input id="partner" maxlength="80">
+  <p class="muted small-note">ชื่อนี้จะไปอยู่ในข้อความยินยอมให้ใช้รูป ของหน้าสมัคร</p></div>
   <label class="f" for="hashtag">แฮชแท็ก <span class="opt">ไม่บังคับ</span></label><input id="hashtag" maxlength="60" placeholder="NORXRUN">
 </fieldset>
 <div class="em-save"><button type="submit" id="save">บันทึก</button><span id="save-status" class="muted" role="status"></span></div>
@@ -63,7 +72,7 @@
   <span id="cover-status" class="muted" role="status"></span>
 </fieldset>
 
-<section class="em-regs" aria-labelledby="h-regs" id="regs-box" hidden><h3 id="h-regs">คนสมัคร</h3><p id="regs-count" class="muted"></p><div class="tablewrap"><table><thead><tr><th>เลขสมัคร</th><th>ชื่อ</th><th>ชื่อเล่น</th><th>อายุ</th><th>ประสบการณ์</th><th>ใช้รูปได้</th></tr></thead><tbody id="regs"></tbody></table></div></section>
+<section class="em-regs" aria-labelledby="h-regs" id="regs-box" hidden><h3 id="h-regs">คนสมัคร</h3><p id="regs-count" class="muted"></p><div class="tablewrap"><table><thead><tr id="regs-head"><th>เลขสมัคร</th><th>ชื่อ</th><th>ชื่อเล่น</th><th>อายุ</th><th>ประสบการณ์</th><th>ใช้รูปได้</th></tr></thead><tbody id="regs"></tbody></table></div></section>
 </section>
 </div>
 </main><script type="module" src="/admin/assets/event-manager-app.mjs"></script></body></html>

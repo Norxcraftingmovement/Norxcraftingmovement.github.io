@@ -132,3 +132,17 @@ test("event form: tick list for things to bring matches the catalog, and saved t
   assert.match(html, /id="bring-items"/);
   assert.match(html, /กำหนดการเพิ่มเติม/);
 });
+
+test("practice run: chosen when creating, saved as type, no fee or partner; the form has the chooser", async () => {
+  const { env: E, ctx } = await env();
+  let r = await call(worker, E, ctx, "/api/admin/event-manager", { method: "POST", body: { slug: "practice-2027-01-10", content: content({ type: "practice", fee: "200", partner: "แบรนด์สมมติ" }) } });
+  let d = await r.json(); assert.equal(r.status, 200, JSON.stringify(d));
+  assert.equal(d.event.content.type, "practice"); assert.equal(d.event.content.fee, 0); assert.equal(d.event.content.partner, "");
+  r = await call(worker, E, ctx, "/api/admin/event-manager", { method: "POST", body: { slug: "event-2027-01-10", content: content() } });
+  assert.equal((await r.json()).event.content.type, "event", "no type = full event");
+  const html = readFileSync(new URL("../admin-ui/event-manager.html", import.meta.url), "utf8");
+  assert.match(html, /id="type-pick"/); assert.match(html, /data-type="event"/); assert.match(html, /data-type="practice"/);
+  assert.match(html, /name="type" value="practice"/); assert.match(html, /id="fee-wrap"/); assert.match(html, /id="partner-wrap"/);
+  const app = readFileSync(new URL("../admin-ui/event-manager-app.mjs", import.meta.url), "utf8");
+  assert.match(app, /type: typeNow\(\)/, "the form sends the chosen type");
+});

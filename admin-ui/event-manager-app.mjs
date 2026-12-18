@@ -7,6 +7,22 @@ export const BRING = [["water", "เป้น้ำหรือขวดน้�
 const TEXT = ["title", "subtitle", "date", "meetTime", "startTime", "route", "place", "area", "mapUrl", "chatUrl", "feeNote", "cutoff", "fit", "description", "bring", "partner", "hashtag"];
 const NUM = ["distanceKm", "elevationM", "fee"];
 const REG_COLS = ["เลขสมัคร", "ชื่อ", "ชื่อเล่น", "อายุ", "ประสบการณ์", "ใช้รูปได้"];
+// Two kinds of meetup (แมน, 18 Dec 2026): a full event, or a practice run with a short sign-up and no fee or partner.
+const isPractice = (c) => c?.type === "practice";
+const typeNow = () => document.querySelector("input[name=type]:checked").value;
+const WORD = (p) => (p ? { reg: "ลงชื่อ", open: "เปิดลงชื่อ", close: "ปิดลงชื่อ", who: "คนลงชื่อ", ref: "เลขลงชื่อ", none: "ยังไม่มีคนลงชื่อ" }
+  : { reg: "รับสมัคร", open: "เปิดรับสมัคร", close: "ปิดรับสมัคร", who: "คนสมัคร", ref: "เลขสมัคร", none: "ยังไม่มีคนสมัคร" });
+// Show only the boxes this kind of meetup uses, and its words.
+function applyType() {
+  const p = typeNow() === "practice", w = WORD(p);
+  for (const id of ["fee-wrap", "feeNote-wrap", "partner-wrap"]) $(id).hidden = p;
+  $("reg-legend").textContent = "3. การ" + w.reg;
+  $("cutoff-label").firstChild.textContent = w.close + "เมื่อ ";
+  $("partner-legend").textContent = p ? "5. แฮชแท็ก" : "5. ผู้ร่วมจัด";
+  $("type-note").textContent = p ? "หน้านัดมีฟอร์มลงชื่อสั้น: ชื่อ เบอร์โทร ผู้ติดต่อฉุกเฉิน และติ๊กรับทราบว่าดูแลตัวเอง ไม่มีค่าสมัคร"
+    : "หน้านัดมีฟอร์มสมัครเต็ม: อายุ ประสบการณ์ ผู้ติดต่อฉุกเฉิน และข้อตกลง 2 ข้อ";
+  $("reg-word").textContent = w.reg; $("open").textContent = w.open; $("close").textContent = w.close;
+}
 const EXP = { regular: "วิ่งประจำ", some: "เคยวิ่งบ้าง", new: "มือใหม่" };
 const MONTHS = ["ม.ค.", "ก.พ.", "มี.ค.", "เม.ย.", "พ.ค.", "มิ.ย.", "ก.ค.", "ส.ค.", "ก.ย.", "ต.ค.", "พ.ย.", "ธ.ค."];
 const shortDate = (d) => { const [y, m, day] = d.split("-").map(Number); return day + " " + MONTHS[m - 1] + " " + y; };
@@ -31,8 +47,10 @@ function renderList() {
     const b = el("button"); b.type = "button"; if (current?.id === ev.id) b.setAttribute("aria-current", "true");
     const tags = el("span");
     tags.append(el("span", "em-tag " + ev.status, ev.status === "published" ? "บนเว็บ" : ev.status === "archived" ? "เก็บแล้ว" : "ร่าง"));
-    if (ev.registrationOpen) tags.append(el("span", "em-tag open", "รับสมัคร"));
-    b.append(tags, el("strong", "", ev.content.title), el("span", "em-meta", shortDate(ev.content.date) + " · สมัคร " + ev.registrations + (ev.capacity ? "/" + ev.capacity : "") + " คน"));
+    const p = isPractice(ev.content);
+    if (p) tags.append(el("span", "em-tag practice", "นัดซ้อม"));
+    if (ev.registrationOpen) tags.append(el("span", "em-tag open", WORD(p).reg));
+    b.append(tags, el("strong", "", ev.content.title), el("span", "em-meta", shortDate(ev.content.date) + " · " + (p ? "ลงชื่อ " : "สมัคร ") + ev.registrations + (ev.capacity ? "/" + ev.capacity : "") + " คน"));
     b.onclick = () => { if (mayLeave()) open(ev); };
     const li = el("li"); li.append(b); return li;
   }));
@@ -44,11 +62,13 @@ function row(s = { time: "", text: "" }) {
   rm.type = "button"; rm.setAttribute("aria-label", "ลบแถวนี้"); rm.onclick = () => { li.remove(); dirty = true; };
   li.append(t, x, rm); return li;
 }
-function fill(ev) {
-  const c = ev?.content || { kind: "trail", schedule: [] };
+function fill(ev, type = "event") {
+  const c = ev?.content || { kind: "trail", type, schedule: [] };
   for (const k of TEXT) $(k).value = c[k] ?? "";
   for (const k of NUM) $(k).value = c[k] ?? "";
   document.querySelector(`input[name=kind][value=${c.kind || "trail"}]`).checked = true;
+  document.querySelector(`input[name=type][value=${isPractice(c) ? "practice" : "event"}]`).checked = true;
+  applyType();
   $("capacity").value = ev?.capacity ?? "";
   $("slug").value = ev?.slug ?? "";
   $("schedule").replaceChildren(...(c.schedule?.length ? c.schedule : [{ time: "", text: "" }]).map(row));
@@ -56,11 +76,12 @@ function fill(ev) {
   slugTouched = !!ev;
   dirty = false;
 }
-function open(ev) {
+function open(ev, type = "event") {
   current = ev || null;
+  $("type-pick").hidden = true;
   $("editor").hidden = false; $("main").classList.add("editing"); msg("");
-  fill(ev);
-  $("h-edit").textContent = ev ? ev.content.title : "กิจกรรมใหม่";
+  fill(ev, type);
+  $("h-edit").textContent = ev ? ev.content.title : type === "practice" ? "นัดซ้อมใหม่" : "อีเวนต์ใหม่";
   $("state").textContent = ev ? "แก้ไขล่าสุด " + new Date(ev.updatedAt).toLocaleString("th-TH", { dateStyle: "medium", timeStyle: "short" }) : "กรอกแล้วกดบันทึก กิจกรรมจะยังไม่ขึ้นเว็บ";
   const locked = ev && (ev.status !== "draft" || ev.registrations > 0);
   $("slug").disabled = !!locked;
@@ -71,6 +92,7 @@ function open(ev) {
     $("view").href = SITE + "/events/" + ev.slug + "/";
     $("live-status").textContent = ev.status === "published" ? "แสดงอยู่" : ev.status === "archived" ? "เก็บเข้าคลังแล้ว" : "ยังไม่แสดง (ร่าง)";
     $("reg-status").textContent = ev.registrationOpen ? "เปิดอยู่" : "ปิดอยู่";
+    $("h-regs").textContent = WORD(isPractice(ev.content)).who;
     $("publish").hidden = ev.status === "published"; $("unpublish").hidden = ev.status !== "published"; $("archive").hidden = ev.status === "archived";
     $("open").hidden = ev.registrationOpen || ev.status !== "published"; $("close").hidden = !ev.registrationOpen;
   }
@@ -98,12 +120,22 @@ async function regs(ev) {
   $("regs-count").textContent = "กำลังโหลด…"; $("regs").replaceChildren();
   try {
     const { registrations } = await api(BASE + "/" + ev.id + "/registrations");
-    $("regs-count").textContent = registrations.length ? registrations.length + " คน" : "ยังไม่มีคนสมัคร";
-    $("regs").replaceChildren(...registrations.map((r) => { const tr = el("tr"); [r.reference, r.fullName, r.nickname || "–", r.age, EXP[r.experience] || r.experience, r.mediaConsent ? "ได้" : "ไม่ได้"].forEach((v, i) => { const td = el("td", "", String(v)); td.dataset.label = REG_COLS[i]; tr.append(td); }); return tr; }));
+    const p = isPractice(ev.content), w = WORD(p);
+    $("regs-count").textContent = registrations.length ? registrations.length + " คน" : w.none;
+    // A practice run asks fewer things, so its table has fewer columns.
+    const cols = p ? [w.ref, "ชื่อ", "ใช้รูปได้"] : REG_COLS;
+    $("regs-head").replaceChildren(...cols.map((t) => el("th", "", t)));
+    $("regs").replaceChildren(...registrations.map((r) => {
+      const tr = el("tr");
+      const vals = p ? [r.reference, r.fullName, r.mediaConsent ? "ได้" : "ไม่ได้"]
+        : [r.reference, r.fullName, r.nickname || "–", r.age ?? "–", EXP[r.experience] || r.experience || "–", r.mediaConsent ? "ได้" : "ไม่ได้"];
+      vals.forEach((v, k) => { const td = el("td", "", String(v)); td.dataset.label = cols[k]; tr.append(td); });
+      return tr;
+    }));
   } catch (e) { $("regs-count").textContent = e.userMessage || errText(e); }
 }
 function read() {
-  const content = { kind: document.querySelector("input[name=kind]:checked").value, schedule: [] };
+  const content = { kind: document.querySelector("input[name=kind]:checked").value, type: typeNow(), schedule: [] };
   for (const k of TEXT) content[k] = $(k).value;
   for (const k of NUM) content[k] = $(k).value.trim() === "" ? null : $(k).value.trim();
   if (content.fee === null) content.fee = 0;
@@ -117,7 +149,11 @@ $("bring-items").replaceChildren(...BRING.map(([k, t]) => { const l = el("label"
 $("add-row").onclick = () => { if ($("schedule").children.length < 20) { $("schedule").append(row()); dirty = true; } };
 $("form").addEventListener("input", () => { dirty = true; });
 $("form").addEventListener("change", () => { dirty = true; });
-$("new").onclick = () => { if (mayLeave()) open(null); };
+// "สร้างกิจกรรมใหม่" asks first: event or practice run. The choice can still be changed in the form.
+$("new").onclick = () => { if (!mayLeave()) return; dirty = false; $("type-pick").hidden = false; $("editor").hidden = true; $("main").classList.remove("editing"); $("type-pick").querySelector("button").focus(); };
+for (const b of document.querySelectorAll(".em-pick-btn")) b.onclick = () => open(null, b.dataset.type);
+$("pick-cancel").onclick = () => { $("type-pick").hidden = true; };
+for (const r of document.querySelectorAll("input[name=type]")) r.addEventListener("change", applyType);
 // Phones show the list or the editor, not both; this returns to the list.
 $("back").onclick = () => { if (!mayLeave()) return; dirty = false; current = null; $("editor").hidden = true; $("main").classList.remove("editing"); renderList(); window.scrollTo(0, 0); };
 $("form").addEventListener("submit", async (e) => {
@@ -152,11 +188,11 @@ async function setStatus(body, done) {
   try { const d = await api(BASE + "/" + current.id + "/status", { method: "POST", body }); msg(done); await load(d.event.id); }
   catch (e) { fail(e); }
 }
-$("publish").onclick = () => setStatus({ status: "published" }, "แสดงบนเว็บแล้ว (ยังไม่เปิดรับสมัคร)");
-$("unpublish").onclick = () => setStatus({ status: "draft" }, "ซ่อนจากเว็บแล้ว และปิดรับสมัครแล้ว");
+$("publish").onclick = () => setStatus({ status: "published" }, "แสดงบนเว็บแล้ว (ยัง" + (isPractice(current?.content) ? "ไม่เปิดลงชื่อ)" : "ไม่เปิดรับสมัคร)"));
+$("unpublish").onclick = () => setStatus({ status: "draft" }, "ซ่อนจากเว็บแล้ว และ" + WORD(isPractice(current?.content)).close + "แล้ว");
 $("archive").onclick = () => { if (confirm("เก็บกิจกรรมนี้เข้าคลัง? หน้าเว็บของกิจกรรมจะหายไป")) setStatus({ status: "archived" }, "เก็บเข้าคลังแล้ว"); };
-$("open").onclick = () => setStatus({ registrationOpen: true }, "เปิดรับสมัครแล้ว");
-$("close").onclick = () => setStatus({ registrationOpen: false }, "ปิดรับสมัครแล้ว");
+$("open").onclick = () => setStatus({ registrationOpen: true }, WORD(isPractice(current?.content)).open + "แล้ว");
+$("close").onclick = () => setStatus({ registrationOpen: false }, WORD(isPractice(current?.content)).close + "แล้ว");
 
 // Poster: shrink on the device first (phones take 5–12 MB photos), then upload as one JPEG.
 async function shrink(file) {
