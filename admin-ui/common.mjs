@@ -1,3 +1,4 @@
+import "./back-close.mjs";
 export const $ = (id) => document.getElementById(id);
 export async function api(path, { method = "GET", body } = {}) {
   const r = await fetch(path, { method, headers: body ? { "Content-Type": "application/json" } : {}, body: body ? JSON.stringify(body) : undefined, credentials: "same-origin" });

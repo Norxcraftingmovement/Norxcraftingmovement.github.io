@@ -157,7 +157,7 @@ const printAsset = (name) => {
   return new Response(a.text.replaceAll("/admin/assets/", "/admin/print/assets/"), { headers: { ...headers, "Cache-Control": "private, no-cache", "Content-Type": a.type } });
 };
 // Check-in desk (owner, or a check-in helper on their own phone). Separate paths and assets, same idea as printing.
-const CHECKIN_ASSETS = new Set(["checkin-app.mjs", "checkin.css", "style.css", "theme.css"]);
+const CHECKIN_ASSETS = new Set(["checkin-app.mjs", "back-close.mjs", "checkin.css", "style.css", "theme.css"]);
 const checkinAsset = (name) => {
   if (!(name in assets) || !(CHECKIN_ASSETS.has(name) || /^sarabun-[a-z]+-\d{3}-normal\.woff2$/.test(name))) return reply("NOT_FOUND", 404);
   const a = assets[name];

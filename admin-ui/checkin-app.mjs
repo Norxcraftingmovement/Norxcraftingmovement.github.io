@@ -1,3 +1,4 @@
+import "./back-close.mjs";
 // Check-in desk on a phone: a list like the printed sheet (number, full name, nickname, one tick).
 // A tap only ticks (or unticks) a person on this phone. Nothing is saved until staff press one Confirm button
 // for everyone ticked. Ticks not yet confirmed are kept on this phone (they survive a reload or switching apps),
