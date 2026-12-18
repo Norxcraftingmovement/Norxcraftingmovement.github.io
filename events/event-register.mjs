@@ -11,7 +11,12 @@ const success = box.querySelector("#registration-success");
 const feedback = box.querySelector("#form-feedback");
 const submit = form.querySelector("button[type=submit]");
 const sections = [...form.querySelectorAll("fieldset")];
-const fields = ["fullName", "nickname", "age", "phone", "emergencyName", "emergencyPhone", "emergencyRelationship", "experience", "termsAccepted", "safetyAccepted", "mediaConsent"];
+// Two forms (แมน, 18 Dec 2026): a full event form, or a short practice-run form. Send only the boxes this page has.
+const practice = box.dataset.type === "practice";
+const W = practice ? { submit: "ลงชื่อ", test: "ทดสอบลงชื่อ", open: "เปิดลงชื่อ", closedNow: "ตอนนี้ปิดลงชื่อ", closed: "ปิดลงชื่อแล้ว", word: "ลงชื่อ" }
+  : { submit: "ส่งใบสมัคร", test: "ทดสอบส่งใบสมัคร", open: "เปิดรับสมัคร", closedNow: "ตอนนี้ปิดรับสมัคร", closed: "ปิดรับสมัครแล้ว", word: "รับสมัคร" };
+const fields = ["fullName", "nickname", "age", "phone", "emergencyName", "emergencyPhone", "emergencyRelationship", "experience", "termsAccepted", "safetyAccepted", "mediaConsent"]
+  .filter((f) => form.elements.namedItem(f));
 const required = ["fullName", "emergencyName"];
 let open = false, submitting = false, test = false, identity;
 // Phones: a "สมัครเลย" button sits at the bottom of the screen while registration is open and the form is out of view.
@@ -20,7 +25,7 @@ let formInView = false;
 const syncJump = () => { if (jump) jump.hidden = !open || formInView || !success.hidden; };
 if (jump && "IntersectionObserver" in window) new IntersectionObserver((es) => { formInView = es.some((e) => e.isIntersecting); syncJump(); }, { rootMargin: "0px 0px -30% 0px" }).observe(box);
 
-const busy = (v) => { submitting = v; for (const s of sections) s.disabled = v || !open; submit.disabled = v || !open; submit.textContent = v ? "กำลังส่งข้อมูล…" : test ? "ทดสอบส่งใบสมัคร" : "ส่งใบสมัคร"; };
+const busy = (v) => { submitting = v; for (const s of sections) s.disabled = v || !open; submit.disabled = v || !open; submit.textContent = v ? "กำลังส่งข้อมูล…" : test ? W.test : W.submit; };
 const notice = (m) => { feedback.textContent = m; feedback.hidden = false; feedback.focus(); };
 function showClosed(message, detail) {
   open = false; status.classList.remove("is-open"); status.textContent = message;
@@ -31,7 +36,7 @@ function showClosed(message, detail) {
 function showOpen(s) {
   open = true; test = s.test === true;
   status.classList.add("is-open");
-  status.textContent = test ? "โหมดทดสอบ ใช้ข้อมูลสมมติเท่านั้น" : "เปิดรับสมัคร" + (s.spotsLeft !== null && s.spotsLeft !== undefined ? " · เหลือ " + s.spotsLeft + " ที่" : "");
+  status.textContent = test ? "โหมดทดสอบ ใช้ข้อมูลสมมติเท่านั้น" : W.open + (s.spotsLeft !== null && s.spotsLeft !== undefined ? " · เหลือ " + s.spotsLeft + " ที่" : "");
   closed.hidden = true; form.hidden = false; busy(false);
   syncJump();
 }
@@ -56,13 +61,13 @@ form.addEventListener("submit", async (event) => {
       form.reset(); identity = undefined; form.hidden = true; status.hidden = true;
       success.querySelector("#success-ref").textContent = res.reference;
       success.hidden = false; syncJump();
-      const h = success.querySelector("h3"); if (res.test) h.textContent = "ทดสอบลงทะเบียนสำเร็จ!"; h.focus();
+      const h = success.querySelector("h3"); if (res.test) h.textContent = practice ? "ทดสอบลงชื่อสำเร็จ!" : "ทดสอบลงทะเบียนสำเร็จ!"; h.focus();
       return;
     }
     if (res.error === "FULL") { showClosed("เต็มแล้ว", "ที่นั่งเต็มแล้ว ติดตามนัดถัดไปได้ทางเพจ NORX"); notice("ขออภัย ที่นั่งเต็มพอดี ข้อมูลที่กรอกยังอยู่ แต่ส่งไม่ได้"); }
-    else if (res.error === "CLOSED" || res.error === "PREVIEW") { showClosed("ปิดรับสมัครแล้ว"); notice("ตอนนี้ปิดรับสมัครแล้ว ข้อมูลที่กรอกยังอยู่ แต่ส่งไม่ได้"); }
+    else if (res.error === "CLOSED" || res.error === "PREVIEW") { showClosed(W.closed); notice("ตอนนี้" + W.closed + " ข้อมูลที่กรอกยังอยู่ แต่ส่งไม่ได้"); }
     else if (r.status === 429) notice("ส่งถี่เกินไป รอสักหนึ่งนาทีแล้วลองส่งอีกครั้ง");
-    else if (r.status === 400) notice("กรุณาตรวจข้อมูลที่กรอก และทำเครื่องหมายรับทราบทั้ง 2 ข้อ");
+    else if (r.status === 400) notice(practice ? "กรุณาตรวจข้อมูลที่กรอก และติ๊กช่องก่อนไปซ้อม" : "กรุณาตรวจข้อมูลที่กรอก และทำเครื่องหมายรับทราบทั้ง 2 ข้อ");
     else notice("บันทึกไม่สำเร็จ ข้อมูลยังอยู่ ลองส่งอีกครั้งได้");
   } catch { notice("ติดต่อระบบไม่ได้ ข้อมูลที่กรอกยังอยู่ ลองส่งอีกครั้งได้"); }
   finally { busy(false); }
@@ -76,6 +81,6 @@ try {
   const s = await r.json();
   if (r.ok && s.open === true) showOpen(s);
   else if (s.reason === "FULL") showClosed("เต็มแล้ว", "ที่นั่งเต็มแล้ว ติดตามนัดถัดไปได้ทางเพจ NORX");
-  else if (s.reason === "PREVIEW") showClosed("หน้าทดลอง ยังไม่รับสมัครจริง", "หน้านี้เป็นหน้าทดลองของทีมงาน ฟอร์มจริงอยู่บน norxcraftingmovement.com");
-  else showClosed("ตอนนี้ปิดรับสมัคร");
-} catch { showClosed("ตรวจสอบการรับสมัครไม่ได้ในขณะนี้"); }
+  else if (s.reason === "PREVIEW") showClosed("หน้าทดลอง ยังไม่" + W.word + "จริง", "หน้านี้เป็นหน้าทดลองของทีมงาน ฟอร์มจริงอยู่บน norxcraftingmovement.com");
+  else showClosed(W.closedNow);
+} catch { showClosed("ตรวจสอบการ" + W.word + "ไม่ได้ในขณะนี้"); }

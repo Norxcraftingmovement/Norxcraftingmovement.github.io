@@ -6,6 +6,10 @@ export class EventInputError extends Error {}
 const bad = (m) => { throw new EventInputError(m); };
 
 export const KINDS = { trail: "เทรล", road: "ถนน" };
+// Two kinds of meetup (แมน, 18 Dec 2026): a full event with a sign-up form, or a practice run with a short sign-up.
+// Events made before this have no type and count as "event".
+export const TYPES = { event: "อีเวนต์", practice: "นัดซ้อม" };
+export const typeOf = (c) => (c?.type === "practice" ? "practice" : "event");
 export const STATUSES = ["draft", "published", "archived"];
 // Paths that already exist as static pages on the website. An event may not take one of these slugs.
 export const RESERVED_SLUGS = new Set(["move-kids-2026", "new", "list", "e", "admin", "community", "events"]);
@@ -35,6 +39,8 @@ const realDate = (s) => { const m = DATE.exec(s); if (!m) return false; const d 
 export function cleanContent(raw) {
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) bad("ข้อมูลกิจกรรมไม่ถูกต้อง");
   const c = {};
+  c.type = raw.type === undefined || raw.type === null || raw.type === "" ? "event" : raw.type;
+  if (!(c.type in TYPES)) bad("เลือกแบบของนัด: อีเวนต์ หรือ นัดซ้อม");
   c.title = line(raw.title, 120, "ชื่อกิจกรรม", true);
   c.subtitle = line(raw.subtitle, 160, "คำโปรย");
   if (!(raw.kind in KINDS)) bad("เลือกประเภทวิ่ง: เทรล หรือ ถนน");
@@ -73,6 +79,8 @@ export function cleanContent(raw) {
   c.schedule = sched.map((s) => ({ time: line(s?.time, 5, "เวลาในกำหนดการ"), text: line(s?.text, 160, "รายการในกำหนดการ") }))
     .filter((s) => s.time || s.text);
   for (const s of c.schedule) if (s.time && !TIME.test(s.time)) bad("เวลาในกำหนดการใช้รูปแบบ 06:00");
+  // A practice run has no fee and no partner (the admin form hides those boxes).
+  if (c.type === "practice") { c.fee = 0; c.feeNote = ""; c.partner = ""; }
   return c;
 }
 
@@ -190,9 +198,13 @@ export async function publicGet(db, slug, now = Date.now()) {
 const FIELDS = { fullName: [120, true], nickname: [60, false], phone: [25, true], emergencyName: [120, true], emergencyPhone: [25, true], emergencyRelationship: [60, false] };
 export const EXPERIENCE = ["regular", "some", "new"];
 const KEY = /^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i;
-/** Returns clean sign-up data or null (the form is ours, so any mismatch is a bad request, not a user message). */
-export function cleanRegistration(b) {
+// Practice-run sign-up: name, phone, an emergency contact, one safety tick and the optional photo consent.
+const PRACTICE_FIELDS = { fullName: [120, true], phone: [25, true], emergencyName: [120, true], emergencyPhone: [25, true] };
+/** Returns clean sign-up data or null (the form is ours, so any mismatch is a bad request, not a user message).
+ *  type is the event's type: "event" (full form) or "practice" (short form). */
+export function cleanRegistration(b, type = "event") {
   if (!b || typeof b !== "object" || Array.isArray(b) || typeof b.key !== "string" || !KEY.test(b.key)) return null;
+  if (type === "practice") return cleanPractice(b);
   const allowed = new Set([...Object.keys(FIELDS), "key", "age", "experience", "termsAccepted", "safetyAccepted", "mediaConsent"]);
   if (Object.keys(b).some((k) => !allowed.has(k))) return null;
   const d = { key: b.key.toLowerCase() };
@@ -209,6 +221,23 @@ export function cleanRegistration(b) {
   d.experience = b.experience;
   if (b.termsAccepted !== true || b.safetyAccepted !== true) return null;
   d.termsAccepted = true; d.safetyAccepted = true;
+  if (b.mediaConsent !== undefined && typeof b.mediaConsent !== "boolean") return null;
+  d.mediaConsent = b.mediaConsent === true;
+  return d;
+}
+function cleanPractice(b) {
+  const allowed = new Set([...Object.keys(PRACTICE_FIELDS), "key", "safetyAccepted", "mediaConsent"]);
+  if (Object.keys(b).some((k) => !allowed.has(k))) return null;
+  const d = { key: b.key.toLowerCase(), type: "practice" };
+  for (const [k, [max, req]] of Object.entries(PRACTICE_FIELDS)) {
+    const v = b[k] === undefined ? "" : b[k];
+    if (typeof v !== "string") return null;
+    d[k] = v.trim().replace(/\s+/g, " ");
+    if ((req && !d[k]) || d[k].length > max) return null;
+  }
+  for (const k of ["phone", "emergencyPhone"]) { d[k] = d[k].replace(/[\s().-]/g, ""); if (!/^\+?[0-9]{7,15}$/.test(d[k])) return null; }
+  if (b.safetyAccepted !== true) return null;
+  d.safetyAccepted = true;
   if (b.mediaConsent !== undefined && typeof b.mediaConsent !== "boolean") return null;
   d.mediaConsent = b.mediaConsent === true;
   return d;

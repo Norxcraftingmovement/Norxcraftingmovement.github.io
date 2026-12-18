@@ -174,3 +174,26 @@ test("things to bring: ticked items show as a list, the free text follows, unkno
   assert.match(old, /<h3>สิ่งที่ต้องเตรียม<\/h3><p>ข้อความเดิมแบบพิมพ์<\/p>/, "older events keep their typed text");
   await assert.rejects(cat.adminCreate(db, "t", { slug: "bring-bad", content: content({ bringItems: ["rocket"] }) }, NOW), /สิ่งที่ต้องเตรียม/);
 });
+
+test("practice run: short sign-up form, practice wording, no fee; older events stay full events", async () => {
+  const { env, db, s } = setup();
+  const ev = await make(db, { slug: "practice-run", type: "practice", fee: 300, feeNote: "ค่าสมัครสมมติ", partner: "แบรนด์สมมติ" });
+  assert.equal(ev.content.type, "practice"); assert.equal(ev.content.fee, 0); assert.equal(ev.content.feeNote, ""); assert.equal(ev.content.partner, "");
+  const old = await make(db, { slug: "old-event" }); assert.equal(old.content.type, "event", "no type = full event");
+  await assert.rejects(cat.adminCreate(db, "t", { slug: "bad-type", content: content({ type: "party" }) }, NOW), /อีเวนต์ หรือ นัดซ้อม/);
+  const html = await (await req(env, PROD + "/events/practice-run/")).text();
+  assert.match(html, /data-type="practice"/); assert.match(html, /<h2 id="register-title">ลงชื่อไปซ้อม<\/h2>/);
+  assert.doesNotMatch(html, /name="age"|name="experience"|name="termsAccepted"|ค่าสมัคร/);
+  assert.match(html, /name="safetyAccepted"/); assert.match(html, />ลงชื่อ<\/button>/);
+  const full = await (await req(env, PROD + "/events/old-event/")).text();
+  assert.match(full, /data-type="event"/); assert.match(full, /name="age"/); assert.match(full, />ส่งใบสมัคร<\/button>/);
+  const short = { key: crypto.randomUUID(), fullName: "ทดสอบ ซ้อม", phone: "0800000000", emergencyName: "ผู้ติดต่อ สมมติ", emergencyPhone: "0800000001", safetyAccepted: true, mediaConsent: true };
+  let r = await post(env, PROD, "practice-run", short); assert.equal(r.status, 201);
+  assert.equal((await post(env, PROD, "practice-run", { ...short, key: crypto.randomUUID(), safetyAccepted: false })).status, 400);
+  assert.equal((await post(env, PROD, "practice-run", { ...short, key: crypto.randomUUID(), emergencyPhone: "" })).status, 400);
+  assert.equal((await post(env, PROD, "practice-run", person())).status, 400, "the full form is refused on a practice run");
+  assert.equal((await post(env, PROD, "old-event", { ...short, key: crypto.randomUUID() })).status, 400, "the short form is refused on a full event");
+  const payload = JSON.parse(s.prepare("SELECT payload FROM event_registrations").get().payload);
+  assert.deepEqual(Object.keys(payload).sort(), ["emergencyName", "emergencyPhone", "fullName", "mediaConsent", "phone", "safetyAccepted", "type"]);
+  const rows = await cat.adminRegistrations(db, ev.id); assert.equal(rows[0].fullName, "ทดสอบ ซ้อม");
+});

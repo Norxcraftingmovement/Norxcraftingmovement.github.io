@@ -87,7 +87,7 @@ async function registration(request, env, url, slug, now) {
     const text = await request.text();
     if (text.length > 4096) return json({ error: "TOO_LARGE" }, 413);
     let body; try { body = JSON.parse(text); } catch { return json({ error: "BAD_REQUEST" }, 400); }
-    const data = cat.cleanRegistration(body);
+    const data = cat.cleanRegistration(body, cat.typeOf(ev.content));
     if (!data) return json({ error: "BAD_REQUEST" }, 400);
     const r = await cat.register(env.EVENTS_DB, slug, data, now);
     if (r.error) return json({ error: r.error }, r.error === "NOT_FOUND" ? 404 : r.error === "UNAVAILABLE" ? 503 : 409);
