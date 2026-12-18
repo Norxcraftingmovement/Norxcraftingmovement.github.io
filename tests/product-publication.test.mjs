@@ -72,3 +72,17 @@ test('[Claude] a publication saved with a listed compatible older template still
  head.rendererVersion='unknown';sqlite.prepare('UPDATE settings SET value=? WHERE key=?').run(JSON.stringify(head),key);
  await assert.rejects(publishedProduct(env,'drop03'),/Unsupported/);
 });
+test('published product photos open in the in-page viewer; admin preview keeps plain images',async()=>{
+  const {productTemplate}=await import('../admin-ui/product-template.mjs');
+  for(const slug of ['drop03','drop02']){
+    const fx=productSource.fixtures[slug];if(!fx)continue;
+    const c={slug,name:'x',shortName:'x',prices:{short:1},themeId:fx.themeId};
+    const pub=productTemplate(c,'',fx,{published:true});
+    assert.ok(pub.includes('<section class="section" id="photos" data-photo-viewer>'));
+    assert.ok(pub.includes('<script src="/assets/editorial/norx-overlay.js" defer></script>'));
+    assert.ok((pub.match(/<figure><div><a href="\/assets\/[^"]+\.(jpg|png|webp)"><img/g)||[]).length>0);
+    assert.ok(!/class="hero-image"><a/.test(pub));
+    const pv=productTemplate(c,'',fx);
+    assert.ok(!pv.includes('data-photo-viewer')&&!/<figure><div><a href=/.test(pv));
+  }
+});

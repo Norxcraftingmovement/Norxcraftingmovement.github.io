@@ -16,8 +16,10 @@ export function productTemplate(p, cover = "", fixture = null, {published=false}
       .replace('<a aria-disabled="true">EVENTS</a>','<a href="/events/">EVENTS</a>').replace('<a aria-disabled="true">COMMUNITY</a>','<a href="/community/">COMMUNITY</a>').replace('<a aria-disabled="true">ABOUT</a>','<a href="/#roots">ABOUT</a>')
       .replace('<span class="cart-btn">พรีวิวส่วนตัว</span>','<a class="cart-btn" href="/cart/" data-internal>ตะกร้า <span data-cart-count>0</span></a>')
       .replace(/<section class="section" id="order">[\s\S]*?<\/section>/,order)
+      .replace('<section class="section" id="photos">','<section class="section" id="photos" data-photo-viewer>')
+      .replace(/<figure><div><img src="([^"]+)"([^>]*)><\/div>/g,'<figure><div><a href="$1"><img src="$1"$2></a></div>')
       .replace(/\/api\/admin\/product-images\//g,'/api/site/media/')
-      .replace('</body>','<script src="/api/site/assets/product-runtime-'+escape(p.slug)+'.js"></script><script src="/shop.js?v=5"></script></body>');
+      .replace('</body>','<script src="/api/site/assets/product-runtime-'+escape(p.slug)+'.js"></script><script src="/shop.js?v=5"></script><script src="/assets/editorial/norx-overlay.js" defer></script></body>');
   }
   const theme = PRODUCT_THEMES.find(t=>t.id === (p.themeId || fixture?.themeId || defaultProductTheme(p.slug))) || PRODUCT_THEMES[0];
   const source = fixture?.slug === p.slug ? fixture : null;
