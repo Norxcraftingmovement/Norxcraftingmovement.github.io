@@ -94,3 +94,11 @@
 .ci-page.has-bar main{padding-bottom:96px}
 .ci-page.has-bar .ci-toast{bottom:calc(86px + env(safe-area-inset-bottom))}
 @media print{.ci-bar{display:none!important}}
+/* Meetup picker (/admin/checkin/ with no ?e=): one big card per meetup. */
+.ci-pick-head{font-size:13px;font-weight:700;color:#6b6a63;margin:18px 2px 4px;letter-spacing:.02em}
+.ci-pick-link{display:grid;gap:4px;padding:14px 16px;border-radius:12px;background:#fff;border:1px solid #dcd8cc;color:#1a1a18;text-decoration:none;min-height:44px}
+.ci-pick-link:active{background:#ece8dc}
+.ci-pick-link:focus-visible{outline:3px solid #e5531a;outline-offset:2px}
+.ci-pick-link strong{font-size:17px;line-height:1.3}
+.ci-pick-meta{font-size:14px;color:#55544e}
+.ci-pick-count{font-size:14px;font-weight:700}

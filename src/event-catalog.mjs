@@ -80,6 +80,8 @@ export function cleanContent(raw) {
   c.bringItems = BRING_ITEMS.map(([k]) => k).filter((k) => picked.includes(k));
   if (picked.some((k) => !BRING_KEYS.has(k))) bad("รายการสิ่งที่ต้องเตรียมไม่ถูกต้อง");
   c.partner = line(raw.partner, 80, "ผู้ร่วมจัด / สปอนเซอร์");
+  // What staff hand out at check-in (for example a sponsor coupon). Admin only: the check-in desk shows a tick for it.
+  c.gift = line(raw.gift, 40, "ของแจกตอนเช็กอิน");
   c.hashtag = line(raw.hashtag, 60, "แฮชแท็ก").replace(/^#*/, "");
   if (c.hashtag && !/^[\p{L}\p{N}\p{M}_]+$/u.test(c.hashtag)) bad("แฮชแท็กใช้ตัวอักษรหรือตัวเลขติดกัน ไม่มีช่องว่าง");
   c.cutoff = line(raw.cutoff, 16, "ปิดรับสมัคร");
@@ -105,7 +107,7 @@ export function cleanContent(raw) {
   }).filter((r) => r.name || r.point || r.note || r.source);
   for (const r of c.nearby) if (!r.name) bad("กรอกชื่อที่กินที่พักให้ครบทุกแถว");
   // A practice run has no fee and no partner (the admin form hides those boxes).
-  if (c.type === "practice") { c.fee = 0; c.feeNote = ""; c.partner = ""; }
+  if (c.type === "practice") { c.fee = 0; c.feeNote = ""; c.partner = ""; c.gift = ""; }
   return c;
 }
 

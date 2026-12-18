@@ -10,7 +10,7 @@ import { getHome, reviewHome, publishHome } from "./website-home.mjs";
 import { saveHomeRequest, websiteJson } from "./website-home-request.mjs";
 import { siteStats } from "./site-stats.mjs";
 import * as eventManager from "./event-manager.mjs";
-import { checkinGift, checkinList, checkinSet, walkinAdd, walkinRemove } from "./event-checkin.mjs";
+import { checkinEvents, checkinGift, checkinList, checkinSet, walkinAdd, walkinRemove } from "./event-checkin.mjs";
 
 import { productPublicationState, reviewProduct, publishProduct } from "./product-publication.mjs";
 import { saveContentRequest } from "./product-content-request.mjs";
@@ -168,11 +168,12 @@ const checkinPage = () => new Response(assets["checkin.html"].text.replaceAll("/
 const checkinRoutes = [
   ["GET", /^\/admin\/checkin\/?$/, "page", checkinPage],
   ["GET", /^\/admin\/checkin\/assets\/([A-Za-z0-9._-]+)$/, "asset", (r, env, a, m) => checkinAsset(m[1])],
-  ["GET", /^\/api\/admin\/checkin\/move-kids-2026$/, "api", (r, env) => checkinList(env, "move-kids-2026")],
-  ["POST", /^\/api\/admin\/checkin\/move-kids-2026$/, "write", (r, env) => checkinSet(r, env, "move-kids-2026")],
-  ["POST", /^\/api\/admin\/checkin\/move-kids-2026\/gift$/, "write", (r, env) => checkinGift(r, env, "move-kids-2026")],
-  ["POST", /^\/api\/admin\/checkin\/move-kids-2026\/walkin$/, "write", (r, env) => walkinAdd(r, env, "move-kids-2026")],
-  ["POST", /^\/api\/admin\/checkin\/move-kids-2026\/walkin-remove$/, "write", (r, env) => walkinRemove(r, env, "move-kids-2026")],
+  ["GET", /^\/api\/admin\/checkin$/, "api", (r, env) => checkinEvents(env)],
+  ["GET", /^\/api\/admin\/checkin\/e\/([a-z0-9-]{3,60})$/, "api", (r, env, a, m) => checkinList(env, m[1])],
+  ["POST", /^\/api\/admin\/checkin\/e\/([a-z0-9-]{3,60})$/, "write", (r, env, a, m) => checkinSet(r, env, m[1])],
+  ["POST", /^\/api\/admin\/checkin\/e\/([a-z0-9-]{3,60})\/gift$/, "write", (r, env, a, m) => checkinGift(r, env, m[1])],
+  ["POST", /^\/api\/admin\/checkin\/e\/([a-z0-9-]{3,60})\/walkin$/, "write", (r, env, a, m) => walkinAdd(r, env, m[1])],
+  ["POST", /^\/api\/admin\/checkin\/e\/([a-z0-9-]{3,60})\/walkin-remove$/, "write", (r, env, a, m) => walkinRemove(r, env, m[1])],
 ];
 const printRoutes = [
   ["GET", /^\/admin\/print\/?$/, "page", () => page("print.html")],

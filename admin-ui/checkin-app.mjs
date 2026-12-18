@@ -4,15 +4,17 @@
 // a bar at the bottom keeps counting them, and leaving the page with ticks unconfirmed asks first.
 // Confirmed changes are sent in the background and retried while the signal is weak; they too are kept on this
 // phone until they reach the server (a walk-in's name is among them until then), so nothing is lost if the page closes.
+// Works for every meetup made in the event manager (sign-ups have NX- numbers).
 // Extras, when the event database has them: a "received the give-away" tick and people registered at the venue.
 // Built for a queue at the table: type part of a name, tap once, the search clears for the next person.
-const SLUG = "move-kids-2026";
-const API = "/api/admin/checkin/" + SLUG;
+// Which meetup: /admin/checkin/?e=<slug>. Without one the page lists the meetups to pick from.
+const SLUG = (() => { const v = new URLSearchParams(location.search).get("e") || ""; return /^[a-z0-9][a-z0-9-]{1,58}[a-z0-9]$/.test(v) ? v : ""; })();
+const API = "/api/admin/checkin/e/" + SLUG;
 const QKEY = "norx-checkin-queue-v2:" + SLUG;
 const DKEY = "norx-checkin-draft-v1:" + SLUG;
 const $ = (id) => document.getElementById(id);
 const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text !== undefined) n.textContent = text; return n; };
-const MK = /^MK-[A-F0-9]{12}$/, WK = /^WK-[A-F0-9]{12}$/;
+const MK = /^NX-[A-HJ-NP-Z2-9]{6}$/, WK = /^WK-[A-F0-9]{12}$/;
 
 let server = [], extras = false, giftLabel = null, loaded = false, filter = "all", query = "", flushing = false, retryTimer = 0, toastTimer = 0, undo = null, online = true;
 let queue = readQueue();
@@ -280,6 +282,7 @@ async function load() {
     online = true;
     if (!data.connected) notice("ยังไม่ได้เชื่อมกับรายชื่อกิจกรรม");
     $("ci-event").textContent = data.title + " · เช็กอิน";
+    if (data.type === "practice") $("ci-count-label").textContent = "ลงชื่อไว้ มาแล้ว";
     document.title = "NORX | เช็กอิน " + data.title;
     server = data.rows; extras = !!data.extras; giftLabel = data.gift || null; loaded = true;
   } catch { online = false; if (!loaded) notice("โหลดรายชื่อไม่ได้ ตรวจสัญญาณแล้วดึงหน้าลงเพื่อโหลดใหม่"); }
@@ -327,6 +330,38 @@ $("ci-print").onclick = () => {
   window.print();
 };
 
+
+// No meetup picked yet: list the ones that can be checked in, nearest date first among those still to come.
+async function picker() {
+  for (const sel of [".ci-count", ".ci-search", ".ci-filter", ".ci-foot"]) document.querySelector(sel).hidden = true;
+  $("ci-print").hidden = true; $("ci-walkin").hidden = true;
+  $("ci-event").textContent = "เช็กอิน · เลือกนัด"; $("ci-sync").textContent = "";
+  const list = $("ci-list"); list.setAttribute("aria-label", "นัดที่เช็กอินได้");
+  try {
+    const r = await fetch("/api/admin/checkin", { credentials: "same-origin", cache: "no-store" });
+    if (r.status === 403) { notice("ต้องล็อกอินใหม่ ปิดแล้วเปิดหน้านี้อีกครั้ง"); return; }
+    const data = await r.json();
+    if (!r.ok || !data.ok) throw new Error("load");
+    if (!data.extras) notice("ยังไม่ได้เปิดใช้การเช็กอินในฐานข้อมูล ดูรายชื่อได้ แต่ยังติ๊กไม่ได้");
+    const today = new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10);
+    const next = data.events.filter((e) => e.date >= today).sort((a, b) => a.date.localeCompare(b.date)), past = data.events.filter((e) => e.date < today);
+    const item = (e) => {
+      const li = el("li", "ci-pick"), a = el("a", "ci-pick-link");
+      a.href = "?e=" + encodeURIComponent(e.slug);
+      a.append(el("strong", "", e.title), el("span", "ci-pick-meta", thaiDate(e.date) + " · " + (e.type === "practice" ? "นัดซ้อม" : "อีเวนต์")),
+        el("span", "ci-pick-count", (e.type === "practice" ? "ลงชื่อ " : "สมัคร ") + e.registered + " · มาแล้ว " + (e.arrived + e.walkins)));
+      li.append(a); return li;
+    };
+    const head = (t) => { const li = el("li", "ci-pick-head", t); li.setAttribute("aria-hidden", "true"); return li; };
+    list.replaceChildren(...(next.length ? [head("กำลังจะมาถึง"), ...next.map(item)] : []), ...(past.length ? [head("ผ่านไปแล้ว"), ...past.map(item)] : []));
+    if (!data.events.length) { $("ci-empty").hidden = false; $("ci-empty").textContent = "ยังไม่มีนัดที่เปิดแสดง สร้างนัดในหน้ากิจกรรมก่อน"; }
+  } catch { notice("โหลดรายการนัดไม่ได้ ตรวจสัญญาณแล้วดึงหน้าลงเพื่อโหลดใหม่"); }
+}
+const MONTHS = ["ม.ค.", "ก.พ.", "มี.ค.", "เม.ย.", "พ.ค.", "มิ.ย.", "ก.ค.", "ส.ค.", "ก.ย.", "ต.ค.", "พ.ย.", "ธ.ค."];
+function thaiDate(d) { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(d || ""); return m ? Number(m[3]) + " " + MONTHS[Number(m[2]) - 1] + " " + (Number(m[1]) + 543) : d; }
+
+if (!SLUG) picker(); else {
+$("ci-back").href = "/admin/checkin/"; $("ci-back").textContent = "นัดทั้งหมด";
 $("ci-q").addEventListener("input", (e) => { query = e.target.value.trim(); $("ci-clear").hidden = !e.target.value; render(); });
 $("ci-clear").onclick = () => { query = ""; $("ci-q").value = ""; $("ci-clear").hidden = true; render(); $("ci-q").focus(); };
 for (const b of document.querySelectorAll(".ci-filter button")) b.onclick = () => {
@@ -341,3 +376,4 @@ setInterval(() => { if (document.visibilityState === "visible" && !flushing && !
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") { load(); flush(); } });
 
 load().then(() => { if (queue.length) flush(); });
+}
