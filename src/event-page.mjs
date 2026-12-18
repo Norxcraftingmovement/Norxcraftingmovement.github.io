@@ -163,7 +163,7 @@ export function renderEventPage(ev, origin = "https://norxcraftingmovement.com")
 </head>
 <body class="v9-skin">
   <a class="skip" href="#main">ข้ามไปเนื้อหา</a>
-  <header class="hdr bar"><div class="in"><a class="logo" href="/" aria-label="NORX หน้าแรก"><img decoding="async" src="/assets/editorial/logo-white.png" alt="NORX Crafting Movement" width="96" height="32"></a><div class="hr"><nav class="hnav" aria-label="เมนูหลัก"><a href="/#shop">Shop</a><a href="/events/" aria-current="page">Events</a><a href="/community/">Community</a><a href="/story/">About</a></nav><a class="hb" href="/cart/" data-internal>ตะกร้า</a><button type="button" class="hb mbtn" aria-expanded="false" aria-controls="norx-menu">เมนู</button></div></div></header><div class="menu" id="norx-menu" role="dialog" aria-modal="true" aria-label="เมนู" hidden><div class="in">
+  <header class="hdr bar"><div class="in"><a class="logo" href="/" aria-label="NORX หน้าแรก"><img decoding="async" src="/assets/editorial/logo-white.png" alt="NORX Crafting Movement" width="96" height="32"></a><div class="hr"><nav class="hnav" aria-label="เมนูหลัก"><a href="/#shop">Shop</a><a href="/events/" aria-current="page">Events</a><a href="/community/">Community</a><a href="/story/">About</a></nav><a class="hb" href="/cart/" data-internal>ตะกร้า<span class="cc">(<span data-cart-count>0</span>)</span></a><button type="button" class="hb mbtn" aria-expanded="false" aria-controls="norx-menu">เมนู</button></div></div></header><div class="menu" id="norx-menu" role="dialog" aria-modal="true" aria-label="เมนู" hidden><div class="in">
 <div class="top"><a href="/" data-internal aria-label="NORX หน้าแรก"><img src="/assets/editorial/logo-white.png" alt="NORX Crafting Movement" width="96" height="32"></a><button type="button" class="hb mclose">ปิด</button></div>
 <ul class="mlist">
 <li><a class="mbig" href="/#shop">Shop</a><div class="msub"><a href="/home-terrain/" data-internal>Home Terrain</a><a href="/woven-stride/" data-internal>Woven Stride</a><a href="/help/" data-internal>วิธีสั่งซื้อ</a></div></li>
@@ -171,7 +171,7 @@ export function renderEventPage(ev, origin = "https://norxcraftingmovement.com")
 <li><a class="mbig" href="/community/" data-internal>Community</a><div class="msub"><a href="/community/" data-internal>ภาพกิจกรรม</a></div></li>
 <li><a class="mbig" href="/story/" data-internal>About</a><div class="msub"><a href="/story/" data-internal>เรื่องของ NORX</a></div></li>
 </ul>
-<div class="mfoot"><a class="msecondary" href="/cart/" data-internal>ตะกร้า</a><a class="msecondary" href="${PAGE_FB}" target="_blank" rel="noopener noreferrer">ทักแชทเพจ NORX</a></div>
+<div class="mfoot"><a class="msecondary" href="/cart/" data-internal>ตะกร้า (<span data-cart-count>0</span>)</a><a class="msecondary" href="${PAGE_FB}" target="_blank" rel="noopener noreferrer">ทักแชทเพจ NORX</a></div>
 </div></div><main id="main">
     <section class="detail-head">
       <a class="back" href="/events/">กิจกรรมทั้งหมด</a>
@@ -264,7 +264,7 @@ ${P ? practiceForm(c) : `          <p class="form-intro">ช่องที่�
   </main>
   <footer class="ft"><div class="in"><div class="grid"><div><p class="lab">NORX : Crafting Movement</p><p class="root">Rooted in<br>Chiang Rai.</p><div class="cbox"><p style="font-size:16px;font-weight:700;line-height:1.5">สอบถามเรื่องไซส์ การสั่งซื้อ หรือกิจกรรมวิ่ง</p><a href="${PAGE_FB}" target="_blank" rel="noopener noreferrer">ทักแชทเพจ NORX</a></div></div><nav class="fnav" aria-label="ลิงก์ท้ายหน้า"><div><p class="h">Shop</p><ul><li><a href="/home-terrain/" data-internal>Home Terrain</a></li><li><a href="/woven-stride/" data-internal>Woven Stride</a></li><li><a href="/help/" data-internal>วิธีสั่งซื้อและจัดส่ง</a></li><li><a href="/cart/" data-internal>ตะกร้า</a></li></ul></div><div><p class="h">Events</p><ul><li><a href="/events/#upcoming" data-internal>นัดวิ่งครั้งถัดไป</a></li><li><a href="/events/" data-internal>กิจกรรมทั้งหมด</a></li></ul></div><div><p class="h">Community</p><ul><li><a href="/community/" data-internal>ภาพกิจกรรม</a></li><li><a href="${PAGE_FB}" target="_blank" rel="noopener noreferrer">Facebook</a></li><li><a href="https://www.instagram.com/norx.craftingmovement/" target="_blank" rel="noopener noreferrer">Instagram</a></li></ul></div><div><p class="h">About</p><ul><li><a href="/story/" data-internal>เรื่องของ NORX</a></li></ul></div></nav></div><div class="fbot"><img decoding="async" src="/assets/editorial/logo-white.png" alt="NORX Crafting Movement" width="120" height="40"><p>Road · Trail · Community</p></div></div></footer>
   <script type="module" src="/events/event-register.mjs"></script>
-<script src="/assets/editorial/v9-menu.js" defer></script></body>
+<script>window.NORX_API="/api/orders";window.NORX_PAGE={"root":"/"};</script><script src="/shop.js?v=5"></script><script src="/assets/editorial/v9-menu.js" defer></script></body>
 </html>
 `;
 }
