@@ -133,10 +133,15 @@ test("closed sign-up: the page still opens, but nothing invites people to sign u
 
 test("chat room link: shown as a button only when set, https only", async () => {
   const { env, db } = setup();
-  await make(db, { slug: "with-chat", chatUrl: "https://m.me/ch/TESTROOM/" });
-  await make(db, { slug: "no-chat" });
+  await make(db, { slug: "with-chat", chatUrl: "https://m.me/ch/TESTROOM/", mapUrl: "https://maps.example.com/meet" });
+  await make(db, { slug: "no-chat", mapUrl: "https://maps.example.com/meet" });
   const withChat = await (await req(env, PROD + "/events/with-chat/")).text();
   assert.equal((withChat.match(/href="https:\/\/m\.me\/ch\/TESTROOM\/"[^>]*><svg class="chat-icon"[^]*?<\/svg><span>เข้าห้องพูดคุยของนัดนี้</g) || []).length, 2, "info section + after sign-up, each with the Messenger icon");
+  const done = withChat.slice(withChat.indexOf('id="registration-success"'));
+  assert.ok(done.indexOf("เข้าห้องพูดคุยของนัดนี้") < done.indexOf("เปิดแผนที่จุดนัด"), "after sign-up, the chat room comes first");
+  assert.match(done, /<a class="button outline" href="[^"]*"[^>]*>เปิดแผนที่จุดนัด/, "map is the outlined second button when there is a chat room");
+  const noChatPage = await (await req(env, PROD + "/events/no-chat/")).text();
+  assert.match(noChatPage.slice(noChatPage.indexOf('id="registration-success"')), /<a class="button" href="[^"]*"[^>]*>เปิดแผนที่จุดนัด/, "map stays the main button without a chat room");
   assert.match(withChat, /class="chat-icon"[^>]*><path fill="currentColor"/, "icon takes the button's text colour");
   await make(db, { slug: "line-chat", chatUrl: "https://line.me/R/ti/g/TESTGROUP" });
   await make(db, { slug: "other-chat", chatUrl: "https://chat.example.com/room" });
@@ -188,6 +193,11 @@ test("practice run: short sign-up form, practice wording, no fee; older events s
   const form = html.slice(html.indexOf('id="register"'));
   assert.match(form, /<ul class="bring"><li>เป้น้ำหรือขวดน้ำ<\/li><li>ไฟฉายคาดหัว<\/li><li>น้ำอย่างน้อย 500 ml<\/li><\/ul>/, "the sign-up form lists the run's things to bring");
   assert.match(form, /จะเตรียมของตามรายการนี้มาเอง/);
+  const css = (await import("node:fs")).readFileSync(new URL("../events/event-page.css", import.meta.url), "utf8");
+  assert.match(css, /#registration-success \.button \{ margin-top: 10px; \}/, "success buttons have space between them");
+  assert.match(css, /#registration-success \.button\.outline \{ background: transparent/, "the map is an outlined second button");
+  assert.match(css, /#registration-success \.success-back \{[^}]*text-decoration: underline/, "sign up another is a text link");
+
   assert.match(html, /<h3>สิ่งที่ต้องเตรียม<\/h3><ul class="bring"><li>เป้น้ำหรือขวดน้ำ<\/li><li>ไฟฉายคาดหัว<\/li><\/ul><p>น้ำอย่างน้อย 500 ml<\/p>/, "a practice run keeps its things-to-bring list");
   const full = await (await req(env, PROD + "/events/old-event/")).text();
   assert.match(full, /data-type="event"/); assert.match(full, /name="age"/); assert.match(full, />ส่งใบสมัคร<\/button>/);
