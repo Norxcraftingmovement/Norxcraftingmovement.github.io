@@ -4,7 +4,7 @@ const SITE = document.body.dataset.site || "https://norxcraftingmovement.com";
 // Things to bring (แมน, 18 Dec 2026). Same keys and labels as BRING_ITEMS in src/event-catalog.mjs; a test checks they match.
 export const BRING = [["water", "เป้น้ำหรือขวดน้ำ"], ["electrolyte", "เกลือแร่"], ["food", "อาหารหรือเจล"], ["medicine", "ยาประจำตัว"],
   ["firstaid", "ชุดปฐมพยาบาล"], ["headlamp", "ไฟฉายคาดหัว"], ["jacket", "เสื้อกันลมหรือกันฝน"], ["powerbank", "โทรศัพท์และแบตสำรอง"]];
-const TEXT = ["title", "subtitle", "date", "meetTime", "startTime", "route", "place", "area", "mapUrl", "chatUrl", "feeNote", "cutoff", "fit", "description", "bring", "partner", "hashtag"];
+const TEXT = ["title", "subtitle", "date", "meetTime", "startTime", "route", "place", "area", "mapUrl", "chatUrl", "feeNote", "cutoff", "fit", "description", "bring", "partner", "hashtag", "meetPoint", "nearbyNote"];
 const NUM = ["distanceKm", "elevationM", "fee"];
 const REG_COLS = ["เลขสมัคร", "ชื่อ", "ชื่อเล่น", "อายุ", "ประสบการณ์", "ใช้รูปได้"];
 // Two kinds of meetup (แมน, 18 Dec 2026): a full event, or a practice run with a short sign-up and no fee or partner.
@@ -18,7 +18,7 @@ function applyType() {
   for (const id of ["fee-wrap", "feeNote-wrap", "partner-wrap"]) $(id).hidden = p;
   $("reg-legend").textContent = "3. การ" + w.reg;
   $("cutoff-label").firstChild.textContent = w.close + "เมื่อ ";
-  $("partner-legend").textContent = p ? "5. แฮชแท็ก" : "5. ผู้ร่วมจัด";
+  $("partner-legend").textContent = p ? "6. แฮชแท็ก" : "6. ผู้ร่วมจัด";
   $("type-note").textContent = p ? "หน้านัดมีฟอร์มลงชื่อสั้น: ชื่อ เบอร์โทร ผู้ติดต่อฉุกเฉิน และติ๊กรับทราบว่าดูแลตัวเอง ไม่มีค่าสมัคร"
     : "หน้านัดมีฟอร์มสมัครเต็ม: อายุ ประสบการณ์ ผู้ติดต่อฉุกเฉิน และข้อตกลง 2 ข้อ";
   $("reg-word").textContent = w.reg; $("open").textContent = w.open; $("close").textContent = w.close;
@@ -62,6 +62,20 @@ function row(s = { time: "", text: "" }) {
   rm.type = "button"; rm.setAttribute("aria-label", "ลบแถวนี้"); rm.onclick = () => { li.remove(); dirty = true; };
   li.append(t, x, rm); return li;
 }
+// Food and places to stay near the meet point (แมน picked list B, 18 Dec 2026). Same keys as NEARBY_KINDS in src/event-catalog.mjs.
+const NEARBY = [["stay", "ที่พัก"], ["food", "ร้านอาหาร"], ["cafe", "กาแฟ"]];
+function place(n = {}) {
+  const li = el("li"), kind = el("select"), name = el("input"), pt = el("input"), note = el("input"), src = el("input"), chk = el("input"), rm = el("button", "secondary small", "ลบ");
+  for (const [k, t] of NEARBY) { const o = el("option", "", t); o.value = k; kind.append(o); }
+  kind.value = n.kind || "food"; kind.setAttribute("aria-label", "ประเภท");
+  name.type = "text"; name.maxLength = 80; name.value = n.name || ""; name.placeholder = "ชื่อที่พักหรือร้าน"; name.setAttribute("aria-label", "ชื่อ");
+  pt.type = "text"; pt.maxLength = 60; pt.inputMode = "decimal"; pt.value = n.point || ""; pt.placeholder = "พิกัด เช่น 19.90, 99.62"; pt.setAttribute("aria-label", "พิกัด");
+  note.type = "text"; note.maxLength = 160; note.value = n.note || ""; note.placeholder = "หมายเหตุ เช่น ถามห้องว่างก่อน"; note.setAttribute("aria-label", "หมายเหตุ");
+  src.type = "url"; src.maxLength = 500; src.value = n.source || ""; src.placeholder = "ลิงก์แหล่งข้อมูล https://…"; src.setAttribute("aria-label", "ลิงก์แหล่งข้อมูล");
+  chk.type = "date"; chk.value = n.checked || ""; chk.setAttribute("aria-label", "วันที่ตรวจ");
+  rm.type = "button"; rm.setAttribute("aria-label", "ลบที่นี้"); rm.onclick = () => { li.remove(); dirty = true; };
+  li.append(kind, name, pt, note, src, chk, rm); return li;
+}
 function fill(ev, type = "event") {
   const c = ev?.content || { kind: "trail", type, schedule: [] };
   for (const k of TEXT) $(k).value = c[k] ?? "";
@@ -73,6 +87,7 @@ function fill(ev, type = "event") {
   $("slug").value = ev?.slug ?? "";
   $("schedule").replaceChildren(...(c.schedule?.length ? c.schedule : [{ time: "", text: "" }]).map(row));
   for (const box of $("bring-items").querySelectorAll("input")) box.checked = (c.bringItems || []).includes(box.value);
+  $("nearby").replaceChildren(...(c.nearby || []).map(place));
   slugTouched = !!ev;
   dirty = false;
 }
@@ -140,12 +155,15 @@ function read() {
   for (const k of NUM) content[k] = $(k).value.trim() === "" ? null : $(k).value.trim();
   if (content.fee === null) content.fee = 0;
   content.bringItems = [...$("bring-items").querySelectorAll("input:checked")].map((b) => b.value);
+  content.nearby = [...$("nearby").children].map((li) => { const [kind, name, point, note, source, checked] = li.querySelectorAll("select,input");
+    return { kind: kind.value, name: name.value, point: point.value, note: note.value, source: source.value, checked: checked.value }; });
   content.schedule = [...$("schedule").children].map((li) => { const [t, x] = li.querySelectorAll("input"); return { time: t.value, text: x.value }; }).filter((s) => s.time || s.text.trim());
   return { slug: $("slug").value.trim(), content, capacity: $("capacity").value.trim() || null };
 }
 $("date").addEventListener("change", () => { if (!slugTouched && $("date").value) $("slug").value = (document.querySelector("input[name=kind]:checked").value) + "-" + $("date").value; });
 $("slug").addEventListener("input", () => { slugTouched = true; });
 $("bring-items").replaceChildren(...BRING.map(([k, t]) => { const l = el("label", "em-check"), b = el("input"); b.type = "checkbox"; b.name = "bringItems"; b.value = k; l.append(b, el("span", "", t)); return l; }));
+$("add-nearby").onclick = () => { if ($("nearby").children.length < 12) { const li = place(); $("nearby").append(li); li.querySelector("input").focus(); dirty = true; } };
 $("add-row").onclick = () => { if ($("schedule").children.length < 20) { $("schedule").append(row()); dirty = true; } };
 $("form").addEventListener("input", () => { dirty = true; });
 $("form").addEventListener("change", () => { dirty = true; });
@@ -174,12 +192,12 @@ $("form").addEventListener("submit", async (e) => {
 });
 // Show a save problem next to the button and move to the field it is about.
 const FIELD_WORDS = [["ปิดรับสมัคร", "cutoff"], ["ชื่อลิงก์", "slug"], ["เวลาในกำหนดการ", "schedule"], ["รายการในกำหนดการ", "schedule"], ["เวลาออกวิ่ง", "startTime"], ["เวลานัด", "meetTime"],
-  ["ลิงก์แผนที่", "mapUrl"], ["ลิงก์ห้องพูดคุย", "chatUrl"], ["สิ่งที่ต้องเตรียม", "bring"], ["คำโปรย", "subtitle"], ["ผู้ร่วมจัด", "partner"], ["จำนวนรับ", "capacity"], ["รับกี่คน", "capacity"]];
+  ["ลิงก์แผนที่", "mapUrl"], ["พิกัดจุดนัด", "meetPoint"], ["ข้อความเรื่องที่กินที่พัก", "nearbyNote"], ["ที่กินที่พัก", "nearby"], ["แหล่งข้อมูล", "nearby"], ["วันที่ตรวจ", "nearby"], ["ลิงก์ห้องพูดคุย", "chatUrl"], ["สิ่งที่ต้องเตรียม", "bring"], ["คำโปรย", "subtitle"], ["ผู้ร่วมจัด", "partner"], ["จำนวนรับ", "capacity"], ["รับกี่คน", "capacity"]];
 function saveError(text) {
   $("save-status").textContent = text; $("save-status").classList.add("err"); msg(text, true);
   let id = FIELD_WORDS.find(([w]) => text.includes(w))?.[1];
   if (!id) for (const l of document.querySelectorAll("#form label.f[for]")) { const name = l.firstChild.textContent.trim(); if (name && text.includes(name)) { id = l.getAttribute("for"); break; } }
-  const f = id === "schedule" ? $("schedule").querySelector("input") : id && $(id);
+  const f = id === "schedule" || id === "nearby" ? $(id).querySelector("input") : id && $(id);
   if (f && !f.disabled) f.focus();
 }
 async function setStatus(body, done) {

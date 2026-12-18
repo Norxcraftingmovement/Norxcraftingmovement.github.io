@@ -35,6 +35,16 @@ const num = (v, min, max, label, int = false) => {
 };
 const realDate = (s) => { const m = DATE.exec(s); if (!m) return false; const d = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3])); return d.getUTCFullYear() === +m[1] && d.getUTCMonth() === +m[2] - 1 && d.getUTCDate() === +m[3]; };
 
+export const NEARBY_KINDS = { stay: "ที่พัก", food: "ร้านอาหาร", cafe: "กาแฟ" };
+// "19.8978, 99.6193" (as Google Maps copies it) -> same text, 6 decimals; empty stays empty.
+const point = (v, label) => {
+  const t = line(v, 60, label);
+  if (!t) return "";
+  const m = /^\(?\s*(-?\d{1,2}(?:\.\d+)?)\s*,\s*(-?\d{1,3}(?:\.\d+)?)\s*\)?$/.exec(t);
+  const lat = m && Number(m[1]), lng = m && Number(m[2]);
+  if (!m || lat < -90 || lat > 90 || lng < -180 || lng > 180) bad(label + " ใช้รูปแบบ 19.897816, 99.619293 (คัดลอกจาก Google Maps)");
+  return lat.toFixed(6) + ", " + lng.toFixed(6);
+};
 /** Normalised, safe event content (what the admin form edits). Throws EventInputError with a Thai message. */
 export function cleanContent(raw) {
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) bad("ข้อมูลกิจกรรมไม่ถูกต้อง");
@@ -79,6 +89,21 @@ export function cleanContent(raw) {
   c.schedule = sched.map((s) => ({ time: line(s?.time, 5, "เวลาในกำหนดการ"), text: line(s?.text, 160, "รายการในกำหนดการ") }))
     .filter((s) => s.time || s.text);
   for (const s of c.schedule) if (s.time && !TIME.test(s.time)) bad("เวลาในกำหนดการใช้รูปแบบ 06:00");
+  // Food and places to stay near the meet point (แมน picked list B, 18 Dec 2026): his own note, the meet-point
+  // pin, and a short list that AI checks from public pages. Distance is worked out on the page (straight line).
+  c.meetPoint = point(raw.meetPoint, "พิกัดจุดนัด");
+  c.nearbyNote = text(raw.nearbyNote, 600, "ข้อความเรื่องที่กินที่พัก");
+  const near = raw.nearby ?? [];
+  if (!Array.isArray(near) || near.length > 12) bad("ที่กินที่พักใส่ได้ไม่เกิน 12 แห่ง");
+  c.nearby = near.map((n) => {
+    const r = { kind: n?.kind || "food", name: line(n?.name, 80, "ชื่อที่กินที่พัก"), point: point(n?.point, "พิกัดที่กินที่พัก"),
+      note: line(n?.note, 160, "หมายเหตุที่กินที่พัก"), source: line(n?.source, 500, "ลิงก์แหล่งข้อมูล"), checked: line(n?.checked, 10, "วันที่ตรวจ") };
+    if (!(r.kind in NEARBY_KINDS)) bad("ประเภทที่กินที่พักไม่ถูกต้อง");
+    if (r.source) { let u; try { u = new URL(r.source); } catch { bad("ลิงก์แหล่งข้อมูลไม่ถูกต้อง"); } if (u.protocol !== "https:" || u.username || u.password) bad("ลิงก์แหล่งข้อมูลต้องขึ้นต้นด้วย https://"); r.source = u.href; }
+    if (r.checked && !realDate(r.checked)) bad("วันที่ตรวจใช้รูปแบบ 2026-12-18");
+    return r;
+  }).filter((r) => r.name || r.point || r.note || r.source);
+  for (const r of c.nearby) if (!r.name) bad("กรอกชื่อที่กินที่พักให้ครบทุกแถว");
   // A practice run has no fee and no partner (the admin form hides those boxes).
   if (c.type === "practice") { c.fee = 0; c.feeNote = ""; c.partner = ""; }
   return c;

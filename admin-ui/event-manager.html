@@ -37,6 +37,7 @@
   <label class="f" for="place">จุดนัด</label><input id="place" maxlength="160" placeholder="เช่น ลานจอดรถหน้าวัด">
   <label class="f" for="area">อำเภอ / จังหวัด</label><input id="area" maxlength="80" placeholder="เช่น เทิง เชียงราย">
   <label class="f" for="mapUrl">ลิงก์แผนที่ <span class="opt">ไม่บังคับ</span></label><input id="mapUrl" type="url" maxlength="500" placeholder="https://maps.app.goo.gl/…">
+  <label class="f" for="meetPoint">พิกัดจุดนัด <span class="opt">ไม่บังคับ</span></label><input id="meetPoint" maxlength="60" inputmode="decimal" placeholder="19.897816, 99.619293" aria-describedby="meetPoint-hint"><p id="meetPoint-hint" class="muted small-note">ใช้วัดระยะที่กินที่พักจากจุดนัด ใน Google Maps กดค้างที่จุดนัด แล้วคัดลอกตัวเลขที่ขึ้นมาวางตรงนี้</p>
 </fieldset>
 <fieldset><legend id="reg-legend">3. การสมัคร</legend>
   <div class="em-row2"><div id="fee-wrap"><label class="f" for="fee">ค่าสมัคร (บาท)</label><input id="fee" inputmode="numeric" placeholder="0 = ฟรี"></div><div><label class="f" for="capacity">รับกี่คน <span class="opt">ไม่บังคับ</span></label><input id="capacity" inputmode="numeric" placeholder="เว้นว่าง = ไม่จำกัด"></div></div>
@@ -51,7 +52,13 @@
   <fieldset class="em-bring"><legend class="f">สิ่งที่ต้องเตรียม <span class="opt">ไม่บังคับ</span></legend><div id="bring-items" class="em-checks"></div><label class="f" for="bring">อื่น ๆ <span class="opt">ไม่บังคับ</span></label><textarea id="bring" rows="2" maxlength="600" placeholder="เช่น น้ำอย่างน้อย 500 ml"></textarea></fieldset>
   <label class="f" for="chatUrl">ลิงก์ห้องพูดคุย <span class="opt">ไม่บังคับ</span></label><input id="chatUrl" type="url" maxlength="500" placeholder="https://m.me/ch/…" aria-describedby="chatUrl-hint"><p id="chatUrl-hint" class="muted small-note">ใส่ลิงก์ห้อง Messenger หรือ LINE แล้วหน้านัดจะมีปุ่ม "เข้าห้องพูดคุยของนัดนี้"</p>
 </fieldset>
-<fieldset><legend id="partner-legend">5. ผู้ร่วมจัด</legend>
+<fieldset><legend>5. ที่กิน ที่พัก ใกล้จุดนัด</legend>
+  <p class="muted small-note">ขึ้นบนหน้านัดเมื่อมีข้อความหรือมีอย่างน้อย 1 แห่ง เรียงใกล้สุดก่อน ระยะคิดจากพิกัดจุดนัดในข้อ 2</p>
+  <label class="f" for="nearbyNote">ข้อความของแมน <span class="opt">ไม่บังคับ</span></label><textarea id="nearbyNote" rows="2" maxlength="600" placeholder="เช่น ค้างคืนที่ลานกางเต็นท์จุดนัดได้ เอาเต็นท์มาเอง"></textarea>
+  <ol id="nearby" class="em-nearby"></ol>
+  <button type="button" class="secondary small" id="add-nearby">เพิ่มที่กินที่พัก</button>
+</fieldset>
+<fieldset><legend id="partner-legend">6. ผู้ร่วมจัด</legend>
   <div id="partner-wrap"><label class="f" for="partner">ผู้ร่วมจัด / สปอนเซอร์ <span class="opt">ไม่บังคับ</span></label><input id="partner" maxlength="80">
   <p class="muted small-note">ชื่อนี้จะไปอยู่ในข้อความยินยอมให้ใช้รูป ของหน้าสมัคร</p></div>
   <label class="f" for="hashtag">แฮชแท็ก <span class="opt">ไม่บังคับ</span></label><input id="hashtag" maxlength="60" placeholder="NORXRUN">
@@ -59,13 +66,13 @@
 <div class="em-save"><button type="submit" id="save">บันทึก</button><span id="save-status" class="muted" role="status"></span></div>
 </form>
 
-<fieldset class="em-poster" id="poster-box"><legend>6. โปสเตอร์</legend>
+<fieldset class="em-poster" id="poster-box"><legend>7. โปสเตอร์</legend>
   <p class="muted small-note" id="poster-note">บันทึกกิจกรรมก่อน แล้วค่อยใส่โปสเตอร์</p>
   <img id="poster" alt="โปสเตอร์กิจกรรม" hidden>
   <label class="btn secondary em-file" for="poster-file">เลือกรูปโปสเตอร์</label><input id="poster-file" type="file" accept="image/jpeg,image/png,image/webp" class="sr" disabled>
   <span id="poster-status" class="muted" role="status"></span>
 </fieldset>
-<fieldset class="em-poster" id="cover-box"><legend>7. รูปหน้าแรก (ไม่ใส่ก็ได้)</legend>
+<fieldset class="em-poster" id="cover-box"><legend>8. รูปหน้าแรก (ไม่ใส่ก็ได้)</legend>
   <p class="muted small-note" id="cover-note">บันทึกกิจกรรมก่อน แล้วค่อยใส่รูปหน้าแรก</p>
   <img id="cover" alt="รูปหน้าแรกของกิจกรรม" hidden>
   <label class="btn secondary em-file" for="cover-file">เลือกรูปหน้าแรก</label><input id="cover-file" type="file" accept="image/jpeg,image/png,image/webp" class="sr" disabled>
