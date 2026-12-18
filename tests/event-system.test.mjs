@@ -185,6 +185,9 @@ test("practice run: short sign-up form, practice wording, no fee; older events s
   assert.match(html, /data-type="practice"/); assert.match(html, /<h2 id="register-title">ลงชื่อไปซ้อม<\/h2>/);
   assert.doesNotMatch(html, /name="age"|name="experience"|name="termsAccepted"|ค่าสมัคร/);
   assert.match(html, /name="safetyAccepted"/); assert.match(html, />ลงชื่อ<\/button>/);
+  const form = html.slice(html.indexOf('id="register"'));
+  assert.match(form, /<ul class="bring"><li>เป้น้ำหรือขวดน้ำ<\/li><li>ไฟฉายคาดหัว<\/li><li>น้ำอย่างน้อย 500 ml<\/li><\/ul>/, "the sign-up form lists the run's things to bring");
+  assert.match(form, /จะเตรียมของตามรายการนี้มาเอง/);
   assert.match(html, /<h3>สิ่งที่ต้องเตรียม<\/h3><ul class="bring"><li>เป้น้ำหรือขวดน้ำ<\/li><li>ไฟฉายคาดหัว<\/li><\/ul><p>น้ำอย่างน้อย 500 ml<\/p>/, "a practice run keeps its things-to-bring list");
   const full = await (await req(env, PROD + "/events/old-event/")).text();
   assert.match(full, /data-type="event"/); assert.match(full, /name="age"/); assert.match(full, />ส่งใบสมัคร<\/button>/);
