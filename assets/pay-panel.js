@@ -37,7 +37,7 @@
   /* standalone /pay/ page */
   window.NORX_PAY_PAGE = function (root, status) {
     var q = new URLSearchParams(location.search), o = q.get('o'), t = q.get('t');
-    if (!o || !t) { status.textContent = 'ลิงก์ไม่ถูกต้อง'; return; }
+    if (!o || !t) { status.textContent = 'ลิงก์ชำระเงินไม่ครบ ลองเปิดลิงก์จากข้อความที่ได้รับอีกครั้ง หรือทักแชทเพจ NORX'; return; }
     fetch('/api/orders/pay?o=' + encodeURIComponent(o) + '&t=' + encodeURIComponent(t), { credentials: 'same-origin' }).then(function (r) { if (!r.ok) throw new Error('nf'); return r.json(); }).then(function (v) {
       var s = v.payment.state; root.textContent = '';
       var msg = { paid: 'ได้รับการยืนยันการชำระเงินแล้ว ขอบคุณครับ', cancelled: 'ออเดอร์นี้ถูกยกเลิกแล้ว', on_site: 'ออเดอร์นี้ชำระหน้างาน ไม่ต้องโอนล่วงหน้า', expired: 'เลยกำหนดชำระแล้ว กรุณาติดต่อเพจ NORX', unavailable: 'ยังไม่เปิดให้ชำระด้วย QR กรุณาโอนผ่านเลขบัญชีและส่งสลิปทางแชทเพจ', revoked: 'QR นี้ถูกยกเลิกโดยทีมงาน ห้ามโอนตาม QR เดิม กรุณาติดต่อเพจ NORX เพื่อรับวิธีชำระเงินใหม่' }[s];
