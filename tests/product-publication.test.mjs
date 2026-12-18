@@ -61,3 +61,14 @@ test('renderer changes invalidate tickets and incompatible snapshots; generated 
  const {env}=await setup();await save(env,1,'A');const p=await review(env,1),theme=productSource.themes['home-terrain-v1'],original=theme.version;theme.version='changed';try{await assert.rejects(publish(env,1,p),/เปลี่ยน/);}finally{theme.version=original;}await publish(env,1,await review(env,1));theme.version='changed';try{await assert.rejects(publishedProduct(env,'drop03'),/Unsupported/);}finally{theme.version=original;}
  const artifact=readFileSync(new URL('../src/generated/product-publication-assets.mjs',import.meta.url),'utf8');assert.equal(artifact,productPublicationAssetModule());assert.doesNotMatch(artifact,/product-content-app|base64|\/api\/admin/);
 });
+test('[Claude] a publication saved with a listed compatible older template still renders; unknown versions still reject',async()=>{
+ const {env,sqlite}=await setup();await save(env,1,'OLD');await publish(env,1,await review(env,1));
+ const theme=productSource.themes['home-terrain-v1'];assert.ok(theme.compatible.length>0,'compat list should carry the pre-change version');
+ const key=(sqlite.prepare("SELECT key FROM settings WHERE key LIKE 'product-published:%' OR key LIKE '%published%1%'").all().map(r=>r.key)).find(k=>{const v=JSON.parse(sqlite.prepare('SELECT value FROM settings WHERE key=?').get(k).value);return v&&v.productId===1&&v.rendererVersion;});
+ assert.ok(key,'published head row');
+ const head=JSON.parse(sqlite.prepare('SELECT value FROM settings WHERE key=?').get(key).value);
+ head.rendererVersion=theme.compatible[0];sqlite.prepare('UPDATE settings SET value=? WHERE key=?').run(JSON.stringify(head),key);
+ const page=await publishedProduct(env,'drop03');assert.equal(page.snapshot.content.heading,'OLD');
+ head.rendererVersion='unknown';sqlite.prepare('UPDATE settings SET value=? WHERE key=?').run(JSON.stringify(head),key);
+ await assert.rejects(publishedProduct(env,'drop03'),/Unsupported/);
+});

@@ -169,11 +169,12 @@ test("SAFETY: QR codes and payment links already issued keep pointing at the acc
 });
 test("SAFETY: changing the account while unpaid QR orders exist needs an explicit acknowledgement; with none outstanding it does not; an unverified state keeps old links valid but issues no new QR",async()=>{
   const c=await ready(await setupV1());const {env,ctx,sqlite}=c;const a=await mk(env);
-  const put=(b)=>call(worker,env,ctx,"/api/admin/settings/payment",{method:"PUT",body:b});
+  // [Claude] pin the clock to the fixture date: with the real clock the fixture QR deadline has already passed, so nothing counted as outstanding
+  const put=(b)=>withClock(NOW+1000,()=>call(worker,env,ctx,"/api/admin/settings/payment",{method:"PUT",body:b}));
   const refused=await put(NEW);assert.equal(refused.status,400);assert.match((await refused.json()).message,/ยังรอชำระด้วย QR ของบัญชีเดิม 1 รายการ/);
   assert.equal(JSON.parse(sqlite.prepare("SELECT value v FROM settings WHERE key='payment'").get().v).promptpayId,"0800000000","nothing changed by the refused request");
   assert.equal((await put({...NEW,acknowledgeOutstanding:true})).status,200);
-  const g=(await (await call(worker,env,ctx,"/api/admin/settings/payment")).json()).payment;assert.deepEqual([g.verified,g.outstandingUnpaid],[false,1]);
+  const g=(await (await withClock(NOW+1000,()=>call(worker,env,ctx,"/api/admin/settings/payment"))).json()).payment;assert.deepEqual([g.verified,g.outstandingUnpaid],[false,1]);
   // not verified yet: the new customer gets NO QR (bank fallback), the old customer's QR still works
   const n=await mk(env);assert.equal("payment" in n,false);assert.equal((await pay.getPayView(env,a.id,tok(a),NOW)).payment.state,"awaiting");
   // once the old order is paid, no outstanding requests remain for it; a further change needs no acknowledgement

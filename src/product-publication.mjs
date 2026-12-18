@@ -8,6 +8,8 @@ const get=async(env,key)=>{const row=await env.ORDERS_DB.prepare('SELECT value F
 const head=id=>'product-published:'+id, snapshots=id=>'product-snapshot:'+id+':';
 const enabled=env=>env.ENVIRONMENT==='staging'&&env.WEBSITE_MANAGEMENT_ENABLED==='1';
 const version=content=>productSource.themes[content.themeId]?.version;
+// [Claude] a saved publication renders if it was made with the current template or a listed compatible older one
+const supported=(content,v)=>typeof v==='string'&&(v===version(content)||(productSource.themes[content?.themeId]?.compatible||[]).includes(v));
 const eligible=state=>state.product.status==='active'&&!!productSource.fixtures[state.product.slug];
 const only=(raw,keys)=>{if(!raw||typeof raw!=='object'||Array.isArray(raw)||Object.keys(raw).some(k=>!keys.includes(k)))bad('รูปแบบข้อมูลไม่ถูกต้อง');};
 const uuid=s=>typeof s==='string'&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(s);
@@ -27,7 +29,7 @@ export async function reviewProduct(env,actor,id,raw,now=Date.now()){
   if(!state.publishEnabled)bad('เผยแพร่ได้เฉพาะสินค้าที่เปิดใช้และมีหน้าเดิม ในระบบทดสอบที่เปิดสิทธิ์แล้ว');
   if(raw.expectedRevision!==state.revision||(raw.expectedPublishedId||'')!==(state.published?.id||''))bad('ข้อมูลเปลี่ยนแล้ว กรุณาโหลดฉบับล่าสุด');
   let content=state.content;
-  if(raw.targetId){if(!uuid(raw.targetId))bad('ไม่พบฉบับสำหรับย้อนคืน');const old=await get(env,snapshots(id)+raw.targetId);if(!old||old.version!==1||old.productId!==id||old.rendererVersion!==version(old.content))bad('ฉบับเดิมไม่ตรงกับแม่แบบปัจจุบัน ต้องตรวจความเข้ากันได้ก่อน');content=old.content;}
+  if(raw.targetId){if(!uuid(raw.targetId))bad('ไม่พบฉบับสำหรับย้อนคืน');const old=await get(env,snapshots(id)+raw.targetId);if(!old||old.version!==1||old.productId!==id||!supported(old.content,old.rendererVersion))bad('ฉบับเดิมไม่ตรงกับแม่แบบปัจจุบัน ต้องตรวจความเข้ากันได้ก่อน');content=old.content;}
   else if(!state.hasDraft)bad('บันทึกร่างก่อนดูฉบับที่จะเผยแพร่');
   const proof=crypto.randomUUID(),ticket={actor,productId:id,revision:state.revision,head:state.published?.id||'',target:raw.targetId||'',renderer:version(content),digest:await digest(observed(content,state)),expires:now+600000};
   await env.ORDERS_DB.prepare("DELETE FROM settings WHERE key LIKE 'product-review:%' AND json_extract(value,'$.expires')<=?").bind(now).run();
@@ -67,6 +69,6 @@ export async function publishedProduct(env,slug){
   if(!productSource.fixtures[slug])return null;
   const row=await env.ORDERS_DB.prepare("SELECT id FROM products WHERE slug=? AND status='active'").bind(slug).first();if(!row)return null;
   const snapshot=await get(env,head(row.id));if(!snapshot)return null;
-  if(snapshot.version!==1||snapshot.productId!==row.id||snapshot.rendererVersion!==version(snapshot.content))throw Error('Unsupported product publication');
+  if(snapshot.version!==1||snapshot.productId!==row.id||!supported(snapshot.content,snapshot.rendererVersion))throw Error('Unsupported product publication');
   return {snapshot,state:await getProductContent(env,row.id)};
 }
