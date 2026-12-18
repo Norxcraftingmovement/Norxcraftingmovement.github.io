@@ -118,8 +118,10 @@ function item(r) {
   const li = el("li", "ci-item" + (giftLabel ? " has-gift" : "")), b = el("button", "ci-row" + (w.at ? " is-here" : "") + (d ? " is-draft" : ""));
   b.type = "button"; b.setAttribute("aria-pressed", w.at ? "true" : "false");
   b.setAttribute("aria-label", numberOf(r) + " " + r.name + (r.nick ? " (" + r.nick + ")" : "") + (d ? (w.at ? " ติ๊กไว้ ยังไม่ยืนยัน" : " จะเอาออก ยังไม่ยืนยัน") : r.at ? " มาแล้ว " + hhmm(r.at) : " ยังไม่มา"));
-  const names = el("span", "ci-names"), top = el("span", "ci-nick", r.nick || "—");
-  names.append(top, el("span", "ci-name", r.name));
+  // No nickname: the full name takes the big line, with no placeholder dash (แมน, 18 Dec 2026).
+  const names = el("span", "ci-names");
+  names.append(el("span", "ci-nick", r.nick || r.name));
+  if (r.nick) names.append(el("span", "ci-name", r.name));
   const tags = el("span", "ci-tags");
   if (r.walkin) tags.append(el("span", "ci-tag walk", "หน้างาน"));
   if (r.self && r.at) tags.append(el("span", "ci-tag", "สแกนเอง"));
