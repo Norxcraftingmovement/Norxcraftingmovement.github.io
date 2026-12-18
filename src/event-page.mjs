@@ -65,6 +65,8 @@ export const WORDS = {
 };
 // Short sign-up for a practice run: name, phone, emergency contact, one safety tick, optional photo consent.
 function practiceForm(c) {
+  // The run's things to bring, shown right above the self-care tick (แมน, 18 Dec 2026).
+  const kit = [...(c.bringItems || []).map((k) => BRING_LABEL.get(k)).filter(Boolean), ...String(c.bring || "").split(/\n+/).map((t) => t.trim()).filter(Boolean)];
   return `          <p class="form-intro">ลงชื่อไว้ให้ทีมรู้ว่าใครไปซ้อมบ้าง ใช้เวลาไม่ถึงนาที<br>ข้อมูลใช้ติดต่อและดูแลความปลอดภัยในวันซ้อมเท่านั้น</p>
           <fieldset>
             <legend><span class="form-number">01</span> คนไปซ้อม</legend>
@@ -83,7 +85,9 @@ function practiceForm(c) {
           </fieldset>
           <fieldset>
             <legend><span class="form-number">03</span> ก่อนไปซ้อม</legend>
-            <label class="choice check"><input name="safetyAccepted" type="checkbox" required><span>เข้าใจว่าเป็นการซ้อมแบบดูแลตัวเอง และจะเตรียมน้ำ อาหาร และยาประจำตัว (ถ้ามี) มาเอง</span></label>
+${kit.length ? `            <p class="form-hint">สิ่งที่ต้องเตรียม</p>
+            <ul class="bring">${kit.map((t) => `<li>${esc(t)}</li>`).join("")}</ul>
+` : ""}            <label class="choice check"><input name="safetyAccepted" type="checkbox" required><span>${kit.length ? "เข้าใจว่าเป็นการซ้อมแบบดูแลตัวเอง และจะเตรียมของตามรายการนี้มาเอง" : "เข้าใจว่าเป็นการซ้อมแบบดูแลตัวเอง และจะเตรียมน้ำ อาหาร และยาประจำตัว (ถ้ามี) มาเอง"}</span></label>
             <label class="choice check"><input name="mediaConsent" type="checkbox"><span>${esc(consentText(c))} <span class="optional">ไม่บังคับ</span></span></label>
           </fieldset>
 `;
