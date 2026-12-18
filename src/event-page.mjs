@@ -3,7 +3,7 @@
 // Round-1 fixes from the plan: one year style on the page (ค.ศ., like the rest of the site — Claude's pick,
 // not yet confirmed by แมน), photo consent names this event, experience wording follows trail/road,
 // optional items say "ไม่บังคับ".
-import { BRING_ITEMS, typeOf } from "./event-catalog.mjs";
+import { BRING_ITEMS, NEARBY_KINDS, typeOf } from "./event-catalog.mjs";
 const DAYS = ["อาทิตย์", "จันทร์", "อังคาร", "พุธ", "พฤหัสบดี", "ศุกร์", "เสาร์"];
 const MONTHS = ["มกราคม", "กุมภาพันธ์", "มีนาคม", "เมษายน", "พฤษภาคม", "มิถุนายน", "กรกฎาคม", "สิงหาคม", "กันยายน", "ตุลาคม", "พฤศจิกายน", "ธันวาคม"];
 const SHORT = ["ม.ค.", "ก.พ.", "มี.ค.", "เม.ย.", "พ.ค.", "มิ.ย.", "ก.ค.", "ส.ค.", "ก.ย.", "ต.ค.", "พ.ย.", "ธ.ค."];
@@ -92,6 +92,36 @@ ${kit.length ? `            <p class="form-hint">สิ่งที่ต้อ�
           </fieldset>
 `;
 }
+// Food and places to stay near the meet point (แมน picked list B, 18 Dec 2026; same way as the Mae Mon draft):
+// his note, then places checked from public pages, nearest first, straight-line distance from the meet-point pin.
+const latLng = (p) => { const m = /^(-?[\d.]+), (-?[\d.]+)$/.exec(p || ""); return m ? [Number(m[1]), Number(m[2])] : null; };
+export function kmBetween(a, b) {
+  const r = (d) => (d * Math.PI) / 180, dLat = r(b[0] - a[0]), dLng = r(b[1] - a[1]);
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(r(a[0])) * Math.cos(r(b[0])) * Math.sin(dLng / 2) ** 2;
+  return 2 * 6371 * Math.asin(Math.sqrt(h));
+}
+export const distanceText = (km) => (km < 0.1 ? "น้อยกว่า 100 ม. จากจุดนัด" : "ประมาณ " + (km < 10 ? km.toFixed(1) : Math.round(km)) + " กม. จากจุดนัด");
+const host = (u) => { try { return new URL(u).hostname.replace(/^www\./, ""); } catch { return ""; } };
+export function nearbySection(c) {
+  const list = (c.nearby || []).filter((n) => n.name);
+  if (!list.length && !c.nearbyNote) return "";
+  const meet = latLng(c.meetPoint);
+  const rows = list.map((n) => { const at = latLng(n.point); return { ...n, at, km: meet && at ? kmBetween(meet, at) : null }; })
+    .sort((a, b) => (a.km ?? Infinity) - (b.km ?? Infinity));
+  const kinds = Object.keys(NEARBY_KINDS).filter((k) => rows.some((r) => r.kind === k));
+  const filters = kinds.length > 1 ? `<div class="near-filters" role="group" aria-label="เลือกประเภท"><button type="button" class="near-filter" data-kind="" aria-pressed="true">ทั้งหมด</button>${kinds.map((k) => `<button type="button" class="near-filter" data-kind="${k}" aria-pressed="false">${NEARBY_KINDS[k]}</button>`).join("")}</div>` : "";
+  const card = (r) => {
+    const go = r.at ? (meet ? `https://www.google.com/maps/dir/?api=1&origin=${meet.join(",")}&destination=${r.at.join(",")}` : `https://www.google.com/maps/search/?api=1&query=${r.at.join(",")}`) : "";
+    const links = [go && `<a class="button" href="${esc(go)}" target="_blank" rel="noopener noreferrer">${meet ? "เส้นทางจากจุดนัด" : "เปิดแผนที่"}</a>`,
+      r.source && `<a class="button outline" href="${esc(r.source)}" target="_blank" rel="noopener noreferrer">ดูข้อมูลที่นี่</a>`].filter(Boolean).join("");
+    const src = [r.source && "แหล่งข้อมูล: " + host(r.source), r.checked && "ตรวจ " + shortDate(r.checked)].filter(Boolean).join(" · ");
+    return `<li class="near-card" data-kind="${r.kind}"><p class="near-kind">${NEARBY_KINDS[r.kind]}</p><h3>${esc(r.name)}</h3>${r.km !== null ? `<p class="near-dist">${distanceText(r.km)}</p>` : ""}${r.note ? `<p class="near-note">${esc(r.note)}</p>` : ""}${links ? `<div class="near-actions">${links}</div>` : ""}${src ? `<p class="near-src">${esc(src)}</p>` : ""}</li>`;
+  };
+  const more = meet ? `<a class="button outline near-more" href="https://www.google.com/maps/search/?api=1&amp;query=${meet.join(",")}" target="_blank" rel="noopener noreferrer">ดูที่อื่นใกล้จุดนัดใน Google Maps</a>` : "";
+  const foot = rows.length ? `<p class="near-foot">${rows.some((r) => r.km !== null) ? "ระยะวัดเป็นเส้นตรงจากจุดนัด ทางรถจริงไกลกว่านี้ " : ""}ห้องว่างและเวลาเปิดให้ถามที่ร้านก่อนเดินทาง</p>` : "";
+  const script = filters ? `<script>(()=>{const s=document.getElementById("nearby-section");s.querySelectorAll(".near-filter").forEach((b)=>b.addEventListener("click",()=>{const k=b.dataset.kind;s.querySelectorAll(".near-filter").forEach((x)=>x.setAttribute("aria-pressed",String(x===b)));s.querySelectorAll(".near-card").forEach((c)=>{c.hidden=!!k&&c.dataset.kind!==k;});}));})();</script>` : "";
+  return `<section class="nearby" id="nearby-section" aria-labelledby="nearby"><h2 id="nearby">ที่กิน ที่พัก ใกล้จุดนัด</h2>${c.nearbyNote ? paras(c.nearbyNote) : ""}${filters}${rows.length ? `<ul class="near-list">${rows.map(card).join("")}</ul>` : ""}${more}${foot}</section>${script}`;
+}
 export function renderEventPage(ev, origin = "https://norxcraftingmovement.com") {
   const c = ev.content, url = origin + ev.url, title = c.title + (c.partner ? " | NORX × " + c.partner : " | NORX");
   const type = typeOf(c), P = type === "practice", W = WORDS[type];
@@ -158,6 +188,7 @@ export function renderEventPage(ev, origin = "https://norxcraftingmovement.com")
         ${bring}
         ${c.hashtag ? `<p>แท็กรูปของคุณด้วย <b>#${esc(c.hashtag)}</b></p>` : ""}
         ${c.mapUrl || c.chatUrl ? `<div class="detail-actions">${c.chatUrl ? chatLink(c.chatUrl, "button chat") : ""}${c.mapUrl ? `<a class="button${c.chatUrl ? " outline" : ""}" href="${esc(c.mapUrl)}" target="_blank" rel="noopener noreferrer">เปิดแผนที่จุดนัด</a>` : ""}</div>` : ""}
+        ${nearbySection(c)}
       </section>
       ${sched}
     </div>
