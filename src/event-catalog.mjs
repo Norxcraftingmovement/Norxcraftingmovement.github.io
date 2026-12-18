@@ -180,7 +180,7 @@ const publicView = (r, now) => {
   const open = r.status === "published" && r.registration_open === 1 && !full && Date.parse(closesAt(c)) > now;
   return { slug: r.slug, url: "/events/" + r.slug + "/", poster: r.poster_key ? "/media/events/e/" + r.slug + "/poster" : null,
     cover: r.cover_key ? "/media/events/e/" + r.slug + "/cover" : null, content: c,
-    startsAt: r.starts_at, showUntil: showUntil(c), registration: { open, full, closesAt: closesAt(c), spotsLeft: r.capacity === null ? null : Math.max(0, r.capacity - r.registrations) } };
+    startsAt: r.starts_at, showUntil: showUntil(c), registration: { open, full, closesAt: closesAt(c), spotsLeft: r.capacity === null ? null : Math.max(0, r.capacity - r.registrations), signedUp: r.registrations ?? 0 } };
 };
 const PUBLIC_SQL = `SELECT e.*,(SELECT COUNT(*) FROM event_registrations r WHERE r.event_id=e.id) AS registrations FROM events e WHERE e.status='published'`;
 /** Published events whose day has not ended yet, soonest first. */
