@@ -249,7 +249,9 @@ test("food and places to stay near the meet point (แมน picked list B): nea
   assert.match(sec, /ประมาณ 0\.3 กม\. จากจุดนัด/);
   assert.match(sec, /maps\/dir\/\?api=1&amp;origin=19\.897816,99\.619293&amp;destination=19\.9,99\.62"[^>]*>เส้นทางจากจุดนัด/);
   assert.match(sec, /แหล่งข้อมูล: example\.com · ตรวจ 18 ธ\.ค\. 2026/);
-  assert.match(sec, /ดูที่อื่นใกล้จุดนัดใน Google Maps/);
+  assert.match(sec, /ดูที่พักอื่นใน Google Maps/);
+  assert.match(sec, /maps\/search\/%E0%B8%97%E0%B8%B5%E0%B9%88%E0%B8%9E%E0%B8%B1%E0%B8%81\/@[\d.]+,[\d.]+,14z/);
+  assert.doesNotMatch(sec, /maps\/search\/\?api=1&amp;query=[\d.]+,[\d.]+" target="_blank" rel="noopener noreferrer">ดู/);
   assert.match(sec, /data-kind="stay" aria-pressed="false">ที่พัก/, "type filter buttons when there is more than one type");
   assert.doesNotMatch(sec, /[→←↗↓]/, "no arrow icons (แมน)");
   for (const bad of [{ meetPoint: "somewhere" }, { meetPoint: "99, 199" }, { nearby: [{ kind: "bar", name: "x" }] }, { nearby: [{ name: "x", source: "http://x.com" }] }, { nearby: [{ point: "19.9, 99.6" }] }])
