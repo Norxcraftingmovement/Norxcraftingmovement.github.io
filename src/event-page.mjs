@@ -147,7 +147,7 @@ export function nearbySection(c, library = PLACES) {
   const script = filters || extra ? `<script>(()=>{const s=document.getElementById("nearby-section"),l=s.querySelector(".near-list"),m=s.querySelector(".near-show");if(m){l.dataset.collapsed="";m.hidden=false;m.addEventListener("click",()=>{delete l.dataset.collapsed;m.hidden=true;});}s.querySelectorAll(".near-filter").forEach((b)=>b.addEventListener("click",()=>{const k=b.dataset.kind;s.querySelectorAll(".near-filter").forEach((x)=>x.setAttribute("aria-pressed",String(x===b)));if(k&&m){delete l.dataset.collapsed;m.hidden=true;}s.querySelectorAll(".near-card").forEach((c)=>{c.hidden=!!k&&c.dataset.kind!==k;});}));})();</script>` : "";
   return `<section class="nearby" id="nearby-section" aria-labelledby="nearby"><h2 id="nearby">ที่กิน ที่พัก ใกล้จุดนัด</h2>${c.nearbyNote ? paras(c.nearbyNote) : ""}${filters}${rows.length ? `<ul class="near-list">${rows.map(card).join("")}</ul>` : ""}${extra ? `<button type="button" class="near-show" hidden>ดูอีก ${extra} ที่</button>` : ""}${empty}${more}${foot}</section>${script}`;
 }
-export function renderEventPage(ev, origin = "https://norxcraftingmovement.com") {
+export function renderEventPage(ev, origin = "https://norxcraftingmovement.com", library = PLACES) {
   const c = ev.content, url = origin + ev.url, title = c.title + (c.partner ? " | NORX × " + c.partner : " | NORX");
   const type = typeOf(c), P = type === "practice", W = WORDS[type];
   const desc = [c.subtitle, P ? "นัดซ้อม" : "", longDate(c.date), c.area, routeText(c), P ? "" : "ค่าสมัคร " + feeText(c)].filter(Boolean).join(" · ");
@@ -213,7 +213,7 @@ export function renderEventPage(ev, origin = "https://norxcraftingmovement.com")
         ${bring}
         ${c.hashtag ? `<p>แท็กรูปของคุณด้วย <b>#${esc(c.hashtag)}</b></p>` : ""}
         ${c.mapUrl || c.chatUrl ? `<div class="detail-actions">${c.chatUrl ? chatLink(c.chatUrl, "button chat") : ""}${c.mapUrl ? `<a class="button${c.chatUrl ? " outline" : ""}" href="${esc(c.mapUrl)}" target="_blank" rel="noopener noreferrer">เปิดแผนที่จุดนัด</a>` : ""}</div>` : ""}
-        ${nearbySection(c)}
+        ${nearbySection(c, library)}
       </section>
       ${sched}
     </div>

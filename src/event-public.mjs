@@ -5,15 +5,18 @@
 //   POST /api/events/e/<slug>/registration    sign up (production site only, like MOVE KIDS)
 //   GET  /media/events/e/<slug>/poster        poster from R2 MEDIA_BUCKET
 //   GET  /media/events/e/<slug>/cover         homepage picture (optional) from R2 MEDIA_BUCKET
+//   GET  /api/events/places                   the NORX place library, with the hide switch from /admin/places/
 //   GET  /events/<slug>/                      the page, only when no static page has that path (MOVE KIDS keeps its own)
 // Until migration 0006 is applied every read answers "no events", so the live site looks exactly as today.
 import * as cat from "./event-catalog.mjs";
 import { renderEventPage } from "./event-page.mjs";
+import { PLACES } from "./places-library.mjs";
 
 const PROD = "https://norxcraftingmovement.com";
 const json = (b, s = 200, extra = {}) => Response.json(b, { status: s, headers: { "Cache-Control": "no-store", ...extra } });
 const noTable = (e) => /no such table/i.test(String(e?.message));
 const LIST = /^\/api\/events\/list$/, ONE = /^\/api\/events\/e\/([a-z0-9-]{3,60})$/, REG = /^\/api\/events\/e\/([a-z0-9-]{3,60})\/registration$/;
+const PLACES_API = /^\/api\/events\/places$/;
 const POSTER = /^\/media\/events\/e\/([a-z0-9-]{3,60})\/(poster|cover)$/, PAGE = /^\/events\/([a-z0-9-]{3,60})\/?$/;
 
 /** Who may write sign-ups: the real site (with rate limiter), or localhost in explicit test mode. */
@@ -24,6 +27,12 @@ function writeMode(url, env) {
   return null;
 }
 
+// Places แมน hid in /admin/places/ (table place_hidden, migration 0010). No table yet: nothing hidden.
+export async function hiddenPlaces(db) {
+  if (!db) return new Set();
+  try { return new Set(((await db.prepare("SELECT place_id FROM place_hidden").all()).results || []).map((r) => r.place_id)); }
+  catch (e) { if (noTable(e)) return new Set(); throw e; }
+}
 export async function eventPublicFetch(request, env, now = Date.now()) {
   const url = new URL(request.url), p = url.pathname;
   let m;
@@ -36,6 +45,12 @@ export async function eventPublicFetch(request, env, now = Date.now()) {
     if (request.method !== "GET" && request.method !== "HEAD") return json({ error: "METHOD" }, 405);
     try { const ev = env.EVENTS_DB && (await cat.publicGet(env.EVENTS_DB, m[1], now)); return ev ? json({ event: strip(ev) }) : json({ error: "NOT_FOUND" }, 404); }
     catch (e) { return noTable(e) ? json({ error: "NOT_FOUND" }, 404) : json({ error: "UNAVAILABLE" }, 503); }
+  }
+  if (PLACES_API.test(p)) {
+    if (request.method !== "GET" && request.method !== "HEAD") return json({ error: "METHOD" }, 405);
+    let hidden;
+    try { hidden = await hiddenPlaces(env.EVENTS_DB); } catch { return json({ error: "UNAVAILABLE" }, 503); }
+    return json({ places: PLACES.map((pl) => ({ ...pl, hidden: hidden.has(pl.id) })) });
   }
   if ((m = REG.exec(p))) return registration(request, env, url, m[1], now);
   if ((m = POSTER.exec(p))) {
@@ -56,7 +71,9 @@ export async function eventPublicFetch(request, env, now = Date.now()) {
     try { ev = env.EVENTS_DB && (await cat.publicGet(env.EVENTS_DB, m[1], now)); } catch (e) { if (!noTable(e)) return asset; }
     if (!ev) return asset;
     if (!p.endsWith("/")) return Response.redirect(url.origin + p + "/" + url.search, 301);
-    return new Response(request.method === "HEAD" ? null : renderEventPage(ev, url.origin === PROD ? PROD : url.origin),
+    let hidden = new Set();
+    try { hidden = await hiddenPlaces(env.EVENTS_DB); } catch { /* the page still shows; a hidden place may show until the database answers */ }
+    return new Response(request.method === "HEAD" ? null : renderEventPage(ev, url.origin === PROD ? PROD : url.origin, PLACES.filter((pl) => !hidden.has(pl.id))),
       { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "public, max-age=60" } });
   }
   return null;

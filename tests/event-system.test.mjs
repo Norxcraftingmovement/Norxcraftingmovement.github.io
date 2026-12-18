@@ -297,3 +297,19 @@ test("NORX place library (แมน: สร้างตามแบบนี้)
   }
   assert.equal(new Set(PLACES.map((p) => p.id)).size, PLACES.length);
 });
+
+test("place library hide switch (/admin/places/): table 0010, public list, missing table means nothing hidden", async () => {
+  const { hiddenPlaces } = await import("../src/event-public.mjs");
+  const { s, env, db } = setup();
+  s.exec("INSERT INTO place_hidden (place_id, hidden_at, hidden_by) VALUES ('shop-a', '2026-12-18T08:00:00Z', 'tester')");
+  assert.deepEqual([...(await hiddenPlaces(db))], ["shop-a"]);
+  const r = await req(env, PROD + "/api/events/places");
+  assert.equal(r.status, 200);
+  const body = await r.json();
+  assert.ok(Array.isArray(body.places));
+  assert.equal(body.places.length, PLACES.length);
+  assert.equal((await req(env, PROD + "/api/events/places", { method: "POST" })).status, 405);
+  const old = setup({ core: false });
+  assert.equal((await hiddenPlaces(old.db)).size, 0, "before migration 0010 nothing is hidden");
+  assert.equal((await hiddenPlaces(null)).size, 0);
+});
