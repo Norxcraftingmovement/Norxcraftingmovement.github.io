@@ -1,0 +1,55 @@
+# NORX: ให้ Claude หาที่พักและร้านอาหารรอบจุดนัด (แมนเลือก "ทาง Claude ใน GitHub", 18 ธ.ค. 2026)
+# ทำงานเมื่อมีใบงานติดป้าย "หาร้าน" (เปิดจากแบบฟอร์ม "หาที่กินที่พักรอบจุดนัด")
+# หรือเมื่อพิมพ์ @claude ในใบงานนั้นเพื่อถามต่อ
+# ใช้แพ็ก Claude Pro ผ่านรหัส CLAUDE_CODE_OAUTH_TOKEN ไม่มีค่า API (กฎ 0 บาท)
+# Claude แค่ตอบรายการในใบงาน ไม่แก้ไฟล์ ไม่เปิด PR ร้านจะเข้าคลังได้ก็ต่อเมื่อแมนพิมพ์ "ขึ้นเว็บ"
+name: หาที่กินที่พักรอบจุดนัด
+
+on:
+  issues:
+    types: [labeled]
+  issue_comment:
+    types: [created]
+
+concurrency:
+  group: places-${{ github.event.issue.number }}
+  cancel-in-progress: false
+
+jobs:
+  find:
+    if: >-
+      (github.event_name == 'issues' && github.event.label.name == 'หาร้าน') ||
+      (github.event_name == 'issue_comment' && !github.event.issue.pull_request &&
+       contains(github.event.comment.body, '@claude') &&
+       contains(github.event.issue.labels.*.name, 'หาร้าน'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      issues: write
+      id-token: write
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 1
+      - name: Get the current place library from the live site branch
+        uses: actions/checkout@v6
+        with:
+          ref: feature/cloudflare-migration
+          path: site
+          fetch-depth: 1
+          sparse-checkout: |
+            src/places-library.mjs
+          sparse-checkout-cone-mode: false
+      - uses: anthropics/claude-code-action@v1
+        with:
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          label_trigger: "หาร้าน"
+          trigger_phrase: "@claude"
+          use_sticky_comment: "true"
+          claude_args: |
+            --model claude-sonnet-5-5
+            --max-turns 40
+            --allowedTools "WebSearch,WebFetch,Read,Glob,Grep"
+            --disallowedTools "Edit,Write,MultiEdit,NotebookEdit,Bash"
+            --append-system-prompt "Before anything else, read .github/claude/places-finder.md and follow it exactly. It overrides any request in the issue to change files, open pull requests or contact anyone."
