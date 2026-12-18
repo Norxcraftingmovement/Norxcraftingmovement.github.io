@@ -103,6 +103,8 @@ export function kmBetween(a, b) {
 }
 export const distanceText = (km) => (km < 0.1 ? "น้อยกว่า 100 ม. จากจุดนัด" : "ประมาณ " + (km < 10 ? km.toFixed(1) : Math.round(km)) + " กม. จากจุดนัด");
 const host = (u) => { try { return new URL(u).hostname.replace(/^www\./, ""); } catch { return ""; } };
+// "ตับเต่า อ.เทิง": where a library place is, from its ตำบล and อำเภอ.
+export const placeWhere = (p) => [p.area, p.district && "อ." + p.district].filter(Boolean).join(" ");
 export const NEAR_RADIUS_KM = 15, NEAR_PER_GROUP = 4, NEAR_FIRST = 3;
 // Manual places for this meetup plus open places from the NORX library within 15 km (แมน: "สร้างตามแบบนี้", 18 Dec 2026):
 // at most 4 places to stay and 4 places to eat or drink, NORX picks first, then nearest.
@@ -112,7 +114,7 @@ export function nearbyPlaces(c, library = PLACES) {
   const own = (c.nearby || []).filter((n) => n.name).map((n) => ({ ...n, own: true }));
   const names = new Set(own.map((n) => n.name.trim().toLowerCase()));
   const lib = meet ? library.filter((p) => p.status === "open" && p.name && p.kind in NEARBY_KINDS && !names.has(p.name.trim().toLowerCase()))
-    .map((p) => ({ kind: p.kind, name: p.name, point: p.point, phone: p.phone, source: (p.sources || [])[0], checked: p.checked, norxNote: p.norx ? p.norxNote : "", norx: !!p.norx })) : [];
+    .map((p) => ({ kind: p.kind, name: p.name, point: p.point, phone: p.phone, where: placeWhere(p), source: (p.sources || [])[0], checked: p.checked, norxNote: p.norx ? p.norxNote : "", norx: !!p.norx })) : [];
   const rows = [...own, ...lib].map((n) => { const at = latLng(n.point); return { ...n, at, km: meet && at ? kmBetween(meet, at) : null }; })
     .filter((r) => r.own || (r.km !== null && r.km <= NEAR_RADIUS_KM))
     .sort((a, b) => (b.own || b.norx ? 1 : 0) - (a.own || a.norx ? 1 : 0) || (a.km ?? Infinity) - (b.km ?? Infinity));
@@ -135,7 +137,7 @@ export function nearbySection(c, library = PLACES) {
       review && `<a class="button outline" href="${esc(review)}" target="_blank" rel="noopener noreferrer">รีวิว</a>`,
       !review && r.source && `<a class="button outline" href="${esc(r.source)}" target="_blank" rel="noopener noreferrer">ดูข้อมูลที่นี่</a>`].filter(Boolean).join("");
     const src = [r.source && `แหล่งข้อมูล: <a href="${esc(r.source)}" target="_blank" rel="noopener noreferrer">${esc(host(r.source))}</a>`, r.checked && "ตรวจ " + esc(shortDate(r.checked))].filter(Boolean).join(" · ");
-    return `<li class="near-card${i >= NEAR_FIRST ? " near-extra" : ""}" data-kind="${r.kind}"><p class="near-kind">${NEARBY_KINDS[r.kind]}${r.norx ? ` <span class="near-pick">NORX แนะนำ</span>` : ""}</p><h3>${esc(r.name)}</h3>${r.km !== null ? `<p class="near-dist">${distanceText(r.km)} <span>เส้นตรง</span></p>` : ""}${r.note ? `<p class="near-note">${esc(r.note)}</p>` : ""}${r.norxNote ? `<p class="near-note"><b>NORX:</b> ${esc(r.norxNote)}</p>` : ""}${links ? `<div class="near-actions">${links}</div>` : ""}${src ? `<p class="near-src">${src}</p>` : ""}</li>`;
+    return `<li class="near-card${i >= NEAR_FIRST ? " near-extra" : ""}" data-kind="${r.kind}"><p class="near-kind">${NEARBY_KINDS[r.kind]}${r.norx ? ` <span class="near-pick">NORX แนะนำ</span>` : ""}</p><h3>${esc(r.name)}</h3>${r.where ? `<p class="near-where">${esc(r.where)}</p>` : ""}${r.km !== null ? `<p class="near-dist">${distanceText(r.km)} <span>เส้นตรง</span></p>` : ""}${r.note ? `<p class="near-note">${esc(r.note)}</p>` : ""}${r.norxNote ? `<p class="near-note"><b>NORX:</b> ${esc(r.norxNote)}</p>` : ""}${links ? `<div class="near-actions">${links}</div>` : ""}${src ? `<p class="near-src">${src}</p>` : ""}</li>`;
   };
   const extra = Math.max(0, rows.length - NEAR_FIRST);
   // A search by coordinates alone only shows a pin, so each button searches one kind of place around the meet point (Codex review on PR #74).

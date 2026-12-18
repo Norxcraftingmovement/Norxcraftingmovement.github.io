@@ -265,7 +265,7 @@ test("NORX place library (แมน: สร้างตามแบบนี้)
   const lib = [
     ...[1, 2, 3, 4, 5].map((k) => ({ id: "s" + k, kind: "stay", name: "พัก " + k, point: at(k), sources: ["https://a.example/" + k], status: "open", checked: "2026-12-18" })),
     ...[1, 2, 3, 4, 5].map((k) => ({ id: "f" + k, kind: k % 2 ? "food" : "cafe", name: "กิน " + k, point: at(k + 0.5), status: "open", checked: "2026-12-10" })),
-    { id: "pick", kind: "food", name: "ร้านแนะนำ", point: at(9), status: "open", norx: true, norxNote: "ข้าวซอยหลังวิ่ง", phone: "053-123 456", checked: "2026-12-18" },
+    { id: "pick", kind: "food", name: "ร้านแนะนำ", point: at(9), status: "open", district: "เทิง", area: "ตับเต่า", norx: true, norxNote: "ข้าวซอยหลังวิ่ง", phone: "053-123 456", checked: "2026-12-18" },
     { id: "far", kind: "stay", name: "ไกลเกิน", point: at(16), status: "open" },
     { id: "shut", kind: "stay", name: "ปิดแล้ว", point: at(0.2), status: "closed" },
     { id: "hide", kind: "food", name: "ซ่อนไว้", point: at(0.2), status: "hidden" },
@@ -278,6 +278,8 @@ test("NORX place library (แมน: สร้างตามแบบนี้)
   const sec = nearbySection({ meetPoint: meet }, lib);
   assert.match(sec, /NORX แนะนำ/);
   assert.match(sec, /<b>NORX:<\/b> ข้าวซอยหลังวิ่ง/);
+  assert.match(sec, /<p class="near-where">ตับเต่า อ\.เทิง<\/p>/, "ตำบล and อำเภอ under the name");
+  assert.equal((sec.match(/near-where/g) || []).length, 1, "no empty line for places without them");
   assert.match(sec, /href="tel:053123456">โทร</);
   assert.match(sec, />รีวิว</);
   assert.match(sec, /เส้นตรง/);
@@ -291,7 +293,7 @@ test("NORX place library (แมน: สร้างตามแบบนี้)
   assert.equal(nearbySection({}, lib), "", "no meet point, no note, no places: nothing");
   for (const p of PLACES) {
     assert.match(p.id, /^[a-z0-9-]+$/); assert.ok(p.kind in cat.NEARBY_KINDS); assert.ok(p.name);
-    assert.match(p.point, /^-?[\d.]+, -?[\d.]+$/); assert.ok(["open", "unsure", "closed", "hidden"].includes(p.status));
+    assert.match(p.point, /^-?[\d.]+, -?[\d.]+$/); assert.ok(p.district && !/^อ\.|^อำเภอ/.test(p.district), "every place has its อำเภอ, plain name"); assert.ok(["open", "unsure", "closed", "hidden"].includes(p.status));
     assert.ok((p.sources || []).length && p.sources.every((u) => u.startsWith("https://")), "every place has a public https source");
     assert.match(p.checked, /^\d{4}-\d{2}-\d{2}$/);
   }

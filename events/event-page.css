@@ -49,6 +49,7 @@ main .detail .near-card { padding: 16px; background: #E3DED3; border: 1px solid 
 main .detail .near-card[hidden] { display: none; }
 main .detail .near-kind { margin: 0; font-size: 12px; font-weight: 700; color: #555149; }
 main .detail .near-card h3 { margin: 4px 0 0; font-size: 18px; line-height: 1.35; }
+main .detail .near-where { margin: 2px 0 0; font-size: 13px; color: #555149; }
 main .detail .near-dist { margin: 6px 0 0; font-size: 16px; font-weight: 700; }
 main .detail .near-note { margin: 4px 0 0; font-size: 14px; line-height: 1.5; color: #555149; }
 main .detail .near-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }

@@ -7,7 +7,8 @@
 //   kind     "stay" | "food" | "cafe"
 //   name     the name the place uses itself
 //   point    "lat, lng" (decimal degrees)
-//   area     village or district, for the admin list
+//   district อำเภอ the place is in, plain name such as "เทิง" (the admin list groups by it; แมน: "เพิ่มกลุ่มตามอำเภอ")
+//   area     ตำบล or village inside the district, optional; shown under the name on meetup pages
 //   phone    only a number the place publishes itself, else leave out
 //   sources  public pages that show the place (https); 2 or more counts as popular
 //   status   "open" | "unsure" | "closed" | "hidden"  (only "open" shows on meetup pages)
