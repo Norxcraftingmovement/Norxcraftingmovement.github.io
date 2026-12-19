@@ -77,7 +77,7 @@ test("line breaks keep every letter and stay inside the width", () => {
 
 test("share styles: button follows the dark header, sheet sits at the bottom on phones", () => {
   const css = readFileSync(new URL("../events/event-page.css", import.meta.url), "utf8");
-  assert.match(css, /\.button\.share-open \{[^}]*border: 1px solid #EEEAE1/);
+  assert.match(css, /\.button\.share-open:not\(\.registration-submit\) \{[^}]*border: 1px solid #EEEAE1/);
   assert.match(css, /@media \(max-width: 660px\) \{ \.share-sheet \{ margin: auto 0 0; width: 100%; \} \}/);
 });
 
@@ -94,5 +94,5 @@ test("no orange in the share button, sheet or cards: v9 black and cream only", (
   assert.doesNotMatch(js, /a9431d/i);
   const share = css.slice(css.indexOf("/* Share button and sheet"));
   assert.doesNotMatch(share, /a9431d/i);
-  assert.match(share, /body\.v9-skin \.detail-head \.button\.share-open \{[^}]*background: transparent/);
+  assert.match(share, /body\.v9-skin \.detail-head \.button\.share-open:not\(\.registration-submit\) \{[^}]*background: transparent/);
 });

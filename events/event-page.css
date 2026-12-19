@@ -75,8 +75,8 @@ main .detail .near-group .near-more { grid-template-columns: 1fr; margin-top: 12
 @media (min-width: 661px) { main .detail .near-list { grid-template-columns: 1fr 1fr; } main .detail .near-show { display: none; } }
 /* Share button and sheet (แมน, 19 Dec 2026). The button shows only when the browser can draw the cards (share-card.mjs). */
 /* v9 look (แมน 19 Dec: "โทนสีปุ่มทำไมมันส้ม"): share is the second button, so it is an outlined cream pill beside the filled one. */
-.detail-head .share-open, body.v9-skin .detail-head .button.share-open { gap: 10px; background: transparent; color: #EEEAE1; border: 1px solid #EEEAE1; font: inherit; font-size: 15px; font-weight: 700; cursor: pointer; vertical-align: middle; }
-.detail-head .share-open:hover, body.v9-skin .detail-head .button.share-open:hover { background: #EEEAE1; color: #161512; }
+.detail-head .share-open, body.v9-skin .detail-head .button.share-open:not(.registration-submit) { gap: 10px; background: transparent; color: #EEEAE1; border: 1px solid #EEEAE1; font: inherit; font-size: 15px; font-weight: 700; cursor: pointer; vertical-align: middle; }
+.detail-head .share-open:hover, body.v9-skin .detail-head .button.share-open:not(.registration-submit):hover { background: #EEEAE1; color: #161512; }
 body.v9-skin .detail-head > a.button { vertical-align: middle; }
 .detail-head .share-open[hidden] { display: none; }
 .share-icon { flex: none; }
