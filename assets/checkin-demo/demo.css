@@ -1,0 +1,2 @@
+.demo-bar{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;background:#fdf0c9;border:1px solid #d9a92b;border-radius:12px;padding:8px 12px;margin:8px 0;font-size:14px}
+.demo-bar b{width:100%}.ci-page .demo-bar button{min-height:40px;padding:4px 10px;font-size:14px;background:#fff;color:#1a1a18;border:1px solid #b9b5a8;border-radius:8px}
