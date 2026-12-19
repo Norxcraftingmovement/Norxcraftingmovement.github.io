@@ -9,6 +9,8 @@
 //   point    "lat, lng" (decimal degrees)
 //   district อำเภอ the place is in, plain name such as "เทิง" (the admin list groups by it; แมน: "เพิ่มกลุ่มตามอำเภอ")
 //   area     ตำบล or village inside the district, optional; shown under the name on meetup pages
+//   gid      Google Maps place ID (starts ChIJ), optional. Google's terms allow keeping place IDs; the meetup page's
+//            "รีวิว" button opens that exact place with it, so a same-name place elsewhere can never open instead
 //   phone    only a number the place publishes itself, else leave out
 //   sources  public pages that show the place (https); 2 or more counts as popular
 //   status   "open" | "unsure" | "closed" | "hidden"  (only "open" shows on meetup pages)
@@ -23,6 +25,7 @@ export const PLACES = [
   // ("มีแค่นี้แหละ ถ้าไม่เจอก็เอาแค่นั้น", 19 Dec 2026). Points copied from each place's Google Maps page.
   {
     id: "pangkhon-original-coffee",
+    gid: "ChIJAZQnpe0Z1zARjbyCN7tU4Qg",
     kind: "cafe",
     name: "ร้านกาแฟปางขอนต้นตำหรับ",
     point: "19.899475, 99.621015",
@@ -35,6 +38,7 @@ export const PLACES = [
   },
   {
     id: "pangkhon-coffee",
+    gid: "ChIJHT9jsDgZ1zAR6Z9KKGHAsQA",
     kind: "cafe",
     name: "หจก. ปางขอน คอฟฟี่",
     point: "19.900196, 99.618532",
@@ -47,6 +51,7 @@ export const PLACES = [
   },
   {
     id: "mayoe-coffee-farm",
+    gid: "ChIJj9RqFcYZ1zAR8HOKM_CV-_4",
     kind: "stay",
     name: "ไร่กาแฟมาเยอะ",
     point: "19.895688, 99.616812",
@@ -59,6 +64,7 @@ export const PLACES = [
   },
   {
     id: "ma-family-coffee-farm",
+    gid: "ChIJ_9ZuKoQZ1zARWpgL7FiCpBI",
     kind: "stay",
     name: "ไร่กาแฟครอบครัวมะ",
     point: "19.900812, 99.619812",
@@ -74,6 +80,7 @@ export const PLACES = [
   },
   {
     id: "huai-chomphu-campground",
+    gid: "ChIJO4OyYgAZ1zARJmTVicywXg4",
     kind: "stay",
     name: "ลานกางเต้นท์ ต.ห้วยชมภู",
     point: "19.896638, 99.620828",
@@ -86,6 +93,7 @@ export const PLACES = [
   },
   {
     id: "akha-pangkhon-coffee-homestay",
+    gid: "ChIJC9Ufn2IZ1zARkfGv5ZgSXvE",
     kind: "stay",
     name: "อาข่า ปางขอน กาแฟ & โฮมสเตย์",
     point: "19.898064, 99.615144",

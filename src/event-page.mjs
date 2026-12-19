@@ -115,7 +115,7 @@ export function nearbyPlaces(c, library = PLACES) {
   const own = (c.nearby || []).filter((n) => n.name).map((n) => ({ ...n, own: true }));
   const names = new Set(own.map((n) => n.name.trim().toLowerCase()));
   const lib = meet ? library.filter((p) => p.status === "open" && p.name && p.kind in NEARBY_KINDS && !names.has(p.name.trim().toLowerCase()))
-    .map((p) => ({ kind: p.kind, name: p.name, point: p.point, phone: p.phone, where: placeWhere(p), source: (p.sources || [])[0], checked: p.checked, norxNote: p.norx ? p.norxNote : "", norx: !!p.norx })) : [];
+    .map((p) => ({ kind: p.kind, name: p.name, gid: /^ChIJ[\w-]+$/.test(p.gid || "") ? p.gid : "", point: p.point, phone: p.phone, where: placeWhere(p), source: (p.sources || [])[0], checked: p.checked, norxNote: p.norx ? p.norxNote : "", norx: !!p.norx })) : [];
   const rows = [...own, ...lib].map((n) => { const at = latLng(n.point); return { ...n, at, km: meet && at ? kmBetween(meet, at) : null }; })
     .filter((r) => r.own || (r.km !== null && r.km <= NEAR_RADIUS_KM))
     .sort((a, b) => (b.own || b.norx ? 1 : 0) - (a.own || a.norx ? 1 : 0) || (a.km ?? Infinity) - (b.km ?? Infinity));
@@ -130,7 +130,9 @@ export function nearbySection(c, library = PLACES) {
     const go = r.at ? (meet ? `https://www.google.com/maps/dir/?api=1&origin=${meet.join(",")}&destination=${r.at.join(",")}` : `https://www.google.com/maps/search/?api=1&query=${r.at.join(",")}`) : "";
     const tel = String(r.phone || "").replace(/[^\d+]/g, "");
     // Reviews stay on Google Maps: its terms do not allow keeping its star ratings here.
-    const review = r.at ? `https://www.google.com/maps/search/${encodeURIComponent(r.name)}/@${r.at.join(",")},17z` : "";
+    // Google's own Maps URL format, so the app and the website open the same place (แมน, 19 Dec 2026: links jumped elsewhere):
+    // the place ID opens that exact place; without one, a pin at the place's own point (never a name search).
+    const review = r.gid ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(r.name)}&query_place_id=${r.gid}` : r.at ? `https://www.google.com/maps/search/?api=1&query=${r.at.join(",")}` : "";
     const links = [go && `<a class="button" href="${esc(go)}" target="_blank" rel="noopener noreferrer">${meet ? "เส้นทางจากจุดนัด" : "เปิดแผนที่"}</a>`,
       tel.length >= 9 && `<a class="button outline" href="tel:${esc(tel)}">โทร</a>`,
       review && `<a class="button outline" href="${esc(review)}" target="_blank" rel="noopener noreferrer">รีวิว</a>`,
@@ -138,13 +140,15 @@ export function nearbySection(c, library = PLACES) {
     const src = [r.source && `แหล่งข้อมูล: <a href="${esc(r.source)}" target="_blank" rel="noopener noreferrer">${esc(host(r.source))}</a>`, r.checked && "ตรวจ " + esc(shortDate(r.checked))].filter(Boolean).join(" · ");
     return `<li class="near-card${i >= NEAR_FIRST ? " near-extra" : ""}" data-kind="${r.kind}"><p class="near-kind">${NEARBY_KINDS[r.kind]}${r.norx ? ` <span class="near-pick">NORX แนะนำ</span>` : ""}</p><h3>${esc(r.name)}</h3>${r.where ? `<p class="near-where">${esc(r.where)}</p>` : ""}${r.km !== null ? `<p class="near-dist">${distanceText(r.km)} <span>เส้นตรง</span></p>` : ""}${r.note ? `<p class="near-note">${esc(r.note)}</p>` : ""}${r.norxNote ? `<p class="near-note"><b>NORX:</b> ${esc(r.norxNote)}</p>` : ""}${links ? `<div class="near-actions">${links}</div>` : ""}${src ? `<p class="near-src">${src}</p>` : ""}</li>`;
   };
-  // A search by coordinates alone only shows a pin, so each part's button searches its kind around the meet point (Codex review on PR #74).
-  const around = (q) => `https://www.google.com/maps/search/${encodeURIComponent(q)}/@${meet.join(",")},14z`;
-  const parts = [["eat", "ที่กิน", "ร้านอาหาร", "ดูร้านอาหารอื่นใน Google Maps", (r) => r.kind !== "stay"], ["stay", "ที่พัก", "ที่พัก", "ดูที่พักอื่นใน Google Maps", (r) => r.kind === "stay"]];
+  // The meet point is where people gather, so this opens a pin exactly on it (แมน, 19 Dec 2026: "จุดนัดมันคือจุดที่คนต้องไปรวมตัว
+  // นายจะมั่วไม่ได้"). Google's own format; the @lat,lng search it replaced could open around the phone's location instead.
+  // From the pin, Google's ร้านอาหาร / โรงแรม buttons search around the meet point.
+  const around = () => `https://www.google.com/maps/search/?api=1&query=${meet.join(",")}`;
+  const parts = [["eat", "ที่กิน", "ร้านอาหาร", "ดูร้านอาหารรอบจุดนัด", (r) => r.kind !== "stay"], ["stay", "ที่พัก", "โรงแรม", "ดูที่พักรอบจุดนัด", (r) => r.kind === "stay"]];
   const groups = parts.map(([key, head, q, label, pick]) => {
     const list = rows.filter(pick), extra = Math.max(0, list.length - NEAR_FIRST);
     if (!list.length && !meet) return "";
-    const more = meet ? `<p class="near-more"><a class="button outline" href="${around(q)}" target="_blank" rel="noopener noreferrer">${label}</a></p>` : "";
+    const more = meet ? `<p class="near-more"><a class="button outline" href="${esc(around())}" target="_blank" rel="noopener noreferrer">${label}</a><span class="near-hint">เปิดหมุดจุดนัดใน Google Maps แล้วกด "${q}" ด้านบนแผนที่</span></p>` : "";
     const none = !list.length ? `<p class="near-empty">ยังไม่มี${head}ที่ NORX ตรวจแล้วรอบจุดนัดนี้</p>` : "";
     return `<div class="near-group" data-group="${key}"><h3 class="near-head">${head} <span>${list.length ? list.length + " ที่" : ""}</span></h3>${list.length ? `<ul class="near-list">${list.map(card).join("")}</ul>` : ""}${extra ? `<button type="button" class="near-show" hidden>ดูอีก ${extra} ที่</button>` : ""}${none}${more}</div>`;
   }).join("");

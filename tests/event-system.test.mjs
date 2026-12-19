@@ -251,9 +251,11 @@ test("food and places to stay near the meet point (แมน picked list B): nea
   assert.match(sec, /ประมาณ 0\.3 กม\. จากจุดนัด/);
   assert.match(sec, /maps\/dir\/\?api=1&amp;origin=19\.897816,99\.619293&amp;destination=19\.9,99\.62"[^>]*>เส้นทางจากจุดนัด/);
   assert.match(sec, /แหล่งข้อมูล: <a href="https:\/\/www\.example\.com\/far"[^>]*>example\.com<\/a> · ตรวจ 18 ธ\.ค\. 2026/);
-  assert.match(sec, /ดูที่พักอื่นใน Google Maps/);
-  assert.match(sec, /maps\/search\/%E0%B8%97%E0%B8%B5%E0%B9%88%E0%B8%9E%E0%B8%B1%E0%B8%81\/@[\d.]+,[\d.]+,14z/);
-  assert.doesNotMatch(sec, /maps\/search\/\?api=1&amp;query=[\d.]+,[\d.]+" target="_blank" rel="noopener noreferrer">ดู/);
+  assert.match(sec, /ดูที่พักรอบจุดนัด/);
+  // Both parts open a pin exactly on the meet point, in Google's own URL format (แมน: "จุดนัดมันคือจุดที่คนต้องไปรวมตัว นายจะมั่วไม่ได้").
+  assert.match(sec, /href="https:\/\/www\.google\.com\/maps\/search\/\?api=1&amp;query=19\.897816,99\.619293" target="_blank" rel="noopener noreferrer">ดูที่พักรอบจุดนัด/);
+  assert.match(sec, /href="https:\/\/www\.google\.com\/maps\/search\/\?api=1&amp;query=19\.897816,99\.619293" target="_blank" rel="noopener noreferrer">ดูร้านอาหารรอบจุดนัด/);
+  assert.doesNotMatch(sec, /maps\/search\/[^?"]*\/@/, "no @lat,lng search links: Google's app can ignore them");
   assert.ok(sec.indexOf('data-group="eat"') < sec.indexOf('data-group="stay"'), "ที่กิน part first, then ที่พัก (แมน: ที่กินส่วนที่กิน ที่พักส่วนที่พักสิ)");
   assert.ok(sec.indexOf("ร้านสมมติไกล") < sec.indexOf('data-group="stay"') && sec.indexOf("ที่พักสมมติใกล้") > sec.indexOf('data-group="stay"'), "each place sits in its own part");
   assert.doesNotMatch(sec, /near-filter/, "no mixed list with type buttons any more");
@@ -284,6 +286,12 @@ test("NORX place library (แมน: สร้างตามแบบนี้)
   assert.equal((sec.match(/near-where/g) || []).length, 1, "no empty line for places without them");
   assert.match(sec, /href="tel:053123456">โทร</);
   assert.match(sec, />รีวิว</);
+  // รีวิว opens the exact place: its Google place ID when the library has one, else a pin at its own point, never a name search.
+  const gidLib = [{ id: "g", kind: "cafe", name: "ร้าน ก", gid: "ChIJabc-123_x", point: at(1), status: "open", district: "เทิง" }, { id: "n", kind: "stay", name: "ที่พัก ข", point: at(2), status: "open", district: "เทิง" }];
+  const gsec = nearbySection({ meetPoint: meet }, gidLib);
+  assert.match(gsec, /maps\/search\/\?api=1&amp;query=%E0%B8%A3%E0%B9%89%E0%B8%B2%E0%B8%99%20%E0%B8%81&amp;query_place_id=ChIJabc-123_x"[^>]*>รีวิว/);
+  assert.match(gsec, /maps\/search\/\?api=1&amp;query=[\d.]+,99\.6"[^>]*>รีวิว/);
+  assert.equal(nearbySection({ meetPoint: meet }, [{ ...gidLib[0], gid: "x\"><script>" }]).includes("query_place_id"), false, "a bad place ID is dropped");
   assert.match(sec, /เส้นตรง/);
   assert.equal((sec.match(/ดูอีก 2 ที่/g) || []).length, 2, "each part has its own show-more button");
   assert.equal((sec.match(/near-extra/g) || []).length, 4, "first 2 of each part always visible");
@@ -295,7 +303,7 @@ test("NORX place library (แมน: สร้างตามแบบนี้)
   assert.equal(nearbySection({}, lib), "", "no meet point, no note, no places: nothing");
   for (const p of PLACES) {
     assert.match(p.id, /^[a-z0-9-]+$/); assert.ok(p.kind in cat.NEARBY_KINDS); assert.ok(p.name);
-    assert.match(p.point, /^-?[\d.]+, -?[\d.]+$/); assert.ok(p.district && !/^อ\.|^อำเภอ/.test(p.district), "every place has its อำเภอ, plain name"); assert.ok(["open", "unsure", "closed", "hidden"].includes(p.status));
+    assert.match(p.point, /^-?[\d.]+, -?[\d.]+$/); assert.ok(!p.gid || /^ChIJ[\w-]+$/.test(p.gid), "place ID shape"); assert.ok(p.district && !/^อ\.|^อำเภอ/.test(p.district), "every place has its อำเภอ, plain name"); assert.ok(["open", "unsure", "closed", "hidden"].includes(p.status));
     assert.ok((p.sources || []).length && p.sources.every((u) => u.startsWith("https://")), "every place has a public https source");
     assert.match(p.checked, /^\d{4}-\d{2}-\d{2}$/);
   }

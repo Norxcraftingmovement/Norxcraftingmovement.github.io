@@ -104,3 +104,5 @@ main .detail .near-group .near-more { grid-template-columns: 1fr; margin-top: 12
 @media (max-width: 660px) { .share-sheet { margin: auto 0 0; width: 100%; } }
 .share-save { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 46px; margin-top: 12px; border: 1px solid #a9431d; background: #a9431d; color: #fff; font: inherit; font-size: 15px; font-weight: 700; cursor: pointer; }
 .share-save[hidden] { display: none; }
+
+main .detail .near-hint { display: block; margin-top: .4rem; font-size: .85rem; opacity: .75; }
