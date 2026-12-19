@@ -1,0 +1,29 @@
+name: หาที่กินที่พักรอบจุดนัด
+description: ให้ Claude หาที่พักและร้านอาหารรอบจุดนัด แล้วส่งรายการให้แมนดูก่อนเข้าคลัง
+title: "หาร้าน: "
+labels: ["หาร้าน"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Claude จะตอบรายการในใบงานนี้ภายในไม่กี่นาที ร้านยังไม่ขึ้นเว็บจนกว่าแมนจะดูแล้วพิมพ์ "ขึ้นเว็บ"
+  - type: input
+    id: meetup
+    attributes:
+      label: ชื่อนัด
+      placeholder: Running Together ดอยปางขอน 20 ธ.ค.
+    validations:
+      required: true
+  - type: input
+    id: point
+    attributes:
+      label: พิกัดจุดนัด
+      description: ใน Google Maps กดค้างที่จุดนัด แล้วคัดลอกตัวเลขพิกัดที่ขึ้นมา หรือวางลิงก์ Google Maps
+      placeholder: "19.8978, 99.6193"
+    validations:
+      required: true
+  - type: textarea
+    id: notes
+    attributes:
+      label: บอกเพิ่ม (ไม่ใส่ก็ได้)
+      placeholder: เช่น อยากได้ร้านที่เปิดเช้า หรือที่พักที่จอดรถได้
