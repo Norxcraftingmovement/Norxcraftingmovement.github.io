@@ -246,7 +246,7 @@ test("food and places to stay near the meet point (แมน picked list B): nea
       { kind: "stay", name: "ที่พักสมมติใกล้ <x>", point: "(19.9, 99.62)", note: "ถามห้องก่อน" }, { kind: "cafe", name: "กาแฟไม่มีพิกัด" }] });
   const page = await (await req(env, PROD + "/events/with-nearby/")).text();
   const sec = page.slice(page.indexOf('id="nearby-section"'), page.indexOf("</section>", page.indexOf('id="nearby-section"')));
-  assert.ok(sec.indexOf("ที่พักสมมติใกล้") < sec.indexOf("ร้านสมมติไกล") && sec.indexOf("ร้านสมมติไกล") < sec.indexOf("กาแฟไม่มีพิกัด"), "nearest first, places without a pin last");
+  assert.ok(sec.indexOf("ร้านสมมติไกล") < sec.indexOf("กาแฟไม่มีพิกัด"), "nearest first, places without a pin last");
   assert.match(sec, /ที่พักสมมติใกล้ &lt;x&gt;/, "names are escaped");
   assert.match(sec, /ประมาณ 0\.3 กม\. จากจุดนัด/);
   assert.match(sec, /maps\/dir\/\?api=1&amp;origin=19\.897816,99\.619293&amp;destination=19\.9,99\.62"[^>]*>เส้นทางจากจุดนัด/);
@@ -254,7 +254,9 @@ test("food and places to stay near the meet point (แมน picked list B): nea
   assert.match(sec, /ดูที่พักอื่นใน Google Maps/);
   assert.match(sec, /maps\/search\/%E0%B8%97%E0%B8%B5%E0%B9%88%E0%B8%9E%E0%B8%B1%E0%B8%81\/@[\d.]+,[\d.]+,14z/);
   assert.doesNotMatch(sec, /maps\/search\/\?api=1&amp;query=[\d.]+,[\d.]+" target="_blank" rel="noopener noreferrer">ดู/);
-  assert.match(sec, /data-kind="stay" aria-pressed="false">ที่พัก/, "type filter buttons when there is more than one type");
+  assert.ok(sec.indexOf('data-group="eat"') < sec.indexOf('data-group="stay"'), "ที่กิน part first, then ที่พัก (แมน: ที่กินส่วนที่กิน ที่พักส่วนที่พักสิ)");
+  assert.ok(sec.indexOf("ร้านสมมติไกล") < sec.indexOf('data-group="stay"') && sec.indexOf("ที่พักสมมติใกล้") > sec.indexOf('data-group="stay"'), "each place sits in its own part");
+  assert.doesNotMatch(sec, /near-filter/, "no mixed list with type buttons any more");
   assert.doesNotMatch(sec, /[→←↗↓]/, "no arrow icons (แมน)");
   for (const bad of [{ meetPoint: "somewhere" }, { meetPoint: "99, 199" }, { nearby: [{ kind: "bar", name: "x" }] }, { nearby: [{ name: "x", source: "http://x.com" }] }, { nearby: [{ point: "19.9, 99.6" }] }])
     await assert.rejects(cat.adminCreate(db, "t", { slug: "bad-near-" + Math.random().toString(36).slice(2, 7), content: content(bad) }, NOW), /จุดนัด|ที่กินที่พัก|แหล่งข้อมูล/);
@@ -283,13 +285,13 @@ test("NORX place library (แมน: สร้างตามแบบนี้)
   assert.match(sec, /href="tel:053123456">โทร</);
   assert.match(sec, />รีวิว</);
   assert.match(sec, /เส้นตรง/);
-  assert.match(sec, /ดูอีก 5 ที่/);
-  assert.equal((sec.match(/near-extra/g) || []).length, 5, "first 3 always visible");
+  assert.equal((sec.match(/ดูอีก 2 ที่/g) || []).length, 2, "each part has its own show-more button");
+  assert.equal((sec.match(/near-extra/g) || []).length, 4, "first 2 of each part always visible");
   assert.match(sec, /ข้อมูลจากคลัง NORX ตรวจล่าสุด 18 ธ\.ค\. 2026/);
   assert.doesNotMatch(sec, /[→←↗↓]/);
   const own = nearbySection({ meetPoint: meet, nearby: [{ kind: "food", name: "ร้านแนะนำ", point: at(9) }] }, lib);
   assert.equal((own.match(/ร้านแนะนำ</g) || []).length, 1, "a place entered for this meetup is not listed twice");
-  assert.match(nearbySection({ meetPoint: meet }, []), /ยังไม่มีที่ที่ NORX ตรวจแล้วรอบจุดนัดนี้/, "empty library: Google Maps buttons only");
+  assert.match(nearbySection({ meetPoint: meet }, []), /ยังไม่มีที่กินที่ NORX ตรวจแล้วรอบจุดนัดนี้[\s\S]*ยังไม่มีที่พักที่ NORX ตรวจแล้วรอบจุดนัดนี้/, "empty library: Google Maps buttons only");
   assert.equal(nearbySection({}, lib), "", "no meet point, no note, no places: nothing");
   for (const p of PLACES) {
     assert.match(p.id, /^[a-z0-9-]+$/); assert.ok(p.kind in cat.NEARBY_KINDS); assert.ok(p.name);
