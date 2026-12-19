@@ -153,6 +153,21 @@ export function nearbySection(c, library = PLACES) {
   const script = rows.length > NEAR_FIRST ? `<script>(()=>{document.querySelectorAll("#nearby-section .near-group").forEach((g)=>{const l=g.querySelector(".near-list"),m=g.querySelector(".near-show");if(l&&m){l.dataset.collapsed="";m.hidden=false;m.addEventListener("click",()=>{delete l.dataset.collapsed;m.hidden=true;});}});})();</script>` : "";
   return `<section class="nearby" id="nearby-section" aria-labelledby="nearby"><h2 id="nearby">ที่กิน ที่พัก ใกล้จุดนัด</h2>${c.nearbyNote ? paras(c.nearbyNote) : ""}${groups}${foot}</section>${script}`;
 }
+// Share card (แมน, 19 Dec 2026: "ใช้โปสเตอร์ถ้ามี"): the facts already on this page, for /events/share-card.mjs
+// to draw a story (1080x1920) and a post (1080x1350) picture in the browser. Nothing about the people who signed up.
+export function shareCard(ev, origin = "https://norxcraftingmovement.com") {
+  const c = ev.content, P = typeOf(c) === "practice", url = origin + ev.url;
+  const open = !!ev.registration?.open;
+  return {
+    url, show: url.replace(/^https?:\/\//, ""), title: c.title,
+    label: c.partner ? "NORX × " + c.partner : (P ? "นัดซ้อม · " : "") + (c.kind === "trail" ? "Trail" : "Road"),
+    date: longDate(c.date), dateShort: shortDate(c.date), time: timeText(c), start: c.startTime ? "ออกวิ่ง " + c.startTime + " น." : "",
+    place: [c.place, c.area].filter(Boolean).join(" · "), area: c.area || "",
+    km: c.distanceKm || null, elev: c.elevationM || null,
+    cta: !open ? "ดูรายละเอียดที่เว็บ NORX" : P ? "ลงชื่อไปซ้อมที่เว็บ NORX" : "สมัครที่เว็บ NORX · " + (c.fee ? "ค่าสมัคร " : "") + feeText(c),
+    poster: ev.poster || "", file: "norx-" + ev.slug,
+  };
+}
 export function renderEventPage(ev, origin = "https://norxcraftingmovement.com", library = PLACES) {
   const c = ev.content, url = origin + ev.url, title = c.title + (c.partner ? " | NORX × " + c.partner : " | NORX");
   const type = typeOf(c), P = type === "practice", W = WORDS[type];
@@ -209,6 +224,8 @@ export function renderEventPage(ev, origin = "https://norxcraftingmovement.com",
       ${c.subtitle ? `<p>${esc(c.subtitle)}</p>` : ""}
       ${ev.registration.signedUp ? `<p class="reg-count"><strong>${ev.registration.signedUp}</strong> <span>${P ? "คนลงชื่อแล้ว" : "คนสมัครแล้ว"}</span></p>` : ""}
       ${ev.registration.open ? `<a class="button" href="#register">${W.see}</a>` : `<p class="reg-state">${ev.registration.full ? "เต็มแล้ว" : W.closed}</p>`}
+      <button type="button" class="button share-open" hidden><svg class="share-icon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.6" y1="13.5" x2="15.4" y2="17.5"/><line x1="15.4" y1="6.5" x2="8.6" y2="10.5"/></svg><span>แชร์นัดนี้</span></button>
+      <script type="application/json" id="share-card-data">${JSON.stringify(shareCard(ev, origin)).replace(/</g, "\\u003c")}</script>
     </section>
     ${ev.poster ? `<figure class="event-poster" style="margin:0 auto;max-width:1000px;padding:24px 20px 0"><img src="${esc(ev.poster)}" alt="โปสเตอร์กิจกรรม ${esc(c.title)}" style="display:block;max-width:100%;height:auto;margin:auto"></figure>` : ""}
     <div class="section detail">
@@ -293,6 +310,7 @@ ${P ? practiceForm(c) : `          <p class="form-intro">ช่องที่�
   </main>
   <footer class="ft"><div class="in"><div class="grid"><div><p class="lab">NORX : Crafting Movement</p><p class="root">Rooted in<br>Chiang Rai.</p><div class="cbox"><p style="font-size:16px;font-weight:700;line-height:1.5">สอบถามเรื่องไซส์ การสั่งซื้อ หรือกิจกรรมวิ่ง</p><a href="${PAGE_FB}" target="_blank" rel="noopener noreferrer">ทักแชทเพจ NORX</a></div></div><nav class="fnav" aria-label="ลิงก์ท้ายหน้า"><div><p class="h">Shop</p><ul><li><a href="/home-terrain/" data-internal>Home Terrain</a></li><li><a href="/woven-stride/" data-internal>Woven Stride</a></li><li><a href="/help/" data-internal>วิธีสั่งซื้อและจัดส่ง</a></li><li><a href="/cart/" data-internal>ตะกร้า</a></li></ul></div><div><p class="h">Events</p><ul><li><a href="/events/#upcoming" data-internal>นัดวิ่งครั้งถัดไป</a></li><li><a href="/events/" data-internal>กิจกรรมทั้งหมด</a></li></ul></div><div><p class="h">Community</p><ul><li><a href="/community/" data-internal>ภาพกิจกรรม</a></li><li><a href="${PAGE_FB}" target="_blank" rel="noopener noreferrer">Facebook</a></li><li><a href="https://www.instagram.com/norx.craftingmovement/" target="_blank" rel="noopener noreferrer">Instagram</a></li></ul></div><div><p class="h">About</p><ul><li><a href="/story/" data-internal>เรื่องของ NORX</a></li></ul></div></nav></div><div class="fbot"><img decoding="async" src="/assets/editorial/logo-white.png" alt="NORX Crafting Movement" width="120" height="40"><p>Road · Trail · Community</p></div></div></footer>
   <script type="module" src="/events/event-register.mjs"></script>
+  <script type="module" src="/events/share-card.mjs"></script>
 <script>window.NORX_API="/api/orders";window.NORX_PAGE={"root":"/"};</script><script src="/shop.js?v=5"></script><script src="/assets/editorial/v9-menu.js" defer></script></body>
 </html>
 `;
