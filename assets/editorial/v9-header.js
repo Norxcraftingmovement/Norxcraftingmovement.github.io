@@ -14,3 +14,12 @@ const set=()=>{t=false;const y=window.scrollY||0,p=Math.min(1,Math.max(0,y/D));h
 addEventListener('scroll',()=>{if(!t){t=true;requestAnimationFrame(set);}},{passive:true});set();})();
 /* [Claude] load the click counter on every page that uses this header */
 (()=>{if(document.querySelector('script[src^="/assets/track.js"]'))return;const s=document.createElement('script');s.src='/assets/track.js?v=1';s.defer=true;document.head.appendChild(s);})();
+/* [Claude] 19 Dec 2026 (แมน): NORX is meant to be added to the Home Screen and used as an app, where there is no browser Back.
+   Only in that mode, the header gets one "ย้อนกลับ" button: back like the browser, or to the homepage when there is nowhere to go back to. */
+(()=>{let s=false;try{/* preview sites only: ?app=1 shows the button to check it without a Home Screen icon */if(/\.workers\.dev$/.test(location.hostname)){if(new URLSearchParams(location.search).has('app'))sessionStorage.setItem('norx-app-test','1');s=sessionStorage.getItem('norx-app-test')==='1';}s=s||navigator.standalone===true||matchMedia('(display-mode: standalone)').matches||matchMedia('(display-mode: fullscreen)').matches;}catch(e){}
+if(!s)return;const add=()=>{const i=document.querySelector('header.hdr .in');if(!i||i.querySelector('.app-back'))return;
+let here=false;try{here=!!document.referrer&&new URL(document.referrer).origin===location.origin;}catch(e){}
+const can=here&&history.length>1;if(!can&&location.pathname==='/')return;
+const b=document.createElement('button');b.type='button';b.className='hb app-back';b.textContent='ย้อนกลับ';
+b.addEventListener('click',()=>{if(can)history.back();else location.href='/';});i.prepend(b);};
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',add);else add();})();
