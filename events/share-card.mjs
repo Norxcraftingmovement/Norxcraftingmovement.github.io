@@ -177,7 +177,7 @@ function init() {
 <button type="button" class="share-card" data-kind="post" disabled><span class="share-thumb post"></span><b>การ์ดโพสต์</b><small>${files ? "โพสต์ IG / FB" : "บันทึกรูปโพสต์"}</small></button>
 </div>
 <button type="button" class="share-save" hidden>บันทึกการ์ดนี้ลงเครื่อง</button>
-<div class="share-links"><button type="button" class="share-copy">คัดลอกลิงก์</button><a class="share-fb" href="${fb.replace(/"/g, "&quot;")}" target="_blank" rel="noopener noreferrer">แชร์ลิงก์ไป Facebook</a></div>
+<div class="share-links"><button type="button" class="share-copy">คัดลอกลิงก์</button><a class="share-fb" href="${fb.replace(/"/g, "&quot;")}" target="_blank" rel="noopener noreferrer">แชร์ไป Facebook</a></div>
 <p class="share-status" role="status" aria-live="polite"></p></div>`;
   document.body.append(dlg);
   const status = dlg.querySelector(".share-status"), say = (t) => { status.textContent = t; };
