@@ -5,7 +5,8 @@
 // Free: no server, no paid service. No names or phone numbers of the people who signed up.
 
 export const SIZES = { story: [1080, 1920], post: [1080, 1350] };
-const INK = "#161512", PAPER = "#EEEAE1", MUTED = "#CFC9BC", RULE = "#4A4740", ACCENT = "#a9431d";
+// v9 colours only: black ground, cream type, cream band with black type (แมน 19 Dec asked why the band was orange).
+const INK = "#161512", PAPER = "#EEEAE1", MUTED = "#CFC9BC", RULE = "#4A4740", BAND = PAPER, BAND_TEXT = INK;
 const HEAD = '"NORX Arimo", "NORX Thai", sans-serif', THAI = '"NORX Thai", "NORX Arimo", sans-serif';
 
 // Word pieces for line breaks. Thai has no spaces, so the browser's word splitter is used where it exists.
@@ -69,9 +70,9 @@ function band(ctx, d, x, bottom, W, s) {
   const addr = fitLines(d.show, maxW, range(28 * s, 18 * s, 1), 1, measurer(ctx, 700, HEAD));
   const ctaH = cta.lines.length * cta.size * 1.4, addrH = addr.lines.length * addr.size * 1.35;
   const h = pad * 2 + ctaH + 8 * s + addrH, top = bottom - h;
-  ctx.fillStyle = ACCENT; ctx.fillRect(x, top, W - 2 * x, h);
-  cta.lines.forEach((l, i) => text(ctx, l, x + pad, top + pad + i * cta.size * 1.4, cta.size, { w: 700, color: "#fff" }));
-  addr.lines.forEach((l, i) => text(ctx, l, x + pad, top + pad + ctaH + 8 * s + i * addr.size * 1.35, addr.size, { w: 700, fam: HEAD, color: "#fff" }));
+  ctx.fillStyle = BAND; ctx.fillRect(x, top, W - 2 * x, h);
+  cta.lines.forEach((l, i) => text(ctx, l, x + pad, top + pad + i * cta.size * 1.4, cta.size, { w: 700, color: BAND_TEXT }));
+  addr.lines.forEach((l, i) => text(ctx, l, x + pad, top + pad + ctaH + 8 * s + i * addr.size * 1.35, addr.size, { w: 700, fam: HEAD, color: BAND_TEXT }));
   return top;
 }
 
