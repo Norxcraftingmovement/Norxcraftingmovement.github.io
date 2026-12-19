@@ -461,7 +461,7 @@ async function prepareOffline() {
     if (res.login) { why = "login"; throw 0; }
     if (!(res.status === 200 && res.data?.ok)) throw 0;
     online = true; fromPhone = 0; apply(res.data);
-    await navigator.serviceWorker.register(SCOPE + "sw.js", { scope: SCOPE });
+    try { await navigator.serviceWorker.register(SCOPE + "sw.js", { scope: SCOPE }); } catch { why = "sw"; throw 0; }
     // The page, the meetup list page, and every file this page loaded from /assets/checkin-demo/ (styles, scripts, fonts).
     const urls = new Set([location.pathname + location.search, SCOPE, SCOPE + "assets/back-close.mjs"]);
     for (const n of document.querySelectorAll("link[rel=stylesheet][href],script[src]")) urls.add(n.href || n.src);
@@ -473,7 +473,7 @@ async function prepareOffline() {
       try {
         const r = await fetch(u, { credentials: "same-origin", cache: "no-store", redirect: "manual", signal: ac.signal });
         if (r.type === "opaqueredirect" || r.status === 401 || r.status === 403) { why = "login"; throw 0; }
-        if (!r.ok) throw 0;
+        if (!r.ok) { why = "file"; throw 0; }
         await cache.put(u, r);
       } finally { clearTimeout(t); }
     }));
@@ -484,7 +484,9 @@ async function prepareOffline() {
     if (!offReady) throw 0;
     toast("พร้อมใช้ออฟไลน์แล้ว ปิดหน้านี้ได้ บนดอยเปิดลิงก์เดิมได้เลยแม้ไม่มีสัญญาณ", false);
   } catch {
-    toast(why === "login" ? "ต้องล็อกอินใหม่ก่อน ปิดแล้วเปิดหน้านี้ แล้วกดเตรียมอีกครั้ง" : "เตรียมไม่สำเร็จ ลองอีกครั้งตอนสัญญาณดี", false);
+    toast(why === "login" ? "ต้องล็อกอินใหม่ก่อน ปิดแล้วเปิดหน้านี้ แล้วกดเตรียมอีกครั้ง"
+      : why === "sw" ? "เบราว์เซอร์นี้ไม่ยอมให้เก็บหน้าไว้ในเครื่อง (ลองเปิดใน Safari หรือ Chrome ปกติ ไม่ใช่โหมดส่วนตัว)"
+      : "เตรียมไม่สำเร็จ" + (why === "file" ? " (โหลดไฟล์ของหน้าไม่ครบ)" : "") + " ลองอีกครั้งตอนสัญญาณดี", false);
   } finally { preparing = false; render(); }
 }
 // After the meetup: take the names off this phone. Refused while ticks still wait to be sent.
