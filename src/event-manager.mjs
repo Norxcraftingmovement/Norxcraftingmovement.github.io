@@ -4,6 +4,7 @@
 import { UserError } from "./orders-core.mjs";
 import { imageType, boundedBody } from "./product-images.mjs";
 import * as cat from "./event-catalog.mjs";
+import { resolvePoint } from "./map-point.mjs";
 
 const headers = { "Cache-Control": "no-store", "X-Robots-Tag": "noindex, nofollow", "X-Content-Type-Options": "nosniff" };
 const json = (d, s = 200) => Response.json(d, { status: s, headers });
@@ -19,8 +20,19 @@ const ready = (fn) => async (r, env, a, m) => {
 
 export const list = ready(async (r, env) => json({ ok: true, events: await cat.adminList(db(env)), posterReady: !!env.EVENT_MEDIA }));
 export const get = ready(wrap(async (r, env, a, m) => json({ ok: true, event: await cat.adminGet(db(env), +m[1]) })));
-export const create = ready(wrap(async (r, env, a) => json({ ok: true, event: await cat.adminCreate(db(env), a, await body(r)) })));
-export const update = ready(wrap(async (r, env, a, m) => json({ ok: true, event: await cat.adminUpdate(db(env), a, +m[1], await body(r)) })));
+// Meet point: numbers, or a Google Maps link turned into numbers here (แมน: "ได้นะ ทำวันนี้เลย", 19 Dec 2026).
+// Left empty, it is filled from "ลิงก์แผนที่" when that link holds a point; a link that holds none is left to the
+// catalog check, which asks for the numbers.
+export async function withMeetPoint(b, fetchImpl = fetch) {
+  const c = b?.content;
+  if (!c || typeof c !== "object" || Array.isArray(c)) return b;
+  const typed = String(c.meetPoint ?? "").trim();
+  if (typed) { const p = await resolvePoint(typed, fetchImpl); if (p) c.meetPoint = p; }
+  else if (String(c.mapUrl ?? "").trim()) c.meetPoint = await resolvePoint(c.mapUrl, fetchImpl);
+  return b;
+}
+export const create = ready(wrap(async (r, env, a) => json({ ok: true, event: await cat.adminCreate(db(env), a, await withMeetPoint(await body(r))) })));
+export const update = ready(wrap(async (r, env, a, m) => json({ ok: true, event: await cat.adminUpdate(db(env), a, +m[1], await withMeetPoint(await body(r))) })));
 export const status = ready(wrap(async (r, env, a, m) => json({ ok: true, event: await cat.adminSetStatus(db(env), a, +m[1], await body(r)) })));
 export const registrations = ready(wrap(async (r, env, a, m) => { await cat.adminGet(db(env), +m[1]); return json({ ok: true, registrations: await cat.adminRegistrations(db(env), +m[1]) }); }));
 

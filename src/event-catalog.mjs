@@ -38,11 +38,11 @@ const realDate = (s) => { const m = DATE.exec(s); if (!m) return false; const d 
 export const NEARBY_KINDS = { stay: "ที่พัก", food: "ร้านอาหาร", cafe: "กาแฟ" };
 // "19.8978, 99.6193" (as Google Maps copies it) -> same text, 6 decimals; empty stays empty.
 const point = (v, label) => {
-  const t = line(v, 60, label);
+  const t = line(v, 600, label);
   if (!t) return "";
   const m = /^\(?\s*(-?\d{1,2}(?:\.\d+)?)\s*,\s*(-?\d{1,3}(?:\.\d+)?)\s*\)?$/.exec(t);
   const lat = m && Number(m[1]), lng = m && Number(m[2]);
-  if (!m || lat < -90 || lat > 90 || lng < -180 || lng > 180) bad(label + " ใช้รูปแบบ 19.897816, 99.619293 (คัดลอกจาก Google Maps)");
+  if (!m || lat < -90 || lat > 90 || lng < -180 || lng > 180) bad(label + " อ่านจากลิงก์นี้ไม่ได้ ใส่ตัวเลขแบบ 19.897816, 99.619293 (ใน Google Maps กดค้างที่จุดนัดแล้วคัดลอก)");
   return lat.toFixed(6) + ", " + lng.toFixed(6);
 };
 /** Normalised, safe event content (what the admin form edits). Throws EventInputError with a Thai message. */
