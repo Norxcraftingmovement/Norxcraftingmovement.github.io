@@ -162,16 +162,18 @@ function init() {
   const btn = document.querySelector(".share-open"), raw = document.getElementById("share-card-data");
   if (!btn || !raw || !document.createElement("canvas").getContext || typeof HTMLDialogElement === "undefined") return;
   let d; try { d = JSON.parse(raw.textContent); } catch { return; }
-  const files = canShareFiles();
+  // Computers rarely list Instagram in their share menu, so a mouse-driven browser saves the picture instead (แมน, 19 Dec: "กดแล้วหาย").
+  const touch = !!(window.matchMedia && window.matchMedia("(pointer: coarse)").matches), files = canShareFiles() && touch;
   const dlg = document.createElement("dialog");
   dlg.className = "share-sheet"; dlg.setAttribute("aria-labelledby", "share-title");
   const fb = "https://www.facebook.com/sharer/sharer.php?u=" + encodeURIComponent(d.url);
   dlg.innerHTML = `<div class="share-in"><div class="share-top"><h2 id="share-title">แชร์นัดนี้</h2><button type="button" class="share-close">ปิด</button></div>
-<p class="share-hint">${files ? "เลือกการ์ด แล้วเลือก Instagram, Facebook, LINE หรือแอปอื่นจากเมนูแชร์ของมือถือ" : "เครื่องนี้ส่งรูปเข้าแอปตรงๆ ไม่ได้ กดการ์ดแล้วจะบันทึกรูปลงเครื่อง แล้วไปโพสต์ในแอปได้เลย"}</p>
+<p class="share-hint">${files ? "เลือกการ์ด แล้วเลือก Instagram, Facebook, LINE หรือแอปอื่นจากเมนูแชร์ของมือถือ" : (touch ? "เครื่องนี้ส่งรูปเข้าแอปตรงๆ ไม่ได้ กดการ์ดแล้วจะบันทึกรูปลงเครื่อง แล้วไปลงในแอปได้เลย" : "กดการ์ดแล้วจะบันทึกรูปลงเครื่อง ถ้าเปิดหน้านี้บนมือถือ กดการ์ดแล้วส่งเข้า IG หรือ FB ได้ตรงๆ")}</p>
 <div class="share-cards">
 <button type="button" class="share-card" data-kind="story" disabled><span class="share-thumb story"></span><b>การ์ดสตอรี่</b><small>${files ? "IG / FB Story" : "บันทึกรูปสตอรี่"}</small></button>
 <button type="button" class="share-card" data-kind="post" disabled><span class="share-thumb post"></span><b>การ์ดโพสต์</b><small>${files ? "โพสต์ IG / FB" : "บันทึกรูปโพสต์"}</small></button>
 </div>
+<button type="button" class="share-save" hidden>บันทึกการ์ดนี้ลงเครื่อง</button>
 <div class="share-links"><button type="button" class="share-copy">คัดลอกลิงก์</button><a class="share-fb" href="${fb.replace(/"/g, "&quot;")}" target="_blank" rel="noopener noreferrer">แชร์ลิงก์ไป Facebook</a></div>
 <p class="share-status" role="status" aria-live="polite"></p></div>`;
   document.body.append(dlg);
@@ -196,17 +198,28 @@ function init() {
   btn.addEventListener("click", () => { dlg.showModal(); make(); });
   dlg.querySelector(".share-close").addEventListener("click", () => dlg.close());
   dlg.addEventListener("click", (e) => { if (e.target === dlg) dlg.close(); }); // tap outside the sheet
-  dlg.querySelectorAll(".share-card").forEach((b) => b.addEventListener("click", async () => {
-    const file = ready[b.dataset.kind];
+  const saveBtn = dlg.querySelector(".share-save");
+  let last = null;
+  const tipFor = (kind) => (kind === "story" ? " ลงสตอรี่ IG แล้วแปะสติกเกอร์ลิงก์ได้ กดคัดลอกลิงก์ไว้ก่อนได้เลย" : "");
+  const save = (kind) => {
+    const file = ready[kind];
     if (!file) return;
-    const tip = b.dataset.kind === "story" ? " ลงสตอรี่ IG แล้วแปะสติกเกอร์ลิงก์ได้ กดคัดลอกลิงก์ไว้ก่อนได้เลย" : "";
-    if (files) {
-      try { await navigator.share({ files: [file] }); say("ส่งการ์ดแล้ว" + tip); return; }
-      catch (e) { if (e && e.name === "AbortError") return; } // closed the share menu: nothing to say
-    }
     const a = document.createElement("a"); a.href = URL.createObjectURL(file); a.download = file.name;
     document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000);
-    say("บันทึกรูปแล้ว เปิดแอปแล้วเลือกรูปนี้ได้เลย" + tip);
+    say("บันทึกรูปแล้ว เปิดแอปแล้วเลือกรูปนี้ได้เลย" + tipFor(kind));
+  };
+  saveBtn.addEventListener("click", () => save(last));
+  dlg.querySelectorAll(".share-card").forEach((b) => b.addEventListener("click", async () => {
+    const kind = b.dataset.kind, file = ready[kind];
+    if (!file) return;
+    last = kind;
+    if (!files) return save(kind);
+    try { await navigator.share({ files: [file] }); say("ส่งการ์ดแล้ว" + tipFor(kind)); saveBtn.hidden = true; }
+    catch (e) {
+      // Closed the menu, or the app didn't take the picture: say so and offer to save it.
+      saveBtn.hidden = false;
+      say(e && e.name === "AbortError" ? "ยังไม่ได้ส่ง ถ้าในเมนูไม่มี Instagram กดบันทึกการ์ดลงเครื่อง แล้วเปิด IG เลือกรูปนี้ได้" : "ส่งไม่สำเร็จ กดบันทึกการ์ดลงเครื่องแทนได้");
+    }
   }));
   dlg.querySelector(".share-copy").addEventListener("click", async () => {
     try { await navigator.clipboard.writeText(d.url); say("คัดลอกลิงก์แล้ว"); }
