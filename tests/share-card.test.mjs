@@ -77,7 +77,7 @@ test("line breaks keep every letter and stay inside the width", () => {
 
 test("share styles: button follows the dark header, sheet sits at the bottom on phones", () => {
   const css = readFileSync(new URL("../events/event-page.css", import.meta.url), "utf8");
-  assert.match(css, /\.detail-head \.share-open \{[^}]*border: 1px solid #EEEAE1/);
+  assert.match(css, /\.button\.share-open \{[^}]*border: 1px solid #EEEAE1/);
   assert.match(css, /@media \(max-width: 660px\) \{ \.share-sheet \{ margin: auto 0 0; width: 100%; \} \}/);
 });
 
@@ -86,4 +86,13 @@ test("story card copies the event link in the same tap, before the share menu op
   const tap = js.indexOf('if (kind === "story") copyLink();'), share = js.indexOf("navigator.share({ files: [file] })");
   assert.ok(tap > 0 && share > tap, "copy starts first");
   assert.match(js, /navigator\.clipboard\.writeText\(d\.url\)/);
+});
+
+test("no orange in the share button, sheet or cards: v9 black and cream only", () => {
+  const js = readFileSync(new URL("../events/share-card.mjs", import.meta.url), "utf8");
+  const css = readFileSync(new URL("../events/event-page.css", import.meta.url), "utf8");
+  assert.doesNotMatch(js, /a9431d/i);
+  const share = css.slice(css.indexOf("/* Share button and sheet"));
+  assert.doesNotMatch(share, /a9431d/i);
+  assert.match(share, /body\.v9-skin \.detail-head \.button\.share-open \{[^}]*background: transparent/);
 });
