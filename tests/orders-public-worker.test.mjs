@@ -63,7 +63,7 @@ test("scheduled(): a burst of orders is drained in ONE cron run (several batches
 
 test("rate limiter: submits and payment-page views use SEPARATE buckets; config reads are never limited; refused submits create nothing; production-strength limits are identical in staging",async()=>{
   const {env,sqlite}=await setupV1();const seen=[];let allow=true;env.ORDERS_LIMITER={limit:async({key})=>{seen.push(key);return {success:allow}}};
-  const ip={"CF-Connecting-IP":"203.0.113.9"};
+  const ip={"CF-Connecting-IP":"203.0.113.9",Origin:ORIGIN}; // browsers always send Origin on POST; the origin lock refuses submits without it
   await withClock(NOW,async()=>{
     await pub.fetch(new Request(U),env,{});assert.deepEqual(seen,[],"GET config is not limited");
     const ok=await pub.fetch(new Request(U,{method:"POST",headers:ip,body:JSON.stringify({action:"submit",order:orderInput()})}),env,{});assert.equal((await ok.json()).ok,true);

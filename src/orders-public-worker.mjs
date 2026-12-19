@@ -8,6 +8,7 @@ import { verifiedOwner } from "./orders-access.mjs";
 import { dispatchDue, makeProvider, reportNotificationChannel } from "./orders-notify.mjs";
 import { getSetting } from "./orders-service.mjs";
 import { getPayView, getPaySvg } from "./payments.mjs";
+import { checkOrigin, checkTurnstile, turnstileSiteKey } from "./orders-botcheck.mjs";
 
 const base = { "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff" };
 const allowed = (env, origin) => (env.ORDERS_PUBLIC_ORIGINS ?? "").split(",").map((s) => s.trim()).filter(Boolean).includes(origin);
@@ -51,12 +52,14 @@ export default {
     if (!["GET", "POST"].includes(request.method)) return new Response("Method not allowed", { status: 405, headers: base });
     if (!(await environmentGuard(env))) return respond(env, request, { ok: false, error: "ระบบสั่งซื้อยังไม่พร้อม กรุณาทักเพจ NORX" });
     try {
-      if (request.method === "GET") return respond(env, request, await publicConfig(env, Date.now()));
+      if (request.method === "GET") { const cfg = await publicConfig(env, Date.now()); const key = turnstileSiteKey(env); return respond(env, request, cfg?.ok === true && key ? { ...cfg, turnstileSiteKey: key } : cfg); }
       if (env.ORDERS_LIMITER) { const { success } = await env.ORDERS_LIMITER.limit({ key: request.headers.get("CF-Connecting-IP") ?? "unknown" }); if (!success) return respond(env, request, { ok: false, error: "ส่งคำขอถี่เกินไป กรุณารอสักครู่แล้วลองใหม่" }); }
+      checkOrigin(env, request); // before reading the body: a submit from another site is refused outright
       const text = await request.text();
       if (text.length > 65536) throw new UserError("ข้อมูลออเดอร์ไม่ถูกต้อง");
       let t; try { t = JSON.parse(text); } catch { throw new UserError("ข้อมูลออเดอร์ไม่ถูกต้อง"); } // text/plain body: no CORS preflight (same as V1)
       if (t?.action !== "submit") throw new UserError("ไม่รองรับคำสั่งนี้");
+      await checkTurnstile(env, t.turnstile, request);
       return respond(env, request, await submitOrder(env, t.order, { ctx }));
     } catch (e) {
       if (!(e instanceof UserError)) console.error("orders-public error", e?.message); // never log request bodies (PII)
