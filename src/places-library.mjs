@@ -57,4 +57,19 @@ export const PLACES = [
     why: "แมนเลือกจากแผนที่ ที่พักในไร่กาแฟ ใกล้จุดนัด รีวิวล่าสุดเก่าราว 3 ปี ควรโทรถามก่อน",
     checked: "2026-12-19",
   },
+  {
+    id: "ma-family-coffee-farm",
+    kind: "stay",
+    name: "ไร่กาแฟครอบครัวมะ",
+    point: "19.900812, 99.619812",
+    district: "เมืองเชียงราย",
+    area: "บ้านปางขอน ต.ห้วยชมภู",
+    sources: [
+      "https://ma-family-coffee-farm-airkaaaefkhr-bkhrawma.hotelrunner.com/",
+      "https://readthecloud.co/ma-family-coffee-farm",
+    ],
+    status: "open",
+    why: "แมนถามถึง ฟาร์มสเตย์และคาเฟ่ในไร่ เปิดจองห้องบนเว็บจองที่พักอยู่ (เช็ก 19 ธ.ค. 2026) คนรีวิวเยอะ",
+    checked: "2026-12-19",
+  },
 ];

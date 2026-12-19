@@ -105,10 +105,11 @@ export const distanceText = (km) => (km < 0.1 ? "น้อยกว่า 100 �
 const host = (u) => { try { return new URL(u).hostname.replace(/^www\./, ""); } catch { return ""; } };
 // "ตับเต่า อ.เทิง": where a library place is, from its ตำบล and อำเภอ.
 export const placeWhere = (p) => [p.area, p.district && "อ." + p.district].filter(Boolean).join(" ");
-export const NEAR_RADIUS_KM = 15, NEAR_PER_GROUP = 4, NEAR_FIRST = 3;
+export const NEAR_RADIUS_KM = 15, NEAR_PER_GROUP = 4, NEAR_FIRST = 2;
 // Manual places for this meetup plus open places from the NORX library within 15 km (แมน: "สร้างตามแบบนี้", 18 Dec 2026):
 // at most 4 places to stay and 4 places to eat or drink, NORX picks first, then nearest.
-// Phone shows only the first 3; the rest open with "ดูอีก N ที่". Desktop shows all in two columns.
+// Shown in two parts, ที่กิน then ที่พัก (แมน: "ที่กินส่วนที่กิน ที่พักส่วนที่พักสิ", 19 Dec 2026). Phone shows the first 2
+// of each part; the rest open with that part's "ดูอีก N ที่". Desktop shows all in two columns.
 export function nearbyPlaces(c, library = PLACES) {
   const meet = latLng(c.meetPoint);
   const own = (c.nearby || []).filter((n) => n.name).map((n) => ({ ...n, own: true }));
@@ -125,8 +126,6 @@ export function nearbySection(c, library = PLACES) {
   const meet = latLng(c.meetPoint);
   const rows = nearbyPlaces(c, library);
   if (!rows.length && !c.nearbyNote && !meet) return "";
-  const kinds = Object.keys(NEARBY_KINDS).filter((k) => rows.some((r) => r.kind === k));
-  const filters = kinds.length > 1 ? `<div class="near-filters" role="group" aria-label="เลือกประเภท"><button type="button" class="near-filter" data-kind="" aria-pressed="true">ทั้งหมด ${rows.length}</button>${kinds.map((k) => `<button type="button" class="near-filter" data-kind="${k}" aria-pressed="false">${NEARBY_KINDS[k]} ${rows.filter((r) => r.kind === k).length}</button>`).join("")}</div>` : "";
   const card = (r, i) => {
     const go = r.at ? (meet ? `https://www.google.com/maps/dir/?api=1&origin=${meet.join(",")}&destination=${r.at.join(",")}` : `https://www.google.com/maps/search/?api=1&query=${r.at.join(",")}`) : "";
     const tel = String(r.phone || "").replace(/[^\d+]/g, "");
@@ -139,15 +138,20 @@ export function nearbySection(c, library = PLACES) {
     const src = [r.source && `แหล่งข้อมูล: <a href="${esc(r.source)}" target="_blank" rel="noopener noreferrer">${esc(host(r.source))}</a>`, r.checked && "ตรวจ " + esc(shortDate(r.checked))].filter(Boolean).join(" · ");
     return `<li class="near-card${i >= NEAR_FIRST ? " near-extra" : ""}" data-kind="${r.kind}"><p class="near-kind">${NEARBY_KINDS[r.kind]}${r.norx ? ` <span class="near-pick">NORX แนะนำ</span>` : ""}</p><h3>${esc(r.name)}</h3>${r.where ? `<p class="near-where">${esc(r.where)}</p>` : ""}${r.km !== null ? `<p class="near-dist">${distanceText(r.km)} <span>เส้นตรง</span></p>` : ""}${r.note ? `<p class="near-note">${esc(r.note)}</p>` : ""}${r.norxNote ? `<p class="near-note"><b>NORX:</b> ${esc(r.norxNote)}</p>` : ""}${links ? `<div class="near-actions">${links}</div>` : ""}${src ? `<p class="near-src">${src}</p>` : ""}</li>`;
   };
-  const extra = Math.max(0, rows.length - NEAR_FIRST);
-  // A search by coordinates alone only shows a pin, so each button searches one kind of place around the meet point (Codex review on PR #74).
+  // A search by coordinates alone only shows a pin, so each part's button searches its kind around the meet point (Codex review on PR #74).
   const around = (q) => `https://www.google.com/maps/search/${encodeURIComponent(q)}/@${meet.join(",")},14z`;
-  const more = meet ? `<p class="near-more"><a class="button outline" href="${around("ที่พัก")}" target="_blank" rel="noopener noreferrer">ดูที่พักอื่นใน Google Maps</a> <a class="button outline" href="${around("ร้านอาหาร")}" target="_blank" rel="noopener noreferrer">ดูร้านอาหารอื่นใน Google Maps</a></p>` : "";
+  const parts = [["eat", "ที่กิน", "ร้านอาหาร", "ดูร้านอาหารอื่นใน Google Maps", (r) => r.kind !== "stay"], ["stay", "ที่พัก", "ที่พัก", "ดูที่พักอื่นใน Google Maps", (r) => r.kind === "stay"]];
+  const groups = parts.map(([key, head, q, label, pick]) => {
+    const list = rows.filter(pick), extra = Math.max(0, list.length - NEAR_FIRST);
+    if (!list.length && !meet) return "";
+    const more = meet ? `<p class="near-more"><a class="button outline" href="${around(q)}" target="_blank" rel="noopener noreferrer">${label}</a></p>` : "";
+    const none = !list.length ? `<p class="near-empty">ยังไม่มี${head}ที่ NORX ตรวจแล้วรอบจุดนัดนี้</p>` : "";
+    return `<div class="near-group" data-group="${key}"><h3 class="near-head">${head} <span>${list.length ? list.length + " ที่" : ""}</span></h3>${list.length ? `<ul class="near-list">${list.map(card).join("")}</ul>` : ""}${extra ? `<button type="button" class="near-show" hidden>ดูอีก ${extra} ที่</button>` : ""}${none}${more}</div>`;
+  }).join("");
   const lib = rows.filter((r) => !r.own && r.checked).map((r) => r.checked).sort().pop();
   const foot = rows.length ? `<p class="near-foot">${rows.some((r) => r.km !== null) ? "ระยะวัดเป็นเส้นตรงจากจุดนัด ทางรถจริงไกลกว่านี้ " : ""}${lib ? "ข้อมูลจากคลัง NORX ตรวจล่าสุด " + esc(shortDate(lib)) + " " : ""}ห้องว่างและเวลาเปิดให้โทรถามก่อนเดินทาง</p>` : "";
-  const empty = !rows.length && meet ? `<p class="near-empty">ยังไม่มีที่ที่ NORX ตรวจแล้วรอบจุดนัดนี้ ดูใน Google Maps ได้เลย</p>` : "";
-  const script = filters || extra ? `<script>(()=>{const s=document.getElementById("nearby-section"),l=s.querySelector(".near-list"),m=s.querySelector(".near-show");if(m){l.dataset.collapsed="";m.hidden=false;m.addEventListener("click",()=>{delete l.dataset.collapsed;m.hidden=true;});}s.querySelectorAll(".near-filter").forEach((b)=>b.addEventListener("click",()=>{const k=b.dataset.kind;s.querySelectorAll(".near-filter").forEach((x)=>x.setAttribute("aria-pressed",String(x===b)));if(k&&m){delete l.dataset.collapsed;m.hidden=true;}s.querySelectorAll(".near-card").forEach((c)=>{c.hidden=!!k&&c.dataset.kind!==k;});}));})();</script>` : "";
-  return `<section class="nearby" id="nearby-section" aria-labelledby="nearby"><h2 id="nearby">ที่กิน ที่พัก ใกล้จุดนัด</h2>${c.nearbyNote ? paras(c.nearbyNote) : ""}${filters}${rows.length ? `<ul class="near-list">${rows.map(card).join("")}</ul>` : ""}${extra ? `<button type="button" class="near-show" hidden>ดูอีก ${extra} ที่</button>` : ""}${empty}${more}${foot}</section>${script}`;
+  const script = rows.length > NEAR_FIRST ? `<script>(()=>{document.querySelectorAll("#nearby-section .near-group").forEach((g)=>{const l=g.querySelector(".near-list"),m=g.querySelector(".near-show");if(l&&m){l.dataset.collapsed="";m.hidden=false;m.addEventListener("click",()=>{delete l.dataset.collapsed;m.hidden=true;});}});})();</script>` : "";
+  return `<section class="nearby" id="nearby-section" aria-labelledby="nearby"><h2 id="nearby">ที่กิน ที่พัก ใกล้จุดนัด</h2>${c.nearbyNote ? paras(c.nearbyNote) : ""}${groups}${foot}</section>${script}`;
 }
 export function renderEventPage(ev, origin = "https://norxcraftingmovement.com", library = PLACES) {
   const c = ev.content, url = origin + ev.url, title = c.title + (c.partner ? " | NORX × " + c.partner : " | NORX");
