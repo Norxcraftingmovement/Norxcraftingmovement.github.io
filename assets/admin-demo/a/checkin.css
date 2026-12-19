@@ -1,0 +1,132 @@
+/* Check-in desk (/admin/checkin/): phone first, one column, big tap targets, works one-handed. */
+.ci-page{background:#f2efe7;min-height:100dvh;-webkit-tap-highlight-color:transparent}
+.ci-top{position:sticky;top:0;z-index:5;background:#1a1a18;color:#f2efe7;padding:10px 14px 12px;padding-top:max(10px,env(safe-area-inset-top));display:block;box-shadow:0 4px 16px #0003}
+.ci-bar{display:flex;align-items:center;gap:10px;max-width:640px;margin:auto}
+.ci-back{color:#d9d7cd;text-decoration:none;font-weight:700;white-space:nowrap;margin:0;padding:6px 2px}
+.ci-title{flex:1;min-width:0;margin:0;display:flex;flex-direction:column;line-height:1.3}
+.ci-title strong{font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ci-sync{font-size:12px;color:#a9d68f}.ci-sync.busy{color:#f2c879}.ci-sync.bad{color:#ff9d84}
+.ci-page .ci-print{min-height:36px;padding:4px 12px;font-size:14px;background:transparent;border:1px solid #6a6b63;color:#f2efe7;border-radius:8px}
+.ci-count{max-width:640px;margin:8px auto 10px;display:grid;grid-template-columns:auto 1fr;align-items:end;gap:2px 10px}
+.ci-big{font-size:40px;font-weight:700;line-height:1;letter-spacing:-.02em;grid-row:span 2}.ci-big b{color:#a9d68f}
+.ci-count-label{font-size:14px;color:#c9c7bd}
+.ci-meter{height:8px;background:#3a3b36;border-radius:99px;overflow:hidden;margin-bottom:6px}.ci-meter span{display:block;height:100%;width:0;background:#7fb35f;transition:width .25s}
+.ci-search{position:relative;max-width:640px;margin:auto}
+.ci-page .ci-search input{width:100%;min-height:52px;font-size:18px;padding:12px 52px 12px 14px;border:0;border-radius:12px;background:#fff;color:#1a1a18}
+.ci-page .ci-clear{position:absolute;right:4px;top:4px;width:44px;height:44px;min-height:44px;padding:0;justify-content:center;font-size:28px;line-height:1;background:transparent;color:#5b5b52;border:0}
+.ci-filter{display:flex;gap:6px;max-width:640px;margin:8px auto 0}.ci-page .ci-filter button{flex:1 1 0}.ci-page .ci-filter button[hidden]{display:none}
+.ci-page .ci-filter button{min-height:40px;padding:4px 6px;justify-content:center;font-size:14px;border-radius:99px;background:transparent;border:1px solid #57584f;color:#e7e5db}
+.ci-page .ci-filter button[aria-pressed=true]{background:#f2efe7;color:#1a1a18;border-color:#f2efe7}
+.ci-filter span{margin-left:4px;font-weight:400}
+.ci-main{max-width:640px;margin:auto;padding:8px 10px calc(96px + env(safe-area-inset-bottom))}
+.ci-notice{background:#fff0ee;border-left:4px solid #8c2f23;padding:10px 12px;margin:8px 0}
+.ci-list{list-style:none;margin:0;padding:0}
+.ci-list li{margin:6px 0}
+.ci-item.has-gift{display:grid;grid-template-columns:1fr 76px;gap:6px}
+.ci-page .ci-row{width:100%;min-height:68px;display:grid;grid-template-columns:42px 1fr 64px;align-items:center;gap:8px;padding:8px 10px;text-align:left;background:#fff;color:#1a1a18;border:1px solid #dcd8cc;border-radius:14px;font-weight:400;cursor:pointer}
+.ci-page .ci-row:active{transform:scale(.99);background:#f6f4ee}
+.ci-page .ci-row.is-here{background:#e6f1dc;border-color:#9cc483}
+.ci-no{font-size:18px;font-weight:700;color:#77776d;text-align:center}
+.ci-names{min-width:0;display:flex;flex-direction:column;line-height:1.3}
+.ci-nick{font-size:20px;font-weight:700;overflow-wrap:anywhere}
+.ci-name{font-size:15px;color:#5b5b52;overflow-wrap:anywhere}
+.ci-tick{display:flex;flex-direction:column;align-items:center;gap:2px}
+.ci-mark{width:44px;height:44px;border-radius:50%;border:3px solid #b9b5a8;display:flex;align-items:center;justify-content:center;font-size:26px;font-weight:700;color:#fff}
+.is-here .ci-mark{background:#3e7a2a;border-color:#3e7a2a}
+.ci-time{font-size:12px;color:#3e5b2c;font-weight:700}
+.ci-wait{font-size:11px;color:#8a5a00;background:#fbe7b6;border-radius:6px;padding:0 5px}
+.ci-tags{display:flex;flex-wrap:wrap;gap:4px;margin-top:3px}
+.ci-tag{font-size:12px;line-height:1.5;padding:0 7px;border-radius:99px;background:#ece8dc;color:#4a4a42}.ci-tag.walk{background:#1a1a18;color:#f2efe7}
+.ci-page .ci-gift{min-height:68px;padding:4px;justify-content:center;text-align:center;font-size:14px;font-weight:700;line-height:1.2;background:#fff;color:#5b5b52;border:2px dashed #c8c3b4;border-radius:14px;overflow-wrap:anywhere}
+.ci-page .ci-gift.is-got{background:#fdf0c9;color:#6b4a00;border:2px solid #d9a92b}
+.ci-stats{grid-column:2;font-size:13px;color:#e7e5db;margin-top:2px}
+.ci-page .ci-add{border-color:#a9d68f;color:#a9d68f;font-weight:700}.ci-page .ci-add[hidden]{display:none}
+.ci-divider{margin:16px 4px 6px!important;font-size:14px;font-weight:700;color:#3e5b2c;border-top:2px solid #9cc483;padding-top:8px}
+.ci-dlg{border:0;border-radius:18px;padding:18px 16px 14px;width:min(440px,calc(100% - 24px));background:#fff;color:#1a1a18;box-shadow:0 12px 40px #0006}
+.ci-dlg::backdrop{background:#0008}
+.ci-dlg h2{margin:0 0 10px;font-size:20px}
+.ci-dlg label{display:block;font-weight:700;margin:10px 0 4px}
+.ci-page .ci-dlg input[type=text]{width:100%;min-height:50px;font-size:18px;padding:10px 12px;border:1px solid #b9b5a8;border-radius:10px;background:#fff;color:#1a1a18}
+.ci-dlg .ci-w-check{display:flex;align-items:center;gap:10px;font-weight:700;margin-top:14px;min-height:44px}.ci-dlg .ci-w-check[hidden]{display:none}
+.ci-w-check input{width:26px;height:26px}
+.ci-w-err{color:#8c2f23;font-weight:700;margin:4px 0 0}
+.ci-w-note{font-size:13px;color:#5b5b52;margin:10px 0}
+.ci-w-btns{display:grid;grid-template-columns:1fr 1.4fr;gap:8px}
+.ci-page .ci-w-btns button{min-height:50px;justify-content:center;font-size:17px;border-radius:12px}
+.ci-page .ci-w-cancel{background:#fff;color:#1a1a18;border:1px solid #b9b5a8}.ci-page .ci-w-save{background:#3e7a2a;color:#fff;border:0}
+.ci-empty{text-align:center;color:#5b5b52;padding:28px 12px}
+.ci-foot{font-size:13px;color:#5b5b52;text-align:center;margin:18px 8px}
+.ci-toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(14px + env(safe-area-inset-bottom));z-index:6;width:min(560px,calc(100% - 20px));display:flex;align-items:center;gap:10px;background:#1a1a18;color:#f2efe7;padding:10px 10px 10px 16px;border-radius:14px;box-shadow:0 8px 24px #0004}
+.ci-toast[hidden]{display:none}
+.ci-toast span{flex:1;font-weight:700;overflow-wrap:anywhere}
+.ci-page .ci-toast button{min-height:44px;padding:4px 14px;background:#f2efe7;color:#1a1a18;border:0;border-radius:10px}
+.ci-page .ci-toast button[hidden]{display:none}
+.ci-sheet{display:none}
+@media (min-width:700px){.ci-big{font-size:48px}}
+@media print{
+  @page{size:A4;margin:12mm}
+  .ci-page>*:not(.ci-sheet){display:none!important}
+  .ci-page{background:#fff}
+  .ci-sheet{display:block;color:#000;font:13px/1.4 Sarabun,system-ui,sans-serif}
+  .ci-sheet h1{font-size:18px;margin:0 0 2px;text-align:center}.ci-sheet p{text-align:center;margin:0 0 8px}
+  .ci-sheet table{width:100%;border-collapse:collapse}
+  .ci-sheet th{background:#9cc483;print-color-adjust:exact;-webkit-print-color-adjust:exact}
+  .ci-sheet th,.ci-sheet td{border:1px solid #333;padding:5px 8px;text-align:left}
+  .ci-sheet td:first-child,.ci-sheet td:nth-child(3),.ci-sheet td:nth-child(4),.ci-sheet td:nth-child(5){text-align:center}
+  .ci-sheet td:nth-child(4){width:18%}.ci-sheet td:first-child{width:9%}
+  .ci-sheet h2{font-size:15px;margin:14px 0 6px}
+  .ci-sheet tr{break-inside:avoid}
+}
+
+/* Ticks waiting for Confirm: dashed outline, and a bar at the bottom that never lets them be forgotten. */
+.ci-page .ci-row.is-draft{background:#fff8e6;border:2px dashed #d08a00}
+.is-draft .ci-mark{background:#fff;border:3px dashed #d08a00;color:#b36b00}
+.is-draft.is-here .ci-mark{background:#f3c55a;border-style:solid;color:#1a1a18}
+.ci-draft{font-size:11px;font-weight:700;color:#8a5a00;text-align:center;line-height:1.2}
+.ci-page .ci-gift.is-draft{border:2px dashed #d08a00;background:#fff8e6}
+#ci-bar{position:fixed;left:0;right:0;bottom:0;z-index:5;display:flex;align-items:center;gap:8px;padding:10px 12px calc(10px + env(safe-area-inset-bottom));background:#1a1a18;color:#f2efe7;box-shadow:0 -6px 20px #0003}
+#ci-bar[hidden]{display:none}
+.ci-bar-text{flex:1;display:flex;flex-direction:column;font-size:17px;font-weight:700;line-height:1.25}
+.ci-bar-text b{font-size:22px;color:#f3c55a}
+.ci-bar-text small{font-size:12px;font-weight:400;color:#c9c5b8}
+.ci-page .ci-bar-clear{min-height:52px;padding:4px 14px;background:transparent;color:#f2efe7;border:1px solid #6b6a62;border-radius:12px}
+.ci-page .ci-confirm{min-height:52px;min-width:120px;padding:4px 20px;font-size:18px;font-weight:700;background:#f3c55a;color:#1a1a18;border:0;border-radius:12px}
+.ci-page.has-bar main{padding-bottom:96px}
+.ci-page.has-bar .ci-toast{bottom:calc(86px + env(safe-area-inset-bottom))}
+@media print{#ci-bar{display:none!important}}
+/* Meetup picker (/admin/checkin/ with no ?e=): one big card per meetup. */
+.ci-pick-head{font-size:13px;font-weight:700;color:#6b6a63;margin:18px 2px 4px;letter-spacing:.02em}
+.ci-pick-link{display:grid;gap:4px;padding:14px 16px;border-radius:12px;background:#fff;border:1px solid #dcd8cc;color:#1a1a18;text-decoration:none;min-height:44px}
+.ci-pick-link:active{background:#ece8dc}
+.ci-pick-link:focus-visible{outline:3px solid #e5531a;outline-offset:2px}
+.ci-pick-link strong{font-size:17px;line-height:1.3}
+.ci-pick-meta{font-size:14px;color:#55544e}
+.ci-pick-count{font-size:14px;font-weight:700}
+
+/* The picker hides the count, search and filters with [hidden]; their own display rules must not bring them back (18 Dec 2026). */
+.ci-page [hidden]{display:none!important}
+/* Offline prep box (19 Dec 2026): one press before leaving for a place without signal. */
+.ci-off{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;background:#fff;border:1px solid #dcd8cc;border-left:4px solid #b9b5a8;border-radius:12px;padding:10px 12px;margin:8px 0}
+.ci-off[hidden]{display:none}.ci-off.is-ready{border-left-color:#3e7a2a;background:#f3f8ee}
+.ci-off-text{flex:1 1 200px;margin:0;font-size:14px;line-height:1.45;display:flex;flex-direction:column}.ci-off-text b{color:#2f5e20;font-size:16px}
+.ci-off-wait{color:#8a5a00;font-weight:700}
+.ci-off-btns{display:flex;gap:6px;flex-wrap:wrap}
+.ci-page .ci-off-btn{min-height:44px;padding:6px 14px;font-size:15px;font-weight:700;background:#1a1a18;color:#f2efe7;border:0;border-radius:10px}
+.ci-page .ci-off-btn[disabled]{opacity:.6}.ci-page .ci-off-btn[hidden],.ci-page .ci-off-clear[hidden]{display:none}
+.ci-off.is-ready .ci-off-btn{background:#fff;color:#1a1a18;border:1px solid #b9b5a8}
+.ci-page .ci-off-clear{min-height:44px;padding:6px 12px;font-size:14px;background:transparent;color:#5b5b52;border:1px solid #d0ccc0;border-radius:10px}
+@media print{.ci-off{display:none!important}}
+/* 19 Dec 2026 (แมน): the shared admin rule "button:hover {dark}" turned a row black after a tap (phones keep the
+   hover after a tap; a mouse rests on it). Every desk button keeps its own colours on hover. */
+.ci-page .ci-row:hover:not(:disabled){background:#fff}
+.ci-page .ci-row.is-here:hover:not(:disabled){background:#e6f1dc}
+.ci-page .ci-row.is-draft:hover:not(:disabled){background:#fff8e6}
+.ci-page .ci-gift:hover:not(:disabled){background:#fff}
+.ci-page .ci-gift.is-got:hover:not(:disabled){background:#fdf0c9}
+.ci-page .ci-gift.is-draft:hover:not(:disabled){background:#fff8e6}
+.ci-page .ci-filter button:hover:not(:disabled),.ci-page .ci-print:hover:not(:disabled),.ci-page .ci-clear:hover:not(:disabled),.ci-page .ci-bar-clear:hover:not(:disabled),.ci-page .ci-off-clear:hover:not(:disabled){background:transparent}
+.ci-page .ci-filter button[aria-pressed=true]:hover:not(:disabled){background:#f2efe7}
+.ci-page .ci-off.is-ready .ci-off-btn:hover:not(:disabled),.ci-page .ci-w-cancel:hover:not(:disabled){background:#fff}
+.ci-page .ci-off-btn:hover:not(:disabled){background:#1a1a18}
+.ci-page .ci-w-save:hover:not(:disabled){background:#3e7a2a}
+.ci-page .ci-confirm:hover:not(:disabled){background:#f3c55a}

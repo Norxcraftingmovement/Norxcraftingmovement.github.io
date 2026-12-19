@@ -1,0 +1,35 @@
+<!doctype html><html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>NORX | ภาพรวม</title><link rel="stylesheet" href="/assets/admin-demo/a/style.css?v=menu-1218c"><link rel="stylesheet" href="/assets/admin-demo/a/theme.css"></head>
+<body data-demo="1" class="overview-page"><a class="skip" href="#main">ข้ามไปเนื้อหา</a><header class="admin-shell"><a class="admin-brand" href="/assets/admin-demo/overview/">NORX<span>ADMIN CONSOLE</span></a><nav class="main desktop-nav" aria-label="เมนูหลัก"><a href="/assets/admin-demo/overview/" aria-current="page">ภาพรวม</a><p class="nav-group">ออเดอร์และจัดส่ง</p><a href="/assets/admin-demo/orders/">ออเดอร์</a><a href="/assets/admin-demo/production/">รับของ</a><a href="/assets/admin-demo/packing/">แพ็ก</a><a href="/assets/admin-demo/shipping/">จัดส่ง</a><a href="/assets/admin-demo/products/">จัดการสินค้า</a><p class="nav-group">เว็บและกิจกรรม</p><a href="/assets/admin-demo/event-manager/">กิจกรรม</a><a href="/assets/admin-demo/checkin/">เช็กอิน</a><a href="/assets/admin-demo/places/">คลังที่กินที่พัก</a><a href="/assets/admin-demo/media/">คลังรูปและสื่อ</a><a href="/assets/admin-demo/stats/">สถิติเข้าเว็บ</a><hr class="nav-sep"><a href="/assets/admin-demo/settings/">ตั้งค่า</a></nav><details class="mobile-nav"><summary><b>เมนู</b><span aria-label="หน้าปัจจุบัน">ภาพรวม</span></summary><nav class="main" aria-label="เมนูหลักบนมือถือ"><a href="/assets/admin-demo/overview/" aria-current="page">ภาพรวม</a><p class="nav-group">ออเดอร์และจัดส่ง</p><a href="/assets/admin-demo/orders/">ออเดอร์</a><a href="/assets/admin-demo/production/">รับของ</a><a href="/assets/admin-demo/packing/">แพ็ก</a><a href="/assets/admin-demo/shipping/">จัดส่ง</a><a href="/assets/admin-demo/products/">จัดการสินค้า</a><p class="nav-group">เว็บและกิจกรรม</p><a href="/assets/admin-demo/event-manager/">กิจกรรม</a><a href="/assets/admin-demo/checkin/">เช็กอิน</a><a href="/assets/admin-demo/places/">คลังที่กินที่พัก</a><a href="/assets/admin-demo/media/">คลังรูปและสื่อ</a><a href="/assets/admin-demo/stats/">สถิติเข้าเว็บ</a><hr class="nav-sep"><a href="/assets/admin-demo/settings/">ตั้งค่า</a></nav></details></header><nav class="daily-nav" aria-label="งานเสื้อบนมือถือ"><a href="/assets/admin-demo/overview/" aria-current="page">ภาพรวม</a><a href="/assets/admin-demo/orders/">ออเดอร์</a><a href="/assets/admin-demo/production/">รับของ</a><a href="/assets/admin-demo/packing/">แพ็ก</a><a href="/assets/admin-demo/shipping/">จัดส่ง</a></nav>
+<main id="main" class="overview">
+<div class="dashboard-top">
+  <div><h1>ภาพรวม</h1><p id="live" class="muted" role="status" aria-live="polite">กำลังโหลด…</p></div>
+  <div class="dashboard-controls">
+    <input type="checkbox" id="test" hidden>
+    <button type="button" class="secondary" id="refresh">รีเฟรช</button>
+  </div>
+</div>
+<nav class="quick-links" aria-label="ทางลัด"><a class="quick-link" href="/assets/admin-demo/event-manager/">กิจกรรม</a></nav>
+<nav id="workflowBar" class="workflow-bar" aria-label="ขั้นงานหลังโรงงานส่งของ"></nav>
+<section class="flow-guide" aria-label="ขั้นตอนการทำงาน"><p>ดูรอบที่ยังค้างก่อน แล้วทำงานที่พร้อม</p><a href="/assets/admin-demo/production/">ไปหน้ารับของ</a></section>
+<div id="notice" class="notice" role="status" hidden></div><div id="fresh" class="notice" hidden>มีการเปลี่ยนแปลงใหม่ <button type="button" class="secondary small" id="showFresh">แสดงเลย</button></div>
+<div id="dashboard" hidden>
+  <div class="dashboard-layout">
+    <div>
+      <section class="dashboard-section" aria-labelledby="work-heading">
+        <h2 id="work-heading">งานเสื้อที่พร้อมทำต่อ</h2><p id="workSummary" class="work-summary" role="status"></p>
+        <div id="cards" class="dashboard-queues"></div>
+      </section>
+      <section id="follow-up" class="dashboard-section" aria-labelledby="follow-heading" hidden>
+        <h2 id="follow-heading">เรื่องที่ต้องติดตาม</h2>
+        <ul id="alerts" class="dashboard-follow"></ul>
+      </section>
+    </div>
+    <aside id="rounds" class="dashboard-rounds" aria-label="สถานะรอบสั่งซื้อ"></aside>
+  </div>
+  <div class="norx-more">
+    <section class="dashboard-section more-panel" aria-labelledby="events-heading"><h2 id="events-heading">กิจกรรมถัดไป</h2><div id="nextEvents"><p class="muted">กำลังโหลด…</p></div></section>
+    <section class="dashboard-section more-panel" aria-labelledby="week-heading"><h2 id="week-heading">7 วันที่ผ่านมา</h2><div id="weekNumbers"><p class="muted">กำลังโหลด…</p></div></section>
+  </div>
+<section class="flow-overview" aria-labelledby="flowHeading"><h2 id="flowHeading">สินค้าอยู่ขั้นตอนไหน</h2><p id="flowSummary" role="status"></p><div id="factoryLots" class="factory-lots"></div><h3>ภาพรวมจำนวนสินค้า</h3><div id="flowChart" class="flow-chart"></div></section>
+</div>
+</main><script type="module" src="/assets/admin-demo/a/overview-app.mjs?v=prio-1218a"></script><p style="position:fixed;left:8px;bottom:8px;z-index:99;background:#fdf0c9;border:1px solid #d9a92b;padding:4px 8px;border-radius:8px;font-size:12px;margin:0">หน้าทดลอง ไม่มีข้อมูลจริง</p></body></html>
