@@ -6,7 +6,7 @@ const NAMES = [["สมมติ ใจดี", "ต้น"], ["ทดลอง 
 const seed = () => ({ rows: NAMES.map(([name, nick], i) => ({ no: i + 1, ref: "NX-" + "ABCDEFGH"[i].repeat(6), name, nick, at: null, gift: null, self: false, walkin: false })) });
 const load = () => { try { const v = JSON.parse(localStorage.getItem(KEY)); if (v && Array.isArray(v.rows)) return v; } catch {} return seed(); };
 const save = (v) => localStorage.setItem(KEY, JSON.stringify(v));
-const stamp = () => new Date().toISOString().slice(0, 19).replace("T", " ");
+const stamp = (t) => new Date(Number.isSafeInteger(t) && t <= Date.now() ? t : Date.now()).toISOString().slice(0, 19).replace("T", " ");
 const realFetch = window.fetch.bind(window);
 const json = (d, status = 200) => new Response(JSON.stringify(d), { status, headers: { "Content-Type": "application/json" } });
 const META = { slug: "demo-run", title: "นัดซ้อมทดลอง (ชื่อสมมติ)", date: "2026-12-20", type: "practice", connected: true, extras: true, gift: null };
@@ -23,10 +23,10 @@ window.fetch = async (input, opts = {}) => {
   if (method === "GET") return json({ ok: true, ...META, rows: s.rows });
   const b = JSON.parse(opts.body || "{}"), sub = url.pathname.slice("/api/admin/checkin/e/demo-run".length);
   let r = s.rows.find((x) => x.ref === b.ref);
-  if (sub === "/walkin") { if (!r) { r = { no: s.rows.filter((x) => x.walkin).length + 1, ref: b.ref, name: b.name, nick: b.nick, at: stamp(), gift: null, self: false, walkin: true }; s.rows.push(r); } }
+  if (sub === "/walkin") { if (!r) { r = { no: s.rows.filter((x) => x.walkin).length + 1, ref: b.ref, name: b.name, nick: b.nick, at: stamp(b.at), gift: null, self: false, walkin: true }; s.rows.push(r); } }
   else if (sub === "/walkin-remove") { s.rows = s.rows.filter((x) => x.ref !== b.ref); save(s); showServer(); return json({ ok: true, ref: b.ref }); }
   else if (!r) return json({ ok: false, error: "NOT_FOUND", message: "ไม่พบรายชื่อนี้" }, 404);
-  else if (sub === "") { r.at = b.arrived ? r.at || stamp() : null; if (!b.arrived) r.gift = null; }
+  else if (sub === "") { r.at = b.arrived ? r.at || stamp(b.at) : null; if (!b.arrived) r.gift = null; }
   save(s); showServer();
   return json({ ok: true, ref: r.ref, at: r.at, gift: r.gift });
 };
