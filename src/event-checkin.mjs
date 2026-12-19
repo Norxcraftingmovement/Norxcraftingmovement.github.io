@@ -69,13 +69,22 @@ export async function checkinList(env, slug) {
   return json({ ok: true, slug: ev.slug, title: ev.title, date: ev.date, type: ev.type, connected: true, extras, gift: extras ? ev.gift : null, stats: countRows(rows), rows });
 }
 
+// keys: required; "at" (the phone's tick time, ms) may come too and is checked by tickTime.
 async function body(request, keys) {
   if (request.headers.get("Content-Type")?.split(";")[0].trim() !== "application/json") throw bad();
   const t = await request.text();
   if (t.length > 1024) throw bad();
   let d; try { d = JSON.parse(t); } catch { throw bad(); }
-  if (!d || typeof d !== "object" || Array.isArray(d) || Object.keys(d).sort().join() !== [...keys].sort().join()) throw bad();
+  if (!d || typeof d !== "object" || Array.isArray(d) || Object.keys(d).filter((k) => k !== "at" || keys.includes("at")).sort().join() !== [...keys].sort().join()) throw bad();
   return d;
+}
+// When staff ticked, from the phone (19 Dec 2026, แมน: "บันทึกเวลาตอนติ๊กจริง"): a tick made with no signal keeps the moment
+// it was made, not when signal came back. Only a believable time counts (not ahead of the server by more than 5 minutes,
+// at most 2 days old); anything else, or no time at all (an older page), uses the server's time. updated_at keeps when
+// the server received it. Same text form as D1 CURRENT_TIMESTAMP (UTC "YYYY-MM-DD HH:MM:SS").
+export function tickTime(at, now = Date.now()) {
+  const t = Number.isSafeInteger(at) && at <= now + 5 * 60e3 && at >= now - 2 * 864e5 ? Math.min(at, now) : now;
+  return new Date(t).toISOString().slice(0, 19).replace("T", " ");
 }
 // The event for a write, or a Response that stops it.
 async function writable(env, slug) {
@@ -100,13 +109,13 @@ export async function checkinSet(request, env, slug) {
   if (typeof d.arrived !== "boolean" || !validRef(d.ref)) throw bad();
   const db = env.EVENTS_DB;
   if (!(await known(db, ev, d.ref))) return json({ ok: false, error: "NOT_FOUND", message: "ไม่พบรายชื่อนี้" }, 404);
-  const v = d.arrived ? 1 : 0;
-  if (WK.test(d.ref)) await db.prepare("UPDATE event_walkins SET checked_in_at=CASE WHEN ?2=1 THEN COALESCE(checked_in_at,CURRENT_TIMESTAMP) ELSE NULL END, gift_at=CASE WHEN ?2=1 THEN gift_at ELSE NULL END, updated_at=CURRENT_TIMESTAMP WHERE reference=?1").bind(d.ref, v).run();
-  else await db.prepare("INSERT INTO event_checkins (reference,event_id,checked_in_at,checked_in_via,updated_at) VALUES (?1,?3,CASE WHEN ?2=1 THEN CURRENT_TIMESTAMP ELSE NULL END,CASE WHEN ?2=1 THEN 'desk' ELSE NULL END,CURRENT_TIMESTAMP) ON CONFLICT(reference) DO UPDATE SET " +
+  const v = d.arrived ? 1 : 0, when = tickTime(d.at);
+  if (WK.test(d.ref)) await db.prepare("UPDATE event_walkins SET checked_in_at=CASE WHEN ?2=1 THEN COALESCE(checked_in_at,?4) ELSE NULL END, gift_at=CASE WHEN ?2=1 THEN gift_at ELSE NULL END, updated_at=CURRENT_TIMESTAMP WHERE reference=?1").bind(d.ref, v, null, when).run();
+  else await db.prepare("INSERT INTO event_checkins (reference,event_id,checked_in_at,checked_in_via,updated_at) VALUES (?1,?3,CASE WHEN ?2=1 THEN ?4 ELSE NULL END,CASE WHEN ?2=1 THEN 'desk' ELSE NULL END,CURRENT_TIMESTAMP) ON CONFLICT(reference) DO UPDATE SET " +
     // a new arrival from this page is the desk's; an existing one (for example a self check-in) keeps who made it
     "checked_in_via=CASE WHEN ?2=1 THEN COALESCE(CASE WHEN event_checkins.checked_in_at IS NOT NULL THEN event_checkins.checked_in_via END,'desk') ELSE NULL END," +
     "gift_at=CASE WHEN ?2=1 THEN event_checkins.gift_at ELSE NULL END," +
-    "checked_in_at=CASE WHEN ?2=1 THEN COALESCE(event_checkins.checked_in_at,CURRENT_TIMESTAMP) ELSE NULL END,updated_at=CURRENT_TIMESTAMP").bind(d.ref, v, ev.id).run();
+    "checked_in_at=CASE WHEN ?2=1 THEN COALESCE(event_checkins.checked_in_at,?4) ELSE NULL END,updated_at=CURRENT_TIMESTAMP").bind(d.ref, v, ev.id, when).run();
   const s = await state(db, d.ref);
   return json({ ok: true, ref: d.ref, at: s?.at ?? null, gift: s?.gift ?? null });
 }
@@ -119,10 +128,10 @@ export async function checkinGift(request, env, slug) {
   if (typeof d.received !== "boolean" || !validRef(d.ref)) throw bad();
   const db = env.EVENTS_DB;
   if (!(await known(db, ev, d.ref))) return json({ ok: false, error: "NOT_FOUND", message: "ไม่พบรายชื่อนี้" }, 404);
-  const v = d.received ? 1 : 0;
-  if (WK.test(d.ref)) await db.prepare("UPDATE event_walkins SET gift_at=CASE WHEN ?2=1 THEN COALESCE(gift_at,CURRENT_TIMESTAMP) ELSE NULL END, checked_in_at=CASE WHEN ?2=1 THEN COALESCE(checked_in_at,CURRENT_TIMESTAMP) ELSE checked_in_at END, updated_at=CURRENT_TIMESTAMP WHERE reference=?1").bind(d.ref, v).run();
-  else await db.prepare("INSERT INTO event_checkins (reference,event_id,checked_in_at,gift_at,checked_in_via,updated_at) VALUES (?1,?3,CASE WHEN ?2=1 THEN CURRENT_TIMESTAMP ELSE NULL END,CASE WHEN ?2=1 THEN CURRENT_TIMESTAMP ELSE NULL END,CASE WHEN ?2=1 THEN 'desk' ELSE NULL END,CURRENT_TIMESTAMP) ON CONFLICT(reference) DO UPDATE SET " +
-    "gift_at=CASE WHEN ?2=1 THEN COALESCE(event_checkins.gift_at,CURRENT_TIMESTAMP) ELSE NULL END, checked_in_via=CASE WHEN ?2=1 AND event_checkins.checked_in_at IS NULL THEN 'desk' ELSE event_checkins.checked_in_via END, checked_in_at=CASE WHEN ?2=1 THEN COALESCE(event_checkins.checked_in_at,CURRENT_TIMESTAMP) ELSE event_checkins.checked_in_at END, updated_at=CURRENT_TIMESTAMP").bind(d.ref, v, ev.id).run();
+  const v = d.received ? 1 : 0, when = tickTime(d.at);
+  if (WK.test(d.ref)) await db.prepare("UPDATE event_walkins SET gift_at=CASE WHEN ?2=1 THEN COALESCE(gift_at,?4) ELSE NULL END, checked_in_at=CASE WHEN ?2=1 THEN COALESCE(checked_in_at,?4) ELSE checked_in_at END, updated_at=CURRENT_TIMESTAMP WHERE reference=?1").bind(d.ref, v, null, when).run();
+  else await db.prepare("INSERT INTO event_checkins (reference,event_id,checked_in_at,gift_at,checked_in_via,updated_at) VALUES (?1,?3,CASE WHEN ?2=1 THEN ?4 ELSE NULL END,CASE WHEN ?2=1 THEN ?4 ELSE NULL END,CASE WHEN ?2=1 THEN 'desk' ELSE NULL END,CURRENT_TIMESTAMP) ON CONFLICT(reference) DO UPDATE SET " +
+    "gift_at=CASE WHEN ?2=1 THEN COALESCE(event_checkins.gift_at,?4) ELSE NULL END, checked_in_via=CASE WHEN ?2=1 AND event_checkins.checked_in_at IS NULL THEN 'desk' ELSE event_checkins.checked_in_via END, checked_in_at=CASE WHEN ?2=1 THEN COALESCE(event_checkins.checked_in_at,?4) ELSE event_checkins.checked_in_at END, updated_at=CURRENT_TIMESTAMP").bind(d.ref, v, ev.id, when).run();
   const s = await state(db, d.ref);
   return json({ ok: true, ref: d.ref, at: s?.at ?? null, gift: s?.gift ?? null });
 }
@@ -137,7 +146,7 @@ export async function walkinAdd(request, env, slug) {
   const db = env.EVENTS_DB, gift = d.gift && ev.gift ? 1 : 0;
   const other = await db.prepare("SELECT event_id FROM event_walkins WHERE reference=?1").bind(d.ref).first();
   if (other && other.event_id !== ev.id) throw bad();
-  await db.prepare("INSERT INTO event_walkins (reference,event_id,full_name,nickname,checked_in_at,gift_at) VALUES (?1,?5,?2,?3,CURRENT_TIMESTAMP,CASE WHEN ?4=1 THEN CURRENT_TIMESTAMP ELSE NULL END) ON CONFLICT(reference) DO NOTHING").bind(d.ref, name, nick, gift, ev.id).run();
+  await db.prepare("INSERT INTO event_walkins (reference,event_id,full_name,nickname,checked_in_at,gift_at) VALUES (?1,?5,?2,?3,?6,CASE WHEN ?4=1 THEN ?6 ELSE NULL END) ON CONFLICT(reference) DO NOTHING").bind(d.ref, name, nick, gift, ev.id, tickTime(d.at)).run();
   const s = await state(db, d.ref);
   return json({ ok: true, ref: d.ref, at: s?.at ?? null, gift: s?.gift ?? null });
 }

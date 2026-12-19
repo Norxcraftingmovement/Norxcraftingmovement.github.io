@@ -242,3 +242,48 @@ test("service worker: not prepared = not in the way; prepared = network first, s
   net = async () => { throw new TypeError("offline"); };
   assert.equal((await s.get("/admin/checkin/?e=practice-run", "navigate")).body, "new", "the saved page was not replaced by the sign-in page");
 });
+
+// ---- the time a tick was made on the phone (19 Dec 2026, แมน: บันทึกเวลาตอนติ๊กจริง) ----
+test("an offline tick keeps the time it was made on the phone; unbelievable or missing times fall back to the server's", async () => {
+  const c = await backend();
+  const at = (ref) => c.events.prepare("SELECT checked_in_at AS at, updated_at AS got FROM event_checkins WHERE reference=?").get(ref);
+  const post = (path, body) => c.fetch("/api/admin/checkin/e/practice-run" + path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  const iso = (ms) => new Date(ms).toISOString().slice(0, 19).replace("T", " ");
+  const hourAgo = Date.now() - 3600e3;
+  let r = await post("", { ref: "NX-AAAAAA", arrived: true, at: hourAgo });
+  assert.equal(r.status, 200); assert.equal((await r.json()).at, iso(hourAgo));
+  assert.equal(at("NX-AAAAAA").at, iso(hourAgo), "the phone's time");
+  assert.notEqual(at("NX-AAAAAA").got, iso(hourAgo), "when the server got it is kept apart");
+  // A later resend of the same tick keeps the first time.
+  await post("", { ref: "NX-AAAAAA", arrived: true, at: hourAgo + 600e3 });
+  assert.equal(at("NX-AAAAAA").at, iso(hourAgo));
+  // Not believable: in the future, older than 2 days, not a number. The tick still counts, with the server's time.
+  const near = (s) => Math.abs(Date.parse(s.replace(" ", "T") + "Z") - Date.now()) < 120e3;
+  for (const [ref, bad] of [["NX-BBBBBB", Date.now() + 3600e3], ["NX-CCCCCC", Date.now() - 3 * 864e5]]) {
+    r = await post("", { ref, arrived: true, at: bad }); assert.equal(r.status, 200); assert.ok(near(at(ref).at), ref);
+  }
+  await post("", { ref: "NX-CCCCCC", arrived: false });
+  r = await post("", { ref: "NX-CCCCCC", arrived: true, at: "soon" }); assert.equal(r.status, 200); assert.ok(near(at("NX-CCCCCC").at));
+  // An older page that sends no time still works.
+  await post("", { ref: "NX-BBBBBB", arrived: false });
+  r = await post("", { ref: "NX-BBBBBB", arrived: true }); assert.equal(r.status, 200); assert.ok(near(at("NX-BBBBBB").at));
+  // Other unknown fields are still refused.
+  r = await post("", { ref: "NX-BBBBBB", arrived: true, at: hourAgo, extra: 1 }); assert.equal(r.status, 400);
+  // Walk-ins keep the phone's time too.
+  r = await post("/walkin", { ref: "WK-0123456789AB", name: "ทดสอบ หน้างาน", nick: "", gift: false, at: hourAgo });
+  assert.equal(r.status, 200); assert.equal((await r.json()).at, iso(hourAgo));
+});
+
+test("the page sends the time each tick was confirmed", async () => {
+  const c = await backend(), local = storage(), cache = cacheStore(), sw = serviceWorkerStub();
+  const p = phone({ fetch: offline, local, cache, sw });
+  await settle();
+  // Prepared list needed to open offline: prepare first with signal.
+  const q = phone({ fetch: c.fetch, local, cache, sw }); await settle(); await q.$("ci-off-btn").onclick(); await settle();
+  const off = phone({ fetch: offline, local, cache, sw }); await settle();
+  rows(off).find((b) => /บี/.test(b.textContent)).onclick(); off.$("ci-confirm").onclick(); await settle();
+  const t = queueOf(local)[0].t;
+  phone({ fetch: c.fetch, local, cache, sw }); await settle(60);
+  assert.ok(c.posts.some((x) => x.includes('"at":' + t)), "sent with the confirm time");
+  assert.equal(p.$("ci-sync").textContent.length > 0, true);
+});

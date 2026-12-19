@@ -249,10 +249,11 @@ function syncLine() {
 }
 function notice(text) { const n = $("ci-notice"); n.hidden = !text; n.textContent = text || ""; }
 
+// "at": when staff confirmed it on this phone, so a tick sent later (after no signal) keeps its real time.
 function request(o) {
-  if (o.k === "arrive") return ["", { ref: o.ref, arrived: o.v }];
-  if (o.k === "gift") return ["/gift", { ref: o.ref, received: o.v }];
-  if (o.k === "walkin") return ["/walkin", { ref: o.ref, name: o.name, nick: o.nick, gift: o.gift }];
+  if (o.k === "arrive") return ["", { ref: o.ref, arrived: o.v, at: o.t }];
+  if (o.k === "gift") return ["/gift", { ref: o.ref, received: o.v, at: o.t }];
+  if (o.k === "walkin") return ["/walkin", { ref: o.ref, name: o.name, nick: o.nick, gift: o.gift, at: o.t }];
   return ["/walkin-remove", { ref: o.ref }];
 }
 // One call to the server with a time limit. A redirect (Cloudflare sends an expired login to its sign-in page) or a 401/403
