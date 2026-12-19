@@ -27,7 +27,8 @@ reply in the issue comment. Write the reply in Thai.
       pages with WebFetch instead of relying on search snippets.
    Look for up to 8 places to stay and up to 8 places to eat or drink coffee. Prefer places close to the meet point.
 4. Find coordinates for every place you keep, from public pages only, in this order:
-   a. a Google Maps link on a page that contains "@lat,lng" or "!3d<lat>!4d<lng>";
+   a. a Google Maps link on a page that contains "!3d<lat>!4d<lng>" (the selected place). Do not use the
+      "@lat,lng" part of a map link: it is only the centre of the map view, not the place;
    b. OpenStreetMap search: WebFetch
       https://nominatim.openstreetmap.org/search?format=json&limit=3&q=<place name, ตำบล, เชียงราย>
       one place at a time (never more than one request per place, never in a loop);
