@@ -46,3 +46,16 @@ export function homeWinner(list, staticUntil, staticEmpty, now) {
   if (!list.length) return null;
   return staticEmpty || !(staticUntil > now) || Date.parse(list[0].startsAt) < staticUntil ? list[0] : null;
 }
+
+/** [Claude] 19 Dec 2026, แมน: the big run name on the homepage broke mid-word on a computer ("RUNNIN / G").
+ * The homepage sheet sizes the name for short words (MOVE KIDS); a name typed in /admin can be long.
+ * These numbers let the sheet shrink the name until its longest word fits the column and the name fits in about 4 lines.
+ * --fit-w: letters in the longest word (a Thai run counts as 6, the browser breaks Thai between words)
+ * --fit-t: letters in the whole name · --fit-lh: line height (Thai needs room for marks above and below) */
+export function titleFit(title) {
+  const t = String(title || "").trim();
+  const thai = /[\u0E00-\u0E7F]/.test(t);
+  const words = t.split(/\s+/).filter(Boolean);
+  const w = Math.max(4, ...words.map((x) => (/[\u0E00-\u0E7F]/.test(x) ? Math.min(x.length, 6) : x.length)));
+  return "--fit-w:" + w + ";--fit-t:" + Math.max(8, t.length) + ";--fit-lh:" + (thai ? "1.15" : ".86");
+}

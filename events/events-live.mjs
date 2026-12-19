@@ -2,7 +2,7 @@
 // Hand-written cards stay as they are; events from the back office are added in front of them, soonest first.
 // The Worker (src/home-next-run.mjs) writes the same content into the first HTML; this script refreshes it.
 // If the list is empty or can't be read, the page stays exactly as the static HTML.
-import { longDate, practice, cta, homeRows, safeUrl, card as cardWith, homeWinner } from "./event-view.mjs";
+import { longDate, practice, cta, homeRows, safeUrl, card as cardWith, homeWinner, titleFit } from "./event-view.mjs";
 const h = (tag, attrs = {}, ...kids) => { const n = document.createElement(tag); for (const [k, v] of Object.entries(attrs)) if (v !== undefined && v !== null && v !== false) n.setAttribute(k, v); n.append(...kids.filter((k) => k !== null && k !== undefined && k !== "")); return n; };
 const show = new URLSearchParams(location.search).get("show");
 const API = document.documentElement.dataset.eventsApi || "/api/events/list";
@@ -25,10 +25,15 @@ function homepage(ev) {
   const n = document.getElementById("next"); if (!n) return;
   const c = ev.content;
   n.dataset.until = ev.showUntil; n.classList.remove("is-empty"); n.setAttribute("aria-labelledby", "next-h");
+  n.dataset.slug = ev.slug;
   const none = n.querySelector(".fn-none"); if (none) none.hidden = true;
   const img = n.querySelector(".pic img");
   const pic = n.querySelector(".pic"), title = n.querySelector("#next-h");
-  if (title) title.textContent = c.title;
+  if (title) {
+    title.textContent = c.title;
+    // Size numbers for the big name on a computer (see titleFit in event-view.mjs).
+    for (const kv of titleFit(c.title).split(";")) { const i = kv.indexOf(":"); title.style.setProperty(kv.slice(0, i), kv.slice(i + 1)); }
+  }
   // แมน (16 Dec 2026): with a poster, the card looks like the MOVE KIDS card: the picture fills the 4:5 photo box
   // and the big event name sits on it, as the homepage sheet styles it. Only the picture changes.
   // The homepage picture ("รูปหน้าแรก") is used when the back office has one; otherwise the poster.

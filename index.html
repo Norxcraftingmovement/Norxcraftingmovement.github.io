@@ -562,6 +562,16 @@ body{margin:0;background:#161512}
 @media (max-width:1023.98px){
 .fl .fn h2{left:calc(20% + 14px);right:14px;bottom:20px;font-size:clamp(52px,calc(15.5 * 1vw),72px);mix-blend-mode:normal;color:#FFFFFF;text-shadow:0 2px 8px rgba(0,0,0,.45)}
 }
+/* [Claude] 19 Dec 2026, แมน: a run name typed in /admin broke mid-word on a computer (RUNNIN / G / TOGET / HER).
+   The big name keeps its look but shrinks until its longest word fits the column and the whole name fits in about 4 lines (3 on a phone picture).
+   --fit-w / --fit-t / --fit-lh come from titleFit() in events/event-view.mjs. Only back-office runs (data-slug); MOVE KIDS stays as it was. */
+#next[data-slug] .row{container-type:inline-size}
+@media (min-width:1024px){
+html body #next[data-slug] #next-h{font-size:max(32px,min(clamp(104px,calc(12.4 * 1vw),200px),calc((50cqi - 12px) / (var(--fit-w,8) * .74)),calc((50cqi - 12px) * 4 / (var(--fit-t,20) * .66))))!important;line-height:var(--fit-lh,.86)!important}
+}
+@media (max-width:1023.98px){
+html body #next[data-slug] .pic.has-poster:not(.poster-only) #next-h{font-size:max(28px,min(clamp(52px,calc(15.5 * 1vw),72px),calc((80cqi - 28px) / (var(--fit-w,8) * .74)),calc((80cqi - 28px) * 3 / (var(--fit-t,20) * .66))))!important;line-height:var(--fit-lh,.9)!important}
+}
 .fl #runs .rail{align-items:flex-start;gap:12px;scrollbar-width:thin;scrollbar-color:#B9B3A6 transparent}
 .fl #runs .rail>div{padding-top:0}
 .fl #runs .rc .d{font-size:13px;line-height:1.5}

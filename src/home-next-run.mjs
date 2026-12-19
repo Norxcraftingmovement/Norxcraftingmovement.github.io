@@ -2,7 +2,7 @@
 // Why: link previews, Google and slow phones read the first HTML before events-live.mjs runs (18 Dec 2026: "/" still said MOVE KIDS 13 Dec).
 // How: the Worker takes the static page and writes the back-office event into it with the same words and layout as events-live.mjs
 // (shared module events/event-view.mjs). If anything is missing or the database can't be read, the static page goes out unchanged.
-import { longDate, cta, homeRows, safeUrl, card, homeWinner } from "../events/event-view.mjs";
+import { longDate, cta, homeRows, safeUrl, card, homeWinner, titleFit } from "../events/event-view.mjs";
 import { publicList } from "./event-catalog.mjs";
 
 const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
@@ -46,8 +46,8 @@ export function homeSection(sec, ev) {
   if (picture) {
     const alt = (ev.cover ? "ภาพ " : "โปสเตอร์ ") + c.title;
     const img = imgTag.replace(/\s(srcset|sizes|src|alt)="[^"]*"/g, "").replace(/^<img/, '<img src="' + esc(picture) + '" alt="' + esc(alt) + '"');
-    if (ev.cover) newPic = '<div class="pic has-poster"><div class="im">' + img + '</div><h2 id="next-h" class="disp2 x">' + esc(c.title) + "</h2></div>";
-    else newPic = PHONE_CSS + '<div class="pic has-poster poster-only"><h2 id="next-h" class="disp2 x" style="' + POSTER_TITLE + '">' + esc(c.title) + '</h2><div class="im">' + img + "</div></div>";
+    if (ev.cover) newPic = '<div class="pic has-poster"><div class="im">' + img + '</div><h2 id="next-h" class="disp2 x" style="' + titleFit(c.title) + '">' + esc(c.title) + "</h2></div>";
+    else newPic = PHONE_CSS + '<div class="pic has-poster poster-only"><h2 id="next-h" class="disp2 x" style="' + POSTER_TITLE + ";" + titleFit(c.title) + '">' + esc(c.title) + '</h2><div class="im">' + img + "</div></div>";
   } else {
     newPic = '<h2 id="next-h" class="disp2 x" style="' + PLAIN_TITLE + '">' + esc(c.title) + '</h2><div class="pic no-poster" style="display:none"></div>';
   }
