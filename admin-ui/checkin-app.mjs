@@ -414,30 +414,35 @@ async function prepareOffline() {
     if (res.login) { why = "login"; throw 0; }
     if (!(res.status === 200 && res.data?.ok)) throw 0;
     online = true; fromPhone = 0; apply(res.data);
-    await navigator.serviceWorker.register(SCOPE + "sw.js", { scope: SCOPE });
+    try { await navigator.serviceWorker.register(SCOPE + "sw.js", { scope: SCOPE }); } catch { why = "sw"; throw 0; }
     // The page, the meetup list page, and every file this page loaded from /admin/checkin/ (styles, scripts, fonts).
     const urls = new Set([location.pathname + location.search, SCOPE, SCOPE + "assets/back-close.mjs"]);
     for (const n of document.querySelectorAll("link[rel=stylesheet][href],script[src]")) urls.add(n.href || n.src);
     try { for (const e of performance.getEntriesByType("resource")) urls.add(e.name); } catch {}
     const list = [...urls].map((u) => new URL(u, location.href)).filter((u) => u.origin === location.origin && u.pathname.startsWith(SCOPE) && u.pathname !== SCOPE + "sw.js").map((u) => u.pathname + u.search);
     const cache = await caches.open(OFFLINE_CACHE);
+    // The page itself must be kept; a file that cannot be fetched (for example a font this phone never used) is skipped.
+    const page = location.pathname + location.search;
     await Promise.all([...new Set(list)].map(async (u) => {
+      const must = u === page || u === SCOPE;
       const ac = new AbortController(), t = setTimeout(() => ac.abort(), 20000);
       try {
         const r = await fetch(u, { credentials: "same-origin", cache: "no-store", redirect: "manual", signal: ac.signal });
         if (r.type === "opaqueredirect" || r.status === 401 || r.status === 403) { why = "login"; throw 0; }
-        if (!r.ok) throw 0;
+        if (!r.ok) { if (must) { why = "file"; throw 0; } return; }
         await cache.put(u, r);
-      } finally { clearTimeout(t); }
+      } catch (e) { if (must || why === "login") throw e; } finally { clearTimeout(t); }
     }));
     await navigator.serviceWorker.ready;
-    if (!(await cache.match(location.pathname + location.search))) throw 0;
+    if (!(await cache.match(page))) throw 0;
     saveRoster(true, true);
     await checkReady();
     if (!offReady) throw 0;
     toast("พร้อมใช้ออฟไลน์แล้ว ปิดหน้านี้ได้ บนดอยเปิดลิงก์เดิมได้เลยแม้ไม่มีสัญญาณ", false);
   } catch {
-    toast(why === "login" ? "ต้องล็อกอินใหม่ก่อน ปิดแล้วเปิดหน้านี้ แล้วกดเตรียมอีกครั้ง" : "เตรียมไม่สำเร็จ ลองอีกครั้งตอนสัญญาณดี", false);
+    toast(why === "login" ? "ต้องล็อกอินใหม่ก่อน ปิดแล้วเปิดหน้านี้ แล้วกดเตรียมอีกครั้ง"
+      : why === "sw" ? "เบราว์เซอร์นี้ไม่ยอมให้เก็บหน้าไว้ในเครื่อง (ลองเปิดใน Safari หรือ Chrome ปกติ ไม่ใช่โหมดส่วนตัว)"
+      : "เตรียมไม่สำเร็จ" + (why === "file" ? " (โหลดไฟล์ของหน้าไม่ครบ)" : "") + " ลองอีกครั้งตอนสัญญาณดี", false);
   } finally { preparing = false; render(); }
 }
 // After the meetup: take the names off this phone. Refused while ticks still wait to be sent.
