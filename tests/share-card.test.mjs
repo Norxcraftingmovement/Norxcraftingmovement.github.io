@@ -96,3 +96,11 @@ test("no orange in the share button, sheet or cards: v9 black and cream only", (
   assert.doesNotMatch(share, /a9431d/i);
   assert.match(share, /body\.v9-skin \.detail-head \.button\.share-open:not\(\.registration-submit\) \{[^}]*background: transparent/);
 });
+
+test("Facebook share button label stays on one centred line", () => {
+  const css = readFileSync(new URL("../events/event-page.css", import.meta.url), "utf8");
+  const js = readFileSync(new URL("../events/share-card.mjs", import.meta.url), "utf8");
+  assert.match(js, />แชร์ไป Facebook</);
+  assert.match(css, /\.share-fb \{[^}]*text-align: center[^}]*white-space: nowrap/);
+  assert.match(css, /@media \(max-width: 400px\) \{ \.share-links \{ grid-template-columns: 1fr; \} \}/);
+});
