@@ -17,16 +17,33 @@ reply in the issue comment. Write the reply in Thai.
 1. Read the meet point from the issue. Accept "lat, lng" in decimal degrees. If it is only a short Google
    Maps link you cannot open, ask แมน in the comment to paste the coordinates and stop.
 2. Read site/src/places-library.mjs if it exists. Skip places already in it, and say which ones you skipped.
-3. Search public pages (official pages, Facebook pages, tourism sites, travel blogs, booking sites,
-   OpenStreetMap) for places within 15 km straight-line distance of the meet point:
-   up to 8 places to stay and up to 8 places to eat or drink coffee. Prefer places close to the meet point.
-4. Keep a place only if all of these hold:
+3. Search widely before you conclude. A quick look is not enough: the first run found only one place.
+   a. Work out which ตำบล (sub-districts) and big villages lie within about 15 km of the meet point,
+      from the issue text and from searching the area. Name them in your reply.
+   b. For each of those ตำบล, search in Thai and in English, for example
+      "ที่พัก <ตำบล> เชียงราย", "รีสอร์ท <ตำบล>", "โฮมสเตย์ <ตำบล>", "ลานกางเต็นท์ <ตำบล>",
+      "ร้านอาหาร <ตำบล>", "คาเฟ่ <ตำบล>", "<ตำบล> Chiang Rai resort / homestay / cafe".
+   c. Do at least 15 searches before you decide there is little to find, and open the most promising
+      pages with WebFetch instead of relying on search snippets.
+   Look for up to 8 places to stay and up to 8 places to eat or drink coffee. Prefer places close to the meet point.
+4. Find coordinates for every place you keep, from public pages only, in this order:
+   a. a Google Maps link on a page that contains "!3d<lat>!4d<lng>" (the selected place). Do not use the
+      "@lat,lng" part of a map link: it is only the centre of the map view, not the place;
+   b. OpenStreetMap search: WebFetch
+      https://nominatim.openstreetmap.org/search?format=json&limit=3&q=<place name, ตำบล, เชียงราย>
+      one place at a time (never more than one request per place, never in a loop);
+   c. coordinates written on the place's own page, a booking site or a tourism site.
+   If a page shows only a Plus Code (like VJWC+M84), write that Plus Code in the list text so แมน's
+   helper can convert it, and leave point empty. Never guess coordinates.
+5. Keep a place only if all of these hold:
    - at least 2 independent public pages show it (https links);
-   - something from the last 6 months shows it is open (a recent post, review date or listing update);
    - you know which อำเภอ (district) it is in;
-   - you have its coordinates from a public page (not a guess). If you cannot find coordinates,
-     you may still list it, with point left empty and status "unsure".
-5. Work out the straight-line distance from the meet point and round to 0.1 km. Say it is approximate.
+   - it is within 15 km of the meet point, when you know its coordinates.
+   Openness: status "open" when something from the last 6 months shows it is open (a recent post, review
+   date or listing update). When the newest sign is 6 to 24 months old, keep it with status "unsure" and
+   say how old it is. Drop it when the newest sign is older than 24 months or a page says it closed.
+6. Straight-line distance: km ≈ sqrt((Δlat × 111)² + (Δlng × 104.6)²) near 20°N. Round to 0.1 km and say
+   it is approximate.
 
 ## Reply format
 1. One line: how many places to stay and to eat you found, and the radius.
