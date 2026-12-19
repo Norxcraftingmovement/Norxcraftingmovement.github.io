@@ -51,7 +51,7 @@ function render(){
  const ship=deliveryMethod()==='ship';$('addressField').hidden=!ship;$('address').required=ship;$('pickupNote').hidden=!['city','event'].includes(deliveryMethod());
 }
 function showError(m){$('formError').hidden=false;$('formError').textContent=m;}
-function fail(e){busy=false;$('orderFields').disabled=false;$('submitButton').textContent='ลองบันทึกอีกครั้ง';showError((e&&e.message)||'ยังยืนยันการบันทึกไม่ได้ กรุณาลองบันทึกอีกครั้งก่อนโอนเงิน');}
+function fail(e){busy=false;if(window.NORX_BOT)window.NORX_BOT.reset();$('orderFields').disabled=false;$('submitButton').textContent='ลองบันทึกอีกครั้ง';showError((e&&e.message)||'ยังยืนยันการบันทึกไม่ได้ กรุณาลองบันทึกอีกครั้งก่อนโอนเงิน');}
 function success(r){saved=true;busy=false;$('orderFields').disabled=true;$('submitButton').textContent='บันทึกแล้ว';$('savedCustomer').textContent='ชื่อผู้สั่งซื้อ: '+r.name;$('savedOrder').textContent='เลขออเดอร์ '+r.id+' · '+r.items.map(i=>{const p=product(i.product);return (p?p.short:i.product)+' '+sleeveName(i.sleeve)+' '+i.size+' × '+i.qty;}).join(', ');$('payTotal').textContent=money(r.total);$('payDue').textContent=thDate(r.paymentDue);cart=[];saveCart();render();$('payment').hidden=false;if($('mobileBar'))$('mobileBar').hidden=true;$('payment').scrollIntoView({behavior:'smooth',block:'start'});if(r.payment&&window.NORX_PAY_RENDER){try{window.NORX_PAY_RENDER(r);}catch(e){}}}
 function closed(msg,badge){for(const b of document.querySelectorAll('[data-open-badge]'))b.textContent=badge||'ปิดรับพรีออเดอร์';const a=$('availability');if(a){a.hidden=false;a.textContent=msg;}if($('orderFields'))$('orderFields').disabled=true;if($('mobileBar'))$('mobileBar').hidden=true;}
 function wireForm(){
@@ -67,8 +67,9 @@ function wireForm(){
   const bill=calculate(deliveryMethod());
   const payload={roundId:ROUND.id,name,phone,delivery:deliveryMethod(),address:$('address').value,items:cart.map(i=>({product:i.product,fit:i.fit,sleeve:i.sleeve,size:i.size,qty:i.qty})),preorder:true,sizing:true,privacy:true,website:$('website').value,expectedTotal:bill.total};
   const sig=JSON.stringify(payload);if(sig!==lastSignature){requestId=(window.crypto&&crypto.randomUUID)?crypto.randomUUID():String(Date.now())+Math.random().toString(16).slice(2).padEnd(16,'0');lastSignature=sig;}payload.requestId=requestId;if(testKey)payload.testKey=testKey;
+  const BOT=window.NORX_BOT;if(BOT&&BOT.on()&&!BOT.token())throw new Error(BOT.waitMessage());
   busy=true;$('orderFields').disabled=true;$('submitButton').textContent='กำลังบันทึก…';$('formError').hidden=true;
-  fetch(API,{method:'POST',body:JSON.stringify({action:'submit',order:payload})}).then(r=>r.json()).then(res=>{if(res&&res.ok===true)success(res);else fail(new Error(res&&res.error));}).catch(()=>fail());
+  fetch(API,{method:'POST',body:JSON.stringify({action:'submit',order:payload,turnstile:BOT&&BOT.on()?BOT.token():undefined})}).then(r=>r.json()).then(res=>{if(res&&res.ok===true)success(res);else fail(new Error(res&&res.error));}).catch(()=>fail());
  }catch(err){showError(err.message);}});
  $('copyAccount').addEventListener('click',async()=>{try{await navigator.clipboard.writeText($('bankAccount').textContent.replace(/\D/g,''));$('copyStatus').textContent='คัดลอกเลขบัญชีแล้ว';}catch(e){$('copyStatus').textContent='แตะค้างที่เลขบัญชีด้านบนเพื่อคัดลอก';}});
 }
@@ -86,7 +87,7 @@ function countdown(target,label,note){
 }
 function start(data){
  if(!data||data.ok!==true)throw new Error(data&&data.error||'ระบบสั่งซื้อยังไม่พร้อม');
- CONFIG=data;skew=data.serverNow-Date.now();const round=data.round,canTest=!data.testOnly||!!testKey,show=round||data.nextRound;
+ CONFIG=data;skew=data.serverNow-Date.now();if(PAGE.checkout&&window.NORX_BOT)window.NORX_BOT.init(data.turnstileSiteKey);const round=data.round,canTest=!data.testOnly||!!testKey,show=round||data.nextRound;
  for(const n of document.querySelectorAll('[data-price]')){const p=product(n.dataset.price);n.textContent=p?['short','long'].filter(s=>p.prices[s]).map(s=>sleeveName(s)+' '+money(p.prices[s])).join(' · '):'';}
  if(show){for(const [id,k] of [['tOpen','opensAt'],['tClose','closesAt'],['tDue','paymentDue']])if($(id))$(id).textContent=thDate(show[k]);if(data.rolling){const lab=(id,t)=>{const e=$(id),b=e&&e.parentNode.querySelector('b');if(b)b.textContent=t;};lab('tOpen','สั่งได้');if($('tOpen'))$('tOpen').textContent='ทุกวัน · สั่งหลังตัดยอด เข้ารอบถัดไป';lab('tClose','ตัดยอดรอบนี้');}}
  if(!round||!canTest){const nx=data.nextRound&&canTest?data.nextRound:null;if(nx){countdown(nx.opensAt,'เปิดรับในอีก');closed('ยังไม่ถึงเวลาเปิดรับ · '+nx.name+' เปิดรับ '+thDate(nx.opensAt)+' หน้านี้จะเปิดให้สั่งเองเมื่อถึงเวลา','เปิดรับ '+thDate(nx.opensAt));const w=Date.parse(nx.opensAt)-data.serverNow+1500;if(w>0&&w<2147483647)setTimeout(()=>fetch(API).then(r=>r.json()).then(start).catch(()=>location.reload()),w);}else{countdown(null);closed('ขณะนี้ยังไม่เปิดรับพรีออเดอร์ ติดตามรอบถัดไปได้ที่เพจ NORX');}return;}
