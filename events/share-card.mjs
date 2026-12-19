@@ -168,7 +168,7 @@ function init() {
   dlg.className = "share-sheet"; dlg.setAttribute("aria-labelledby", "share-title");
   const fb = "https://www.facebook.com/sharer/sharer.php?u=" + encodeURIComponent(d.url);
   dlg.innerHTML = `<div class="share-in"><div class="share-top"><h2 id="share-title">แชร์นัดนี้</h2><button type="button" class="share-close">ปิด</button></div>
-<p class="share-hint">${files ? "เลือกการ์ด แล้วเลือก Instagram, Facebook, LINE หรือแอปอื่นจากเมนูแชร์ของมือถือ" : (touch ? "เครื่องนี้ส่งรูปเข้าแอปตรงๆ ไม่ได้ กดการ์ดแล้วจะบันทึกรูปลงเครื่อง แล้วไปลงในแอปได้เลย" : "กดการ์ดแล้วจะบันทึกรูปลงเครื่อง ถ้าเปิดหน้านี้บนมือถือ กดการ์ดแล้วส่งเข้า IG หรือ FB ได้ตรงๆ")}</p>
+<p class="share-hint">${files ? "เลือกการ์ด แล้วเลือก Instagram, Facebook, LINE หรือแอปอื่นจากเมนูแชร์ของมือถือ การ์ดสตอรี่จะคัดลอกลิงก์นัดไว้ให้ด้วย" : (touch ? "เครื่องนี้ส่งรูปเข้าแอปตรงๆ ไม่ได้ กดการ์ดแล้วจะบันทึกรูปลงเครื่อง แล้วไปลงในแอปได้เลย" : "กดการ์ดแล้วจะบันทึกรูปลงเครื่อง ถ้าเปิดหน้านี้บนมือถือ กดการ์ดแล้วส่งเข้า IG หรือ FB ได้ตรงๆ")}</p>
 <div class="share-cards">
 <button type="button" class="share-card" data-kind="story" disabled><span class="share-thumb story"></span><b>การ์ดสตอรี่</b><small>${files ? "IG / FB Story" : "บันทึกรูปสตอรี่"}</small></button>
 <button type="button" class="share-card" data-kind="post" disabled><span class="share-thumb post"></span><b>การ์ดโพสต์</b><small>${files ? "โพสต์ IG / FB" : "บันทึกรูปโพสต์"}</small></button>
@@ -200,21 +200,26 @@ function init() {
   dlg.addEventListener("click", (e) => { if (e.target === dlg) dlg.close(); }); // tap outside the sheet
   const saveBtn = dlg.querySelector(".share-save");
   let last = null;
-  const tipFor = (kind) => (kind === "story" ? " ลงสตอรี่ IG แล้วแปะสติกเกอร์ลิงก์ได้ กดคัดลอกลิงก์ไว้ก่อนได้เลย" : "");
+  // Story card: the event link is copied in the same tap (แมน, 19 Dec: "ได้แบบนั้นเลย"), so it can be pasted into IG's link sticker.
+  // The copy starts before the share menu opens and is not awaited, so the share still counts as part of the tap.
+  let copied = null;
+  const copyLink = () => { copied = null; try { copied = navigator.clipboard.writeText(d.url).then(() => true, () => false); } catch { copied = Promise.resolve(false); } };
+  const tipFor = async (kind) => (kind !== "story" ? "" : (await copied) ? " คัดลอกลิงก์นัดไว้แล้ว ในสตอรี่ IG แตะสติกเกอร์ลิงก์แล้วกดวางได้เลย" : " ลงสตอรี่ IG แล้วแปะสติกเกอร์ลิงก์ได้ กดคัดลอกลิงก์ด้านล่างก่อน");
   const save = (kind) => {
     const file = ready[kind];
     if (!file) return;
     const a = document.createElement("a"); a.href = URL.createObjectURL(file); a.download = file.name;
     document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000);
-    say("บันทึกรูปแล้ว เปิดแอปแล้วเลือกรูปนี้ได้เลย" + tipFor(kind));
+    tipFor(kind).then((t) => say("บันทึกรูปแล้ว เปิดแอปแล้วเลือกรูปนี้ได้เลย" + t));
   };
   saveBtn.addEventListener("click", () => save(last));
   dlg.querySelectorAll(".share-card").forEach((b) => b.addEventListener("click", async () => {
     const kind = b.dataset.kind, file = ready[kind];
     if (!file) return;
     last = kind;
+    if (kind === "story") copyLink();
     if (!files) return save(kind);
-    try { await navigator.share({ files: [file] }); say("ส่งการ์ดแล้ว" + tipFor(kind)); saveBtn.hidden = true; }
+    try { await navigator.share({ files: [file] }); say("ส่งการ์ดแล้ว" + (await tipFor(kind))); saveBtn.hidden = true; }
     catch (e) {
       // Closed the menu, or the app didn't take the picture: say so and offer to save it.
       saveBtn.hidden = false;
