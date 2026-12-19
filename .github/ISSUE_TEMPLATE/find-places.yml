@@ -23,6 +23,12 @@ body:
     validations:
       required: true
   - type: textarea
+    id: links
+    attributes:
+      label: ลิงก์ร้านที่รู้จัก (ไม่ใส่ก็ได้)
+      description: ในแอป Google Maps กดแชร์ร้าน แล้ววางลิงก์ บรรทัดละร้าน ระบบอ่านพิกัดจากลิงก์ให้เอง
+      placeholder: https://maps.app.goo.gl/...
+  - type: textarea
     id: notes
     attributes:
       label: บอกเพิ่ม (ไม่ใส่ก็ได้)
