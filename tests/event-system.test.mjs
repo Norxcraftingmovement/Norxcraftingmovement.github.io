@@ -5,6 +5,8 @@ import { DatabaseSync } from "node:sqlite";
 import { readFileSync, readdirSync } from "node:fs";
 import worker from "../src/events-worker.mjs";
 import * as cat from "../src/event-catalog.mjs";
+import { nearbySection, nearbyPlaces } from "../src/event-page.mjs";
+import { PLACES } from "../src/places-library.mjs";
 
 const PROD = "https://norxcraftingmovement.com", LOCAL = "http://localhost:8787", PREVIEW = "https://claude-x-norx-crafting-movement.norx-craftingmovement.workers.dev";
 const NOW = Date.parse("2027-01-01T08:00:00+07:00");
@@ -248,7 +250,7 @@ test("food and places to stay near the meet point (แมน picked list B): nea
   assert.match(sec, /ที่พักสมมติใกล้ &lt;x&gt;/, "names are escaped");
   assert.match(sec, /ประมาณ 0\.3 กม\. จากจุดนัด/);
   assert.match(sec, /maps\/dir\/\?api=1&amp;origin=19\.897816,99\.619293&amp;destination=19\.9,99\.62"[^>]*>เส้นทางจากจุดนัด/);
-  assert.match(sec, /แหล่งข้อมูล: example\.com · ตรวจ 18 ธ\.ค\. 2026/);
+  assert.match(sec, /แหล่งข้อมูล: <a href="https:\/\/www\.example\.com\/far"[^>]*>example\.com<\/a> · ตรวจ 18 ธ\.ค\. 2026/);
   assert.match(sec, /ดูที่พักอื่นใน Google Maps/);
   assert.match(sec, /maps\/search\/%E0%B8%97%E0%B8%B5%E0%B9%88%E0%B8%9E%E0%B8%B1%E0%B8%81\/@[\d.]+,[\d.]+,14z/);
   assert.doesNotMatch(sec, /maps\/search\/\?api=1&amp;query=[\d.]+,[\d.]+" target="_blank" rel="noopener noreferrer">ดู/);
@@ -256,4 +258,60 @@ test("food and places to stay near the meet point (แมน picked list B): nea
   assert.doesNotMatch(sec, /[→←↗↓]/, "no arrow icons (แมน)");
   for (const bad of [{ meetPoint: "somewhere" }, { meetPoint: "99, 199" }, { nearby: [{ kind: "bar", name: "x" }] }, { nearby: [{ name: "x", source: "http://x.com" }] }, { nearby: [{ point: "19.9, 99.6" }] }])
     await assert.rejects(cat.adminCreate(db, "t", { slug: "bad-near-" + Math.random().toString(36).slice(2, 7), content: content(bad) }, NOW), /จุดนัด|ที่กินที่พัก|แหล่งข้อมูล/);
+});
+
+test("NORX place library (แมน: สร้างตามแบบนี้): open places within 15 km, 4 to stay and 4 to eat, NORX picks first, 3 first on phone", () => {
+  const meet = "19.9, 99.6", at = (km) => (19.9 + km / 111.2).toFixed(5) + ", 99.6";
+  const lib = [
+    ...[1, 2, 3, 4, 5].map((k) => ({ id: "s" + k, kind: "stay", name: "พัก " + k, point: at(k), sources: ["https://a.example/" + k], status: "open", checked: "2026-12-18" })),
+    ...[1, 2, 3, 4, 5].map((k) => ({ id: "f" + k, kind: k % 2 ? "food" : "cafe", name: "กิน " + k, point: at(k + 0.5), status: "open", checked: "2026-12-10" })),
+    { id: "pick", kind: "food", name: "ร้านแนะนำ", point: at(9), status: "open", district: "เทิง", area: "ตับเต่า", norx: true, norxNote: "ข้าวซอยหลังวิ่ง", phone: "053-123 456", checked: "2026-12-18" },
+    { id: "far", kind: "stay", name: "ไกลเกิน", point: at(16), status: "open" },
+    { id: "shut", kind: "stay", name: "ปิดแล้ว", point: at(0.2), status: "closed" },
+    { id: "hide", kind: "food", name: "ซ่อนไว้", point: at(0.2), status: "hidden" },
+  ];
+  const rows = nearbyPlaces({ meetPoint: meet }, lib);
+  assert.equal(rows.filter((r) => r.kind === "stay").length, 4);
+  assert.equal(rows.filter((r) => r.kind !== "stay").length, 4);
+  assert.equal(rows[0].name, "ร้านแนะนำ", "NORX pick first");
+  assert.ok(!rows.some((r) => ["ไกลเกิน", "ปิดแล้ว", "ซ่อนไว้", "พัก 5"].includes(r.name)));
+  const sec = nearbySection({ meetPoint: meet }, lib);
+  assert.match(sec, /NORX แนะนำ/);
+  assert.match(sec, /<b>NORX:<\/b> ข้าวซอยหลังวิ่ง/);
+  assert.match(sec, /<p class="near-where">ตับเต่า อ\.เทิง<\/p>/, "ตำบล and อำเภอ under the name");
+  assert.equal((sec.match(/near-where/g) || []).length, 1, "no empty line for places without them");
+  assert.match(sec, /href="tel:053123456">โทร</);
+  assert.match(sec, />รีวิว</);
+  assert.match(sec, /เส้นตรง/);
+  assert.match(sec, /ดูอีก 5 ที่/);
+  assert.equal((sec.match(/near-extra/g) || []).length, 5, "first 3 always visible");
+  assert.match(sec, /ข้อมูลจากคลัง NORX ตรวจล่าสุด 18 ธ\.ค\. 2026/);
+  assert.doesNotMatch(sec, /[→←↗↓]/);
+  const own = nearbySection({ meetPoint: meet, nearby: [{ kind: "food", name: "ร้านแนะนำ", point: at(9) }] }, lib);
+  assert.equal((own.match(/ร้านแนะนำ</g) || []).length, 1, "a place entered for this meetup is not listed twice");
+  assert.match(nearbySection({ meetPoint: meet }, []), /ยังไม่มีที่ที่ NORX ตรวจแล้วรอบจุดนัดนี้/, "empty library: Google Maps buttons only");
+  assert.equal(nearbySection({}, lib), "", "no meet point, no note, no places: nothing");
+  for (const p of PLACES) {
+    assert.match(p.id, /^[a-z0-9-]+$/); assert.ok(p.kind in cat.NEARBY_KINDS); assert.ok(p.name);
+    assert.match(p.point, /^-?[\d.]+, -?[\d.]+$/); assert.ok(p.district && !/^อ\.|^อำเภอ/.test(p.district), "every place has its อำเภอ, plain name"); assert.ok(["open", "unsure", "closed", "hidden"].includes(p.status));
+    assert.ok((p.sources || []).length && p.sources.every((u) => u.startsWith("https://")), "every place has a public https source");
+    assert.match(p.checked, /^\d{4}-\d{2}-\d{2}$/);
+  }
+  assert.equal(new Set(PLACES.map((p) => p.id)).size, PLACES.length);
+});
+
+test("place library hide switch (/admin/places/): table 0010, public list, missing table means nothing hidden", async () => {
+  const { hiddenPlaces } = await import("../src/event-public.mjs");
+  const { s, env, db } = setup();
+  s.exec("INSERT INTO place_hidden (place_id, hidden_at, hidden_by) VALUES ('shop-a', '2026-12-18T08:00:00Z', 'tester')");
+  assert.deepEqual([...(await hiddenPlaces(db))], ["shop-a"]);
+  const r = await req(env, PROD + "/api/events/places");
+  assert.equal(r.status, 200);
+  const body = await r.json();
+  assert.ok(Array.isArray(body.places));
+  assert.equal(body.places.length, PLACES.length);
+  assert.equal((await req(env, PROD + "/api/events/places", { method: "POST" })).status, 405);
+  const old = setup({ core: false });
+  assert.equal((await hiddenPlaces(old.db)).size, 0, "before migration 0010 nothing is hidden");
+  assert.equal((await hiddenPlaces(null)).size, 0);
 });
