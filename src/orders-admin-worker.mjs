@@ -170,8 +170,11 @@ const checkinAsset = (name) => {
   return new Response(a.text.replaceAll("/admin/assets/", "/admin/checkin/assets/"), { headers: { ...headers, "Cache-Control": "private, no-cache", "Content-Type": a.type } });
 };
 const checkinPage = () => new Response(assets["checkin.html"].text.replaceAll("/admin/assets/", "/admin/checkin/assets/"), { headers: { ...headers, "Content-Type": assets["checkin.html"].type, "Content-Security-Policy": pageCsp } });
+// Offline copy of the desk (pressed "เตรียมใช้ออฟไลน์" on a phone). Served inside /admin/checkin/ so its scope stays there.
+const checkinWorker = () => new Response(assets["checkin-sw.mjs"].text, { headers: { ...headers, "Cache-Control": "no-cache", "Content-Type": "text/javascript; charset=utf-8" } });
 const checkinRoutes = [
   ["GET", /^\/admin\/checkin\/?$/, "page", checkinPage],
+  ["GET", /^\/admin\/checkin\/sw\.js$/, "asset", checkinWorker],
   ["GET", /^\/admin\/checkin\/assets\/([A-Za-z0-9._-]+)$/, "asset", (r, env, a, m) => checkinAsset(m[1])],
   ["GET", /^\/api\/admin\/checkin$/, "api", (r, env) => checkinEvents(env)],
   ["GET", /^\/api\/admin\/checkin\/e\/([a-z0-9-]{3,60})$/, "api", (r, env, a, m) => checkinList(env, m[1])],

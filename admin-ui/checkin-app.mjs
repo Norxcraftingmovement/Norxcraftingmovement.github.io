@@ -9,15 +9,24 @@ import "./back-close.mjs";
 // Extras, when the event database has them: a "received the give-away" tick and people registered at the venue.
 // Built for a queue at the table: type part of a name, tap once, the search clears for the next person.
 // Which meetup: /admin/checkin/?e=<slug>. Without one the page lists the meetups to pick from.
+// Offline (19 Dec 2026, แมน): "เตรียมใช้ออฟไลน์" pressed once with signal keeps this page (service worker sw.js) and the
+// list of this meetup (RKEY) on the phone, so the page opens and ticks work where there is no signal at all, even after
+// the page was closed or the login ran out. Ticks wait on the phone and are sent by themselves when signal comes back.
 const SLUG = (() => { const v = new URLSearchParams(location.search).get("e") || ""; return /^[a-z0-9][a-z0-9-]{1,58}[a-z0-9]$/.test(v) ? v : ""; })();
 const API = "/api/admin/checkin/e/" + SLUG;
 const QKEY = "norx-checkin-queue-v2:" + SLUG;
 const DKEY = "norx-checkin-draft-v1:" + SLUG;
+const RKEY_PREFIX = "norx-checkin-roster-v1:", RKEY = RKEY_PREFIX + SLUG;
+const SCOPE = "/admin/checkin/", OFFLINE_CACHE = "norx-checkin-offline-v1";
+const LOGIN_MSG = "ล็อกอินหมดอายุ ติ๊กต่อได้ตามปกติ ทุกติ๊กเก็บไว้ในเครื่อง พอมีสัญญาณ ปิดแล้วเปิดหน้านี้ใหม่เพื่อล็อกอิน แล้วระบบจะส่งให้เอง";
 const $ = (id) => document.getElementById(id);
 const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text !== undefined) n.textContent = text; return n; };
 const MK = /^NX-[A-HJ-NP-Z2-9]{6}$/, WK = /^WK-[A-F0-9]{12}$/;
 
 let server = [], extras = false, giftLabel = null, loaded = false, filter = "all", query = "", flushing = false, retryTimer = 0, toastTimer = 0, undo = null, online = true;
+// meta: the list's details besides the rows (kept with the saved copy). fromPhone: when the list on screen came from
+// the copy on this phone, the time that copy was fetched. loginNeeded: the server asked for a new login.
+let meta = null, fromPhone = 0, loginNeeded = false, offReady = false, preparing = false;
 let queue = readQueue();
 let drafts = readDrafts();
 
@@ -111,7 +120,7 @@ function render() {
   const empty = $("ci-empty");
   empty.hidden = !loaded || shown.length > 0;
   empty.textContent = query ? "ไม่พบ \"" + query + "\" ลองพิมพ์แค่บางส่วนของชื่อ หรือเลขลำดับ" : filter === "wait" ? "มาครบทุกคนแล้ว" : filter === "here" ? "ยังไม่มีใครเช็กอิน" : filter === "walk" ? "ยังไม่มีคนลงหน้างาน" : "ยังไม่มีผู้สมัคร";
-  syncLine();
+  syncLine(); offlineBox();
 }
 
 function item(r) {
@@ -234,8 +243,9 @@ function syncLine() {
   const s = $("ci-sync");
   s.className = "ci-sync";
   if (!loaded) { s.textContent = online ? "กำลังโหลด…" : "ยังโหลดรายชื่อไม่ได้"; if (!online) s.classList.add("bad"); return; }
-  if (queue.length) { s.textContent = (online ? "กำลังบันทึก " : "สัญญาณอ่อน รอส่ง ") + queue.length + " รายการ"; s.classList.add(online ? "busy" : "bad"); return; }
-  s.textContent = online ? "บันทึกครบแล้ว" : "ออฟไลน์"; if (!online) s.classList.add("bad");
+  if (queue.length) { s.textContent = (loginNeeded ? "รอล็อกอินใหม่ รอส่ง " : online ? "กำลังบันทึก " : "ไม่มีสัญญาณ รอส่ง ") + queue.length + " รายการ"; s.classList.add(online && !loginNeeded ? "busy" : "bad"); return; }
+  s.textContent = loginNeeded ? "รอล็อกอินใหม่" : !online ? (fromPhone ? "ออฟไลน์ ใช้รายชื่อในเครื่อง" : "ออฟไลน์") : fromPhone ? "ใช้รายชื่อในเครื่อง" : "บันทึกครบแล้ว";
+  if (!online || loginNeeded) s.classList.add("bad");
 }
 function notice(text) { const n = $("ci-notice"); n.hidden = !text; n.textContent = text || ""; }
 
@@ -245,11 +255,20 @@ function request(o) {
   if (o.k === "walkin") return ["/walkin", { ref: o.ref, name: o.name, nick: o.nick, gift: o.gift }];
   return ["/walkin-remove", { ref: o.ref }];
 }
-async function send(o) {
+// One call to the server with a time limit. A redirect (Cloudflare sends an expired login to its sign-in page) or a 401/403
+// answers { login: true }; an answer that is not JSON gives data null. A network failure or the time limit throws.
+async function call(url, opts = {}, ms = 10000) {
+  const ac = new AbortController(), t = setTimeout(() => ac.abort(), ms);
+  try {
+    const r = await fetch(url, { credentials: "same-origin", cache: "no-store", redirect: "manual", ...opts, signal: ac.signal });
+    if (r.type === "opaqueredirect" || r.status === 401 || r.status === 403 || (r.status >= 300 && r.status < 400)) return { login: true, status: r.status, data: null };
+    let data = null; try { data = await r.json(); } catch {}
+    return { status: r.status, data };
+  } finally { clearTimeout(t); }
+}
+function send(o) {
   const [path, body] = request(o);
-  const r = await fetch(API + path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body), credentials: "same-origin", cache: "no-store" });
-  let data = null; try { data = await r.json(); } catch {}
-  return { status: r.status, data };
+  return call(API + path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }, 15000);
 }
 
 // Sends waiting changes in order. A network failure keeps them and tries again; a refusal from the server drops that one.
@@ -262,8 +281,10 @@ async function flush() {
       let res;
       try { res = await send(o); } catch { online = false; retryTimer = setTimeout(flush, 5000); break; }
       online = true;
-      if (res.status === 403) { notice("หมดเวลาเข้าระบบ ปิดแล้วเปิดหน้านี้ใหม่เพื่อล็อกอิน (รายการที่ติ๊กไว้ยังจำอยู่ในเครื่อง)"); retryTimer = setTimeout(flush, 15000); break; }
-      if (res.status >= 500 && res.data?.error !== "NOT_READY") { online = false; retryTimer = setTimeout(flush, 5000); break; }
+      if (res.login) { loginNeeded = true; notice(LOGIN_MSG); retryTimer = setTimeout(flush, 15000); break; }
+      // Not a clear answer from the server (no JSON, busy, overloaded): keep it and try again. Only a clear refusal drops one.
+      if (!res.data || res.status === 429 || (res.status >= 500 && res.data.error !== "NOT_READY")) { online = false; retryTimer = setTimeout(flush, 5000); break; }
+      if (loginNeeded) { loginNeeded = false; notice(""); }
       if (res.data?.ok) {
         const i = server.findIndex((x) => x.ref === o.ref);
         if (o.k === "walkin-remove") { if (i >= 0) server.splice(i, 1); }
@@ -271,24 +292,50 @@ async function flush() {
         else if (o.k === "walkin") server.push({ ref: o.ref, name: o.name, nick: o.nick, at: res.data.at, gift: res.data.gift, walkin: true, no: server.filter((x) => x.walkin).length + 1 });
       } else notice("บันทึกไม่สำเร็จ 1 รายการ: " + (res.data?.message || "ข้อมูลไม่ถูกต้อง"));
       if (queue[0] === o) queue.shift();
-      saveQueue();
+      saveQueue(); saveRoster();
     }
   } finally { flushing = false; render(); }
 }
 
+function apply(data) {
+  meta = { connected: !!data.connected, slug: data.slug, title: data.title, date: data.date, type: data.type, extras: !!data.extras, gift: data.gift || null };
+  if (!data.connected) notice("ยังไม่ได้เชื่อมกับรายชื่อกิจกรรม");
+  $("ci-event").textContent = data.title + " · เช็กอิน";
+  if (data.type === "practice") $("ci-count-label").textContent = "ลงชื่อไว้ มาแล้ว";
+  document.title = "NORX | เช็กอิน " + data.title;
+  server = data.rows; extras = !!data.extras; giftLabel = data.gift || null; loaded = true;
+}
+// The copy of this meetup's list kept on the phone (only after "เตรียมใช้ออฟไลน์"): { savedAt, data }.
+function readRoster(key = RKEY) {
+  try { const v = JSON.parse(localStorage.getItem(key) || "null"); return v && typeof v.savedAt === "number" && v.data && Array.isArray(v.data.rows) ? v : null; } catch { return null; }
+}
+// Keeps the copy current. savedAt = when the whole list last came from the server; ticks this phone sent since are in too.
+function saveRoster(fresh = false, create = false) {
+  if (!loaded || !meta) return;
+  const old = readRoster();
+  if (!old && !create) return; // not prepared for offline on this phone: keep no names here
+  try { localStorage.setItem(RKEY, JSON.stringify({ savedAt: fresh || !old ? Date.now() : old.savedAt, data: { ...meta, rows: server } })); } catch {}
+}
+function useSaved() {
+  const s = readRoster();
+  if (!s) return false;
+  apply(s.data); fromPhone = s.savedAt;
+  return true;
+}
 async function load() {
-  try {
-    const r = await fetch(API, { credentials: "same-origin", cache: "no-store" });
-    if (r.status === 403) { online = true; notice("ต้องล็อกอินใหม่ ปิดแล้วเปิดหน้านี้อีกครั้ง"); return; }
-    const data = await r.json();
-    if (!r.ok || !data.ok) throw new Error("load");
-    online = true;
-    if (!data.connected) notice("ยังไม่ได้เชื่อมกับรายชื่อกิจกรรม");
-    $("ci-event").textContent = data.title + " · เช็กอิน";
-    if (data.type === "practice") $("ci-count-label").textContent = "ลงชื่อไว้ มาแล้ว";
-    document.title = "NORX | เช็กอิน " + data.title;
-    server = data.rows; extras = !!data.extras; giftLabel = data.gift || null; loaded = true;
-  } catch { online = false; if (!loaded) notice("โหลดรายชื่อไม่ได้ ตรวจสัญญาณแล้วดึงหน้าลงเพื่อโหลดใหม่"); }
+  let res = null;
+  try { res = await call(API); } catch {}
+  if (res?.login) {
+    online = true; loginNeeded = true;
+    if (!loaded && !useSaved()) notice("ต้องล็อกอินใหม่ ปิดแล้วเปิดหน้านี้อีกครั้ง"); else notice(LOGIN_MSG);
+  } else if (res?.status === 200 && res.data?.ok) {
+    online = true; fromPhone = 0;
+    if (loginNeeded) { loginNeeded = false; notice(""); }
+    apply(res.data); saveRoster(true);
+  } else {
+    online = !!res; // a refusal still means the network works
+    if (!loaded && !useSaved()) notice(res ? "โหลดรายชื่อไม่ได้" : "โหลดรายชื่อไม่ได้ ตรวจสัญญาณแล้วดึงหน้าลงเพื่อโหลดใหม่");
+  }
   render();
 }
 
@@ -334,17 +381,105 @@ $("ci-print").onclick = () => {
 };
 
 
+// "เตรียมใช้ออฟไลน์": one press with signal, before leaving for a place without it.
+const canOffline = () => "serviceWorker" in navigator && "caches" in window && window.isSecureContext;
+const when = (t) => new Date(t).toLocaleString("th-TH", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "Asia/Bangkok" });
+const savedKeys = () => { const k = []; try { for (let i = 0; i < localStorage.length; i++) { const n = localStorage.key(i); if (n && n.startsWith(RKEY_PREFIX)) k.push(n); } } catch {} return k; };
+async function checkReady() {
+  offReady = false;
+  try { offReady = canOffline() && !!readRoster() && (await caches.has(OFFLINE_CACHE)) && !!(await navigator.serviceWorker.getRegistration(SCOPE)); } catch {}
+  offlineBox();
+}
+function offlineBox() {
+  const box = $("ci-off");
+  if (!box || !SLUG) return;
+  box.hidden = false;
+  const text = $("ci-off-text"), btn = $("ci-off-btn"), clr = $("ci-off-clear"), saved = readRoster();
+  box.classList.toggle("is-ready", offReady);
+  clr.hidden = !saved;
+  if (!canOffline()) { text.textContent = "มือถือนี้เก็บหน้าไว้ใช้ออฟไลน์ไม่ได้ ใช้ปุ่มพิมพ์รายชื่อเป็นทางสำรอง"; btn.hidden = true; return; }
+  btn.hidden = false; btn.disabled = preparing;
+  if (preparing) { text.textContent = "กำลังเตรียม…"; return; }
+  if (!offReady) { text.textContent = "จะไปที่ไม่มีสัญญาณ กดเตรียมไว้ตอนยังมีเน็ต"; btn.textContent = "เตรียมใช้ออฟไลน์"; return; }
+  const waitN = queue.length;
+  text.replaceChildren(el("b", "", "พร้อมใช้ออฟไลน์แล้ว"), el("span", "", "รายชื่อ ณ " + when(saved.savedAt)), el("span", waitN ? "ci-off-wait" : "", waitN ? "ติ๊กที่ยังไม่ได้ส่ง " + waitN + " รายการ" : "ไม่มีติ๊กค้างส่ง"));
+  btn.textContent = "อัปเดตรายชื่อ";
+}
+async function prepareOffline() {
+  if (preparing || !canOffline()) return;
+  preparing = true; offlineBox();
+  let why = "";
+  try {
+    const res = await call(API);
+    if (res.login) { why = "login"; throw 0; }
+    if (!(res.status === 200 && res.data?.ok)) throw 0;
+    online = true; fromPhone = 0; apply(res.data);
+    await navigator.serviceWorker.register(SCOPE + "sw.js", { scope: SCOPE });
+    // The page, the meetup list page, and every file this page loaded from /admin/checkin/ (styles, scripts, fonts).
+    const urls = new Set([location.pathname + location.search, SCOPE, SCOPE + "assets/back-close.mjs"]);
+    for (const n of document.querySelectorAll("link[rel=stylesheet][href],script[src]")) urls.add(n.href || n.src);
+    try { for (const e of performance.getEntriesByType("resource")) urls.add(e.name); } catch {}
+    const list = [...urls].map((u) => new URL(u, location.href)).filter((u) => u.origin === location.origin && u.pathname.startsWith(SCOPE) && u.pathname !== SCOPE + "sw.js").map((u) => u.pathname + u.search);
+    const cache = await caches.open(OFFLINE_CACHE);
+    await Promise.all([...new Set(list)].map(async (u) => {
+      const ac = new AbortController(), t = setTimeout(() => ac.abort(), 20000);
+      try {
+        const r = await fetch(u, { credentials: "same-origin", cache: "no-store", redirect: "manual", signal: ac.signal });
+        if (r.type === "opaqueredirect" || r.status === 401 || r.status === 403) { why = "login"; throw 0; }
+        if (!r.ok) throw 0;
+        await cache.put(u, r);
+      } finally { clearTimeout(t); }
+    }));
+    await navigator.serviceWorker.ready;
+    if (!(await cache.match(location.pathname + location.search))) throw 0;
+    saveRoster(true, true);
+    await checkReady();
+    if (!offReady) throw 0;
+    toast("พร้อมใช้ออฟไลน์แล้ว ปิดหน้านี้ได้ บนดอยเปิดลิงก์เดิมได้เลยแม้ไม่มีสัญญาณ", false);
+  } catch {
+    toast(why === "login" ? "ต้องล็อกอินใหม่ก่อน ปิดแล้วเปิดหน้านี้ แล้วกดเตรียมอีกครั้ง" : "เตรียมไม่สำเร็จ ลองอีกครั้งตอนสัญญาณดี", false);
+  } finally { preparing = false; render(); }
+}
+// After the meetup: take the names off this phone. Refused while ticks still wait to be sent.
+async function clearOffline() {
+  if (queue.length || drafts.size) { toast("ยังมีติ๊กที่ยังไม่ได้ส่ง ส่งให้ครบก่อนค่อยลบ", false); return; }
+  try { localStorage.removeItem(RKEY); } catch {}
+  if (!savedKeys().length) {
+    try { await caches.delete(OFFLINE_CACHE); } catch {}
+    try { const reg = await navigator.serviceWorker.getRegistration(SCOPE); if (reg) await reg.unregister(); } catch {}
+  }
+  fromPhone = 0;
+  await checkReady();
+  toast("ลบรายชื่อนัดนี้ออกจากเครื่องแล้ว", false);
+}
+if ($("ci-off-btn")) { $("ci-off-btn").onclick = prepareOffline; $("ci-off-clear").onclick = clearOffline; }
+
 // No meetup picked yet: list the ones that can be checked in, nearest date first among those still to come.
 async function picker() {
   for (const sel of [".ci-count", ".ci-search", ".ci-filter", ".ci-foot"]) document.querySelector(sel).hidden = true;
   $("ci-print").hidden = true; $("ci-walkin").hidden = true;
   $("ci-event").textContent = "เช็กอิน · เลือกนัด"; $("ci-sync").textContent = "";
   const list = $("ci-list"); list.setAttribute("aria-label", "นัดที่เช็กอินได้");
+  let res = null;
+  try { res = await call("/api/admin/checkin"); } catch {}
+  if (!res || res.login || !res.data?.ok) {
+    // No signal or login ran out: offer the meetups kept on this phone.
+    const kept = savedKeys().map((k) => [k.slice(RKEY_PREFIX.length), readRoster(k)]).filter(([, v]) => v);
+    if (kept.length) {
+      notice((res?.login ? "ล็อกอินหมดอายุ" : "ไม่มีสัญญาณ") + " เปิดได้เฉพาะนัดที่เตรียมไว้ในเครื่อง");
+      list.replaceChildren(el("li", "ci-pick-head", "เตรียมไว้ในเครื่อง"), ...kept.map(([slug, v]) => {
+        const li = el("li", "ci-pick"), a = el("a", "ci-pick-link");
+        a.href = "?e=" + encodeURIComponent(slug);
+        a.append(el("strong", "", v.data.title || slug), el("span", "ci-pick-meta", (v.data.date ? thaiDate(v.data.date) + " · " : "") + "รายชื่อ ณ " + when(v.savedAt)));
+        li.append(a); return li;
+      }));
+      return;
+    }
+    notice(res?.login ? "ต้องล็อกอินใหม่ ปิดแล้วเปิดหน้านี้อีกครั้ง" : "โหลดรายการนัดไม่ได้ ตรวจสัญญาณแล้วดึงหน้าลงเพื่อโหลดใหม่");
+    return;
+  }
   try {
-    const r = await fetch("/api/admin/checkin", { credentials: "same-origin", cache: "no-store" });
-    if (r.status === 403) { notice("ต้องล็อกอินใหม่ ปิดแล้วเปิดหน้านี้อีกครั้ง"); return; }
-    const data = await r.json();
-    if (!r.ok || !data.ok) throw new Error("load");
+    const data = res.data;
     if (!data.extras) notice("ยังไม่ได้เปิดใช้การเช็กอินในฐานข้อมูล ดูรายชื่อได้ แต่ยังติ๊กไม่ได้");
     const today = new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10);
     const next = data.events.filter((e) => e.date >= today).sort((a, b) => a.date.localeCompare(b.date)), past = data.events.filter((e) => e.date < today);
@@ -379,4 +514,5 @@ setInterval(() => { if (document.visibilityState === "visible" && !flushing && !
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") { load(); flush(); } });
 
 load().then(() => { if (queue.length) flush(); });
+checkReady();
 }
