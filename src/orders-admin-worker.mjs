@@ -154,7 +154,7 @@ const routes = [
 
 // Print-only surface (helper who prints labels). Separate paths so a dedicated, narrower Cloudflare Access app can
 // cover exactly these; its assets live under /admin/print/assets/ for the same reason (the owner app covers /admin/assets/).
-const PRINT_ASSETS = new Set(["print-app.mjs", "common.mjs", "label-canvas.mjs", "label-layout.mjs", "pdf-writer.mjs", "png-meta.mjs", "style.css", "theme.css", "norx-logo.png"]);
+const PRINT_ASSETS = new Set(["print-app.mjs", "common.mjs", "back-close.mjs", "label-canvas.mjs", "label-layout.mjs", "pdf-writer.mjs", "png-meta.mjs", "style.css", "theme.css", "norx-logo.png"]);
 const printAsset = (name) => {
   if (!(name in assets) || !(PRINT_ASSETS.has(name) || /^sarabun-[a-z]+-\d{3}-normal\.woff2$/.test(name))) return reply("NOT_FOUND", 404);
   const a = assets[name];
