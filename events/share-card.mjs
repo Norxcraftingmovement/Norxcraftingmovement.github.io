@@ -127,8 +127,9 @@ export function drawPosterStory(d, logo, poster) {
   const when = [d.dateShort, d.start].filter(Boolean).join(" · ");
   const facts = [d.km && d.km + " กม.", d.elev && "ขึ้นเขาสะสม +" + d.elev + " ม.", d.area].filter(Boolean).join(" · ");
   const whenFit = fitLines(when, maxW, range(44, 32, 2), 1, measurer(ctx, 700, THAI));
+  // A long area name may still need more than one line at the smallest size: every line is drawn (Codex review on PR #88).
   const factFit = facts ? fitLines(facts, maxW, range(32, 24, 2), 1, measurer(ctx, 400, THAI)) : null;
-  const textH = title.lines.length * title.size * lead + 20 + whenFit.size * 1.4 + (factFit ? 10 + factFit.size * 1.4 : 0);
+  const textH = title.lines.length * title.size * lead + 20 + whenFit.lines.length * whenFit.size * 1.4 + (factFit ? 10 + factFit.lines.length * factFit.size * 1.4 : 0);
   let y = bandTop - 44 - textH;
   // Poster box between the logo row and the text.
   const boxTop = top + 80 + 44, boxBottom = y - 44, boxH = boxBottom - boxTop;
@@ -136,8 +137,9 @@ export function drawPosterStory(d, logo, poster) {
   const pw = poster.naturalWidth * r, ph = poster.naturalHeight * r;
   ctx.drawImage(poster, (W - pw) / 2, boxTop + (boxH - ph) / 2, pw, ph);
   title.lines.forEach((l) => { text(ctx, l, x, y, title.size, { w: 700, fam: HEAD }); y += title.size * lead; });
-  y += 20; text(ctx, whenFit.lines[0] || "", x, y, whenFit.size, { w: 700 }); y += whenFit.size * 1.4;
-  if (factFit) { y += 10; text(ctx, factFit.lines[0] || "", x, y, factFit.size, { color: MUTED }); }
+  y += 20;
+  whenFit.lines.forEach((l) => { text(ctx, l, x, y, whenFit.size, { w: 700 }); y += whenFit.size * 1.4; });
+  if (factFit) { y += 10; factFit.lines.forEach((l) => { text(ctx, l, x, y, factFit.size, { color: MUTED }); y += factFit.size * 1.4; }); }
   return cv;
 }
 
