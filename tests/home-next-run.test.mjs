@@ -93,3 +93,13 @@ test("worker: only / and /events/ are handled; database trouble sends the static
   const r2 = await livePageFetch(new Request("https://x.test/"), env([]), NOW);
   assert.match(await r2.text(), /is-empty/);
 });
+
+test("homepage: a long run name gets size numbers so it never breaks mid-word on a computer (19 Dec 2026)", async () => {
+  const { titleFit } = await import("../events/event-view.mjs");
+  assert.equal(titleFit("RUNNING TOGETHER – DOI PANG KHON 12K"), "--fit-w:8;--fit-t:36;--fit-lh:.86");
+  assert.match(titleFit("วิ่งเทรลดอยปางขอนด้วยกัน"), /--fit-w:6;.*--fit-lh:1\.15/);
+  const s = next(renderHome(HOME, [ev({}, { title: "RUNNING TOGETHER – DOI PANG KHON 12K" })], NOW, null));
+  assert.match(s, /<h2 id="next-h" class="disp2 x" style="[^"]*--fit-w:8;--fit-t:36;--fit-lh:\.86">/);
+  assert.match(s, /data-slug="test-run-1220"/);
+  assert.match(HOME, /#next\[data-slug\] \.row\{container-type:inline-size\}/, "the homepage sheet uses the size numbers");
+});
