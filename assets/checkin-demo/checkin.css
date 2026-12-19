@@ -84,8 +84,8 @@
 .is-draft.is-here .ci-mark{background:#f3c55a;border-style:solid;color:#1a1a18}
 .ci-draft{font-size:11px;font-weight:700;color:#8a5a00;text-align:center;line-height:1.2}
 .ci-page .ci-gift.is-draft{border:2px dashed #d08a00;background:#fff8e6}
-.ci-bar{position:fixed;left:0;right:0;bottom:0;z-index:5;display:flex;align-items:center;gap:8px;padding:10px 12px calc(10px + env(safe-area-inset-bottom));background:#1a1a18;color:#f2efe7;box-shadow:0 -6px 20px #0003}
-.ci-bar[hidden]{display:none}
+#ci-bar{position:fixed;left:0;right:0;bottom:0;z-index:5;display:flex;align-items:center;gap:8px;padding:10px 12px calc(10px + env(safe-area-inset-bottom));background:#1a1a18;color:#f2efe7;box-shadow:0 -6px 20px #0003}
+#ci-bar[hidden]{display:none}
 .ci-bar-text{flex:1;display:flex;flex-direction:column;font-size:17px;font-weight:700;line-height:1.25}
 .ci-bar-text b{font-size:22px;color:#f3c55a}
 .ci-bar-text small{font-size:12px;font-weight:400;color:#c9c5b8}
@@ -93,7 +93,7 @@
 .ci-page .ci-confirm{min-height:52px;min-width:120px;padding:4px 20px;font-size:18px;font-weight:700;background:#f3c55a;color:#1a1a18;border:0;border-radius:12px}
 .ci-page.has-bar main{padding-bottom:96px}
 .ci-page.has-bar .ci-toast{bottom:calc(86px + env(safe-area-inset-bottom))}
-@media print{.ci-bar{display:none!important}}
+@media print{#ci-bar{display:none!important}}
 /* Meetup picker (/assets/checkin-demo/ with no ?e=): one big card per meetup. */
 .ci-pick-head{font-size:13px;font-weight:700;color:#6b6a63;margin:18px 2px 4px;letter-spacing:.02em}
 .ci-pick-link{display:grid;gap:4px;padding:14px 16px;border-radius:12px;background:#fff;border:1px solid #dcd8cc;color:#1a1a18;text-decoration:none;min-height:44px}
@@ -116,3 +116,17 @@
 .ci-off.is-ready .ci-off-btn{background:#fff;color:#1a1a18;border:1px solid #b9b5a8}
 .ci-page .ci-off-clear{min-height:44px;padding:6px 12px;font-size:14px;background:transparent;color:#5b5b52;border:1px solid #d0ccc0;border-radius:10px}
 @media print{.ci-off{display:none!important}}
+/* 19 Dec 2026 (แมน): the shared admin rule "button:hover {dark}" turned a row black after a tap (phones keep the
+   hover after a tap; a mouse rests on it). Every desk button keeps its own colours on hover. */
+.ci-page .ci-row:hover:not(:disabled){background:#fff}
+.ci-page .ci-row.is-here:hover:not(:disabled){background:#e6f1dc}
+.ci-page .ci-row.is-draft:hover:not(:disabled){background:#fff8e6}
+.ci-page .ci-gift:hover:not(:disabled){background:#fff}
+.ci-page .ci-gift.is-got:hover:not(:disabled){background:#fdf0c9}
+.ci-page .ci-gift.is-draft:hover:not(:disabled){background:#fff8e6}
+.ci-page .ci-filter button:hover:not(:disabled),.ci-page .ci-print:hover:not(:disabled),.ci-page .ci-clear:hover:not(:disabled),.ci-page .ci-bar-clear:hover:not(:disabled),.ci-page .ci-off-clear:hover:not(:disabled){background:transparent}
+.ci-page .ci-filter button[aria-pressed=true]:hover:not(:disabled){background:#f2efe7}
+.ci-page .ci-off.is-ready .ci-off-btn:hover:not(:disabled),.ci-page .ci-w-cancel:hover:not(:disabled){background:#fff}
+.ci-page .ci-off-btn:hover:not(:disabled){background:#1a1a18}
+.ci-page .ci-w-save:hover:not(:disabled){background:#3e7a2a}
+.ci-page .ci-confirm:hover:not(:disabled){background:#f3c55a}
