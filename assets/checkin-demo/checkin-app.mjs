@@ -468,17 +468,20 @@ async function prepareOffline() {
     try { for (const e of performance.getEntriesByType("resource")) urls.add(e.name); } catch {}
     const list = [...urls].map((u) => new URL(u, location.href)).filter((u) => u.origin === location.origin && u.pathname.startsWith(SCOPE) && u.pathname !== SCOPE + "sw.js").map((u) => u.pathname + u.search);
     const cache = await caches.open(OFFLINE_CACHE);
+    // The page itself must be kept; a file that cannot be fetched (for example a font this phone never used) is skipped.
+    const page = location.pathname + location.search;
     await Promise.all([...new Set(list)].map(async (u) => {
+      const must = u === page || u === SCOPE;
       const ac = new AbortController(), t = setTimeout(() => ac.abort(), 20000);
       try {
         const r = await fetch(u, { credentials: "same-origin", cache: "no-store", redirect: "manual", signal: ac.signal });
         if (r.type === "opaqueredirect" || r.status === 401 || r.status === 403) { why = "login"; throw 0; }
-        if (!r.ok) { why = "file"; throw 0; }
+        if (!r.ok) { if (must) { why = "file"; throw 0; } return; }
         await cache.put(u, r);
-      } finally { clearTimeout(t); }
+      } catch (e) { if (must || why === "login") throw e; } finally { clearTimeout(t); }
     }));
     await navigator.serviceWorker.ready;
-    if (!(await cache.match(location.pathname + location.search))) throw 0;
+    if (!(await cache.match(page))) throw 0;
     saveRoster(true, true);
     await checkReady();
     if (!offReady) throw 0;
