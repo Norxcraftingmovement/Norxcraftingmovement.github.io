@@ -5,7 +5,7 @@
 // Free: no server, no paid service. No names or phone numbers of the people who signed up.
 
 export const SIZES = { story: [1080, 1920], post: [1080, 1350] };
-const INK = "#161512", PAPER = "#EEEAE1", MUTED = "#CFC9BC", RULE = "#5c574d", ACCENT = "#a9431d";
+const INK = "#161512", PAPER = "#EEEAE1", MUTED = "#CFC9BC", RULE = "#4A4740", ACCENT = "#a9431d";
 const HEAD = '"NORX Arimo", "NORX Thai", sans-serif', THAI = '"NORX Thai", "NORX Arimo", sans-serif';
 
 // Word pieces for line breaks. Thai has no spaces, so the browser's word splitter is used where it exists.
