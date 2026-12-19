@@ -18,4 +18,43 @@
 //
 // Changes go through a pull request, and reach the site only after แมน types "ขึ้นเว็บ".
 // The twice-monthly recheck proposes changes for him to approve; it never edits this file by itself.
-export const PLACES = [];
+export const PLACES = [
+  // Doi Pang Khon (Running Together 20 Dec 2026): แมน sent these from Google Maps around the meet point
+  // ("มีแค่นี้แหละ ถ้าไม่เจอก็เอาแค่นั้น", 19 Dec 2026). Points copied from each place's Google Maps page.
+  {
+    id: "pangkhon-original-coffee",
+    kind: "cafe",
+    name: "ร้านกาแฟปางขอนต้นตำหรับ",
+    point: "19.899475, 99.621015",
+    district: "เมืองเชียงราย",
+    area: "บ้านปางขอน ต.ห้วยชมภู",
+    sources: ["https://www.google.com/maps/place/%E0%B8%A3%E0%B9%89%E0%B8%B2%E0%B8%99%E0%B8%81%E0%B8%B2%E0%B9%81%E0%B8%9F%E0%B8%9B%E0%B8%B2%E0%B8%87%E0%B8%82%E0%B8%AD%E0%B8%99%E0%B8%95%E0%B9%89%E0%B8%99%E0%B8%95%E0%B8%B3%E0%B8%AB%E0%B8%A3%E0%B8%B1%E0%B8%9A/data=!4m7!3m6!1s0x30d719eda5279401:0x8e154bb3782bc8d!8m2!3d19.8994751!4d99.6210147!16s%2Fg%2F11g65gpfv3!19sChIJAZQnpe0Z1zARjbyCN7tU4Qg"],
+    status: "open",
+    why: "แมนเลือกจากแผนที่ ร้านกาแฟในหมู่บ้าน คนรีวิวเยอะ แผนที่บอกว่าเปิดอยู่",
+    checked: "2026-12-19",
+  },
+  {
+    id: "pangkhon-coffee",
+    kind: "cafe",
+    name: "หจก. ปางขอน คอฟฟี่",
+    point: "19.900196, 99.618532",
+    district: "เมืองเชียงราย",
+    area: "บ้านปางขอน ต.ห้วยชมภู",
+    sources: ["https://www.google.com/maps/place/%E0%B8%AB%E0%B8%88%E0%B8%81.+%E0%B8%9B%E0%B8%B2%E0%B8%87%E0%B8%82%E0%B8%AD%E0%B8%99+%E0%B8%84%E0%B8%AD%E0%B8%9F%E0%B8%9F%E0%B8%B5%E0%B9%88/data=!4m7!3m6!1s0x30d71938b0633f1d:0xb1c061284a9fe9!8m2!3d19.9001959!4d99.6185318!16s%2Fg%2F11h898vj0m!19sChIJHT9jsDgZ1zAR6Z9KKGHAsQA"],
+    status: "open",
+    why: "แมนเลือกจากแผนที่ ร้านกาแฟในหมู่บ้าน แผนที่บอกว่าเปิดอยู่",
+    checked: "2026-12-19",
+  },
+  {
+    id: "mayoe-coffee-farm",
+    kind: "stay",
+    name: "ไร่กาแฟมาเยอะ",
+    point: "19.895688, 99.616812",
+    district: "เมืองเชียงราย",
+    area: "บ้านปางขอน ต.ห้วยชมภู",
+    sources: ["https://www.google.com/maps/search/?api=1&query=%E0%B9%84%E0%B8%A3%E0%B9%88%E0%B8%81%E0%B8%B2%E0%B9%81%E0%B8%9F%E0%B8%A1%E0%B8%B2%E0%B9%80%E0%B8%A2%E0%B8%AD%E0%B8%B0"],
+    status: "open",
+    why: "แมนเลือกจากแผนที่ ที่พักในไร่กาแฟ ใกล้จุดนัด รีวิวล่าสุดเก่าราว 3 ปี ควรโทรถามก่อน",
+    checked: "2026-12-19",
+  },
+];
