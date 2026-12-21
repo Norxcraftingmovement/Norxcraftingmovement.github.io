@@ -26,6 +26,7 @@ function othersPage(list) {
   const sec = document.getElementById("others"), box = sec && sec.querySelector(".others-list"); if (!box) return;
   box.replaceChildren(...list.map((ev) => otherCard(ev, h)));
   sec.hidden = !list.length;
+  const jump = document.querySelector("a[data-others]"); if (jump) jump.hidden = !list.length;
 }
 
 function homepage(ev) {

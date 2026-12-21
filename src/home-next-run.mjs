@@ -119,7 +119,9 @@ export function renderOthers(html, others) {
   if (!sec || !others.length) return html;
   let s = one(sec.text, /<div class="others-list"><\/div>/, () => '<div class="others-list">' + others.map((ev) => otherCard(ev, hs).html).join("") + "</div>");
   s = s && one(s, /(<section id="others"[^>]*?)\shidden>/, (m, a) => a + ">");
-  return s ? html.slice(0, sec.start) + s + html.slice(sec.end) : html;
+  if (!s) return html;
+  const out = html.slice(0, sec.start) + s + html.slice(sec.end);
+  return one(out, /<a href="#others" data-others hidden>/, () => '<a href="#others" data-others>') || out;
 }
 
 const PAGES = { "/": renderHome, "/events/": renderEvents };

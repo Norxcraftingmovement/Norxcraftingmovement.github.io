@@ -52,6 +52,8 @@ test("events page: NORX runs stay in #upcoming, other groups go in #others; home
   assert.doesNotMatch(part(out, "upcoming"), /ทดสอบวิ่งเช้า 5K/);
   assert.match(part(out, "others"), /<section id="others" class="section others" aria-labelledby="others-h">/);
   assert.match(part(out, "others"), /ทดสอบวิ่งเช้า 5K/);
+  assert.match(out, /<a href="#others" data-others>นัดกลุ่มอื่น<\/a>/);
+  assert.match(renderEvents(EVENTS, [norx], NOW, null), /<a href="#others" data-others hidden>/);
   assert.match(part(renderEvents(EVENTS, [norx], NOW, null), "others"), /aria-labelledby="others-h" hidden>/, "no other runs: section hidden");
   assert.match(part(renderEvents(EVENTS, [other()], Date.parse("2027-01-11T09:00:00+07:00"), null), "others"), /hidden>/, "ended run drops off");
   const home = renderHome(HOME, [other()], NOW, null);
