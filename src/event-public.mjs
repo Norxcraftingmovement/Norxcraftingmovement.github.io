@@ -11,6 +11,7 @@
 import * as cat from "./event-catalog.mjs";
 import { renderEventPage } from "./event-page.mjs";
 import { PLACES } from "./places-library.mjs";
+import { pastDemo } from "./past-event-demo.mjs"; // TEST ONLY branch
 
 const PROD = "https://norxcraftingmovement.com";
 const json = (b, s = 200, extra = {}) => Response.json(b, { status: s, headers: { "Cache-Control": "no-store", ...extra } });
@@ -35,6 +36,8 @@ export async function hiddenPlaces(db) {
 }
 export async function eventPublicFetch(request, env, now = Date.now()) {
   const url = new URL(request.url), p = url.pathname;
+  const demo = pastDemo(url, env); // TEST ONLY branch: sample meetups on the preview site
+  if (demo) { env = demo.env; now = demo.now; if (request.method === "POST") return json({ error: "PREVIEW" }, 403); }
   let m;
   if (LIST.test(p)) {
     if (request.method !== "GET" && request.method !== "HEAD") return json({ error: "METHOD" }, 405);
