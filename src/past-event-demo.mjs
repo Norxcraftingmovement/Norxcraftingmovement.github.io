@@ -20,6 +20,7 @@ const DEMOS = {
   "demo-past-0000": { rows: (r) => [r, NEXT], page: AT["0000"], api: AT["0000"] },
   "demo-past-none": { rows: (r) => [r] },
   "demo-midnight": { rows: (r) => [r, NEXT], page: AT["2359"] },
+  "demo-midnight-open": { rows: (r) => [r, NEXT], page: "2026-12-19T20:00:00+07:00" },
   "demo-full-past": { rows: (r) => [r, NEXT], make: (slug) => row(2, slug, pangKhon({ type: "event", title: "ตัวอย่าง อีเวนต์ที่เต็มแล้วและจบไปแล้ว", fee: 100 }), { capacity: 12 }) },
   "demo-next": { rows: () => [NEXT], make: () => NEXT },
   "demo-open": { rows: (r) => [r], make: (slug) => row(3, slug, pangKhon({ title: "ตัวอย่าง นัดที่ยังไม่ถึงวัน (ฟอร์มเดิม)", date: "2027-01-24" }), { registrations: 3 }) },
