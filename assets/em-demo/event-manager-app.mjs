@@ -25,6 +25,7 @@ function applyType() {
   for (const id of ["poster-box", "cover-box"]) $(id).hidden = o;
   $("meetTime-wrap").hidden = o; $("endTime-wrap").hidden = !o; $("kind-unknown").hidden = !o;
   $("startTime-label").textContent = o ? "เวลาเริ่ม" : "ออกวิ่ง";
+  document.querySelector("label[for=slug]").textContent = o ? "ชื่อเรียกในระบบ (อังกฤษ ตัวเลข ขีด) ไม่มีหน้าเว็บของ NORX" : "ชื่อลิงก์ของหน้า (อังกฤษ ตัวเลข ขีด)";
   if (!o && document.querySelector("input[name=kind]:checked").value === "") document.querySelector("input[name=kind][value=trail]").checked = true;
   if (o) { $("type-note").textContent = "การ์ดขึ้นในส่วน นัดวิ่งจากกลุ่มอื่น ของหน้า Events ปุ่มพาไปที่โพสต์ของผู้จัด ไม่ขึ้นหน้าแรก"; return; }
   const p = typeNow() === "practice", w = WORD(p);
