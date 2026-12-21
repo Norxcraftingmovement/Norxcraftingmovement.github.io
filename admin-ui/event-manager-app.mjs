@@ -23,6 +23,7 @@ function applyType() {
   $("other-box").hidden = !o;
   for (const f of document.querySelectorAll("#form > fieldset")) if (f !== $("other-box") && f !== $("form").firstElementChild) f.hidden = o;
   for (const id of ["poster-box", "cover-box"]) $(id).hidden = o;
+  $("subtitle").hidden = o; document.querySelector("label[for=subtitle]").hidden = o;
   $("meetTime-wrap").hidden = o; $("endTime-wrap").hidden = !o; $("kind-unknown").hidden = !o;
   $("startTime-label").textContent = o ? "เวลาเริ่ม" : "ออกวิ่ง";
   document.querySelector("label[for=slug]").textContent = o ? "ชื่อเรียกในระบบ (อังกฤษ ตัวเลข ขีด) ไม่มีหน้าเว็บของ NORX" : "ชื่อลิงก์ของหน้า (อังกฤษ ตัวเลข ขีด)";
