@@ -49,8 +49,20 @@ function showPast() {
   const head = document.querySelector(".detail-head");
   head?.querySelector(".reg-count")?.remove();
   const state = head?.querySelector(".reg-state"), see = head?.querySelector('a.button[href="#register"]');
-  if (state) state.textContent = "นัดนี้ผ่านไปแล้ว";
-  if (see) { see.href = "/events/#upcoming"; see.textContent = "ดูนัดถัดไป"; }
+  if (head) {
+    const line = state || document.createElement("p"), go = document.createElement("a");
+    line.className = "reg-state past"; line.textContent = "นัดนี้ผ่านไปแล้ว";
+    go.className = "button"; go.href = "/events/#upcoming"; go.textContent = "ดูนัดถัดไป";
+    if (!state) (see || head.querySelector(".share-open"))?.before(line);
+    line.after(go);
+    see?.remove();
+  }
+  const title = box.querySelector("#register-title");
+  if (title) title.textContent = "นัดนี้ผ่านไปแล้ว";
+  for (const row of document.querySelectorAll(".detail .facts > div")) {
+    const dt = row.querySelector("dt");
+    if (dt && dt.textContent === (practice ? "ลงชื่อ" : "รับสมัคร")) { dt.textContent = "สถานะ"; row.querySelector("dd").textContent = "นัดนี้ผ่านไปแล้ว"; }
+  }
 }
 const validPhone = (v) => /^\+?[0-9]{7,15}$/.test(v.replace(/[\s().-]/g, ""));
 for (const n of ["phone", "emergencyPhone", ...required]) form.elements.namedItem(n).addEventListener("input", (e) => e.target.setCustomValidity(""));
