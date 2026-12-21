@@ -111,3 +111,10 @@ body.v9-skin .detail-head > a.button { vertical-align: middle; }
 .share-save[hidden] { display: none; }
 
 main .detail .near-hint { display: block; margin-top: .4rem; font-size: .85rem; opacity: .75; }
+/* A meetup that is over (21 Dec 2026): a clear line in the dark header, and one button to the next meetup.
+   Phones: the button fills the width like the other header buttons. */
+.detail-head .reg-state.past { margin: 22px 0 16px; font-size: 18px; font-weight: 800; line-height: 1.4; }
+.past-run .registration-message p { margin: 0 0 12px; }
+.past-run .registration-message .past-next { font-size: 16px; }
+.past-run .registration-message .button { justify-content: center; min-height: 50px; margin-top: 6px; color: #fff; }
+@media (max-width: 660px) { .past-run .registration-message .button { display: flex; width: 100%; min-height: 52px; font-size: 16px; } }

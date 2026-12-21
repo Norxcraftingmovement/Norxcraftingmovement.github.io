@@ -40,6 +40,30 @@ function showOpen(s) {
   closed.hidden = true; form.hidden = false; busy(false);
   syncJump();
 }
+// The page was made before the meetup's day ended (Thai time) and is read after it: say it is over and point to the
+// next meetup, like a page made after the day ends. The sign-up count goes, since names written down are not people who came.
+function showPast() {
+  showClosed("นัดนี้ผ่านไปแล้ว", "ดูนัดวิ่งครั้งถัดไปได้ที่หน้า Events");
+  const link = closed.querySelector("a");
+  if (link) { link.href = "/events/#upcoming"; link.removeAttribute("target"); link.removeAttribute("rel"); link.textContent = "ดูนัดถัดไป"; }
+  const head = document.querySelector(".detail-head");
+  head?.querySelector(".reg-count")?.remove();
+  const state = head?.querySelector(".reg-state"), see = head?.querySelector('a.button[href="#register"]');
+  if (head) {
+    const line = state || document.createElement("p"), go = document.createElement("a");
+    line.className = "reg-state past"; line.textContent = "นัดนี้ผ่านไปแล้ว";
+    go.className = "button"; go.href = "/events/#upcoming"; go.textContent = "ดูนัดถัดไป";
+    if (!state) (see || head.querySelector(".share-open"))?.before(line);
+    line.after(go);
+    see?.remove();
+  }
+  const title = box.querySelector("#register-title");
+  if (title) title.textContent = "นัดนี้ผ่านไปแล้ว";
+  for (const row of document.querySelectorAll(".detail .facts > div")) {
+    const dt = row.querySelector("dt");
+    if (dt && dt.textContent === (practice ? "ลงชื่อ" : "รับสมัคร")) { dt.textContent = "สถานะ"; row.querySelector("dd").textContent = "นัดนี้ผ่านไปแล้ว"; }
+  }
+}
 const validPhone = (v) => /^\+?[0-9]{7,15}$/.test(v.replace(/[\s().-]/g, ""));
 for (const n of ["phone", "emergencyPhone", ...required]) form.elements.namedItem(n).addEventListener("input", (e) => e.target.setCustomValidity(""));
 form.addEventListener("submit", async (event) => {
@@ -80,6 +104,7 @@ try {
   const r = await fetch(route, { cache: "no-store" });
   const s = await r.json();
   if (r.ok && s.open === true) showOpen(s);
+  else if (s.reason === "PAST") showPast();
   else if (s.reason === "FULL") showClosed("เต็มแล้ว", "ที่นั่งเต็มแล้ว ติดตามนัดถัดไปได้ทางเพจ NORX");
   else if (s.reason === "PREVIEW") showClosed("หน้าทดลอง ยังไม่" + W.word + "จริง", "หน้านี้เป็นหน้าทดลองของทีมงาน ฟอร์มจริงอยู่บน norxcraftingmovement.com");
   else showClosed(W.closedNow);

@@ -73,7 +73,11 @@ export async function eventPublicFetch(request, env, now = Date.now()) {
     if (!p.endsWith("/")) return Response.redirect(url.origin + p + "/" + url.search, 301);
     let hidden = new Set();
     try { hidden = await hiddenPlaces(env.EVENTS_DB); } catch { /* the page still shows; a hidden place may show until the database answers */ }
-    return new Response(request.method === "HEAD" ? null : renderEventPage(ev, url.origin === PROD ? PROD : url.origin, PLACES.filter((pl) => !hidden.has(pl.id))),
+    // A meetup that is over points to the next one on the Events list (soonest first). If the list can't be read,
+    // its button opens the Events page instead.
+    let next = null;
+    if (ev.past) try { next = (await cat.publicList(env.EVENTS_DB, now)).find((e) => e.slug !== ev.slug) || null; } catch { /* button opens /events/ */ }
+    return new Response(request.method === "HEAD" ? null : renderEventPage(ev, url.origin === PROD ? PROD : url.origin, PLACES.filter((pl) => !hidden.has(pl.id)), next),
       { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "public, max-age=60" } });
   }
   return null;
@@ -89,7 +93,7 @@ async function registration(request, env, url, slug, now) {
   if (request.method === "GET" || request.method === "HEAD") {
     const r = ev.registration;
     return json({ open: r.open && !!mode, full: r.full, closesAt: r.closesAt, spotsLeft: r.spotsLeft, preview: !mode, test: mode === "test",
-      reason: r.full ? "FULL" : !r.open ? "CLOSED" : !mode ? "PREVIEW" : null });
+      reason: ev.past ? "PAST" : r.full ? "FULL" : !r.open ? "CLOSED" : !mode ? "PREVIEW" : null, ...(ev.past ? { past: true } : {}) });
   }
   if (request.method !== "POST") return json({ error: "METHOD" }, 405);
   if (!mode) return json({ error: "PREVIEW" }, 403);

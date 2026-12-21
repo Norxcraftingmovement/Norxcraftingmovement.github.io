@@ -200,12 +200,14 @@ export async function adminRegistrations(db, id) {
 }
 
 // ---------- public ----------
+/** The meetup is over once its day has ended, Thai time: the same moment it leaves the Events list (showUntil). */
+export const isPast = (c, now = Date.now()) => Date.parse(showUntil(c)) <= now;
 const publicView = (r, now) => {
-  const c = r.content, full = r.capacity !== null && r.registrations >= r.capacity;
-  const open = r.status === "published" && r.registration_open === 1 && !full && Date.parse(closesAt(c)) > now;
+  const c = r.content, full = r.capacity !== null && r.registrations >= r.capacity, past = isPast(c, now);
+  const open = r.status === "published" && r.registration_open === 1 && !full && !past && Date.parse(closesAt(c)) > now;
   return { slug: r.slug, url: "/events/" + r.slug + "/", poster: r.poster_key ? "/media/events/e/" + r.slug + "/poster" : null,
     cover: r.cover_key ? "/media/events/e/" + r.slug + "/cover" : null, content: c,
-    startsAt: r.starts_at, showUntil: showUntil(c), registration: { open, full, closesAt: closesAt(c), spotsLeft: r.capacity === null ? null : Math.max(0, r.capacity - r.registrations), signedUp: r.registrations ?? 0 } };
+    startsAt: r.starts_at, showUntil: showUntil(c), past, registration: { open, full, closesAt: closesAt(c), spotsLeft: r.capacity === null ? null : Math.max(0, r.capacity - r.registrations), signedUp: r.registrations ?? 0 } };
 };
 const PUBLIC_SQL = `SELECT e.*,(SELECT COUNT(*) FROM event_registrations r WHERE r.event_id=e.id) AS registrations FROM events e WHERE e.status='published'`;
 /** Published events whose day has not ended yet, soonest first. */
