@@ -8,8 +8,11 @@ const bad = (m) => { throw new EventInputError(m); };
 export const KINDS = { trail: "เทรล", road: "ถนน" };
 // Two kinds of meetup (แมน, 18 Dec 2026): a full event with a sign-up form, or a practice run with a short sign-up.
 // Events made before this have no type and count as "event".
-export const TYPES = { event: "อีเวนต์", practice: "นัดซ้อม" };
-export const typeOf = (c) => (c?.type === "practice" ? "practice" : "event");
+// A third kind (แมน picked layout A, 21 Dec 2026, Jira KAN-20 / LM-1): a run another Chiang Rai group organises.
+// NORX only lists it with a link back to the organiser's own post: no NORX page, no sign-up, no fee guess.
+export const TYPES = { event: "อีเวนต์", practice: "นัดซ้อม", other: "นัดกลุ่มอื่น" };
+export const typeOf = (c) => (c?.type === "practice" ? "practice" : c?.type === "other" ? "other" : "event");
+export const isOther = (c) => c?.type === "other";
 export const STATUSES = ["draft", "published", "archived"];
 // Paths that already exist as static pages on the website. An event may not take one of these slugs.
 export const RESERVED_SLUGS = new Set(["move-kids-2026", "new", "list", "e", "admin", "community", "events"]);
@@ -50,7 +53,8 @@ export function cleanContent(raw) {
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) bad("ข้อมูลกิจกรรมไม่ถูกต้อง");
   const c = {};
   c.type = raw.type === undefined || raw.type === null || raw.type === "" ? "event" : raw.type;
-  if (!(c.type in TYPES)) bad("เลือกแบบของนัด: อีเวนต์ หรือ นัดซ้อม");
+  if (!(c.type in TYPES)) bad("เลือกแบบของนัด: อีเวนต์ นัดซ้อม หรือ นัดกลุ่มอื่น");
+  if (c.type === "other") return cleanOther(raw, c);
   c.title = line(raw.title, 120, "ชื่อกิจกรรม", true);
   c.subtitle = line(raw.subtitle, 160, "คำโปรย");
   if (!(raw.kind in KINDS)) bad("เลือกประเภทวิ่ง: เทรล หรือ ถนน");
@@ -111,6 +115,40 @@ export function cleanContent(raw) {
   return c;
 }
 
+const httpsUrl = (v, max, label, required = false) => {
+  const t = line(v, max, label, required);
+  if (!t) return "";
+  let u; try { u = new URL(t); } catch { bad(label + " ไม่ถูกต้อง"); }
+  if (u.protocol !== "https:" || u.username || u.password) bad(label + " ต้องขึ้นต้นด้วย https://");
+  return u.href;
+};
+/** Another group's run. Every fact comes from the organiser's post (sourceUrl, required). A box the post does not
+ *  answer stays empty, and the page says "ไม่ระบุในประกาศ" instead of a guess (Lock 7 Dec: "ไม่เดา"). */
+function cleanOther(raw, c) {
+  c.title = line(raw.title, 120, "ชื่อนัด", true);
+  c.organizer = line(raw.organizer, 80, "ผู้จัด", true);
+  c.sourceUrl = httpsUrl(raw.sourceUrl, 500, "ลิงก์โพสต์ประกาศ", true);
+  c.organizerUrl = httpsUrl(raw.organizerUrl, 500, "ลิงก์เพจผู้จัด");
+  c.kind = raw.kind === undefined || raw.kind === null ? "" : raw.kind;
+  if (c.kind && !(c.kind in KINDS)) bad("ทางเลือกได้: ถนน เทรล หรือ ไม่ระบุ");
+  c.date = line(raw.date, 10, "วันที่", true);
+  if (!realDate(c.date)) bad("วันที่ไม่ถูกต้อง");
+  for (const [k, label] of [["startTime", "เวลาเริ่ม"], ["endTime", "เวลาจบ"]]) {
+    c[k] = line(raw[k], 5, label);
+    if (c[k] && !TIME.test(c[k])) bad(label + " ใช้รูปแบบ 06:00");
+  }
+  c.distanceKm = num(raw.distanceKm, 0.1, 300, "ระยะทาง (กม.)");
+  c.place = line(raw.place, 160, "จุดนัด");
+  c.area = line(raw.area, 80, "อำเภอ / จังหวัด");
+  c.joinHow = line(raw.joinHow, 200, "วิธีเข้าร่วม");
+  c.fee = num(raw.fee, 0, 100000, "ค่าสมัคร (บาท)", true);
+  c.note = line(raw.note, 200, "หมายเหตุ");
+  return c;
+}
+/** Today in Thai time as YYYY-MM-DD: the day the admin last checked another group's run against its post. */
+export const thaiDay = (now) => new Date(now + 7 * 3600e3).toISOString().slice(0, 10);
+const stampChecked = (content, now) => (isOther(content) ? { ...content, checked: thaiDay(now) } : content);
+
 // Things to bring, ticked per event in the admin form (แมน, 18 Dec 2026). Keys are stored; labels show on the page.
 export const BRING_ITEMS = [["water", "เป้น้ำหรือขวดน้ำ"], ["electrolyte", "เกลือแร่"], ["food", "อาหารหรือเจล"], ["medicine", "ยาประจำตัว"],
   ["firstaid", "ชุดปฐมพยาบาล"], ["headlamp", "ไฟฉายคาดหัว"], ["jacket", "เสื้อกันลมหรือกันฝน"], ["powerbank", "โทรศัพท์และแบตสำรอง"]];
@@ -150,7 +188,7 @@ const adminView = (r) => ({ id: r.id, slug: r.slug, status: r.status, registrati
   content: r.content, startsAt: r.starts_at, updatedAt: r.updated_at, registrations: r.registrations ?? 0 });
 
 export async function adminCreate(db, actor, body, now = Date.now()) {
-  const slug = cleanSlug(body?.slug), content = cleanContent(body?.content), capacity = cleanCapacity(body?.capacity);
+  const slug = cleanSlug(body?.slug), content = stampChecked(cleanContent(body?.content), now), capacity = isOther(body?.content) ? null : cleanCapacity(body?.capacity);
   if (await db.prepare("SELECT id FROM events WHERE slug=?1").bind(slug).first()) bad("ชื่อลิงก์นี้ถูกใช้แล้ว กรุณาใช้ชื่ออื่น");
   const t = isoNow(now);
   const r = await db.prepare(`INSERT INTO events(slug,status,registration_open,starts_at,content,capacity,created_at,updated_at,updated_by)
@@ -159,7 +197,7 @@ export async function adminCreate(db, actor, body, now = Date.now()) {
 }
 export async function adminUpdate(db, actor, id, body, now = Date.now()) {
   const cur = await adminGet(db, id);
-  const content = cleanContent(body?.content), capacity = cleanCapacity(body?.capacity);
+  const content = stampChecked(cleanContent(body?.content), now), capacity = isOther(content) ? null : cleanCapacity(body?.capacity);
   let slug = cur.slug;
   if (body?.slug !== undefined && body.slug !== cur.slug) {
     if (cur.status !== "draft" || cur.registrations) bad("เปลี่ยนชื่อลิงก์ได้เฉพาะตอนเป็นฉบับร่างและยังไม่มีคนสมัคร");
@@ -177,7 +215,7 @@ export async function adminSetStatus(db, actor, id, body, now = Date.now()) {
   const status = body?.status ?? cur.status;
   if (!STATUSES.includes(status)) bad("สถานะไม่ถูกต้อง");
   let open = typeof body?.registrationOpen === "boolean" ? body.registrationOpen : cur.registrationOpen;
-  if (status !== "published") open = false;
+  if (status !== "published" || isOther(cur.content)) open = false; // another group's run never takes sign-ups here
   if (open && Date.parse(closesAt(cur.content)) <= now) bad("เลยเวลาปิดรับสมัครแล้ว แก้วันหรือเวลาปิดรับสมัครก่อนเปิด");
   await db.prepare("UPDATE events SET status=?2,registration_open=?3,updated_at=?4,updated_by=?5 WHERE id=?1").bind(id, status, open ? 1 : 0, isoNow(now), actor || null).run();
   return adminGet(db, id);
@@ -204,8 +242,9 @@ export async function adminRegistrations(db, id) {
 // ---------- public ----------
 const publicView = (r, now) => {
   const c = r.content, full = r.capacity !== null && r.registrations >= r.capacity;
-  const open = r.status === "published" && r.registration_open === 1 && !full && Date.parse(closesAt(c)) > now;
-  return { slug: r.slug, url: "/events/" + r.slug + "/", poster: r.poster_key ? "/media/events/e/" + r.slug + "/poster" : null,
+  const other = isOther(c);
+  const open = !other && r.status === "published" && r.registration_open === 1 && !full && Date.parse(closesAt(c)) > now;
+  return { slug: r.slug, url: other ? c.sourceUrl : "/events/" + r.slug + "/", poster: r.poster_key ? "/media/events/e/" + r.slug + "/poster" : null,
     cover: r.cover_key ? "/media/events/e/" + r.slug + "/cover" : null, content: c,
     startsAt: r.starts_at, showUntil: showUntil(c), registration: { open, full, closesAt: closesAt(c), spotsLeft: r.capacity === null ? null : Math.max(0, r.capacity - r.registrations) } };
 };

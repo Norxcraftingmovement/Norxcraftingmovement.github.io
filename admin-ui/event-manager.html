@@ -7,6 +7,7 @@
   <div class="em-pick-row">
     <button type="button" class="em-pick-btn" data-type="event"><strong>อีเวนต์</strong><span>ฟอร์มสมัครเต็ม: อายุ ประสบการณ์ ข้อตกลง มีค่าสมัครและผู้ร่วมจัดได้</span></button>
     <button type="button" class="em-pick-btn" data-type="practice"><strong>นัดซ้อม</strong><span>ลงชื่อสั้น: ชื่อ เบอร์โทร ผู้ติดต่อฉุกเฉิน ไม่มีค่าสมัคร</span></button>
+    <button type="button" class="em-pick-btn" data-type="other"><strong>นัดกลุ่มอื่น</strong><span>กลุ่มวิ่งอื่นในเชียงรายจัด ใส่ข้อมูลจากโพสต์ของผู้จัด ไม่มีหน้าลงชื่อบนเว็บ NORX</span></button>
   </div>
   <button type="button" class="secondary small" id="pick-cancel">ยกเลิก</button>
 </section>
@@ -22,14 +23,25 @@
 
 <form id="form" novalidate autocomplete="off">
 <fieldset><legend>1. ข้อมูลหลัก</legend>
-  <p class="f">แบบของนัด</p><div class="em-radio" role="radiogroup" aria-label="แบบของนัด"><label><input type="radio" name="type" value="event" checked> อีเวนต์</label><label><input type="radio" name="type" value="practice"> นัดซ้อม</label></div>
+  <p class="f">แบบของนัด</p><div class="em-radio" role="radiogroup" aria-label="แบบของนัด"><label><input type="radio" name="type" value="event" checked> อีเวนต์</label><label><input type="radio" name="type" value="practice"> นัดซ้อม</label><label><input type="radio" name="type" value="other"> นัดกลุ่มอื่น</label></div>
   <p class="muted small-note" id="type-note"></p>
   <label class="f" for="title">ชื่อกิจกรรม</label><input id="title" maxlength="120" required placeholder="เช่น NORX Trail Morning">
   <label class="f" for="subtitle">คำโปรยสั้น ๆ <span class="opt">ไม่บังคับ</span></label><input id="subtitle" maxlength="160" placeholder="เช่น วิ่งเทรลเช้าวันอาทิตย์ ชวนเพื่อนมาด้วย">
-  <p class="f">ประเภทวิ่ง</p><div class="em-radio" role="radiogroup" aria-label="ประเภทวิ่ง"><label><input type="radio" name="kind" value="trail" checked> เทรล</label><label><input type="radio" name="kind" value="road"> ถนน</label></div>
-  <div class="em-row3"><div><label class="f" for="date">วันที่</label><input id="date" type="date" required></div><div><label class="f" for="meetTime">เวลานัด</label><input id="meetTime" type="time"></div><div><label class="f" for="startTime">ออกวิ่ง</label><input id="startTime" type="time"></div></div>
+  <p class="f">ประเภทวิ่ง</p><div class="em-radio" role="radiogroup" aria-label="ประเภทวิ่ง"><label><input type="radio" name="kind" value="trail" checked> เทรล</label><label><input type="radio" name="kind" value="road"> ถนน</label><label id="kind-unknown" hidden><input type="radio" name="kind" value=""> ไม่ระบุ</label></div>
+  <div class="em-row3"><div><label class="f" for="date">วันที่</label><input id="date" type="date" required></div><div id="meetTime-wrap"><label class="f" for="meetTime">เวลานัด</label><input id="meetTime" type="time"></div><div><label class="f" for="startTime" id="startTime-label">ออกวิ่ง</label><input id="startTime" type="time"></div><div id="endTime-wrap" hidden><label class="f" for="o-endTime">ถึง <span class="opt">ถ้ามี</span></label><input id="o-endTime" type="time"></div></div>
   <label class="f" for="slug">ชื่อลิงก์ของหน้า (อังกฤษ ตัวเลข ขีด)</label><div class="em-slug"><span>/events/</span><input id="slug" maxlength="60" pattern="[a-z0-9-]{3,60}" autocomplete="off" placeholder="trail-2027-01-10"><span>/</span></div>
   <p class="muted small-note" id="slug-note">ตั้งให้อัตโนมัติจากวันที่ แก้ได้จนกว่าจะเปิดรับสมัคร</p>
+</fieldset>
+<fieldset id="other-box" hidden><legend>2. ข้อมูลจากโพสต์ของผู้จัด</legend>
+  <p class="muted small-note">ใส่เฉพาะที่โพสต์บอก ช่องไหนโพสต์ไม่ได้บอก เว้นว่างไว้ หน้าเว็บจะขึ้นว่า "ไม่ระบุในประกาศ" วันตรวจลงให้เองทุกครั้งที่กดบันทึก</p>
+  <label class="f" for="o-sourceUrl">ลิงก์โพสต์ประกาศ (Facebook หรือ Instagram)</label><input id="o-sourceUrl" type="url" maxlength="500" placeholder="https://www.facebook.com/…">
+  <label class="f" for="o-organizer">ผู้จัด</label><input id="o-organizer" maxlength="80" placeholder="ชื่อกลุ่มหรือเพจที่จัด">
+  <label class="f" for="o-organizerUrl">ลิงก์เพจผู้จัด <span class="opt">ถ้ามี</span></label><input id="o-organizerUrl" type="url" maxlength="500" placeholder="https://www.facebook.com/…">
+  <div class="em-row2"><div><label class="f" for="o-distanceKm">ระยะ (กม.)</label><input id="o-distanceKm" inputmode="decimal" placeholder="5"></div><div><label class="f" for="o-fee">ค่าสมัคร (บาท)</label><input id="o-fee" inputmode="numeric" placeholder="ไม่บอก = เว้นว่าง"></div></div>
+  <label class="f" for="o-place">จุดนัด</label><input id="o-place" maxlength="160" placeholder="ตามที่โพสต์เขียน">
+  <label class="f" for="o-area">อำเภอ / จังหวัด <span class="opt">ถ้าโพสต์บอก</span></label><input id="o-area" maxlength="80">
+  <label class="f" for="o-joinHow">วิธีเข้าร่วม</label><input id="o-joinHow" maxlength="200" placeholder="เช่น ลงทะเบียนผ่าน QR ในโปสเตอร์ รับ 30 คน">
+  <label class="f" for="o-note">หมายเหตุ <span class="opt">ไม่บังคับ</span></label><input id="o-note" maxlength="200" placeholder="เช่น อยู่ในงานกาแฟดอยตุง">
 </fieldset>
 <fieldset><legend>2. เส้นทางและจุดนัด</legend>
   <div class="em-row2"><div><label class="f" for="distanceKm">ระยะทาง (กม.)</label><input id="distanceKm" inputmode="decimal" placeholder="10"></div><div><label class="f" for="elevationM">ขึ้นเขาสะสม (ม.) <span class="opt">ไม่บังคับ</span></label><input id="elevationM" inputmode="numeric" placeholder="350"></div></div>
