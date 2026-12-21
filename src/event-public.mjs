@@ -11,6 +11,7 @@
 import * as cat from "./event-catalog.mjs";
 import { renderEventPage } from "./event-page.mjs";
 import { PLACES } from "./places-library.mjs";
+import { OTHERS_DEMO, wantsOthersDemo } from "./others-demo.mjs";
 
 const PROD = "https://norxcraftingmovement.com";
 const json = (b, s = 200, extra = {}) => Response.json(b, { status: s, headers: { "Cache-Control": "no-store", ...extra } });
@@ -38,7 +39,11 @@ export async function eventPublicFetch(request, env, now = Date.now()) {
   let m;
   if (LIST.test(p)) {
     if (request.method !== "GET" && request.method !== "HEAD") return json({ error: "METHOD" }, 405);
-    try { return json({ events: env.EVENTS_DB ? await cat.publicList(env.EVENTS_DB, now) : [] }, 200, { "Cache-Control": "public, max-age=60" }); }
+    try {
+      const events = env.EVENTS_DB ? await cat.publicList(env.EVENTS_DB, now) : [];
+      if (wantsOthersDemo(url)) events.push(OTHERS_DEMO);
+      return json({ events }, 200, { "Cache-Control": "public, max-age=60" });
+    }
     catch (e) { return noTable(e) ? json({ events: [] }) : json({ events: [], error: "UNAVAILABLE" }, 503); }
   }
   if ((m = ONE.exec(p))) {
@@ -69,7 +74,7 @@ export async function eventPublicFetch(request, env, now = Date.now()) {
     if (asset.status !== 404) return asset;
     let ev = null;
     try { ev = env.EVENTS_DB && (await cat.publicGet(env.EVENTS_DB, m[1], now)); } catch (e) { if (!noTable(e)) return asset; }
-    if (!ev) return asset;
+    if (!ev || cat.isOther(ev.content)) return asset; // another group's run has no NORX page: its card links to the organiser's post
     if (!p.endsWith("/")) return Response.redirect(url.origin + p + "/" + url.search, 301);
     let hidden = new Set();
     try { hidden = await hiddenPlaces(env.EVENTS_DB); } catch { /* the page still shows; a hidden place may show until the database answers */ }

@@ -59,3 +59,34 @@ export function titleFit(title) {
   const w = Math.max(4, ...words.map((x) => (/[\u0E00-\u0E7F]/.test(x) ? Math.min(x.length, 6) : x.length)));
   return "--fit-w:" + w + ";--fit-t:" + Math.max(8, t.length) + ";--fit-lh:" + (thai ? "1.15" : ".86");
 }
+
+/* ---------- another group's run (content.type "other", Jira KAN-20 / LM-1, แมน picked layout A on 21 Dec 2026) ----------
+ * Shown in its own section under the NORX runs (#others). NORX does not organise it, so the card says who does,
+ * shows only what the organiser's post says, and its one button opens that post. A box the post leaves out reads
+ * "ไม่ระบุในประกาศ" instead of a guess. */
+export const isOther = (ev) => ev?.content?.type === "other";
+export const UNKNOWN = "ไม่ระบุในประกาศ";
+const otherTime = (c) => (c.startTime ? c.startTime + (c.endTime ? "–" + c.endTime : "") + " น." : "");
+const otherFee = (c) => (c.fee === null || c.fee === undefined ? "" : c.fee ? c.fee.toLocaleString("en-US") + " บาท" : "ฟรี");
+const otherKind = (c) => (c.kind === "trail" ? "เทรล" : c.kind === "road" ? "ถนน" : "");
+/** Rows of the card: [field, label, text]. Empty text = the post does not say. */
+export const otherRows = (c) => [["time", "เวลา", otherTime(c)], ["distance", "ระยะ", c.distanceKm ? c.distanceKm + " กม." : ""],
+  ["place", "จุดนัด", [c.place, c.area].filter(Boolean).join(" · ")], ["join", "วิธีเข้าร่วม", c.joinHow], ["fee", "ค่าสมัคร", otherFee(c)], ["kind", "ทาง", otherKind(c)]];
+/** "20 ธ.ค. 2026" style check date for the line under the facts. */
+const thaiShort = ["ม.ค.", "ก.พ.", "มี.ค.", "เม.ย.", "พ.ค.", "มิ.ย.", "ก.ค.", "ส.ค.", "ก.ย.", "ต.ค.", "พ.ย.", "ธ.ค."];
+export const checkedDate = (d) => { const [y, m, day] = String(d || "").split("-").map(Number); return y && m ? day + " " + thaiShort[m - 1] + " " + y : ""; };
+export function otherCard(ev, h) {
+  const c = ev.content, src = safeUrl(c.sourceUrl), page = safeUrl(c.organizerUrl);
+  const row = ([field, dt, dd]) => h("div", { "data-field": field }, h("dt", {}, dt), dd ? h("dd", {}, dd) : h("dd", { class: "unk" }, UNKNOWN));
+  return h("article", { class: "event other", "data-until": ev.showUntil, "data-source": "back-office", "data-slug": ev.slug },
+    h("div", { class: "ev-tx" },
+      h("p", { class: "meta" }, h("span", { class: "who-tag" }, "กลุ่มอื่นจัด"), " ", longDate(c.date)),
+      h("h3", { style: "overflow-wrap:anywhere;text-wrap:balance" }, c.title),
+      h("p", { class: "by" }, "โดย ", h("b", {}, c.organizer)),
+      h("dl", { class: "ev-facts" }, ...otherRows(c).map(row)),
+      c.note ? h("p", { class: "note" }, c.note) : null,
+      h("p", { class: "src" }, "ข้อมูลจากประกาศของผู้จัด" + (c.checked ? " · ตรวจกับประกาศเมื่อ " + checkedDate(c.checked) : ""))),
+    h("div", { class: "acts" },
+      src ? h("a", { href: src, class: "button", target: "_blank", rel: "noopener" }, "ดูประกาศของผู้จัด") : null,
+      page ? h("a", { href: page, class: "page", target: "_blank", rel: "noopener" }, "เพจ " + c.organizer) : null));
+}

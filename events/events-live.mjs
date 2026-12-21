@@ -2,10 +2,10 @@
 // Hand-written cards stay as they are; events from the back office are added in front of them, soonest first.
 // The Worker (src/home-next-run.mjs) writes the same content into the first HTML; this script refreshes it.
 // If the list is empty or can't be read, the page stays exactly as the static HTML.
-import { longDate, practice, cta, homeRows, safeUrl, card as cardWith, homeWinner, titleFit } from "./event-view.mjs";
+import { longDate, practice, cta, homeRows, safeUrl, card as cardWith, homeWinner, titleFit, isOther, otherCard } from "./event-view.mjs";
 const h = (tag, attrs = {}, ...kids) => { const n = document.createElement(tag); for (const [k, v] of Object.entries(attrs)) if (v !== undefined && v !== null && v !== false) n.setAttribute(k, v); n.append(...kids.filter((k) => k !== null && k !== undefined && k !== "")); return n; };
 const show = new URLSearchParams(location.search).get("show");
-const API = document.documentElement.dataset.eventsApi || "/api/events/list";
+const API = (document.documentElement.dataset.eventsApi || "/api/events/list") + (new URLSearchParams(location.search).get("demo") === "others" ? "?demo=others" : "");
 const card = (ev) => cardWith(ev, h);
 
 function eventsPage(list) {
@@ -19,6 +19,13 @@ function eventsPage(list) {
   for (const c of up.querySelectorAll(".event.next")) if (!visible.includes(c)) c.hidden = true;
   const none = up.querySelector(".ev-none");
   if (visible.length) { if (none) none.hidden = true; up.classList.remove("is-empty"); }
+}
+
+// Runs other groups organise go in #others (layout A, แมน 21 Dec 2026); the section stays hidden while there are none.
+function othersPage(list) {
+  const sec = document.getElementById("others"), box = sec && sec.querySelector(".others-list"); if (!box) return;
+  box.replaceChildren(...list.map((ev) => otherCard(ev, h)));
+  sec.hidden = !list.length;
 }
 
 function homepage(ev) {
@@ -85,7 +92,9 @@ if (show !== "none") {
   try {
     const r = await fetch(API, { cache: "no-store" });
     const { events = [] } = r.ok ? await r.json() : {};
-    const list = events.filter((e) => Date.parse(e.showUntil) > Date.now());
+    const all = events.filter((e) => Date.parse(e.showUntil) > Date.now());
+    othersPage(all.filter(isOther));
+    const list = all.filter((e) => !isOther(e));
     if (list.length) {
       eventsPage(list);
       // Homepage: a back-office event wins only when the hand-written Next Run has ended or comes later.
