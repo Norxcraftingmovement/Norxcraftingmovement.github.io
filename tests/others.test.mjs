@@ -78,3 +78,10 @@ test("preview sample shows only on a preview host with ?demo=others", async () =
   const api = await eventPublicFetch(new Request("https://norxcraftingmovement.com/api/events/list?demo=others"), { EVENTS_DB: db }, NOW);
   assert.deepEqual((await api.json()).events, []);
 });
+
+test("browser refresh: a failed list request keeps the club cards the Worker wrote (Codex review on #97)", async () => {
+  const { readFileSync } = await import("node:fs");
+  const js = readFileSync(new URL("../events/events-live.mjs", import.meta.url), "utf8");
+  const a = js.indexOf("if (!r.ok) throw"), b = js.indexOf("othersPage(all.filter(isOther))");
+  assert.ok(a > 0 && b > a, "a bad answer stops before othersPage can clear #others");
+});

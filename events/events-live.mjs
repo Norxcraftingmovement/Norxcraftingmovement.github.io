@@ -102,7 +102,9 @@ if (pastMore) pastMore.addEventListener("click", () => {
 if (show !== "none") {
   try {
     const r = await fetch(API, { cache: "no-store" });
-    const { events = [] } = r.ok ? await r.json() : {};
+    // A failed refresh (e.g. a 503) keeps what the Worker already wrote; only a good answer may clear cards (Codex review on #97).
+    if (!r.ok) throw new Error("events list " + r.status);
+    const { events = [] } = await r.json();
     const all = events.filter((e) => Date.parse(e.showUntil) > Date.now());
     othersPage(all.filter(isOther));
     const list = all.filter((e) => !isOther(e));
