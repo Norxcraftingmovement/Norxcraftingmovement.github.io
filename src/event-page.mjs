@@ -108,6 +108,7 @@ export const placeWhere = (p) => [p.area, p.district && "อ." + p.district].fil
 export const NEAR_RADIUS_KM = 15, NEAR_PER_GROUP = 4, NEAR_FIRST = 2;
 // Manual places for this meetup plus open places from the NORX library within 15 km (แมน: "สร้างตามแบบนี้", 18 Dec 2026):
 // at most 4 places to stay and 4 places to eat or drink, NORX picks first, then nearest.
+// Section name Local Guide (แมน, 22 Dec 2026), a general name so more kinds of places can join later.
 // Shown in two parts, ที่กิน then ที่พัก (แมน: "ที่กินส่วนที่กิน ที่พักส่วนที่พักสิ", 19 Dec 2026). Phone shows the first 2
 // of each part; the rest open with that part's "ดูอีก N ที่". Desktop shows all in two columns.
 export function nearbyPlaces(c, library = PLACES) {
@@ -155,7 +156,7 @@ export function nearbySection(c, library = PLACES) {
   const lib = rows.filter((r) => !r.own && r.checked).map((r) => r.checked).sort().pop();
   const foot = rows.length ? `<p class="near-foot">${rows.some((r) => r.km !== null) ? "ระยะวัดเป็นเส้นตรงจากจุดนัด ทางรถจริงไกลกว่านี้ " : ""}${lib ? "ข้อมูลจากคลัง NORX ตรวจล่าสุด " + esc(shortDate(lib)) + " " : ""}ห้องว่างและเวลาเปิดให้โทรถามก่อนเดินทาง</p>` : "";
   const script = rows.length > NEAR_FIRST ? `<script>(()=>{document.querySelectorAll("#nearby-section .near-group").forEach((g)=>{const l=g.querySelector(".near-list"),m=g.querySelector(".near-show");if(l&&m){l.dataset.collapsed="";m.hidden=false;m.addEventListener("click",()=>{delete l.dataset.collapsed;m.hidden=true;});}});})();</script>` : "";
-  return `<section class="nearby" id="nearby-section" aria-labelledby="nearby"><h2 id="nearby">Eat &amp; Stay Nearby</h2>${c.nearbyNote ? paras(c.nearbyNote) : ""}${groups}${foot}</section>${script}`;
+  return `<section class="nearby" id="nearby-section" aria-labelledby="nearby"><h2 id="nearby">Local Guide</h2><p class="near-lead">ร้านอาหาร คาเฟ่ และที่พักใกล้จุดนัดพบ</p>${c.nearbyNote ? paras(c.nearbyNote) : ""}${groups}${foot}</section>${script}`;
 }
 // Share card (แมน, 19 Dec 2026: "ใช้โปสเตอร์ถ้ามี"): the facts already on this page, for /events/share-card.mjs
 // to draw a story (1080x1920) and a post (1080x1350) picture in the browser. Nothing about the people who signed up.
