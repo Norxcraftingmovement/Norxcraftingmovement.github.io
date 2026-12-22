@@ -317,6 +317,7 @@ $("fold").onclick = () => {
   if (!current) return;
   if (foldOpen.has(current.id)) foldOpen.delete(current.id); else foldOpen.add(current.id);
   foldUi(current);
+  $("fold-box").scrollIntoView({ block: "start" }); // keep the button under the finger, details open below it
 };
 function afterUi(ev) {
   const box = $("after-box");
