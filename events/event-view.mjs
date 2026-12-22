@@ -59,3 +59,19 @@ export function titleFit(title) {
   const w = Math.max(4, ...words.map((x) => (/[\u0E00-\u0E7F]/.test(x) ? Math.min(x.length, 6) : x.length)));
   return "--fit-w:" + w + ";--fit-t:" + Math.max(8, t.length) + ";--fit-lh:" + (thai ? "1.15" : ".86");
 }
+
+/** [Claude] "กิจกรรมที่ผ่านมา" on the Events page (แมน picked layout A, 22 Dec 2026). One row per meetup that has ended,
+ * from publicPast() in src/event-catalog.mjs: picture, date and kind, name, a short line, and a link to its own page.
+ * No sign-up count (signing up is not the same as coming). The first PAST_SHOWN rows show; the rest wait behind a button. */
+export const PAST_SHOWN = 6;
+export const PAST_LEAD = "นัดวิ่งที่ NORX จัดไปแล้ว ใหม่สุดอยู่บน";
+export const pastMoreText = (n) => "ดูนัดเก่ากว่านี้ อีก " + n + " นัด";
+export function pastRow(ev, h, hidden = false) {
+  const line = [ev.kind === "trail" ? "Trail" : ev.kind === "road" ? "Road" : "", ev.distanceKm && "ประมาณ " + ev.distanceKm + " กม.", ev.area].filter(Boolean).join(" · ");
+  return h("article", { class: "event past" + (ev.picture ? "" : " noph"), "data-source": "back-office", "data-slug": ev.slug, hidden: hidden ? "" : null },
+    ev.picture ? h("img", { class: "ev-ph", src: ev.picture, width: "96", height: "96", alt: "", loading: "lazy", decoding: "async" })
+      : h("div", { class: "ev-ph ev-ph-none", "aria-hidden": "true" }, "NORX"),
+    h("div", { class: "ev-tx" }, h("p", { class: "meta" }, longDate(ev.date) + " · " + (ev.type === "practice" ? "นัดซ้อม" : "อีเวนต์")),
+      h("h3", { style: "overflow-wrap:anywhere;text-wrap:balance" }, ev.title), line ? h("p", { class: "ev-line" }, line) : null),
+    h("a", { class: "button ghost", href: ev.url, "aria-label": "ดูหน้านัด " + ev.title }, "ดูหน้านัด"));
+}
