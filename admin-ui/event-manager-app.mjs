@@ -66,7 +66,7 @@ function renderList() {
     if (p) tags.append(el("span", "em-tag practice", "นัดซ้อม"));
     if (o) tags.append(el("span", "em-tag practice", "Community Run"));
     if (ev.registrationOpen) tags.append(el("span", "em-tag open", WORD(p).reg));
-    b.append(tags, el("strong", "", ev.content.title), el("span", "em-meta", shortDate(ev.content.date) + " · " + (o ? "โดย " + ev.content.organizer : (p ? "ลงชื่อ " : "สมัคร ") + ev.registrations + (ev.capacity ? "/" + ev.capacity : "") + " คน")));
+    b.append(tags, el("strong", "", ev.content.title), el("span", "em-meta", shortDate(ev.content.date) + " · " + (o ? ev.content.organizer : (p ? "ลงชื่อ " : "สมัคร ") + ev.registrations + (ev.capacity ? "/" + ev.capacity : "") + " คน")));
     b.onclick = () => { if (mayLeave()) open(ev); };
     const li = el("li"); li.append(b); return li;
   }));
