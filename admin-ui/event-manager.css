@@ -177,3 +177,10 @@ p.f{display:block;margin:12px 0 4px;font-weight:700}
 .em-preview-view.desk{padding:0;overflow:hidden}
 .em-preview-view.desk iframe{width:1200px;max-width:none;margin:0;transform-origin:0 0}
 @media (max-width:660px){.em-preview{width:100vw;height:100dvh;margin:0;border-radius:0}.em-preview-view{padding:0}.em-preview-act{width:100%}.em-preview-act button{flex:1}}
+
+/* MOVE KIDS offer in the list (22 Dec 2026): a plain note with one button, under the past meetups. */
+.em-list .em-legacy{border:1px dashed #b9b1a3;padding:12px;margin-top:8px}
+.em-list .em-legacy p{margin:0 0 10px;font-size:14px;line-height:1.6}
+.em-list .em-legacy button{display:flex;justify-content:center;align-items:center;text-align:center;font-weight:700;min-height:48px;background:#20201e;color:#fff;border-color:#20201e}
+.em-list .em-legacy button:hover:not(:disabled){background:#000;border-color:#000}
+@media (hover:none){.em-list .em-legacy button:hover:not(:disabled){background:#20201e;border-color:#20201e}}

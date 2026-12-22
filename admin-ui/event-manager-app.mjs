@@ -70,14 +70,31 @@ function itemFor(ev) {
   if (o) tags.append(el("span", "em-tag practice", "Community Run"));
   if (past) tags.append(el("span", "em-tag ended", "จบแล้ว"));
   else if (ev.registrationOpen) tags.append(el("span", "em-tag open", WORD(p).reg));
-  b.append(tags, el("strong", "", ev.content.title), el("span", "em-meta", shortDate(ev.content.date) + " · " + (o ? ev.content.organizer : (p ? "ลงชื่อ " : "สมัคร ") + ev.registrations + (ev.capacity ? "/" + ev.capacity : "") + " คน")));
+  b.append(tags, el("strong", "", ev.content.title), el("span", "em-meta", shortDate(ev.content.date) + " · " + (o ? ev.content.organizer : isMoveKids(ev) ? "รายชื่อคนสมัครอยู่ในระบบเดิม" : (p ? "ลงชื่อ " : "สมัคร ") + ev.registrations + (ev.capacity ? "/" + ev.capacity : "") + " คน")));
   b.onclick = () => { if (mayLeave()) open(ev); };
   const li = el("li"); li.append(b); return li;
+}
+// MOVE KIDS 2026 came before this system (own page, own 55 sign-ups, own check-in). แมน 22 Dec 2026 "เพิ่ม":
+// one button adds it as a finished meetup, so it gets photos and a story too. Its sign-ups stay in the old system.
+const MOVE_KIDS = "move-kids-2026";
+const isMoveKids = (ev) => ev?.slug === MOVE_KIDS;
+function moveKidsOffer() {
+  const li = el("li", "em-legacy"), b = el("button", "secondary", "เพิ่ม MOVE KIDS เข้ารายการ");
+  li.append(el("p", "", "MOVE KIDS (13 ธ.ค. 2026) ทำก่อนมีหน้านี้ เลยยังไม่อยู่ในรายการ กดเพิ่มเพื่อใส่รูปและเรื่องเล่าหลังจบนัด หน้า MOVE KIDS เดิมและรายชื่อ 55 คนอยู่เหมือนเดิม"), b);
+  b.type = "button";
+  b.onclick = async () => {
+    if (!mayLeave()) return;
+    b.disabled = true; b.textContent = "กำลังเพิ่ม…";
+    try { const d = await api(BASE + "/move-kids", { method: "POST" }); dirty = afterDirty = false; msg("เพิ่ม MOVE KIDS แล้ว"); await load(d.event.id); }
+    catch (e) { b.disabled = false; b.textContent = "เพิ่ม MOVE KIDS เข้ารายการ"; fail(e); }
+  };
+  return li;
 }
 const groupHead = (text) => { const li = el("li", "em-group"); li.append(el("h3", "", text)); return li; };
 function renderList() {
   $("count").textContent = events.length ? "มี " + events.length + " กิจกรรม" : "ยังไม่มีกิจกรรม กด \"สร้างกิจกรรมใหม่\" เพื่อเริ่ม";
-  if (!events.length) { $("list").replaceChildren(); return; }
+  const offer = events.some(isMoveKids) ? [] : [groupHead("นัดที่ผ่านไปแล้ว"), moveKidsOffer()];
+  if (!events.length) { $("list").replaceChildren(...offer); return; }
   const byDate = (a, b) => String(a.content.date).localeCompare(String(b.content.date)) || a.id - b.id;
   const upcoming = events.filter((ev) => !isPastDay(ev.content.date)).sort(byDate);
   const past = events.filter((ev) => isPastDay(ev.content.date)).sort((a, b) => byDate(b, a));
@@ -85,6 +102,7 @@ function renderList() {
   if (upcoming.length) items.push(...upcoming.map(itemFor));
   else { const li = el("li", "em-group-none"); li.append(el("p", "muted", "ยังไม่มีนัดที่ยังไม่ถึงวัน")); items.push(li); }
   if (past.length) items.push(groupHead("นัดที่ผ่านไปแล้ว"), ...past.map(itemFor));
+  if (offer.length) items.push(...(past.length ? offer.slice(1) : offer));
   $("list").replaceChildren(...items);
 }
 function row(s = { time: "", text: "" }) {
@@ -138,7 +156,7 @@ function open(ev, type = "event") {
   $("live").hidden = !ev;
   $("view").hidden = !ev || ev.status !== "published";
   const other = isOther(ev?.content);
-  $("checkin").hidden = !ev || ev.status === "draft" || other;
+  $("checkin").hidden = !ev || ev.status === "draft" || other || isMoveKids(ev);
   $("open").parentElement.hidden = other;
   if (ev) $("checkin").href = "/admin/checkin/?e=" + encodeURIComponent(ev.slug);
   if (ev) {
@@ -174,7 +192,10 @@ function posterUi(ev) { imageUi("poster", ev); imageUi("cover", ev); }
 async function regs(ev) {
   $("regs-box").hidden = !ev || isOther(ev.content);
   if (!ev || isOther(ev.content)) return;
-  $("regs-count").textContent = "กำลังโหลด…"; $("regs").replaceChildren();
+  $("regs").replaceChildren();
+  $("regs-box").querySelector(".tablewrap").hidden = isMoveKids(ev);
+  if (isMoveKids(ev)) { $("regs-count").textContent = "รายชื่อ 55 คนของ MOVE KIDS อยู่ในระบบเดิม ไม่ได้ย้ายมาที่นี่"; return; }
+  $("regs-count").textContent = "กำลังโหลด…";
   try {
     const { registrations } = await api(BASE + "/" + ev.id + "/registrations");
     const p = isPractice(ev.content), w = WORD(p);

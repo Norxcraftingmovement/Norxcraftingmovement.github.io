@@ -304,6 +304,21 @@ export async function afterPhotoKey(db, id, pid) {
   const row = await db.prepare("SELECT content FROM events WHERE id=?1").bind(id).first();
   return (row && afterOf(JSON.parse(row.content)).photos.find((p) => p.id === pid)?.key) || null;
 }
+/** MOVE KIDS 2026 was built before this system: its page, its 55 sign-ups and its check-in live in their own tables.
+ *  แมน (22 Dec 2026, "เพิ่ม"): add it here as a finished meetup, only so it gets photos, a story and a Community card.
+ *  Its slug stays move-kids-2026, so every link goes to the old page (a static page, served before this system's pages).
+ *  No sign-ups are copied (แมน chose that on 17 Dec). Pressing the button twice adds nothing. */
+export const MOVE_KIDS_SLUG = "move-kids-2026";
+export const MOVE_KIDS_CONTENT = { type: "event", title: "MOVE KIDS", subtitle: "NORX × SUPERSPORTS", kind: "trail", date: "2026-12-13",
+  meetTime: "06:00", startTime: "06:30", distanceKm: 14, elevationM: 450, route: "วงรอบประมาณ 14 กม.", fee: 0,
+  place: "จุดจอดรถใกล้ปางช้างกะเหรี่ยงรวมมิตร", area: "เชียงราย", mapUrl: "https://maps.app.goo.gl/3nNr9nwVGJoPyDb89", partner: "SUPERSPORTS" };
+export async function adminAddMoveKids(db, actor, now = Date.now()) {
+  const content = cleanContent(MOVE_KIDS_CONTENT), t = isoNow(now);
+  await db.prepare(`INSERT INTO events(slug,status,registration_open,starts_at,content,capacity,created_at,updated_at,updated_by)
+    VALUES (?1,'published',0,?2,?3,NULL,?4,?4,?5) ON CONFLICT(slug) DO NOTHING`).bind(MOVE_KIDS_SLUG, startsAt(content), JSON.stringify(content), t, actor || null).run();
+  const row = await db.prepare("SELECT id FROM events WHERE slug=?1").bind(MOVE_KIDS_SLUG).first();
+  return adminGet(db, row.id);
+}
 /** Sign-up list for the admin (round 1: count + basic columns; no export yet). */
 export async function adminRegistrations(db, id) {
   const { results } = await db.prepare("SELECT reference,payload,created_at FROM event_registrations WHERE event_id=?1 ORDER BY created_at").bind(id).all();

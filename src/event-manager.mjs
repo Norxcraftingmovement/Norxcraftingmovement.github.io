@@ -36,6 +36,8 @@ export const update = ready(wrap(async (r, env, a, m) => json({ ok: true, event:
 export const status = ready(wrap(async (r, env, a, m) => json({ ok: true, event: await cat.adminSetStatus(db(env), a, +m[1], await body(r)) })));
 export const registrations = ready(wrap(async (r, env, a, m) => { await cat.adminGet(db(env), +m[1]); return json({ ok: true, registrations: await cat.adminRegistrations(db(env), +m[1]) }); }));
 
+export const addMoveKids = ready(wrap(async (r, env, a) => json({ ok: true, event: await cat.adminAddMoveKids(db(env), a) })));
+
 // Pictures: "poster" (event page) and "cover" (homepage card). Same upload rules for both.
 const PURPOSE = { poster: "event-poster", cover: "event-cover" };
 const uploadImage = (kind) => ready(wrap(async (r, env, a, m) => {

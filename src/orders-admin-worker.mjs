@@ -59,6 +59,7 @@ const routes = [
   ["POST", /^\/api\/admin\/places\/hide$/, "write", places.hide],
   ["GET", /^\/api\/admin\/event-manager$/, "api", eventManager.list],
   ["POST", /^\/api\/admin\/event-manager$/, "write", eventManager.create],
+  ["POST", /^\/api\/admin\/event-manager\/move-kids$/, "write", eventManager.addMoveKids],
   ["GET", /^\/api\/admin\/event-manager\/(\d{1,12})$/, "api", eventManager.get],
   ["PUT", /^\/api\/admin\/event-manager\/(\d{1,12})$/, "write", eventManager.update],
   ["POST", /^\/api\/admin\/event-manager\/(\d{1,12})\/status$/, "write", eventManager.status],
