@@ -151,6 +151,7 @@ function open(ev, type = "event") {
     $("open").hidden = ended || ev.registrationOpen || ev.status !== "published"; $("close").hidden = ended || !ev.registrationOpen;
   }
   posterUi(ev);
+  foldUi(ev);
   afterUi(ev);
   regs(ev);
   renderList();
@@ -300,6 +301,23 @@ const km = (v) => (v === null || v === undefined || v === "" ? "" : String(Math.
 function defaultTags(c) {
   return [km(c.distanceKm), c.kind === "trail" ? "Trail" : c.kind === "road" ? "Road" : "", isPractice(c) ? "Group Run" : "", c.partner || ""].filter(Boolean).join(", ");
 }
+// A meetup that has started opens on "after the run": the meetup details (1 to 8) fold away under one button (แมน 22 ธ.ค.).
+const foldOpen = new Set();
+function foldUi(ev) {
+  const past = !!ev && !isOther(ev.content) && startOf(ev.content) <= Date.now();
+  if (past) $("form").before($("after-box"), $("fold-box")); else $("cover-box").after($("after-box"));
+  $("fold-box").hidden = !past;
+  const shut = past && !foldOpen.has(ev.id);
+  $("editor").classList.toggle("em-folded", shut);
+  $("fold").setAttribute("aria-expanded", String(!shut));
+  $("fold").textContent = shut ? "แก้ข้อมูลนัด ข้อ 1 ถึง 8" : "พับข้อมูลนัดเก็บ";
+  $("after-legend").textContent = (past ? "" : "9. ") + "หลังจบนัด · ขึ้นหน้า Community";
+}
+$("fold").onclick = () => {
+  if (!current) return;
+  if (foldOpen.has(current.id)) foldOpen.delete(current.id); else foldOpen.add(current.id);
+  foldUi(current);
+};
 function afterUi(ev) {
   const box = $("after-box");
   box.hidden = !ev || isOther(ev.content);
