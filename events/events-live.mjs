@@ -1,7 +1,7 @@
 // Event system round 1: show events made in /admin on the Events page (#upcoming) and in the homepage Next Run (#next).
 // Hand-written cards stay as they are; events from the back office are added in front of them, soonest first.
 // The Worker (src/home-next-run.mjs) writes the same content into the first HTML; this script refreshes it.
-// If the list is empty or can't be read, the page stays exactly as the static HTML.
+// If the list can't be read, the page stays as the first HTML. A good answer with no NORX run shows the "no next run" box.
 import { longDate, practice, cta, homeRows, safeUrl, card as cardWith, homeWinner, titleFit, isOther, otherCard } from "./event-view.mjs";
 const h = (tag, attrs = {}, ...kids) => { const n = document.createElement(tag); for (const [k, v] of Object.entries(attrs)) if (v !== undefined && v !== null && v !== false) n.setAttribute(k, v); n.append(...kids.filter((k) => k !== null && k !== undefined && k !== "")); return n; };
 const show = new URLSearchParams(location.search).get("show");
@@ -19,6 +19,16 @@ function eventsPage(list) {
   for (const c of up.querySelectorAll(".event.next")) if (!visible.includes(c)) c.hidden = true;
   const none = up.querySelector(".ev-none");
   if (visible.length) { if (none) none.hidden = true; up.classList.remove("is-empty"); }
+  // 22 Dec 2026 (audit FE-002): no run left after a good answer, e.g. one taken out in /admin after the page was made:
+  // show the same "no next run" box the page shows when there is nothing.
+  else { if (none) none.hidden = false; up.classList.add("is-empty"); }
+}
+
+// The homepage showed a back-office run that the list no longer has (taken out in /admin): show its "no next run" box.
+function homeGone(n) {
+  n.classList.add("is-empty"); n.setAttribute("aria-labelledby", "next-none-h"); delete n.dataset.slug;
+  const t = n.querySelector("#next-h"); if (t) t.hidden = true;
+  const none = n.querySelector(".fn-none"); if (none) none.hidden = false;
 }
 
 // Runs other groups organise go in #others (layout A, แมน 21 Dec 2026); the section stays hidden while there are none.
@@ -108,12 +118,12 @@ if (show !== "none") {
     const all = events.filter((e) => Date.parse(e.showUntil) > Date.now());
     othersPage(all.filter(isOther));
     const list = all.filter((e) => !isOther(e));
-    if (list.length) {
-      eventsPage(list);
-      // Homepage: a back-office event wins only when the hand-written Next Run has ended or comes later.
-      const n = document.getElementById("next");
-      const win = n && homeWinner(list, Date.parse(n.dataset.until || ""), n.classList.contains("is-empty"), Date.now());
-      if (win) homepage(win);
-    }
+    // A good answer is the current list, also when it is empty (audit FE-002, 22 Dec 2026): a failed answer never gets here.
+    eventsPage(list);
+    // Homepage: a back-office event wins only when the hand-written Next Run has ended or comes later.
+    const n = document.getElementById("next");
+    const win = n && homeWinner(list, Date.parse(n.dataset.until || ""), n.classList.contains("is-empty"), Date.now());
+    if (win) homepage(win);
+    else if (n && n.dataset.slug && !list.some((e) => e.slug === n.dataset.slug)) { if (list.length) homepage(list[0]); else homeGone(n); }
   } catch { /* keep the static page */ }
 }
