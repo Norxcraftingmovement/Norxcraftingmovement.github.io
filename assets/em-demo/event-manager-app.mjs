@@ -79,14 +79,14 @@ function itemFor(ev) {
 const MOVE_KIDS = "move-kids-2026";
 const isMoveKids = (ev) => ev?.slug === MOVE_KIDS;
 function moveKidsOffer() {
-  const li = el("li", "em-legacy"), b = el("button", "secondary", "เพิ่ม MOVE KIDS เข้ารายการ");
+  const li = el("li", "em-legacy"), b = el("button", "secondary", "เพิ่ม MOVE KIDS");
   li.append(el("p", "", "MOVE KIDS (13 ธ.ค. 2026) ทำก่อนมีหน้านี้ เลยยังไม่อยู่ในรายการ กดเพิ่มเพื่อใส่รูปและเรื่องเล่าหลังจบนัด หน้า MOVE KIDS เดิมและรายชื่อ 55 คนอยู่เหมือนเดิม"), b);
   b.type = "button";
   b.onclick = async () => {
     if (!mayLeave()) return;
     b.disabled = true; b.textContent = "กำลังเพิ่ม…";
     try { const d = await api(BASE + "/move-kids", { method: "POST" }); dirty = afterDirty = false; msg("เพิ่ม MOVE KIDS แล้ว"); await load(d.event.id); }
-    catch (e) { b.disabled = false; b.textContent = "เพิ่ม MOVE KIDS เข้ารายการ"; fail(e); }
+    catch (e) { b.disabled = false; b.textContent = "เพิ่ม MOVE KIDS"; fail(e); }
   };
   return li;
 }
