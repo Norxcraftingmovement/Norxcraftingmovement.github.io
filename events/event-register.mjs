@@ -56,10 +56,10 @@ function showPast() {
     see?.remove();
   }
   const title = box.querySelector("#register-title");
-  if (title) title.textContent = "นัดนี้ผ่านไปแล้ว";
+  if (title) title.textContent = "Past Run";
   for (const row of document.querySelectorAll(".detail .facts > div")) {
     const dt = row.querySelector("dt");
-    if (dt && dt.textContent === (practice ? "ลงชื่อ" : "รับสมัคร")) { dt.textContent = "สถานะ"; row.querySelector("dd").textContent = "นัดนี้ผ่านไปแล้ว"; }
+    if (dt && dt.textContent === (practice ? "ลงชื่อ" : "รับสมัคร")) { dt.textContent = "สถานะ"; row.querySelector("dd").textContent = "จบแล้ว"; }
   }
 }
 const validPhone = (v) => /^\+?[0-9]{7,15}$/.test(v.replace(/[\s().-]/g, ""));
