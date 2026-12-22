@@ -387,6 +387,7 @@ async function afterSave(shown) {
     const d = await api(BASE + "/" + current.id + "/after", { method: "PUT", body });
     const text = shown === true ? "ขึ้นหน้า Community แล้ว" : shown === false ? "ซ่อนจาก Community แล้ว รูปและข้อความยังเก็บไว้" : after.shown ? "บันทึกแล้ว การ์ดบนหน้า Community เปลี่ยนตามแล้ว" : "บันทึกแล้ว ยังไม่ขึ้นหน้า Community";
     current = d.event; events = events.map((e) => (e.id === current.id ? current : e));
+    afterDirty = false;
     afterUi(current);
     afterSaved(text); msg(text);
   } catch (e) { afterSaved(e.userMessage || errText(e), true); }
