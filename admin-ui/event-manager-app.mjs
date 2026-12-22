@@ -1,4 +1,5 @@
 import { $, api, notice, el, errText } from "./common.mjs";
+import { communityCard } from "./community-card.mjs";
 const BASE = "/api/admin/event-manager";
 const SITE = document.body.dataset.site || "https://norxcraftingmovement.com";
 // Things to bring (แมน, 18 Dec 2026). Same keys and labels as BRING_ITEMS in src/event-catalog.mjs; a test checks they match.
@@ -330,7 +331,7 @@ function afterUi(ev) {
   const open = startOf(c) <= Date.now();
   $("after-wait").hidden = open; $("after-fields").hidden = !open;
   $("after-wait").textContent = "ส่วนนี้ใส่ได้ตั้งแต่วันนัด " + shortDate(c.date);
-  after = { eventId: ev.id, photos: (a.photos || []).map((p) => ({ id: p.id, alt: p.alt || "" })), shown: !!a.shown };
+  after = { eventId: ev.id, photos: (a.photos || []).map((p) => ({ id: p.id, alt: p.alt || "", w: p.w ?? null, h: p.h ?? null })), shown: !!a.shown };
   $("after-story").value = a.story || "";
   $("after-tags").value = a.tags?.length ? a.tags.join(", ") : a.story ? "" : defaultTags(c);
   $("after-fb").value = a.fbUrl || "";
@@ -356,13 +357,15 @@ function afterRender() {
   $("after-save").className = shown ? "" : "secondary";
   const ready = n > 0 && $("after-story").value.trim() !== "";
   $("after-show").disabled = !ready;
+  $("after-preview-btn").disabled = n === 0 && $("after-story").value.trim() === "";
   $("after-need").hidden = shown || ready;
   if (current.status !== "published" && !shown) { $("after-need").hidden = false; $("after-need").textContent = "นัดนี้ยังไม่แสดงบนเว็บ การ์ดจะขึ้นเมื่อกด \"แสดงบนเว็บ\" ด้วย"; }
   else $("after-need").textContent = "ใส่รูปอย่างน้อย 1 รูป และเรื่องเล่า ก่อนกดขึ้นหน้า Community";
 }
+const photoSrc = (pid) => BASE + "/" + current.id + "/after/photos/" + pid;
 function photoRow(p, i) {
   const li = el("li"), img = el("img"), box = el("div", "em-photo-info"), cap = el("input"), acts = el("span", "em-photo-act");
-  img.src = BASE + "/" + current.id + "/after/photos/" + p.id; img.alt = ""; img.loading = "lazy"; img.width = 72; img.height = 90;
+  img.src = photoSrc(p.id); img.alt = ""; img.loading = "lazy"; img.width = 72; img.height = 90;
   cap.type = "text"; cap.maxLength = 160; cap.value = p.alt; cap.placeholder = "บรรยายรูปสั้น ๆ"; cap.setAttribute("aria-label", "บรรยายรูปที่ " + (i + 1));
   cap.oninput = () => { p.alt = cap.value; afterDirty = true; afterSaved(""); };
   const up = el("button", "secondary small", "เลื่อนขึ้น"), rm = el("button", "secondary small danger-text", "ลบ");
@@ -389,7 +392,7 @@ $("after-file").addEventListener("change", async (e) => {
       const d = await r.json().catch(() => null);
       if (!r.ok || !d?.ok) { const err = new Error(d?.error || "HTTP_" + r.status); err.code = d?.error; err.userMessage = d?.message; throw err; }
       const known = new Set(after.photos.map((p) => p.id));
-      for (const p of d.event.content.after?.photos || []) if (!known.has(p.id)) after.photos.push({ id: p.id, alt: "" });
+      for (const p of d.event.content.after?.photos || []) if (!known.has(p.id)) after.photos.push({ id: p.id, alt: "", w: p.w ?? null, h: p.h ?? null });
       current = d.event; done++;
       afterRender();
     } catch (err) { $("after-upload").textContent = (err.userMessage || "อัปโหลดไม่สำเร็จ ลองเลือกรูปใหม่") + (done ? " (ใส่แล้ว " + done + " รูป)" : ""); return; }
@@ -412,6 +415,33 @@ async function afterSave(shown) {
   } catch (e) { afterSaved(e.userMessage || errText(e), true); }
   finally { b.disabled = false; afterRender(); }
 }
+// Card preview: the same card the Community page would show, from what is on screen now (saved or not), in a frame
+// that loads the Community page's own styles. Nothing is saved or shown to anyone.
+const PREVIEW_CSS = ["/community/community.css", "/assets/editorial/v9-shell.css", "/assets/editorial/v9-header.css", "/assets/editorial/v9-community.css"];
+function previewCard() {
+  const c = current.content;
+  return communityCard({ slug: current.slug, title: c.title, date: c.date, place: c.place || "", area: c.area || "",
+    story: $("after-story").value.trim(), tags: $("after-tags").value.split(",").map((t) => t.trim()).filter(Boolean).slice(0, 6),
+    fbUrl: $("after-fb").value.trim(), credit: $("after-credit").value.trim(),
+    photos: after.photos.map((p) => ({ url: photoSrc(p.id), alt: p.alt.trim(), w: p.w, h: p.h })) });
+}
+function previewMode(desk) {
+  $("pv-phone").setAttribute("aria-pressed", String(!desk)); $("pv-desk").setAttribute("aria-pressed", String(desk));
+  $("pv-view").classList.toggle("desk", desk);
+}
+$("after-preview-btn").onclick = () => {
+  if (!current || !after) return;
+  const css = PREVIEW_CSS.map((h) => '<link rel="stylesheet" href="' + SITE + h + '">').join("");
+  $("pv-frame").srcdoc = '<!doctype html><html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><base target="_blank">' + css
+    + "<style>body{margin:0}.zoom{pointer-events:none}</style></head><body class=\"v9-skin\"><main class=\"community-page\"><section class=\"community\">" + previewCard() + "</section></main></body></html>";
+  $("after-preview-note").textContent = after.shown ? "การ์ดนี้ขึ้นหน้า Community อยู่ ตัวอย่างนี้รวมที่แก้แต่ยังไม่ได้บันทึกด้วย" : "ยังไม่ขึ้นเว็บ คนอื่นยังไม่เห็น";
+  previewMode(false);
+  $("after-preview").showModal();
+  $("pv-close").focus();
+};
+$("pv-phone").onclick = () => previewMode(false);
+$("pv-desk").onclick = () => previewMode(true);
+$("pv-close").onclick = () => $("after-preview").close();
 $("after-save").onclick = () => afterSave();
 $("after-show").onclick = () => afterSave(true);
 $("after-hide").onclick = () => afterSave(false);

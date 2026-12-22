@@ -115,12 +115,18 @@
   <input id="after-fb" type="url" maxlength="500" inputmode="url" placeholder="https://www.facebook.com/...">
   <label class="f" for="after-credit">เครดิตช่างภาพ <span class="opt">ไม่บังคับ</span></label>
   <input id="after-credit" maxlength="120" placeholder="เช่น ชื่อทีมหรือชื่อช่างภาพ">
+  <button type="button" class="secondary em-after-preview" id="after-preview-btn">ดูตัวอย่างการ์ด</button>
   <div class="em-after-save"><button type="button" id="after-show">ขึ้นหน้า Community</button><button type="button" class="secondary" id="after-save">บันทึกไว้ก่อน</button></div>
   <p class="muted small-note" id="after-need" hidden>ใส่รูปอย่างน้อย 1 รูป และเรื่องเล่า ก่อนกดขึ้นหน้า Community</p>
   <p id="after-save-status" class="muted" role="status"></p>
   </div>
 </fieldset>
 
+<dialog id="after-preview" class="em-preview" aria-labelledby="after-preview-h">
+  <div class="em-preview-bar"><div><h2 id="after-preview-h">ตัวอย่างการ์ดบนหน้า Community</h2><p class="muted" id="after-preview-note"></p></div>
+  <div class="em-preview-act"><button type="button" class="secondary small" id="pv-phone" aria-pressed="true">มือถือ</button><button type="button" class="secondary small" id="pv-desk" aria-pressed="false">คอม</button><button type="button" class="small" id="pv-close">ปิด</button></div></div>
+  <div class="em-preview-view" id="pv-view"><iframe id="pv-frame" title="ตัวอย่างการ์ดบนหน้า Community"></iframe></div>
+</dialog>
 <section class="em-regs" aria-labelledby="h-regs" id="regs-box" hidden><h3 id="h-regs">คนสมัคร</h3><p id="regs-count" class="muted"></p><div class="tablewrap"><table><thead><tr id="regs-head"><th>เลขสมัคร</th><th>ชื่อ</th><th>ชื่อเล่น</th><th>อายุ</th><th>ประสบการณ์</th><th>ใช้รูปได้</th></tr></thead><tbody id="regs"></tbody></table></div></section>
 </section>
 </div>
