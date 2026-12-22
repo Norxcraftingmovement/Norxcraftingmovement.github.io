@@ -18,7 +18,7 @@ export const openTxt = (ev) => (practice(ev) ? "เปิดลงชื่อ" 
 export const homeRows = (ev) => {
   const c = ev.content;
   return [["เวลา", time(c)], ["ระยะ", [c.route, route(c)].filter(Boolean).join(" · ")], ["เหมาะกับ", c.fit], ["จุดนัดพบ", [c.place, c.area].filter(Boolean).join(" ")],
-    ["เข้าร่วม", (practice(ev) ? "นัดซ้อม" : fee(c)) + (ev.registration.open ? " · " + openTxt(ev) : "")], ["ร่วมกับ", c.partner]].filter(([, v]) => v);
+    ["เข้าร่วม", (practice(ev) ? "Group Run" : fee(c)) + (ev.registration.open ? " · " + openTxt(ev) : "")], ["ร่วมกับ", c.partner]].filter(([, v]) => v);
 };
 
 /** Only http(s) links from the back office go into a page. */
@@ -35,9 +35,9 @@ export function card(ev, h) {
   const n = ev.registration.signedUp || 0, count = n ? h("p", { class: "ev-count", style: "margin:8px 0 0;font-size:14px;font-weight:700" }, (practice(ev) ? "ลงชื่อแล้ว " : "สมัครแล้ว ") + n + " คน") : null;
   return h("article", { class: "event next", "data-until": ev.showUntil, "data-source": "back-office", "data-slug": ev.slug },
     ev.poster ? h("img", { class: "ev-ph ev-poster", src: ev.poster, width: "959", height: "1200", alt: "โปสเตอร์ " + c.title, loading: "lazy", decoding: "async" }) : null,
-    h("div", { class: "ev-tx" }, h("p", { class: "meta" }, [practice(ev) ? "นัดซ้อม" : "", longDate(c.date), c.area].filter(Boolean).join(" · ")), h("h3", { style: "overflow-wrap:anywhere;text-wrap:balance" }, c.title),
+    h("div", { class: "ev-tx" }, h("p", { class: "meta" }, [practice(ev) ? "Group Run" : "", longDate(c.date), c.area].filter(Boolean).join(" · ")), h("h3", { style: "overflow-wrap:anywhere;text-wrap:balance" }, c.title),
       h("dl", { class: "ev-facts" }, row("time", "เวลา", time(c)), row("route", "เส้นทาง", [c.route, route(c)].filter(Boolean).join(" · ")), practice(ev) ? null : row("fee", "ค่าสมัคร", fee(c)), row("fit", "เหมาะกับ", c.fit),
-        place ? h("div", { "data-field": "place" }, h("dt", {}, "จุดนัด"), place) : null), st, count),
+        place ? h("div", { "data-field": "place" }, h("dt", {}, "จุดนัดพบ"), place) : null), st, count),
     h("a", { href: ev.url, class: "button" }, cta(ev)));
 }
 
@@ -64,16 +64,16 @@ export function titleFit(title) {
  * from publicPast() in src/event-catalog.mjs: picture, date and kind, name, a short line, and a link to its own page.
  * No sign-up count (signing up is not the same as coming). The first PAST_SHOWN rows show; the rest wait behind a button. */
 export const PAST_SHOWN = 6;
-export const PAST_LEAD = "นัดวิ่งที่ NORX จัดไปแล้ว ใหม่สุดอยู่บน";
-export const pastMoreText = (n) => "ดูนัดเก่ากว่านี้ อีก " + n + " นัด";
+export const PAST_LEAD = "นัดวิ่งที่ NORX จัดไปแล้ว เรียงจากครั้งล่าสุด";
+export const pastMoreText = (n) => "ดูเพิ่มอีก " + n + " ครั้ง";
 export function pastRow(ev, h, hidden = false) {
   const line = [ev.kind === "trail" ? "Trail" : ev.kind === "road" ? "Road" : "", ev.distanceKm && "ประมาณ " + ev.distanceKm + " กม.", ev.area].filter(Boolean).join(" · ");
   return h("article", { class: "event past" + (ev.picture ? "" : " noph"), "data-source": "back-office", "data-slug": ev.slug, hidden: hidden ? "" : null },
     ev.picture ? h("img", { class: "ev-ph", src: ev.picture, width: "96", height: "96", alt: "", loading: "lazy", decoding: "async" })
       : h("div", { class: "ev-ph ev-ph-none", "aria-hidden": "true" }, "NORX"),
-    h("div", { class: "ev-tx" }, h("p", { class: "meta" }, longDate(ev.date) + " · " + (ev.type === "practice" ? "นัดซ้อม" : "อีเวนต์")),
+    h("div", { class: "ev-tx" }, h("p", { class: "meta" }, longDate(ev.date) + " · " + (ev.type === "practice" ? "Group Run" : "Event")),
       h("h3", { style: "overflow-wrap:anywhere;text-wrap:balance" }, ev.title), line ? h("p", { class: "ev-line" }, line) : null),
-    h("a", { class: "button ghost", href: ev.url, "aria-label": "ดูหน้านัด " + ev.title }, "ดูหน้านัด"));
+    h("a", { class: "button ghost", href: ev.url, "aria-label": "ดูรายละเอียด " + ev.title }, "ดูรายละเอียด"));
 }
 
 /* ---------- a local run club's run (content.type "other", Jira KAN-20 / LM-1, แมน picked layout A on 21 Dec 2026) ----------
@@ -85,10 +85,10 @@ export const isOther = (ev) => ev?.content?.type === "other";
 export const UNKNOWN = "ไม่ระบุในประกาศ";
 const otherTime = (c) => (c.startTime ? c.startTime + (c.endTime ? "–" + c.endTime : "") + " น." : "");
 const otherFee = (c) => (c.fee === null || c.fee === undefined ? "" : c.fee ? c.fee.toLocaleString("en-US") + " บาท" : "ฟรี");
-const otherKind = (c) => (c.kind === "trail" ? "เทรล" : c.kind === "road" ? "ถนน" : "");
+const otherKind = (c) => (c.kind === "trail" ? "Trail" : c.kind === "road" ? "Road" : "");
 /** Rows of the card: [field, label, text]. Empty text = the post does not say. */
 export const otherRows = (c) => [["time", "เวลา", otherTime(c)], ["distance", "ระยะ", c.distanceKm ? c.distanceKm + " กม." : ""],
-  ["place", "จุดนัด", [c.place, c.area].filter(Boolean).join(" · ")], ["join", "วิธีเข้าร่วม", c.joinHow], ["fee", "ค่าสมัคร", otherFee(c)], ["kind", "ทาง", otherKind(c)]];
+  ["place", "จุดนัดพบ", [c.place, c.area].filter(Boolean).join(" · ")], ["join", "วิธีเข้าร่วม", c.joinHow], ["fee", "ค่าสมัคร", otherFee(c)], ["kind", "ประเภท", otherKind(c)]];
 /** "20 ธ.ค. 2026" style check date for the line under the facts. */
 const thaiShort = ["ม.ค.", "ก.พ.", "มี.ค.", "เม.ย.", "พ.ค.", "มิ.ย.", "ก.ค.", "ส.ค.", "ก.ย.", "ต.ค.", "พ.ย.", "ธ.ค."];
 export const checkedDate = (d) => { const [y, m, day] = String(d || "").split("-").map(Number); return y && m ? day + " " + thaiShort[m - 1] + " " + y : ""; };

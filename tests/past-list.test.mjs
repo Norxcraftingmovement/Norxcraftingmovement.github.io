@@ -64,19 +64,19 @@ test("renderPast: no past meetups leaves the section exactly as the static page"
 
 test("renderPast: one meetup row with picture, date, kind, line and link; Community button kept", () => {
   const s = past(renderPast(EVENTS, [row(1)]));
-  assert.match(s, /<h2>กิจกรรมที่ผ่านมา<\/h2><p class="past-lead">นัดวิ่งที่ NORX จัดไปแล้ว ใหม่สุดอยู่บน<\/p><div class="past-list">/);
+  assert.match(s, /<h2>Past Runs<\/h2><p class="past-lead">นัดวิ่งที่ NORX จัดไปแล้ว เรียงจากครั้งล่าสุด<\/p><div class="past-list">/);
   assert.match(s, /<article class="event past" data-source="back-office" data-slug="run-1"><img class="ev-ph" src="\/media\/events\/e\/run-1\/poster"/);
-  assert.match(s, /<p class="meta">อาทิตย์ 20 ธันวาคม 2026 · นัดซ้อม<\/p>/);
+  assert.match(s, /<p class="meta">อาทิตย์ 20 ธันวาคม 2026 · Group Run<\/p>/);
   assert.match(s, /<h3[^>]*>นัด &lt;1&gt;<\/h3><p class="ev-line">Trail · ประมาณ 12 กม. · เชียงราย<\/p>/);
-  assert.match(s, /<a class="button ghost" href="\/events\/run-1\/" aria-label="ดูหน้านัด นัด &lt;1&gt;">ดูหน้านัด<\/a>/);
+  assert.match(s, /<a class="button ghost" href="\/events\/run-1\/" aria-label="ดูรายละเอียด นัด &lt;1&gt;">ดูรายละเอียด<\/a>/);
   assert.match(s, /<a class="button ghost all" href="\/community\/">ดูรูปและเรื่องที่ผ่านมา<\/a>/);
   assert.doesNotMatch(s, /past-more|hidden|ลงชื่อแล้ว|สมัครแล้ว|→|←/);
 });
 
-test("renderPast: a meetup without a picture gets the plain box; an event says อีเวนต์; missing facts drop out of the line", () => {
+test("renderPast: a meetup without a picture gets the plain box; an event says Event; missing facts drop out of the line", () => {
   const s = past(renderPast(EVENTS, [row(2, { picture: null, type: "event", kind: "road", distanceKm: null, area: "" })]));
   assert.match(s, /<article class="event past noph"[^>]*><div class="ev-ph ev-ph-none" aria-hidden="true">NORX<\/div>/);
-  assert.match(s, /· อีเวนต์<\/p>/);
+  assert.match(s, /· Event<\/p>/);
   assert.match(s, /<p class="ev-line">Road<\/p>/);
 });
 
@@ -86,7 +86,7 @@ test("renderPast: more than 6 shows 6, hides the rest behind one button", () => 
   assert.equal((s.match(/<article class="event past"[^>]*hidden=""/g) || []).length, 2);
   assert.match(s, /data-slug="run-6">/);
   assert.match(s, /data-slug="run-7" hidden="">/);
-  assert.match(s, /<button type="button" class="button ghost past-more">ดูนัดเก่ากว่านี้ อีก 2 นัด<\/button>\s*<a class="button ghost all"/);
+  assert.match(s, /<button type="button" class="button ghost past-more">ดูเพิ่มอีก 2 ครั้ง<\/button>\s*<a class="button ghost all"/);
   assert.equal(past(renderPast(EVENTS, Array.from({ length: 6 }, (_, i) => row(i + 1)))).includes("past-more"), false);
 });
 

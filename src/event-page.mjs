@@ -26,7 +26,7 @@ export function chatApp(url) {
 function chatLink(url, cls) {
   const app = chatApp(url);
   const icon = app ? `<svg class="chat-icon" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path fill="currentColor" d="${CHAT_ICONS[app]}"/></svg>` : "";
-  return `<a class="${cls}" href="${esc(url)}" target="_blank" rel="noopener noreferrer">${icon}<span>เข้าห้องพูดคุยของนัดนี้</span></a>`;
+  return `<a class="${cls}" href="${esc(url)}" target="_blank" rel="noopener noreferrer">${icon}<span>เข้าห้องพูดคุย</span></a>`;
 }
 const parts = (d) => { const [y, m, day] = d.split("-").map(Number); return { y, m, day, wd: new Date(Date.UTC(y, m - 1, day)).getUTCDay() }; };
 export const longDate = (d) => { const p = parts(d); return DAYS[p.wd] + " " + p.day + " " + MONTHS[p.m - 1] + " " + p.y; };
@@ -108,6 +108,7 @@ export const placeWhere = (p) => [p.area, p.district && "อ." + p.district].fil
 export const NEAR_RADIUS_KM = 15, NEAR_PER_GROUP = 4, NEAR_FIRST = 2;
 // Manual places for this meetup plus open places from the NORX library within 15 km (แมน: "สร้างตามแบบนี้", 18 Dec 2026):
 // at most 4 places to stay and 4 places to eat or drink, NORX picks first, then nearest.
+// Section name Local Guide (แมน, 22 Dec 2026), a general name so more kinds of places can join later.
 // Shown in two parts, ที่กิน then ที่พัก (แมน: "ที่กินส่วนที่กิน ที่พักส่วนที่พักสิ", 19 Dec 2026). Phone shows the first 2
 // of each part; the rest open with that part's "ดูอีก N ที่". Desktop shows all in two columns.
 export function nearbyPlaces(c, library = PLACES) {
@@ -155,7 +156,7 @@ export function nearbySection(c, library = PLACES) {
   const lib = rows.filter((r) => !r.own && r.checked).map((r) => r.checked).sort().pop();
   const foot = rows.length ? `<p class="near-foot">${rows.some((r) => r.km !== null) ? "ระยะวัดเป็นเส้นตรงจากจุดนัด ทางรถจริงไกลกว่านี้ " : ""}${lib ? "ข้อมูลจากคลัง NORX ตรวจล่าสุด " + esc(shortDate(lib)) + " " : ""}ห้องว่างและเวลาเปิดให้โทรถามก่อนเดินทาง</p>` : "";
   const script = rows.length > NEAR_FIRST ? `<script>(()=>{document.querySelectorAll("#nearby-section .near-group").forEach((g)=>{const l=g.querySelector(".near-list"),m=g.querySelector(".near-show");if(l&&m){l.dataset.collapsed="";m.hidden=false;m.addEventListener("click",()=>{delete l.dataset.collapsed;m.hidden=true;});}});})();</script>` : "";
-  return `<section class="nearby" id="nearby-section" aria-labelledby="nearby"><h2 id="nearby">ที่กิน ที่พัก ใกล้จุดนัด</h2>${c.nearbyNote ? paras(c.nearbyNote) : ""}${groups}${foot}</section>${script}`;
+  return `<section class="nearby" id="nearby-section" aria-labelledby="nearby"><h2 id="nearby">Local Guide</h2><p class="near-lead">ร้านอาหาร คาเฟ่ และที่พักใกล้จุดนัดพบ</p>${c.nearbyNote ? paras(c.nearbyNote) : ""}${groups}${foot}</section>${script}`;
 }
 // Share card (แมน, 19 Dec 2026: "ใช้โปสเตอร์ถ้ามี"): the facts already on this page, for /events/share-card.mjs
 // to draw a story (1080x1920) and a post (1080x1350) picture in the browser. Nothing about the people who signed up.
@@ -164,7 +165,7 @@ export function shareCard(ev, origin = "https://norxcraftingmovement.com") {
   const open = !!ev.registration?.open;
   return {
     url, show: url.replace(/^https?:\/\//, ""), title: c.title,
-    label: c.partner ? "NORX × " + c.partner : (P ? "นัดซ้อม · " : "") + (c.kind === "trail" ? "Trail" : "Road"),
+    label: c.partner ? "NORX × " + c.partner : (P ? "Group Run · " : "") + (c.kind === "trail" ? "Trail" : "Road"),
     date: longDate(c.date), dateShort: shortDate(c.date), time: timeText(c), start: c.startTime ? "ออกวิ่ง " + c.startTime + " น." : "",
     place: [c.place, c.area].filter(Boolean).join(" · "), area: c.area || "",
     km: c.distanceKm || null, elev: c.elevationM || null,
@@ -178,38 +179,38 @@ export function shareCard(ev, origin = "https://norxcraftingmovement.com") {
 // next = the soonest upcoming meetup from the Events list, or null (then the button opens the Events page).
 export function pastSection(ev, next) {
   const c = ev.content, short = [shortDate(c.date), c.area].filter(Boolean).join(" · ");
-  const nextLine = next ? `<p class="past-next">นัดถัดไป <b>${esc(next.content.title)}</b> · ${esc(longDate(next.content.date))}</p>` : `<p class="past-next">ดูนัดวิ่งครั้งถัดไปได้ที่หน้า Events</p>`;
+  const nextLine = next ? `<p class="past-next">Next Run <b>${esc(next.content.title)}</b> · ${esc(longDate(next.content.date))}</p>` : `<p class="past-next">ตอนนี้ยังไม่มีนัดวิ่งครั้งถัดไป</p>`;
   return `<section class="section registration past-run" id="past" aria-labelledby="past-title">
       <div class="registration-shell">
         <p class="registration-eyebrow">${esc(c.title)}</p>
-        <h2 id="past-title">นัดนี้ผ่านไปแล้ว</h2>
+        <h2 id="past-title">Past Run</h2>
         <p class="registration-summary">${esc(short)}</p>
         <div class="registration-message">
           <p>นัดนี้จัดไปเมื่อ${esc(longDate(c.date))} รายละเอียดและแผนที่ด้านบนยังเปิดดูได้</p>
           ${nextLine}
-          <a class="button" href="${esc(nextHref(next))}">ดูนัดถัดไป</a>
+          <a class="button" href="${esc(nextHref(next))}">${next ? "ดูรายละเอียด" : "View All Runs"}</a>
         </div>
       </div>
     </section>`;
 }
-const nextHref = (next) => (next ? next.url : "/events/#upcoming");
+const nextHref = (next) => (next ? next.url : "/events/");
 export function renderEventPage(ev, origin = "https://norxcraftingmovement.com", library = PLACES, next = null) {
   const c = ev.content, url = origin + ev.url, title = c.title + (c.partner ? " | NORX × " + c.partner : " | NORX");
   const type = typeOf(c), P = type === "practice", W = WORDS[type], past = ev.past === true;
-  const desc = [c.subtitle, P ? "นัดซ้อม" : "", longDate(c.date), c.area, routeText(c), P ? "" : "ค่าสมัคร " + feeText(c)].filter(Boolean).join(" · ");
+  const desc = [c.subtitle, P ? "Group Run" : "", longDate(c.date), c.area, routeText(c), P ? "" : "ค่าสมัคร " + feeText(c)].filter(Boolean).join(" · ");
   const ld = { "@context": "https://schema.org", "@type": "SportsEvent", name: c.title, description: desc, startDate: ev.startsAt,
     eventStatus: "https://schema.org/EventScheduled", eventAttendanceMode: "https://schema.org/OfflineEventAttendanceMode", isAccessibleForFree: !c.fee,
     location: { "@type": "Place", name: c.place || c.area || "เชียงราย", address: { "@type": "PostalAddress", addressRegion: c.area || "เชียงราย", addressCountry: "TH" }, ...(c.mapUrl ? { hasMap: c.mapUrl } : {}) },
     organizer: { "@type": "Organization", name: "NORX : Crafting Movement", url: origin + "/" }, url, ...(ev.poster ? { image: [origin + ev.poster] } : {}) };
-  const facts = [["วันจัด", `<time datetime="${esc(c.date)}">${esc(longDate(c.date))}</time>`], ["เวลา", esc(timeText(c))], ["จุดนัด", esc([c.place, c.area].filter(Boolean).join(" · "))],
+  const facts = [["วันจัด", `<time datetime="${esc(c.date)}">${esc(longDate(c.date))}</time>`], ["เวลา", esc(timeText(c))], ["จุดนัดพบ", esc([c.place, c.area].filter(Boolean).join(" · "))],
     ["เส้นทาง", esc([c.route, routeText(c)].filter(Boolean).join(" · "))], ["ค่าสมัคร", P ? "" : esc(feeText(c) + (c.feeNote ? " · " + c.feeNote : ""))], ["เหมาะกับ", esc(c.fit)],
-    past ? ["สถานะ", "นัดนี้ผ่านไปแล้ว"] : [W.row, esc(ev.registration.open ? (ev.registration.spotsLeft !== null ? "เหลือ " + ev.registration.spotsLeft + " ที่ · " : "") + W.closes + stamp(ev.registration.closesAt) : ev.registration.full ? "เต็มแล้ว" : W.closed)]]
+    past ? ["สถานะ", "จบแล้ว"] : [W.row, esc(ev.registration.open ? (ev.registration.spotsLeft !== null ? "เหลือ " + ev.registration.spotsLeft + " ที่ · " : "") + W.closes + stamp(ev.registration.closesAt) : ev.registration.full ? "เต็มแล้ว" : W.closed)]]
     .filter(([, v]) => v).map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join("");
   const plan = fullSchedule(c);
-  const sched = plan.length ? `<section aria-labelledby="schedule"><h2 id="schedule">กำหนดการ</h2><dl class="facts">${plan.map((s) => `<div><dt>${esc(s.time || "–")}</dt><dd>${esc(s.text)}</dd></div>`).join("")}</dl><p>เวลาอาจเปลี่ยนตามสภาพเส้นทาง</p></section>` : "";
+  const sched = plan.length ? `<section aria-labelledby="schedule"><h2 id="schedule">Schedule</h2><dl class="facts">${plan.map((s) => `<div><dt>${esc(s.time || "–")}</dt><dd>${esc(s.text)}</dd></div>`).join("")}</dl><p>เวลาอาจเปลี่ยนตามสภาพเส้นทาง</p></section>` : "";
   const items = (c.bringItems || []).map((k) => BRING_LABEL.get(k)).filter(Boolean);
   const bringList = [...items, ...String(c.bring || "").split(/\n+/).map((t) => t.trim()).filter(Boolean)];
-  const bring = items.length ? `<h3>สิ่งที่ต้องเตรียม</h3><ul class="bring">${bringList.map((t) => `<li>${esc(t)}</li>`).join("")}</ul>` : c.bring ? `<h3>สิ่งที่ต้องเตรียม</h3>${paras(c.bring)}` : "";
+  const bring = items.length ? `<h3>What to Bring</h3><ul class="bring">${bringList.map((t) => `<li>${esc(t)}</li>`).join("")}</ul>` : c.bring ? `<h3>What to Bring</h3>${paras(c.bring)}` : "";
   const exp = EXPERIENCE[c.kind].map(([v, t], i) => `<label class="choice"><input name="experience" type="radio" value="${v}"${i ? "" : " required"}><span>${t}</span></label>`).join("");
   const short = [shortDate(c.date), c.area, P ? "" : feeText(c)].filter(Boolean).join(" · ");
   const success = [["วันจัด", longDate(c.date)], ["เวลา", timeText(c)], ["จุดนัด", c.place]].filter(([, v]) => v).map(([k, v]) => `<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join("");
@@ -303,26 +304,26 @@ ${P ? practiceForm(c) : `          <p class="form-intro">ช่องที่�
 <div class="top"><a href="/" data-internal aria-label="NORX หน้าแรก"><img src="/assets/editorial/logo-white.png" alt="NORX Crafting Movement" width="96" height="32"></a><button type="button" class="hb mclose">ปิด</button></div>
 <ul class="mlist">
 <li><a class="mbig" href="/#shop">Shop</a><div class="msub"><a href="/home-terrain/" data-internal>Home Terrain</a><a href="/woven-stride/" data-internal>Woven Stride</a><a href="/help/" data-internal>วิธีสั่งซื้อ</a></div></li>
-<li><a class="mbig" href="/events/" data-internal>Events</a><div class="msub"><a href="/events/#upcoming" data-internal>นัดวิ่งครั้งถัดไป</a><a href="/community/" data-internal>กิจกรรมที่ผ่านมา</a></div></li>
-<li><a class="mbig" href="/community/" data-internal>Community</a><div class="msub"><a href="/community/" data-internal>ภาพกิจกรรม</a></div></li>
-<li><a class="mbig" href="/story/" data-internal>About</a><div class="msub"><a href="/story/" data-internal>เรื่องของ NORX</a></div></li>
+<li><a class="mbig" href="/events/" data-internal>Events</a><div class="msub"><a href="/events/#upcoming" data-internal>Upcoming Runs</a><a href="/events/#past" data-internal>Past Runs</a></div></li>
+<li><a class="mbig" href="/community/" data-internal>Community</a><div class="msub"><a href="/community/" data-internal>Photos</a></div></li>
+<li><a class="mbig" href="/story/" data-internal>About</a><div class="msub"><a href="/story/" data-internal>Our Story</a></div></li>
 </ul>
 <div class="mfoot"><a class="msecondary" href="/cart/" data-internal>ตะกร้า (<span data-cart-count>0</span>)</a><a class="msecondary" href="${PAGE_FB}" target="_blank" rel="noopener noreferrer">ทักแชทเพจ NORX</a></div>
 </div></div><main id="main">
     <section class="detail-head">
-      <a class="back" href="/events/">กิจกรรมทั้งหมด</a>
-      <p class="meta">${esc(c.partner ? "NORX × " + c.partner : "NORX · " + (P ? "นัดซ้อม · " : "") + (c.kind === "trail" ? "Trail" : "Road"))}</p>
+      <a class="back" href="/events/">All Runs</a>
+      <p class="meta">${esc(c.partner ? "NORX × " + c.partner : "NORX · " + (P ? "Group Run · " : "") + (c.kind === "trail" ? "Trail" : "Road"))}</p>
       <h1>${esc(c.title)}</h1>
       ${c.subtitle ? `<p>${esc(c.subtitle)}</p>` : ""}
       ${ev.registration.signedUp && !past ? `<p class="reg-count"><strong>${ev.registration.signedUp}</strong> <span>${P ? "คนลงชื่อแล้ว" : "คนสมัครแล้ว"}</span></p>` : ""}
-      ${past ? `<p class="reg-state past">นัดนี้ผ่านไปแล้ว</p><a class="button" href="${esc(nextHref(next))}">ดูนัดถัดไป</a>` : ev.registration.open ? `<a class="button" href="#register">${W.see}</a>` : `<p class="reg-state">${ev.registration.full ? "เต็มแล้ว" : W.closed}</p>`}
-      <button type="button" class="button share-open" hidden><svg class="share-icon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.6" y1="13.5" x2="15.4" y2="17.5"/><line x1="15.4" y1="6.5" x2="8.6" y2="10.5"/></svg><span>แชร์นัดนี้</span></button>
+      ${past ? `<p class="reg-state past">Past Run</p>` : ev.registration.open ? `<a class="button" href="#register">${W.see}</a>` : `<p class="reg-state">${ev.registration.full ? "เต็มแล้ว" : W.closed}</p>`}
+      <button type="button" class="button share-open" hidden><svg class="share-icon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.6" y1="13.5" x2="15.4" y2="17.5"/><line x1="15.4" y1="6.5" x2="8.6" y2="10.5"/></svg><span>แชร์</span></button>
       <script type="application/json" id="share-card-data">${JSON.stringify(shareCard(ev, origin)).replace(/</g, "\\u003c")}</script>
     </section>
     ${ev.poster ? `<figure class="event-poster" style="margin:0 auto;max-width:1000px;padding:24px 20px 0"><img src="${esc(ev.poster)}" alt="โปสเตอร์กิจกรรม ${esc(c.title)}" style="display:block;max-width:100%;height:auto;margin:auto"></figure>` : ""}
     <div class="section detail">
       <section aria-labelledby="info">
-        <h2 id="info">ข้อมูลกิจกรรม</h2>
+        <h2 id="info">Run Details</h2>
         ${paras(c.description)}
         <dl class="facts">${facts}</dl>
         ${bring}
@@ -334,7 +335,7 @@ ${P ? practiceForm(c) : `          <p class="form-intro">ช่องที่�
     </div>
     ${registration}
   </main>
-  <footer class="ft"><div class="in"><div class="grid"><div><p class="lab">NORX : Crafting Movement</p><p class="root">Rooted in<br>Chiang Rai.</p><div class="cbox"><p style="font-size:16px;font-weight:700;line-height:1.5">สอบถามเรื่องไซส์ การสั่งซื้อ หรือกิจกรรมวิ่ง</p><a href="${PAGE_FB}" target="_blank" rel="noopener noreferrer">ทักแชทเพจ NORX</a></div></div><nav class="fnav" aria-label="ลิงก์ท้ายหน้า"><div><p class="h">Shop</p><ul><li><a href="/home-terrain/" data-internal>Home Terrain</a></li><li><a href="/woven-stride/" data-internal>Woven Stride</a></li><li><a href="/help/" data-internal>วิธีสั่งซื้อและจัดส่ง</a></li><li><a href="/cart/" data-internal>ตะกร้า</a></li></ul></div><div><p class="h">Events</p><ul><li><a href="/events/#upcoming" data-internal>นัดวิ่งครั้งถัดไป</a></li><li><a href="/events/" data-internal>กิจกรรมทั้งหมด</a></li></ul></div><div><p class="h">Community</p><ul><li><a href="/community/" data-internal>ภาพกิจกรรม</a></li><li><a href="${PAGE_FB}" target="_blank" rel="noopener noreferrer">Facebook</a></li><li><a href="https://www.instagram.com/norx.craftingmovement/" target="_blank" rel="noopener noreferrer">Instagram</a></li></ul></div><div><p class="h">About</p><ul><li><a href="/story/" data-internal>เรื่องของ NORX</a></li></ul></div></nav></div><div class="fbot"><img decoding="async" src="/assets/editorial/logo-white.png" alt="NORX Crafting Movement" width="120" height="40"><p>Road · Trail · Community</p></div></div></footer>
+  <footer class="ft"><div class="in"><div class="grid"><div><p class="lab">NORX : Crafting Movement</p><p class="root">Rooted in<br>Chiang Rai.</p><div class="cbox"><p style="font-size:16px;font-weight:700;line-height:1.5">สอบถามเรื่องไซส์ การสั่งซื้อ หรือกิจกรรมวิ่ง</p><a href="${PAGE_FB}" target="_blank" rel="noopener noreferrer">ทักแชทเพจ NORX</a></div></div><nav class="fnav" aria-label="ลิงก์ท้ายหน้า"><div><p class="h">Shop</p><ul><li><a href="/home-terrain/" data-internal>Home Terrain</a></li><li><a href="/woven-stride/" data-internal>Woven Stride</a></li><li><a href="/help/" data-internal>วิธีสั่งซื้อและจัดส่ง</a></li><li><a href="/cart/" data-internal>ตะกร้า</a></li></ul></div><div><p class="h">Events</p><ul><li><a href="/events/#upcoming" data-internal>Upcoming Runs</a></li><li><a href="/events/" data-internal>All Runs</a></li></ul></div><div><p class="h">Community</p><ul><li><a href="/community/" data-internal>Photos</a></li><li><a href="${PAGE_FB}" target="_blank" rel="noopener noreferrer">Facebook</a></li><li><a href="https://www.instagram.com/norx.craftingmovement/" target="_blank" rel="noopener noreferrer">Instagram</a></li></ul></div><div><p class="h">About</p><ul><li><a href="/story/" data-internal>Our Story</a></li></ul></div></nav></div><div class="fbot"><img decoding="async" src="/assets/editorial/logo-white.png" alt="NORX Crafting Movement" width="120" height="40"><p>Road · Trail · Community</p></div></div></footer>
   ${past ? "" : `<script type="module" src="/events/event-register.mjs"></script>`}
   <script type="module" src="/events/share-card.mjs"></script>
 <script>window.NORX_API="/api/orders";window.NORX_PAGE={"root":"/"};</script><script src="/shop.js?v=5"></script><script src="/assets/editorial/v9-menu.js" defer></script></body>

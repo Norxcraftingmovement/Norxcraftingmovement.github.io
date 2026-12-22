@@ -45,14 +45,14 @@ test("over at the end of its day, Thai time: 23:59 still the old page, 00:00 say
   assert.equal((await signUp(env, "past-run")).status, 201);
   clock = Date.parse("2027-01-10T23:59:00+07:00");
   let html = await page(env, "past-run");
-  assert.doesNotMatch(html, /นัดนี้ผ่านไปแล้ว/);
+  assert.doesNotMatch(html, />Past Run</);
   assert.match(html, /<p class="reg-state">ตอนนี้ปิดลงชื่อ<\/p>/, "on the day, after the start: closed, as before");
   assert.equal((await state(env, "past-run")).reason, "CLOSED");
   clock = Date.parse("2027-01-11T00:00:00+07:00"); // = 2027-01-10T17:00Z, so a UTC date would still say the 10th
   html = await page(env, "past-run");
-  assert.match(html, /<p class="reg-state past">นัดนี้ผ่านไปแล้ว<\/p>/);
-  assert.match(html, /<dt>สถานะ<\/dt><dd>นัดนี้ผ่านไปแล้ว<\/dd>/);
-  assert.match(html, /<h2 id="past-title">นัดนี้ผ่านไปแล้ว<\/h2>/);
+  assert.match(html, /<p class="reg-state past">Past Run<\/p>/);
+  assert.match(html, /<dt>สถานะ<\/dt><dd>จบแล้ว<\/dd>/);
+  assert.match(html, /<h2 id="past-title">Past Run<\/h2>/);
   const s = await state(env, "past-run");
   assert.equal(s.reason, "PAST"); assert.equal(s.open, false); assert.equal(s.past, true);
 });
@@ -66,9 +66,9 @@ test("a page that is over: no sign-up form, button or 'wait for sign-ups' words;
   for (const gone of [/registration-form/, /event-register\.mjs/, /jump-register/, /href="#register"/, /ติดตามประกาศเปิด/, /ลงชื่อไปซ้อม</, /ตอนนี้ปิดลงชื่อ/, /class="reg-count"/, /คนลงชื่อแล้ว/])
     assert.doesNotMatch(html, gone, String(gone));
   assert.match(html, /เปิดแผนที่จุดนัด/); assert.match(html, /href="https:\/\/maps\.app\.goo\.gl\/test"/);
-  assert.match(html, /เข้าห้องพูดคุยของนัดนี้/);
-  assert.match(html, /<dt>จุดนัด<\/dt><dd>จุดนัดสมมติ · เมืองเชียงราย<\/dd>/);
-  assert.match(html, /<a class="button" href="\/events\/#upcoming">ดูนัดถัดไป<\/a>/, "no next meetup in the list: open the Events page");
+  assert.match(html, /เข้าห้องพูดคุย/);
+  assert.match(html, /<dt>จุดนัดพบ<\/dt><dd>จุดนัดสมมติ · เมืองเชียงราย<\/dd>/);
+  assert.match(html, /<a class="button" href="\/events\/">View All Runs<\/a>/, "no next meetup in the list: open the Events page");
 });
 
 test("the way to the next meetup: the soonest one still on the Events list", async () => {
@@ -78,8 +78,8 @@ test("the way to the next meetup: the soonest one still on the Events list", asy
   await make(db, { slug: "next-run", title: "ทดสอบ นัดถัดไป", date: "2027-01-17" });
   clock = Date.parse("2027-01-11T00:00:00+07:00");
   const html = await page(env, "past-run");
-  assert.equal((html.match(/href="\/events\/next-run\/">ดูนัดถัดไป</g) || []).length, 2, "header button and the section below");
-  assert.match(html, /นัดถัดไป <b>ทดสอบ นัดถัดไป<\/b> · อาทิตย์ 17 มกราคม 2027/);
+  assert.equal((html.match(/href="\/events\/next-run\/">ดูรายละเอียด</g) || []).length, 1, "one button, in the section below (Brand Voice V1.0)");
+  assert.match(html, /Next Run <b>ทดสอบ นัดถัดไป<\/b> · อาทิตย์ 17 มกราคม 2027/);
 });
 
 test("over wins over full and over a cut-off set after the day; sign-ups are refused", async () => {
@@ -101,7 +101,7 @@ test("meetups not over yet keep the same page, and the Events list rule is the s
   await make(db, { slug: "closed-run", type: "event", fee: 100 }, { open: false });
   for (const slug of ["open-run", "closed-run"]) {
     const html = await page(env, slug);
-    assert.doesNotMatch(html, /นัดนี้ผ่านไปแล้ว|ดูนัดถัดไป|past-run/, slug);
+    assert.doesNotMatch(html, />Past Run<|View All Runs|past-run/, slug);
     assert.match(html, /<section class="section registration" id="register"/, slug);
     assert.match(html, /event-register\.mjs/, slug);
     assert.notEqual((await state(env, slug)).reason, "PAST");
@@ -110,15 +110,15 @@ test("meetups not over yet keep the same page, and the Events list rule is the s
   const list = async () => (await (await req(env, "/api/events/list")).json()).events.map((e) => e.slug);
   clock = Date.parse("2027-01-10T23:59:58+07:00");
   assert.deepEqual(await list(), ["open-run", "closed-run"]);
-  assert.doesNotMatch(await page(env, "open-run"), /นัดนี้ผ่านไปแล้ว/);
+  assert.doesNotMatch(await page(env, "open-run"), />Past Run</);
   clock = Date.parse("2027-01-10T23:59:59+07:00");
   assert.deepEqual(await list(), [], "leaves the Events list ...");
-  assert.match(await page(env, "open-run"), /นัดนี้ผ่านไปแล้ว/, "... at the same moment the page says it is over");
+  assert.match(await page(env, "open-run"), />Past Run</, "... at the same moment the page says it is over");
 });
 
 test("a page made before the end of the day and read after it: the script says it is over too", () => {
   const js = readFileSync(new URL("../events/event-register.mjs", import.meta.url), "utf8");
   assert.match(js, /s\.reason === "PAST"\) showPast\(\)/);
-  assert.match(js, /"\/events\/#upcoming"/);
+  assert.match(js, /"\/events\/"/);
   assert.match(js, /\.reg-count"\)\?\.remove\(\)/);
 });

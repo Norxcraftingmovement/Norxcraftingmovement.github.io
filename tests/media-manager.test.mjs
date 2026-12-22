@@ -44,38 +44,22 @@ test('JWT requires valid signature, issuer, audience, time, email, and enabled f
  assert.equal(await authorized(fallbackRequest,validFallback,failedFetch),true);
  assert.equal(await authorized(req(admin,{headers:{'CF-Access-Jwt-Assertion':await token({iss:fallbackIssuer},true)}}),validFallback,failedFetch),false);
 });
-test('admin inaccessible without verified login; unrelated routes untouched',async()=>{
+// [Claude] 22 Dec 2026, แมน: "เก็บเป็นไฟล์ เอาหน้าเก่าออก". The old Media Manager page is retired; the public MOVE KIDS poster stays.
+test('old media page needs the owner login, then sends them to the new events manager; upload is gone',async()=>{
  assert.equal((await mediaFetch(req(admin),{},deny)).status,403);
- assert.equal((await mediaFetch(send(),{MEDIA_BUCKET:storage()},deny)).status,403);
  assert.equal(await mediaFetch(req('/cart/'),{},deny),null);
- assert.equal((await mediaFetch(req(admin,{},'https://another.example'),{},permit)).status,403);
+ assert.equal((await mediaFetch(req(admin,{},preview),{},permit)).status,403);
+ const r=await mediaFetch(req(admin),{},permit);assert.equal(r.status,302);assert.equal(r.headers.get('Location'),domain+'/admin/event-manager/');
+ assert.equal((await mediaFetch(req('/admin/media'),{},permit)).headers.get('Location'),domain+'/admin/event-manager/');
+ assert.equal(await mediaFetch(send(),{MEDIA_BUCKET:storage()},permit),null,'upload route removed');
+ assert.equal((await mediaFetch(req(admin,{method:'POST'}),{},permit)).status,405);
 });
-test('demo is read-only; preview cannot upload even with authorization',async()=>{
- const env={MEDIA_DEMO:'1',MEDIA_BUCKET:storage()};
- const page=await mediaFetch(req(admin,{},preview),env,deny);
- assert.equal(page.status,200);assert.match(await page.text(),/โหมดตัวอย่าง/);
- const request=req(upload,{method:'PUT',headers:{Origin:preview,'Content-Type':'image/png'},body:png},preview);
- assert.equal((await mediaFetch(request,env,permit)).status,404);
- assert.equal(env.MEDIA_BUCKET.map.size,0);
-});
-test('private upload validates origin, format, signatures, actual byte length',async()=>{
- const env={MEDIA_BUCKET:storage()};
- assert.equal((await mediaFetch(send(png,'image/png','https://other.example'),env,permit)).status,403);
- assert.equal((await mediaFetch(send('<svg/>','image/svg+xml'),env,permit)).status,415);
- assert.equal((await mediaFetch(send('not an image'),env,permit)).status,415);
- assert.equal((await mediaFetch(send(new Uint8Array(4*1024*1024+1)),env,permit)).status,413);
- assert.equal(env.MEDIA_BUCKET.map.size,0);
-});
-test('authorized upload and public GET/HEAD; no cache; missing storage fails closed',async()=>{
+test('public MOVE KIDS poster still served: GET/HEAD, no cache, missing storage fails closed',async()=>{
  const env={MEDIA_BUCKET:storage()};
  assert.equal((await mediaFetch(req(image),env)).status,404);
- assert.equal((await mediaFetch(send(),env,permit)).status,200);
- assert.equal(env.MEDIA_BUCKET.map.size,1);
- const r=await mediaFetch(req(image),env);
- assert.equal(r.status,200);assert.equal(r.headers.get('content-type'),'image/png');
- assert.equal(r.headers.get('cache-control'),'no-store');assert.equal(r.headers.get('x-content-type-options'),'nosniff');assert.deepEqual(Buffer.from(await r.arrayBuffer()),png);
+ await env.MEDIA_BUCKET.put('events/move-kids-2026/poster',png,{httpMetadata:{contentType:'image/png'}});
+ const r=await mediaFetch(req(image),env);assert.equal(r.status,200);assert.equal(r.headers.get('Content-Type'),'image/png');assert.equal(r.headers.get('Cache-Control'),'no-store');
  const h=await mediaFetch(req(image,{method:'HEAD'}),env);assert.equal(h.status,200);assert.equal(await h.text(),'');
  assert.equal((await mediaFetch(req(image,{method:'PUT'}),env)).status,405);
- assert.equal((await mediaFetch(send(),{},permit)).status,503);
  assert.equal((await mediaFetch(req(image),{})).status,404);
 });
