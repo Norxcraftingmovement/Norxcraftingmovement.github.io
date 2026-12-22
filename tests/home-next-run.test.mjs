@@ -27,7 +27,7 @@ test("homepage: a run with a poster replaces the ended hand-written run in the f
   assert.match(s, /<h2 id="next-h" class="disp2 x" style="[^"]*">ทดสอบ &lt;นัดซ้อม&gt; 12K<\/h2><div class="im"><img src="\/media\/events\/e\/test-run-1220\/poster" alt="โปสเตอร์ ทดสอบ &lt;นัดซ้อม&gt; 12K"/);
   assert.match(s, /class="pic has-poster poster-only"/);
   assert.match(s, /<p class="when">อาทิตย์ 20 ธันวาคม 2026<\/p>/);
-  assert.match(s, /<dt>เข้าร่วม<\/dt><dd>นัดซ้อม · เปิดลงชื่อ<\/dd>/);
+  assert.match(s, /<dt>เข้าร่วม<\/dt><dd>Group Run · เปิดลงชื่อ<\/dd>/);
   assert.match(s, /<a class="btn solid" href="\/events\/test-run-1220\/" data-internal>ดูรายละเอียดและลงชื่อ<\/a>/);
   assert.match(s, /<a class="arrow" href="https:\/\/maps.example.test\/x"/);
   assert.match(s, /<div class="fn-none pad" hidden>/);

@@ -10,7 +10,7 @@ export const KINDS = { trail: "เทรล", road: "ถนน" };
 // Events made before this have no type and count as "event".
 // A third kind (แมน picked layout A, 21 Dec 2026, Jira KAN-20 / LM-1): a run another Chiang Rai group organises.
 // NORX only lists it with a link back to the organiser's own post: no NORX page, no sign-up, no fee guess.
-export const TYPES = { event: "อีเวนต์", practice: "นัดซ้อม", other: "Community Run" };
+export const TYPES = { event: "Event", practice: "Group Run", other: "Community Run" };
 export const typeOf = (c) => (c?.type === "practice" ? "practice" : c?.type === "other" ? "other" : "event");
 export const isOther = (c) => c?.type === "other";
 export const STATUSES = ["draft", "published", "archived"];
@@ -53,7 +53,7 @@ export function cleanContent(raw) {
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) bad("ข้อมูลกิจกรรมไม่ถูกต้อง");
   const c = {};
   c.type = raw.type === undefined || raw.type === null || raw.type === "" ? "event" : raw.type;
-  if (!(c.type in TYPES)) bad("เลือกแบบของนัด: อีเวนต์ นัดซ้อม หรือ Community Run");
+  if (!(c.type in TYPES)) bad("เลือกแบบของนัด: Event, Group Run หรือ Community Run");
   if (c.type === "other") return cleanOther(raw, c);
   c.title = line(raw.title, 120, "ชื่อกิจกรรม", true);
   c.subtitle = line(raw.subtitle, 160, "คำโปรย");
