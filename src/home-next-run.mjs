@@ -5,6 +5,7 @@
 import { longDate, cta, homeRows, safeUrl, card, homeWinner, titleFit, pastRow, PAST_SHOWN, PAST_LEAD, pastMoreText, isOther, otherCard } from "../events/event-view.mjs";
 import { publicList, publicPast, publicCommunity } from "./event-catalog.mjs";
 import { renderCommunity } from "./event-community.mjs";
+import { AFTER_DEMO, wantsAfterDemo } from "./after-demo.mjs"; // TEST ONLY branch
 import { OTHERS_DEMO, wantsOthersDemo } from "./others-demo.mjs";
 
 const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
@@ -155,6 +156,7 @@ export async function livePageFetch(request, env, now = Date.now()) {
   if (url.pathname === "/community/") {
     let cards = [];
     if (env.EVENTS_DB) { try { cards = await publicCommunity(env.EVENTS_DB, now); } catch { cards = []; } }
+    if (wantsAfterDemo(url)) cards = AFTER_DEMO[url.searchParams.get("demo")];
     let out = html;
     try { out = render(html, [], now, show, cards); } catch { out = html; }
     return page(out, asset);

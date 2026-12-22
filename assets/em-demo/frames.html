@@ -1,0 +1,6 @@
+<!doctype html><html lang="th"><head><meta charset="utf-8"><meta name="robots" content="noindex"><title>TEST ONLY phone widths</title>
+<style>body{margin:0;padding:12px;font:13px sans-serif;background:#ddd;display:flex;gap:16px;align-items:flex-start}figure{margin:0}figcaption{margin:0 0 4px;font-weight:700}iframe{border:1px solid #333;background:#fff;display:block}</style></head>
+<body><script>
+const p=new URLSearchParams(location.search), src=p.get("src")||"/community/?demo=after#hosted", h=+(p.get("h")||1150);
+for(const w of (p.get("w")||"390,320").split(",")){const f=document.createElement("figure");f.innerHTML=`<figcaption>${w}px</figcaption>`;const i=document.createElement("iframe");i.width=w;i.height=h;i.src=src;f.append(i);document.body.append(f);}
+</script></body></html>
