@@ -130,3 +130,5 @@ p.f{display:block;margin:12px 0 4px;font-weight:700}
 .em-list .em-group:first-child h3{margin-top:4px}
 .em-list .em-group-none p{margin:0;font-size:14px}
 .em-tag.ended{background:#eeeeea;border-color:#a4a69a;color:#444}
+/* The shared button rule centres content; with a short name the card's lines drifted to the middle. Keep them on the left. */
+.em-list button{justify-content:start}
