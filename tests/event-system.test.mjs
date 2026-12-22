@@ -129,8 +129,8 @@ test("closed sign-up: the page still opens, but nothing invites people to sign u
   const r = await req(env, PROD + "/events/trail-2027-01-10/"); const html = await r.text();
   assert.equal(r.status, 200);
   assert.doesNotMatch(html, /<a class="button" href="#register">/, "no sign-up button at the top");
-  assert.match(html, /<p class="reg-state">ตอนนี้ปิดรับสมัคร<\/p>/);
-  assert.match(html, /<dt>รับสมัคร<\/dt><dd>ตอนนี้ปิดรับสมัคร<\/dd>/, "facts don't promise a closing date");
+  assert.match(html, /<p class="reg-state">ปิดรับสมัครแล้ว<\/p>/);
+  assert.match(html, /<dt>รับสมัคร<\/dt><dd>ปิดรับสมัครแล้ว<\/dd>/, "facts don't promise a closing date");
 });
 
 test("chat room link: shown as a button only when set, https only", async () => {
@@ -140,14 +140,14 @@ test("chat room link: shown as a button only when set, https only", async () => 
   const withChat = await (await req(env, PROD + "/events/with-chat/")).text();
   assert.equal((withChat.match(/href="https:\/\/m\.me\/ch\/TESTROOM\/"[^>]*><svg class="chat-icon"[^]*?<\/svg><span>เข้าห้องพูดคุย</g) || []).length, 2, "info section + after sign-up, each with the Messenger icon");
   const done = withChat.slice(withChat.indexOf('id="registration-success"'));
-  assert.ok(done.indexOf("เข้าห้องพูดคุย") < done.indexOf("เปิดแผนที่จุดนัด"), "after sign-up, the chat room comes first");
-  assert.match(done, /<a class="button outline" href="[^"]*"[^>]*>เปิดแผนที่จุดนัด/, "map is the outlined second button when there is a chat room");
+  assert.ok(done.indexOf("เข้าห้องพูดคุย") < done.indexOf("เปิดแผนที่<"), "after sign-up, the chat room comes first");
+  assert.match(done, /<a class="button outline" href="[^"]*"[^>]*>เปิดแผนที่</, "map is the outlined second button when there is a chat room");
   const info = withChat.slice(withChat.indexOf('class="detail-actions"'), withChat.indexOf('id="register"'));
-  assert.ok(info.indexOf("เข้าห้องพูดคุย") < info.indexOf("เปิดแผนที่จุดนัด"), "info section: chat room first, then map");
+  assert.ok(info.indexOf("เข้าห้องพูดคุย") < info.indexOf("เปิดแผนที่<"), "info section: chat room first, then map");
   assert.match(info, /<a class="button chat"/, "info section: chat room is the main button");
-  assert.match(info, /<a class="button outline" href="[^"]*"[^>]*>เปิดแผนที่จุดนัด/, "info section: map is outlined");
+  assert.match(info, /<a class="button outline" href="[^"]*"[^>]*>เปิดแผนที่</, "info section: map is outlined");
   const noChatPage = await (await req(env, PROD + "/events/no-chat/")).text();
-  assert.match(noChatPage.slice(noChatPage.indexOf('id="registration-success"')), /<a class="button" href="[^"]*"[^>]*>เปิดแผนที่จุดนัด/, "map stays the main button without a chat room");
+  assert.match(noChatPage.slice(noChatPage.indexOf('id="registration-success"')), /<a class="button" href="[^"]*"[^>]*>เปิดแผนที่</, "map stays the main button without a chat room");
   assert.match(withChat, /class="chat-icon"[^>]*><path fill="currentColor"/, "icon takes the button's text colour");
   await make(db, { slug: "line-chat", chatUrl: "https://line.me/R/ti/g/TESTGROUP" });
   await make(db, { slug: "other-chat", chatUrl: "https://chat.example.com/room" });
@@ -193,7 +193,7 @@ test("practice run: short sign-up form, practice wording, no fee; older events s
   const old = await make(db, { slug: "old-event" }); assert.equal(old.content.type, "event", "no type = full event");
   await assert.rejects(cat.adminCreate(db, "t", { slug: "bad-type", content: content({ type: "party" }) }, NOW), /Event, Group Run หรือ Community Run/);
   const html = await (await req(env, PROD + "/events/practice-run/")).text();
-  assert.match(html, /data-type="practice"/); assert.match(html, /<h2 id="register-title">ลงชื่อไปซ้อม<\/h2>/);
+  assert.match(html, /data-type="practice"/); assert.match(html, /<h2 id="register-title">ลงชื่อเข้าร่วม<\/h2>/);
   assert.doesNotMatch(html, /name="age"|name="experience"|name="termsAccepted"|ค่าสมัคร/);
   assert.match(html, /name="safetyAccepted"/); assert.match(html, />ลงชื่อ<\/button>/);
   const form = html.slice(html.indexOf('id="register"'));
@@ -249,12 +249,12 @@ test("food and places to stay near the meet point (แมน picked list B): nea
   assert.match(sec, /<h2 id="nearby">Local Guide<\/h2><p class="near-lead">ร้านอาหาร คาเฟ่ และที่พักใกล้จุดนัดพบ<\/p>/, "section name and line (แมน, 22 Dec 2026)");
   assert.ok(sec.indexOf("ร้านสมมติไกล") < sec.indexOf("กาแฟไม่มีพิกัด"), "nearest first, places without a pin last");
   assert.match(sec, /ที่พักสมมติใกล้ &lt;x&gt;/, "names are escaped");
-  assert.match(sec, /ประมาณ 0\.3 กม\. จากจุดนัด/);
-  assert.match(sec, /maps\/dir\/\?api=1&amp;origin=19\.897816,99\.619293&amp;destination=19\.9,99\.62"[^>]*>เส้นทางจากจุดนัด/);
+  assert.match(sec, /ประมาณ 0\.3 กม\. จากจุดนัดพบ/);
+  assert.match(sec, /maps\/dir\/\?api=1&amp;origin=19\.897816,99\.619293&amp;destination=19\.9,99\.62"[^>]*>เส้นทางจากจุดนัดพบ/);
   assert.match(sec, /แหล่งข้อมูล: <a href="https:\/\/www\.example\.com\/far"[^>]*>example\.com<\/a> · ตรวจ 18 ธ\.ค\. 2026/);
-  assert.match(sec, /ดูที่พักรอบจุดนัด/);
+  assert.match(sec, /ดูที่พักรอบจุดนัดพบ/);
   // Both parts open a pin exactly on the meet point, in Google's own URL format (แมน: "จุดนัดมันคือจุดที่คนต้องไปรวมตัว นายจะมั่วไม่ได้").
-  assert.match(sec, /href="https:\/\/www\.google\.com\/maps\/search\/\?api=1&amp;query=19\.897816,99\.619293" target="_blank" rel="noopener noreferrer">ดูที่พักรอบจุดนัด/);
+  assert.match(sec, /href="https:\/\/www\.google\.com\/maps\/search\/\?api=1&amp;query=19\.897816,99\.619293" target="_blank" rel="noopener noreferrer">ดูที่พักรอบจุดนัดพบ/);
   assert.match(sec, /href="https:\/\/www\.google\.com\/maps\/search\/\?api=1&amp;query=19\.897816,99\.619293" target="_blank" rel="noopener noreferrer">ดูร้านอาหารรอบจุดนัด/);
   assert.doesNotMatch(sec, /maps\/search\/[^?"]*\/@/, "no @lat,lng search links: Google's app can ignore them");
   assert.ok(sec.indexOf('data-group="eat"') < sec.indexOf('data-group="stay"'), "ที่กิน part first, then ที่พัก (แมน: ที่กินส่วนที่กิน ที่พักส่วนที่พักสิ)");
@@ -300,7 +300,7 @@ test("NORX place library (แมน: สร้างตามแบบนี้)
   assert.doesNotMatch(sec, /[→←↗↓]/);
   const own = nearbySection({ meetPoint: meet, nearby: [{ kind: "food", name: "ร้านแนะนำ", point: at(9) }] }, lib);
   assert.equal((own.match(/ร้านแนะนำ</g) || []).length, 1, "a place entered for this meetup is not listed twice");
-  assert.match(nearbySection({ meetPoint: meet }, []), /ยังไม่มีที่กินที่ NORX ตรวจแล้วรอบจุดนัดนี้[\s\S]*ยังไม่มีที่พักที่ NORX ตรวจแล้วรอบจุดนัดนี้/, "empty library: Google Maps buttons only");
+  assert.match(nearbySection({ meetPoint: meet }, []), /ยังไม่มีที่กินที่ NORX ตรวจแล้วรอบจุดนัดพบนี้[\s\S]*ยังไม่มีที่พักที่ NORX ตรวจแล้วรอบจุดนัดพบนี้/, "empty library: Google Maps buttons only");
   assert.equal(nearbySection({}, lib), "", "no meet point, no note, no places: nothing");
   for (const p of PLACES) {
     assert.match(p.id, /^[a-z0-9-]+$/); assert.ok(p.kind in cat.NEARBY_KINDS); assert.ok(p.name);
