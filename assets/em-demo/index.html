@@ -21,6 +21,7 @@
   <div class="em-live-row"><span id="reg-word">รับสมัคร</span><strong id="reg-status"></strong><button type="button" class="small" id="open">เปิดรับสมัคร</button><button type="button" class="secondary small" id="close">ปิดรับสมัคร</button></div>
 </div>
 
+<div class="em-fold-box" id="fold-box" hidden><p class="muted small-note">นัดนี้จบแล้ว ข้อมูลนัด ข้อ 1 ถึง 8 พับเก็บไว้ ไม่ต้องแก้ก็ได้ ถ้าต้องแก้ เช่น พิมพ์ผิด กดปุ่มนี้</p><button type="button" class="secondary" id="fold" aria-controls="form" aria-expanded="false">แก้ข้อมูลนัด ข้อ 1 ถึง 8</button></div>
 <form id="form" novalidate autocomplete="off">
 <fieldset><legend>1. ข้อมูลหลัก</legend>
   <p class="f">แบบของนัด</p><div class="em-radio" role="radiogroup" aria-label="แบบของนัด"><label><input type="radio" name="type" value="event" checked> อีเวนต์</label><label><input type="radio" name="type" value="practice"> นัดซ้อม</label><label><input type="radio" name="type" value="other"> Community Run</label></div>
@@ -93,7 +94,7 @@
   <span id="cover-status" class="muted" role="status"></span>
 </fieldset>
 
-<fieldset class="em-after" id="after-box" hidden><legend>9. หลังจบนัด · ขึ้นหน้า Community</legend>
+<fieldset class="em-after" id="after-box" hidden><legend id="after-legend">9. หลังจบนัด · ขึ้นหน้า Community</legend>
   <p class="muted small-note">ใส่รูป เรื่องเล่า และลิงก์ แล้วกด "ขึ้นหน้า Community" การ์ดจะไปอยู่ในส่วน RUNS WE HOSTED ของหน้า Community นัดใหม่สุดอยู่บน</p>
   <p class="muted small-note" id="after-wait" hidden></p>
   <div id="after-fields">

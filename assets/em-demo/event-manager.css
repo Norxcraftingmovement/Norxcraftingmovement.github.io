@@ -157,3 +157,8 @@ p.f{display:block;margin:12px 0 4px;font-weight:700}
 @media (min-width:861px){.em-photos li{grid-template-columns:96px minmax(0,1fr)}.em-photos img{width:96px;height:120px}}
 /* Phones keep the tap "hover" on whatever button ends up under the finger after a photo moves: no tint there. */
 @media (hover:none){.em-photos button.secondary:hover:not(:disabled){background:var(--paper);border-color:#a7a397}.em-photos button.danger-text:hover:not(:disabled){background:var(--paper);border-color:#cda59e}}
+/* Finished meetups: details 1 to 8 folded under one button, section 9 first. */
+.em-fold-box{margin:16px 0;padding:12px;border:1px dashed #a7a397;border-radius:8px;background:#fbfaf6}
+.em-fold-box p{margin:0 0 8px}
+.em-fold-box button{width:100%;min-height:48px}
+.em-folded #form,.em-folded #poster-box,.em-folded #cover-box{display:none}
