@@ -10,7 +10,7 @@ concurrency:
   cancel-in-progress: true
 jobs:
   node-tests:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
@@ -19,10 +19,12 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      - name: Regenerate admin assets in isolated checkout
+        run: node scripts/build-orders-admin-assets.mjs
       - name: All repository tests
         run: node --test tests/*.test.mjs
   browser-fixture:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
@@ -35,6 +37,8 @@ jobs:
         run: |
           npm install --prefix "$RUNNER_TEMP/norx-qa" --no-save --ignore-scripts playwright@1.56.1
           "$RUNNER_TEMP/norx-qa/node_modules/.bin/playwright" install --with-deps chromium
+      - name: Regenerate admin assets in isolated checkout
+        run: node scripts/build-orders-admin-assets.mjs
       - name: Event Manager synthetic browser QA
         env:
           QA_PLAYWRIGHT: ${{ runner.temp }}/norx-qa/node_modules/playwright/index.mjs
