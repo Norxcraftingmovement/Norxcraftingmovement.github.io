@@ -1,0 +1,48 @@
+# [ChatGPT] Only the existing QA branch with its own Cloudflare Auto Build disabled.
+name: NORX Staging Dry Run
+on:
+  push:
+    branches: ['codex/admin-qa-1222']
+permissions:
+  contents: read
+concurrency:
+  group: staging-dryrun-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  check:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/codex/admin-qa-1222'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Repository preflight (including secret scan)
+        env:
+          BASE_SHA: ${{ github.event.before }}
+        run: node scripts/preflight.mjs --base "$BASE_SHA"
+      - name: Security regression tests
+        run: node --test tests/staging-ci-dryrun.test.mjs tests/website-staging-config.test.mjs
+      - name: Generate synthetic configs only
+        run: node scripts/staging-ci-dryrun.mjs
+      - name: Build local assets
+        run: |
+          node scripts/build-orders-admin-assets.mjs
+          node scripts/build-staging-storefront.mjs
+      - name: Install pinned Wrangler in isolated runner directory
+        run: npm install --prefix "$RUNNER_TEMP/norx-wrangler" --no-save wrangler@4.168.0
+      - name: Bundle only (no token, no upload)
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/norx-empty-home"
+          for config in orders orders-public staging-storefront; do
+            env -i PATH="$PATH" HOME="$RUNNER_TEMP/norx-empty-home" CI=true WRANGLER_SEND_METRICS=false \
+              node "$RUNNER_TEMP/norx-wrangler/node_modules/wrangler/bin/wrangler.js" deploy --dry-run \
+              --config ".staging/ci-dryrun/wrangler.$config.jsonc" \
+              --outdir "$RUNNER_TEMP/norx-bundle/$config"
+          done
