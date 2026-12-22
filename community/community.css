@@ -257,4 +257,6 @@ a.tile:focus-visible{outline:3px solid #b04922;outline-offset:3px}
 @media(max-width:660px){.see-all .cta{width:100%;max-width:none}}
 /* [Claude] Cards from /admin (22 Dec 2026): on wider screens the last photos fill the row when the count after the
    two big photos does not split into threes, so a card never ends with an empty cell. Phones keep the swipe row. */
-@media (min-width:661px){.run-gallery figure.half{grid-column:span 3;aspect-ratio:3/2}.run-gallery figure.full{grid-column:span 6;aspect-ratio:2/1}}
+@media (min-width:661px){.run-gallery figure.half{grid-column:span 3;aspect-ratio:3/2}.run-gallery figure.full{grid-column:span 6;aspect-ratio:3/2}}
+/* Cards from /admin (แมน 22 ธ.ค. "รูปบนคอม ทำไมโดนหั่นหัว"): crop from the upper part of each photo, where faces usually are. Hand-written cards keep their own crop. */
+.run[data-from=admin] .run-gallery img{object-position:50% 25%}
