@@ -4,7 +4,7 @@ export const $ = (id) => document.getElementById(id);
 const now = () => new Date().toISOString();
 const db = [
   { id: 1, slug: "group-2027-01-10", status: "published", registrationOpen: false, capacity: null, hasPoster: false, hasCover: false, registrations: 0, startsAt: "2027-01-10T06:30:00+07:00", updatedAt: now(),
-    content: { type: "other", kind: "", title: "DOITUNG 5K MORNING RUN", organizer: "GOOD 2 RUNN", sourceUrl: "https://www.facebook.com/share/p/1CbK7AyazX/", organizerUrl: "", date: "2027-01-10", startTime: "06:30", endTime: "08:15", distanceKm: 5, fee: 150, place: "สวนแม่ฟ้าหลวง ดอยตุง", area: "", joinHow: "สมัครผ่านลิงก์ฟอร์มในโพสต์ของผู้จัด รับ 30 คน", note: "", checked: "2026-12-21" } },
+    content: { type: "other", kind: "", title: "DOITUNG 5K MORNING RUN", organizer: "GOOD 2 RUNN", sourceUrl: "https://www.facebook.com/share/p/1CbK7AyazX/", organizerUrl: "", date: "2027-01-10", startTime: "06:30", endTime: "08:15", distanceKm: 5, fee: 150, place: "สวนแม่ฟ้าหลวง ดอยตุง", area: "", joinHow: "สมัครผ่านลิงก์ฟอร์มในโพสต์ รับ 30 คน", note: "", checked: "2026-12-21" } },
   { id: 2, slug: "trail-2027-02-07", status: "draft", registrationOpen: false, capacity: 40, hasPoster: false, hasCover: false, registrations: 0, startsAt: "2027-02-07T06:30:00+07:00", updatedAt: now(),
     content: { type: "practice", kind: "trail", title: "นัดซ้อมสมมติ", date: "2027-02-07", meetTime: "06:00", startTime: "06:30", schedule: [], bringItems: [], nearby: [] } },
 ];
