@@ -138,12 +138,12 @@ test("chat room link: shown as a button only when set, https only", async () => 
   await make(db, { slug: "with-chat", chatUrl: "https://m.me/ch/TESTROOM/", mapUrl: "https://maps.example.com/meet" });
   await make(db, { slug: "no-chat", mapUrl: "https://maps.example.com/meet" });
   const withChat = await (await req(env, PROD + "/events/with-chat/")).text();
-  assert.equal((withChat.match(/href="https:\/\/m\.me\/ch\/TESTROOM\/"[^>]*><svg class="chat-icon"[^]*?<\/svg><span>เข้าห้องพูดคุยของนัดนี้</g) || []).length, 2, "info section + after sign-up, each with the Messenger icon");
+  assert.equal((withChat.match(/href="https:\/\/m\.me\/ch\/TESTROOM\/"[^>]*><svg class="chat-icon"[^]*?<\/svg><span>เข้าห้องพูดคุย</g) || []).length, 2, "info section + after sign-up, each with the Messenger icon");
   const done = withChat.slice(withChat.indexOf('id="registration-success"'));
-  assert.ok(done.indexOf("เข้าห้องพูดคุยของนัดนี้") < done.indexOf("เปิดแผนที่จุดนัด"), "after sign-up, the chat room comes first");
+  assert.ok(done.indexOf("เข้าห้องพูดคุย") < done.indexOf("เปิดแผนที่จุดนัด"), "after sign-up, the chat room comes first");
   assert.match(done, /<a class="button outline" href="[^"]*"[^>]*>เปิดแผนที่จุดนัด/, "map is the outlined second button when there is a chat room");
   const info = withChat.slice(withChat.indexOf('class="detail-actions"'), withChat.indexOf('id="register"'));
-  assert.ok(info.indexOf("เข้าห้องพูดคุยของนัดนี้") < info.indexOf("เปิดแผนที่จุดนัด"), "info section: chat room first, then map");
+  assert.ok(info.indexOf("เข้าห้องพูดคุย") < info.indexOf("เปิดแผนที่จุดนัด"), "info section: chat room first, then map");
   assert.match(info, /<a class="button chat"/, "info section: chat room is the main button");
   assert.match(info, /<a class="button outline" href="[^"]*"[^>]*>เปิดแผนที่จุดนัด/, "info section: map is outlined");
   const noChatPage = await (await req(env, PROD + "/events/no-chat/")).text();
@@ -155,7 +155,7 @@ test("chat room link: shown as a button only when set, https only", async () => 
   const otherChat = await (await req(env, PROD + "/events/other-chat/")).text();
   assert.equal((lineChat.match(/class="chat-icon"/g) || []).length, 2, "LINE link gets the LINE icon");
   assert.doesNotMatch(otherChat, /chat-icon/, "other apps: text only");
-  assert.match(otherChat, /เข้าห้องพูดคุยของนัดนี้/);
+  assert.match(otherChat, /เข้าห้องพูดคุย/);
   const noChat = await (await req(env, PROD + "/events/no-chat/")).text();
   assert.doesNotMatch(noChat, /เข้าห้องพูดคุย/);
   for (const bad of ["javascript:alert(1)", "http://m.me/ch/x", "https://u:p@m.me/x", "not a link"])
@@ -182,7 +182,7 @@ test("things to bring: ticked items show as a list, the free text follows, unkno
   const html = await (await req(env, PROD + "/events/bring-list/")).text();
   assert.match(html, /<ul class="bring"><li>เป้น้ำหรือขวดน้ำ<\/li><li>ไฟฉายคาดหัว<\/li><li>น้ำอย่างน้อย 500 ml<\/li><\/ul>/);
   const old = await (await req(env, PROD + "/events/bring-old/")).text();
-  assert.match(old, /<h3>สิ่งที่ต้องเตรียม<\/h3><p>ข้อความเดิมแบบพิมพ์<\/p>/, "older events keep their typed text");
+  assert.match(old, /<h3>What to Bring<\/h3><p>ข้อความเดิมแบบพิมพ์<\/p>/, "older events keep their typed text");
   await assert.rejects(cat.adminCreate(db, "t", { slug: "bring-bad", content: content({ bringItems: ["rocket"] }) }, NOW), /สิ่งที่ต้องเตรียม/);
 });
 
@@ -191,7 +191,7 @@ test("practice run: short sign-up form, practice wording, no fee; older events s
   const ev = await make(db, { slug: "practice-run", type: "practice", fee: 300, feeNote: "ค่าสมัครสมมติ", partner: "แบรนด์สมมติ", bringItems: ["water", "headlamp"], bring: "น้ำอย่างน้อย 500 ml" });
   assert.equal(ev.content.type, "practice"); assert.equal(ev.content.fee, 0); assert.equal(ev.content.feeNote, ""); assert.equal(ev.content.partner, "");
   const old = await make(db, { slug: "old-event" }); assert.equal(old.content.type, "event", "no type = full event");
-  await assert.rejects(cat.adminCreate(db, "t", { slug: "bad-type", content: content({ type: "party" }) }, NOW), /อีเวนต์ นัดซ้อม หรือ Community Run/);
+  await assert.rejects(cat.adminCreate(db, "t", { slug: "bad-type", content: content({ type: "party" }) }, NOW), /Event, Group Run หรือ Community Run/);
   const html = await (await req(env, PROD + "/events/practice-run/")).text();
   assert.match(html, /data-type="practice"/); assert.match(html, /<h2 id="register-title">ลงชื่อไปซ้อม<\/h2>/);
   assert.doesNotMatch(html, /name="age"|name="experience"|name="termsAccepted"|ค่าสมัคร/);
@@ -204,7 +204,7 @@ test("practice run: short sign-up form, practice wording, no fee; older events s
   assert.match(css, /#registration-success \.button\.outline \{ background: transparent/, "the map is an outlined second button");
   assert.match(css, /#registration-success \.success-back \{[^}]*text-decoration: underline/, "sign up another is a text link");
 
-  assert.match(html, /<h3>สิ่งที่ต้องเตรียม<\/h3><ul class="bring"><li>เป้น้ำหรือขวดน้ำ<\/li><li>ไฟฉายคาดหัว<\/li><li>น้ำอย่างน้อย 500 ml<\/li><\/ul>/, "a practice run keeps its things-to-bring list");
+  assert.match(html, /<h3>What to Bring<\/h3><ul class="bring"><li>เป้น้ำหรือขวดน้ำ<\/li><li>ไฟฉายคาดหัว<\/li><li>น้ำอย่างน้อย 500 ml<\/li><\/ul>/, "a practice run keeps its things-to-bring list");
   const full = await (await req(env, PROD + "/events/old-event/")).text();
   assert.match(full, /data-type="event"/); assert.match(full, /name="age"/); assert.match(full, />ส่งใบสมัคร<\/button>/);
   const short = { key: crypto.randomUUID(), fullName: "ทดสอบ ซ้อม", phone: "0800000000", emergencyName: "ผู้ติดต่อ สมมติ", emergencyPhone: "0800000001", safetyAccepted: true, mediaConsent: true };
@@ -240,7 +240,7 @@ test("sign-up count: shown on the event page and in the list from the first pers
 test("food and places to stay near the meet point (แมน picked list B): nearest first, straight-line distance, hidden when empty", async () => {
   const { env, db } = setup();
   await make(db, { slug: "no-nearby" });
-  assert.doesNotMatch(await (await req(env, PROD + "/events/no-nearby/")).text(), /ที่กิน ที่พัก ใกล้จุดนัด/, "nothing shows until places or a note are added");
+  assert.doesNotMatch(await (await req(env, PROD + "/events/no-nearby/")).text(), /Eat &amp; Stay Nearby/, "nothing shows until places or a note are added");
   await make(db, { slug: "with-nearby", meetPoint: "19.8978160, 99.6192928", nearbyNote: "ค้างคืนที่ลานกางเต็นท์ได้",
     nearby: [{ kind: "food", name: "ร้านสมมติไกล", point: "19.95, 99.65", source: "https://www.example.com/far", checked: "2026-12-18" },
       { kind: "stay", name: "ที่พักสมมติใกล้ <x>", point: "(19.9, 99.62)", note: "ถามห้องก่อน" }, { kind: "cafe", name: "กาแฟไม่มีพิกัด" }] });

@@ -47,7 +47,7 @@ test("event page: share button, card script and the page's own facts only", asyn
   const d = JSON.parse(raw[1]);
   assert.equal(d.title, "ทดสอบ เทรล <ปีใหม่>");
   assert.equal(d.url, PROD + "/events/practice-run/"); assert.equal(d.show, "norxcraftingmovement.com/events/practice-run/");
-  assert.equal(d.label, "นัดซ้อม · Trail"); assert.equal(d.cta, "ลงชื่อไปซ้อมที่เว็บ NORX");
+  assert.equal(d.label, "Group Run · Trail"); assert.equal(d.cta, "ลงชื่อไปซ้อมที่เว็บ NORX");
   assert.equal(d.km, 12); assert.equal(d.elev, 400); assert.equal(d.time, "นัดพบ 05:45 น. · ออกวิ่ง 06:00 น.");
   for (const secret of ["คนลงชื่อ", "0812345678", "0898765432", "ผู้ติดต่อ"]) assert.ok(!raw[1].includes(secret), "no sign-up details on the card: " + secret);
   assert.doesNotMatch(html, /→|←|↗|↓/, "no arrows");
