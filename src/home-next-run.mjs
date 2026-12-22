@@ -2,8 +2,9 @@
 // Why: link previews, Google and slow phones read the first HTML before events-live.mjs runs (18 Dec 2026: "/" still said MOVE KIDS 13 Dec).
 // How: the Worker takes the static page and writes the back-office event into it with the same words and layout as events-live.mjs
 // (shared module events/event-view.mjs). If anything is missing or the database can't be read, the static page goes out unchanged.
-import { longDate, cta, homeRows, safeUrl, card, homeWinner, titleFit, pastRow, PAST_SHOWN, PAST_LEAD, pastMoreText } from "../events/event-view.mjs";
+import { longDate, cta, homeRows, safeUrl, card, homeWinner, titleFit, pastRow, PAST_SHOWN, PAST_LEAD, pastMoreText, isOther, otherCard } from "../events/event-view.mjs";
 import { publicList, publicPast } from "./event-catalog.mjs";
+import { OTHERS_DEMO, wantsOthersDemo } from "./others-demo.mjs";
 
 const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 /** HTML text version of the h(tag, attrs, ...kids) helper used by the browser. */
@@ -75,6 +76,7 @@ export function renderHome(html, list, now, show) {
   if (!sec) return html;
   const staticUntil = Date.parse((sec.text.match(/<section id="next"[^>]*\sdata-until="([^"]*)"/) || [])[1] || "");
   let out = null;
+  list = list.filter((ev) => !isOther(ev)); // the homepage Next Run is always a NORX run
   if (show === "none") out = emptyHomeSection(sec.text);
   else {
     const win = homeWinner(list, staticUntil, false, now);
@@ -86,6 +88,9 @@ export function renderHome(html, list, now, show) {
 
 /** Whole Events page: back-office cards first, ended hand-written cards hidden (mirrors events-live.mjs and the page's inline script). */
 export function renderEvents(html, list, now, show) {
+  const others = list.filter((ev) => isOther(ev) && Date.parse(ev.showUntil) > now);
+  html = renderOthers(html, show === "none" ? [] : others);
+  list = list.filter((ev) => !isOther(ev));
   const sec = section(html, "upcoming");
   if (!sec) return html;
   let s = sec.text, left = 0;
@@ -106,6 +111,17 @@ export function renderEvents(html, list, now, show) {
     s = s.replace(/<div class="ev-none"\s+hidden>/, '<div class="ev-none">').replace(/<section id="upcoming" class="([^"]*)"/, (m, cl) => '<section id="upcoming" class="' + (cl.includes("is-empty") ? cl : cl + " is-empty") + '"');
   }
   return html.slice(0, sec.start) + s + html.slice(sec.end);
+}
+
+/** Events page #others: runs other Chiang Rai groups organise (layout A, แมน 21 Dec 2026). Hidden while there are none. */
+export function renderOthers(html, others) {
+  const sec = section(html, "others");
+  if (!sec || !others.length) return html;
+  let s = one(sec.text, /<div class="others-list"><\/div>/, () => '<div class="others-list">' + others.map((ev) => otherCard(ev, hs).html).join("") + "</div>");
+  s = s && one(s, /(<section id="others"[^>]*?)\shidden>/, (m, a) => a + ">");
+  if (!s) return html;
+  const out = html.slice(0, sec.start) + s + html.slice(sec.end);
+  return one(out, /<a href="#others" data-others hidden>/, () => '<a href="#others" data-others>') || out;
 }
 
 /** Events page "กิจกรรมที่ผ่านมา" (#past): meetups from /admin whose day has ended, newest first (แมน, 22 Dec 2026).
@@ -142,6 +158,7 @@ export async function livePageFetch(request, env, now = Date.now()) {
   // Past meetups for the Events page; if they can't be read, the section stays as the static page.
   let past = [];
   if (url.pathname === "/events/" && env.EVENTS_DB) { try { past = await publicPast(env.EVENTS_DB, now); } catch { past = []; } }
+  if (list && wantsOthersDemo(url)) list = [...list, OTHERS_DEMO];
   let out = html;
   if (list) { try { out = render(html, list, now, show, past); } catch { out = html; } }
   const headers = new Headers(asset.headers);

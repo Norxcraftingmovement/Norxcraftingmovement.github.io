@@ -191,7 +191,7 @@ test("practice run: short sign-up form, practice wording, no fee; older events s
   const ev = await make(db, { slug: "practice-run", type: "practice", fee: 300, feeNote: "ค่าสมัครสมมติ", partner: "แบรนด์สมมติ", bringItems: ["water", "headlamp"], bring: "น้ำอย่างน้อย 500 ml" });
   assert.equal(ev.content.type, "practice"); assert.equal(ev.content.fee, 0); assert.equal(ev.content.feeNote, ""); assert.equal(ev.content.partner, "");
   const old = await make(db, { slug: "old-event" }); assert.equal(old.content.type, "event", "no type = full event");
-  await assert.rejects(cat.adminCreate(db, "t", { slug: "bad-type", content: content({ type: "party" }) }, NOW), /อีเวนต์ หรือ นัดซ้อม/);
+  await assert.rejects(cat.adminCreate(db, "t", { slug: "bad-type", content: content({ type: "party" }) }, NOW), /อีเวนต์ นัดซ้อม หรือ Community Run/);
   const html = await (await req(env, PROD + "/events/practice-run/")).text();
   assert.match(html, /data-type="practice"/); assert.match(html, /<h2 id="register-title">ลงชื่อไปซ้อม<\/h2>/);
   assert.doesNotMatch(html, /name="age"|name="experience"|name="termsAccepted"|ค่าสมัคร/);
