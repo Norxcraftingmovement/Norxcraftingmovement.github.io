@@ -240,12 +240,13 @@ test("sign-up count: shown on the event page and in the list from the first pers
 test("food and places to stay near the meet point (แมน picked list B): nearest first, straight-line distance, hidden when empty", async () => {
   const { env, db } = setup();
   await make(db, { slug: "no-nearby" });
-  assert.doesNotMatch(await (await req(env, PROD + "/events/no-nearby/")).text(), /Eat &amp; Stay Nearby/, "nothing shows until places or a note are added");
+  assert.doesNotMatch(await (await req(env, PROD + "/events/no-nearby/")).text(), /Local Guide/, "nothing shows until places or a note are added");
   await make(db, { slug: "with-nearby", meetPoint: "19.8978160, 99.6192928", nearbyNote: "ค้างคืนที่ลานกางเต็นท์ได้",
     nearby: [{ kind: "food", name: "ร้านสมมติไกล", point: "19.95, 99.65", source: "https://www.example.com/far", checked: "2026-12-18" },
       { kind: "stay", name: "ที่พักสมมติใกล้ <x>", point: "(19.9, 99.62)", note: "ถามห้องก่อน" }, { kind: "cafe", name: "กาแฟไม่มีพิกัด" }] });
   const page = await (await req(env, PROD + "/events/with-nearby/")).text();
   const sec = page.slice(page.indexOf('id="nearby-section"'), page.indexOf("</section>", page.indexOf('id="nearby-section"')));
+  assert.match(sec, /<h2 id="nearby">Local Guide<\/h2><p class="near-lead">ร้านอาหาร คาเฟ่ และที่พักใกล้จุดนัดพบ<\/p>/, "section name and line (แมน, 22 Dec 2026)");
   assert.ok(sec.indexOf("ร้านสมมติไกล") < sec.indexOf("กาแฟไม่มีพิกัด"), "nearest first, places without a pin last");
   assert.match(sec, /ที่พักสมมติใกล้ &lt;x&gt;/, "names are escaped");
   assert.match(sec, /ประมาณ 0\.3 กม\. จากจุดนัด/);
