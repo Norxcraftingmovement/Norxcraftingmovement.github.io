@@ -428,7 +428,16 @@ function previewCard() {
 function previewMode(desk) {
   $("pv-phone").setAttribute("aria-pressed", String(!desk)); $("pv-desk").setAttribute("aria-pressed", String(desk));
   $("pv-view").classList.toggle("desk", desk);
+  previewFit();
 }
+// Computer view: a 1200 px wide page shrunk to fit the screen, so it reads like a computer without sideways scrolling.
+function previewFit() {
+  const view = $("pv-view"), f = $("pv-frame");
+  if (!view.classList.contains("desk")) { f.style.transform = ""; f.style.height = ""; return; }
+  const k = Math.min(1, view.clientWidth / 1200);
+  f.style.transform = k < 1 ? "scale(" + k + ")" : ""; f.style.height = view.clientHeight / k + "px";
+}
+addEventListener("resize", () => { if ($("after-preview").open) previewFit(); });
 $("after-preview-btn").onclick = () => {
   if (!current || !after) return;
   const css = PREVIEW_CSS.map((h) => '<link rel="stylesheet" href="' + SITE + h + '">').join("");
