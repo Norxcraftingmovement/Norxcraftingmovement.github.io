@@ -255,3 +255,6 @@ a.tile:focus-visible{outline:3px solid #b04922;outline-offset:3px}
 .see-all p{margin:0;font-size:16px;line-height:1.6;color:#d6d3c9}
 .community-page .section-head h1{font-size:clamp(43px,5.5vw,78px);line-height:.96;letter-spacing:-.055em;margin:10px 0 0;font-weight:900}
 @media(max-width:660px){.see-all .cta{width:100%;max-width:none}}
+/* [Claude] Cards from /admin (22 Dec 2026): on wider screens the last photos fill the row when the count after the
+   two big photos does not split into threes, so a card never ends with an empty cell. Phones keep the swipe row. */
+@media (min-width:661px){.run-gallery figure.half{grid-column:span 3;aspect-ratio:3/2}.run-gallery figure.full{grid-column:span 6;aspect-ratio:2/1}}

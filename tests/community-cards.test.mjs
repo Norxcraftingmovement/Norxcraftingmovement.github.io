@@ -177,3 +177,11 @@ test("wrangler: /community/ runs the Worker first so the cards are in the first 
   const w = readFileSync(new URL("../wrangler.jsonc", import.meta.url), "utf8");
   assert.match(w, /"\/community\/"/);
 });
+
+test("desktop grid: leftover photos fill the last row (no empty cell); phones keep the swipe row", () => {
+  const shape = (n) => (communityCard({ slug: "x", title: "t", date: "2026-12-20", photos: Array.from({ length: n }, (_, i) => ({ url: "/p" + i })) }).match(/<figure( class="\w+")?/g) || [])
+    .map((x) => (x.includes("full") ? "F" : x.includes("half") ? "H" : ".")).join("");
+  assert.deepEqual([1, 2, 3, 4, 5, 6, 7, 8, 10].map(shape), [".", "..", "..F", "....", ".....", ".....F", ".....HH", "........", "........HH"]);
+  const css = readFileSync(new URL("../community/community.css", import.meta.url), "utf8");
+  assert.match(css, /@media \(min-width:661px\)\{\.run-gallery figure\.half\{[^}]+\}\.run-gallery figure\.full\{[^}]+\}\}/);
+});

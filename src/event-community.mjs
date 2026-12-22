@@ -26,10 +26,14 @@ export function communityCard(ev) {
   const credit = ev.credit ? '<p class="run-credit">ภาพ: ' + esc(ev.credit) + "</p>" : "";
   const photos = ev.photos || [];
   const name = String(ev.title || "").trim();
+  // Desktop grid: two big photos, then rows of three. Leftovers fill their row (see community.css). n1, n2 and n4 keep
+  // the hand-written cards' own layout.
+  const rest = photos.length - 2, left = photos.length > 4 || photos.length === 3 ? rest % 3 : 0;
+  const fit = (i) => (left === 1 && i === photos.length - 1 ? ' class="full"' : left === 2 && i >= photos.length - 2 ? ' class="half"' : "");
   const figures = photos.map((p, i) => {
     const alt = p.alt || "ภาพจาก " + name + " รูปที่ " + (i + 1);
     const wh = p.w && p.h ? ' width="' + p.w + '" height="' + p.h + '"' : "";
-    return '<figure><a class="zoom" href="' + esc(p.url) + '" aria-label="ดูภาพเต็ม: ' + esc(alt) + '"><img src="' + esc(p.url) + '" sizes="(max-width:660px) 78vw, ' + (i < 2 ? "33vw" : "22vw") + '"' + wh
+    return "<figure" + fit(i) + '><a class="zoom" href="' + esc(p.url) + '" aria-label="ดูภาพเต็ม: ' + esc(alt) + '"><img src="' + esc(p.url) + '" sizes="(max-width:660px) 78vw, ' + (i < 2 ? "33vw" : "22vw") + '"' + wh
       + ' alt="' + esc(alt) + '" loading="lazy" decoding="async"></a></figure>';
   }).join("");
   return '<article class="run" id="run-' + esc(ev.slug) + '" data-from="admin"><div class="run-info"><span class="mono">' + when + "</span><h3>" + esc(cardTitle(name)) + "</h3>"
