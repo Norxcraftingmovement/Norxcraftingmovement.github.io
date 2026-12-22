@@ -157,7 +157,7 @@ export default {
     if (media) return media;
     const click = await clickFetch(request, env);
     if (click) return click;
-    const live = await livePageFetch(request, env); // "/" and "/events/": first HTML shows the current run (18 Dec 2026)
+    const live = await livePageFetch(request, env); // "/", "/events/" and "/community/": first HTML shows the current run, past runs and the cards from /admin
     if (live) return live;
     const central = await eventPublicFetch(request, env); // event system round 1 (central events table)
     if (central) return central;

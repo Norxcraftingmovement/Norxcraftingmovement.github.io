@@ -3,7 +3,8 @@
 // How: the Worker takes the static page and writes the back-office event into it with the same words and layout as events-live.mjs
 // (shared module events/event-view.mjs). If anything is missing or the database can't be read, the static page goes out unchanged.
 import { longDate, cta, homeRows, safeUrl, card, homeWinner, titleFit, pastRow, PAST_SHOWN, PAST_LEAD, pastMoreText, isOther, otherCard } from "../events/event-view.mjs";
-import { publicList, publicPast } from "./event-catalog.mjs";
+import { publicList, publicPast, publicCommunity } from "./event-catalog.mjs";
+import { renderCommunity } from "./event-community.mjs";
 import { OTHERS_DEMO, wantsOthersDemo } from "./others-demo.mjs";
 
 const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
@@ -137,9 +138,9 @@ export function renderPast(html, past) {
 }
 const eventsPage = (html, list, now, show, past) => renderPast(renderEvents(html, list, now, show), past);
 
-const PAGES = { "/": renderHome, "/events/": eventsPage };
+const PAGES = { "/": renderHome, "/events/": eventsPage, "/community/": (html, list, now, show, extra) => renderCommunity(html, extra) };
 
-/** Worker route for "/" and "/events/" (run_worker_first). Returns null for any other path. */
+/** Worker route for "/", "/events/" and "/community/" (run_worker_first). Returns null for any other path. */
 export async function livePageFetch(request, env, now = Date.now()) {
   const url = new URL(request.url);
   const render = PAGES[url.pathname];
@@ -150,6 +151,14 @@ export async function livePageFetch(request, env, now = Date.now()) {
   if (asset.status !== 200 || !(asset.headers.get("Content-Type") || "").includes("text/html")) return env.ASSETS.fetch(request);
   const html = await asset.text();
   const show = url.searchParams.get("show");
+  // Community page: only the after-meetup cards from /admin; if they can't be read the static page goes out as it is.
+  if (url.pathname === "/community/") {
+    let cards = [];
+    if (env.EVENTS_DB) { try { cards = await publicCommunity(env.EVENTS_DB, now); } catch { cards = []; } }
+    let out = html;
+    try { out = render(html, [], now, show, cards); } catch { out = html; }
+    return page(out, asset);
+  }
   let list = [];
   if (show !== "none") {
     try { list = env.EVENTS_DB ? await publicList(env.EVENTS_DB, now) : []; }
@@ -161,6 +170,9 @@ export async function livePageFetch(request, env, now = Date.now()) {
   if (list && wantsOthersDemo(url)) list = [...list, OTHERS_DEMO];
   let out = html;
   if (list) { try { out = render(html, list, now, show, past); } catch { out = html; } }
+  return page(out, asset);
+}
+function page(out, asset) {
   const headers = new Headers(asset.headers);
   headers.delete("ETag"); headers.delete("Content-Length");
   headers.set("Cache-Control", "public, max-age=60");
