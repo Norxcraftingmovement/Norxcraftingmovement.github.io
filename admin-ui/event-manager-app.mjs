@@ -70,7 +70,7 @@ function itemFor(ev) {
   if (o) tags.append(el("span", "em-tag club", "Community Run"));
   if (past) tags.append(el("span", "em-tag ended", "จบแล้ว"));
   else if (ev.registrationOpen) tags.append(el("span", "em-tag open", WORD(p).reg));
-  b.append(tags, el("strong", "", ev.content.title), el("span", "em-meta", shortDate(ev.content.date) + " · " + (o ? ev.content.organizer : isMoveKids(ev) ? "รายชื่อคนสมัครอยู่ในระบบเดิม" : (p ? "ลงชื่อ " : "สมัคร ") + ev.registrations + (ev.capacity ? "/" + ev.capacity : "") + " คน")));
+  b.append(tags, el("strong", "", ev.content.title), el("span", "em-meta", shortDate(ev.content.date) + " · " + (o ? ev.content.organizer : isMoveKids(ev) ? "รายชื่อคนสมัครเป็นไฟล์ดาวน์โหลด" : (p ? "ลงชื่อ " : "สมัคร ") + ev.registrations + (ev.capacity ? "/" + ev.capacity : "") + " คน")));
   b.onclick = () => { if (mayLeave()) open(ev); };
   const li = el("li"); li.append(b); return li;
 }
@@ -194,7 +194,8 @@ async function regs(ev) {
   if (!ev || isOther(ev.content)) return;
   $("regs").replaceChildren();
   $("regs-box").querySelector(".tablewrap").hidden = isMoveKids(ev);
-  if (isMoveKids(ev)) { $("regs-count").textContent = "รายชื่อ 55 คนของ MOVE KIDS อยู่ในระบบเดิม ไม่ได้ย้ายมาที่นี่"; return; }
+  // [Claude] 22 Dec 2026, แมน: "เก็บเป็นไฟล์ เอาหน้าเก่าออก": the old MOVE KIDS page is gone, its 55 sign-ups are a file download.
+  if (isMoveKids(ev)) { const get = el("a", "btn", "ดาวน์โหลดรายชื่อ MOVE KIDS"); get.href = "/admin/events/export"; get.setAttribute("download", ""); $("regs-count").replaceChildren(el("span", "", "รายชื่อ 55 คนของ MOVE KIDS ไม่ได้ย้ายมาที่นี่ เก็บเป็นไฟล์แทน "), get); return; }
   $("regs-count").textContent = "กำลังโหลด…";
   try {
     const { registrations } = await api(BASE + "/" + ev.id + "/registrations");
