@@ -144,10 +144,11 @@ function open(ev, type = "event") {
     $("view").href = other ? ev.content.sourceUrl : SITE + "/events/" + ev.slug + "/";
     $("view").textContent = other ? "ดูโพสต์ของคลับ" : "ดูหน้าเว็บ";
     $("live-status").textContent = ev.status === "published" ? "แสดงอยู่" : ev.status === "archived" ? "เก็บเข้าคลังแล้ว" : "ยังไม่แสดง (ร่าง)";
-    $("reg-status").textContent = ev.registrationOpen ? "เปิดอยู่" : "ปิดอยู่";
+    const ended = isPastDay(ev.content.date); // the website already stopped sign-ups at the end of the day
+    $("reg-status").textContent = ended ? "นัดจบแล้ว หน้าเว็บปิดให้เองแล้ว" : ev.registrationOpen ? "เปิดอยู่" : "ปิดอยู่";
     $("h-regs").textContent = WORD(isPractice(ev.content)).who;
     $("publish").hidden = ev.status === "published"; $("unpublish").hidden = ev.status !== "published"; $("archive").hidden = ev.status === "archived";
-    $("open").hidden = ev.registrationOpen || ev.status !== "published"; $("close").hidden = !ev.registrationOpen;
+    $("open").hidden = ended || ev.registrationOpen || ev.status !== "published"; $("close").hidden = ended || !ev.registrationOpen;
   }
   posterUi(ev);
   regs(ev);
