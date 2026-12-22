@@ -56,20 +56,35 @@ async function load(selectId) {
     if (selectId) open(events.find((e) => e.id === selectId));
   } catch (e) { $("count").textContent = ""; fail(e); }
 }
+// แมน 22 Dec 2026: a meetup whose day has ended (23:59:59 Thai time, the same rule as the website) moves to
+// "นัดที่ผ่านไปแล้ว" and its sign-up tag says "จบแล้ว". Upcoming meetups and drafts first, soonest first.
+const isPastDay = (d, now = Date.now()) => !!d && Date.parse(d + "T23:59:59+07:00") <= now;
+function itemFor(ev) {
+  const past = isPastDay(ev.content.date);
+  const b = el("button"); b.type = "button"; if (current?.id === ev.id) b.setAttribute("aria-current", "true");
+  const tags = el("span");
+  tags.append(el("span", "em-tag " + ev.status, ev.status === "published" ? "บนเว็บ" : ev.status === "archived" ? "เก็บแล้ว" : "ร่าง"));
+  const p = isPractice(ev.content), o = isOther(ev.content);
+  if (p) tags.append(el("span", "em-tag practice", "นัดซ้อม"));
+  if (o) tags.append(el("span", "em-tag practice", "Community Run"));
+  if (past) tags.append(el("span", "em-tag ended", "จบแล้ว"));
+  else if (ev.registrationOpen) tags.append(el("span", "em-tag open", WORD(p).reg));
+  b.append(tags, el("strong", "", ev.content.title), el("span", "em-meta", shortDate(ev.content.date) + " · " + (o ? ev.content.organizer : (p ? "ลงชื่อ " : "สมัคร ") + ev.registrations + (ev.capacity ? "/" + ev.capacity : "") + " คน")));
+  b.onclick = () => { if (mayLeave()) open(ev); };
+  const li = el("li"); li.append(b); return li;
+}
+const groupHead = (text) => { const li = el("li", "em-group"); li.append(el("h3", "", text)); return li; };
 function renderList() {
   $("count").textContent = events.length ? "มี " + events.length + " กิจกรรม" : "ยังไม่มีกิจกรรม กด \"สร้างกิจกรรมใหม่\" เพื่อเริ่ม";
-  $("list").replaceChildren(...events.map((ev) => {
-    const b = el("button"); b.type = "button"; if (current?.id === ev.id) b.setAttribute("aria-current", "true");
-    const tags = el("span");
-    tags.append(el("span", "em-tag " + ev.status, ev.status === "published" ? "บนเว็บ" : ev.status === "archived" ? "เก็บแล้ว" : "ร่าง"));
-    const p = isPractice(ev.content), o = isOther(ev.content);
-    if (p) tags.append(el("span", "em-tag practice", "นัดซ้อม"));
-    if (o) tags.append(el("span", "em-tag practice", "Community Run"));
-    if (ev.registrationOpen) tags.append(el("span", "em-tag open", WORD(p).reg));
-    b.append(tags, el("strong", "", ev.content.title), el("span", "em-meta", shortDate(ev.content.date) + " · " + (o ? ev.content.organizer : (p ? "ลงชื่อ " : "สมัคร ") + ev.registrations + (ev.capacity ? "/" + ev.capacity : "") + " คน")));
-    b.onclick = () => { if (mayLeave()) open(ev); };
-    const li = el("li"); li.append(b); return li;
-  }));
+  if (!events.length) { $("list").replaceChildren(); return; }
+  const byDate = (a, b) => String(a.content.date).localeCompare(String(b.content.date)) || a.id - b.id;
+  const upcoming = events.filter((ev) => !isPastDay(ev.content.date)).sort(byDate);
+  const past = events.filter((ev) => isPastDay(ev.content.date)).sort((a, b) => byDate(b, a));
+  const items = [groupHead("นัดที่ยังไม่ถึงวัน")];
+  if (upcoming.length) items.push(...upcoming.map(itemFor));
+  else { const li = el("li", "em-group-none"); li.append(el("p", "muted", "ยังไม่มีนัดที่ยังไม่ถึงวัน")); items.push(li); }
+  if (past.length) items.push(groupHead("นัดที่ผ่านไปแล้ว"), ...past.map(itemFor));
+  $("list").replaceChildren(...items);
 }
 function row(s = { time: "", text: "" }) {
   const li = el("li"), t = el("input"), x = el("input"), rm = el("button", "secondary small", "ลบ");

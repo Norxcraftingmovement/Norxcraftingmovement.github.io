@@ -125,3 +125,8 @@ p.f{display:block;margin:12px 0 4px;font-weight:700}
 .em-nearby li button{justify-self:end}
 @media (max-width:700px){.em-nearby li{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.em-nearby li input[aria-label="ชื่อ"],.em-nearby li input[aria-label="หมายเหตุ"],.em-nearby li input[type=url]{grid-column:1/-1}}
 .em-editor .em-radio{flex-wrap:wrap}.em-editor .em-radio label{white-space:nowrap;min-width:max-content;padding:0 12px}
+/* แมน 22 Dec 2026: list in two groups, upcoming first; an ended meetup has the grey "จบแล้ว" tag. */
+.em-list .em-group h3{margin:12px 0 0;font-size:16px}
+.em-list .em-group:first-child h3{margin-top:4px}
+.em-list .em-group-none p{margin:0;font-size:14px}
+.em-tag.ended{background:#eeeeea;border-color:#a4a69a;color:#444}
