@@ -215,6 +215,17 @@ export async function publicList(db, now = Date.now()) {
   const { results } = await db.prepare(PUBLIC_SQL + " ORDER BY e.starts_at, e.id LIMIT 50").all();
   return results.map(parse).filter((r) => Date.parse(showUntil(r.content)) > now).map((r) => publicView(r, now));
 }
+/** "กิจกรรมที่ผ่านมา" on the Events page (แมน picked layout A, 22 Dec 2026): published NORX meetups whose day has ended,
+ *  same rule as isPast, newest first, at most 50. Only what the list shows: no sign-up count, no contact links.
+ *  Another group's run (content type "other") is not a NORX meetup, so it stays out of this list. */
+export async function publicPast(db, now = Date.now()) {
+  const { results } = await db.prepare("SELECT e.id,e.slug,e.poster_key,e.cover_key,e.content,e.starts_at FROM events e WHERE e.status='published' ORDER BY e.starts_at DESC, e.id DESC LIMIT 300").all();
+  return results.map(parse).filter((r) => r.content?.type !== "other" && isPast(r.content, now))
+    .sort((a, b) => String(b.starts_at).localeCompare(String(a.starts_at)) || b.id - a.id).slice(0, 50)
+    .map((r) => { const c = r.content; return { slug: r.slug, url: "/events/" + r.slug + "/",
+      picture: r.poster_key ? "/media/events/e/" + r.slug + "/poster" : r.cover_key ? "/media/events/e/" + r.slug + "/cover" : null,
+      title: c.title, date: c.date, type: typeOf(c), kind: c.kind, distanceKm: c.distanceKm ?? null, area: c.area || "" }; });
+}
 export async function publicGet(db, slug, now = Date.now()) {
   if (!SLUG.test(slug)) return null;
   const row = parse(await db.prepare(PUBLIC_SQL + " AND e.slug=?1").bind(slug).first());

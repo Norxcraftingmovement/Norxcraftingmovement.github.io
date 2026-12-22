@@ -2,8 +2,8 @@
 // Why: link previews, Google and slow phones read the first HTML before events-live.mjs runs (18 Dec 2026: "/" still said MOVE KIDS 13 Dec).
 // How: the Worker takes the static page and writes the back-office event into it with the same words and layout as events-live.mjs
 // (shared module events/event-view.mjs). If anything is missing or the database can't be read, the static page goes out unchanged.
-import { longDate, cta, homeRows, safeUrl, card, homeWinner, titleFit } from "../events/event-view.mjs";
-import { publicList } from "./event-catalog.mjs";
+import { longDate, cta, homeRows, safeUrl, card, homeWinner, titleFit, pastRow, PAST_SHOWN, PAST_LEAD, pastMoreText } from "../events/event-view.mjs";
+import { publicList, publicPast } from "./event-catalog.mjs";
 
 const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 /** HTML text version of the h(tag, attrs, ...kids) helper used by the browser. */
@@ -108,7 +108,20 @@ export function renderEvents(html, list, now, show) {
   return html.slice(0, sec.start) + s + html.slice(sec.end);
 }
 
-const PAGES = { "/": renderHome, "/events/": renderEvents };
+/** Events page "กิจกรรมที่ผ่านมา" (#past): meetups from /admin whose day has ended, newest first (แมน, 22 Dec 2026).
+ *  No past meetups: the section stays exactly as the static page (heading + Community button). */
+export function renderPast(html, past) {
+  if (!past || !past.length) return html;
+  const sec = section(html, "past");
+  if (!sec) return html;
+  const rows = past.map((ev, i) => pastRow(ev, hs, i >= PAST_SHOWN).html).join("");
+  const more = past.length > PAST_SHOWN ? '<button type="button" class="button ghost past-more">' + esc(pastMoreText(past.length - PAST_SHOWN)) + "</button>" : "";
+  const s = one(sec.text, /(<h2>[^<]*<\/h2>)/, (m, h2) => h2 + '<p class="past-lead">' + esc(PAST_LEAD) + '</p><div class="past-list">' + rows + "</div>" + more);
+  return s ? html.slice(0, sec.start) + s + html.slice(sec.end) : html;
+}
+const eventsPage = (html, list, now, show, past) => renderPast(renderEvents(html, list, now, show), past);
+
+const PAGES = { "/": renderHome, "/events/": eventsPage };
 
 /** Worker route for "/" and "/events/" (run_worker_first). Returns null for any other path. */
 export async function livePageFetch(request, env, now = Date.now()) {
@@ -126,8 +139,11 @@ export async function livePageFetch(request, env, now = Date.now()) {
     try { list = env.EVENTS_DB ? await publicList(env.EVENTS_DB, now) : []; }
     catch { list = null; } // database not readable: send the static page as it is; events-live.mjs still tries in the browser
   }
+  // Past meetups for the Events page; if they can't be read, the section stays as the static page.
+  let past = [];
+  if (url.pathname === "/events/" && env.EVENTS_DB) { try { past = await publicPast(env.EVENTS_DB, now); } catch { past = []; } }
   let out = html;
-  if (list) { try { out = render(html, list, now, show); } catch { out = html; } }
+  if (list) { try { out = render(html, list, now, show, past); } catch { out = html; } }
   const headers = new Headers(asset.headers);
   headers.delete("ETag"); headers.delete("Content-Length");
   headers.set("Cache-Control", "public, max-age=60");

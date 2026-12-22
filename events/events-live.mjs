@@ -81,6 +81,16 @@ function homepage(ev) {
   }
 }
 
+// "กิจกรรมที่ผ่านมา" (#past, written by the Worker): the button shows the older meetups and goes away.
+const pastMore = document.querySelector("#past .past-more");
+if (pastMore) pastMore.addEventListener("click", () => {
+  const rows = [...document.querySelectorAll("#past .event.past[hidden]")];
+  for (const r of rows) r.hidden = false;
+  pastMore.remove();
+  const link = rows[0] && rows[0].querySelector("a");
+  if (link) link.focus({ preventScroll: true });
+});
+
 if (show !== "none") {
   try {
     const r = await fetch(API, { cache: "no-store" });

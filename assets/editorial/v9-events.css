@@ -68,3 +68,24 @@ body.v9-skin .event.next .ev-facts dt{margin:0;font-size:13px;font-weight:700;le
 body.v9-skin .event.next .ev-facts dd{margin:0;font-size:16px;line-height:1.55}
 body.v9-skin .event.next .ev-facts b{font-weight:700}
 body.v9-skin .event.next .ev-facts .ev-place a{color:inherit;text-decoration:underline;text-underline-offset:3px;white-space:nowrap}
+
+/* [Claude] กิจกรรมที่ผ่านมา (#past): meetups from /admin that have ended, written in by the Worker (22 Dec 2026) */
+body.v9-skin #past .past-lead{margin:0 0 8px;font-size:15px;line-height:1.6;color:#4A4740}
+body.v9-skin #past .past-list{border-top:1px solid rgba(22,21,18,.22)}
+body.v9-skin #past .event.past{margin:0;border-top:0;border-bottom:1px solid rgba(22,21,18,.22)}
+body.v9-skin #past .event.past .meta{font-family:'Cousine','Noto Sans Thai',monospace;font-size:13px;letter-spacing:.02em;color:#4A4740}
+body.v9-skin #past .event.past .ev-line{font-size:15px;line-height:1.6}
+body.v9-skin #past .event.past .ev-ph{width:96px;height:96px;object-fit:cover;object-position:center 30%}
+body.v9-skin #past .ev-ph-none{display:flex;align-items:center;justify-content:center;font-family:'Cousine',monospace;font-size:12px;color:#4A4740}
+body.v9-skin #past .event.past .button{white-space:nowrap}
+body.v9-skin #past .past-more,body.v9-skin #past .past-more~.button.all{display:flex;width:fit-content}
+body.v9-skin #past .past-more{margin-top:24px;font-family:inherit;cursor:pointer}
+body.v9-skin #past .past-more~.button.all{margin-top:12px}
+@media (max-width:660px){
+body.v9-skin #past .event.past .ev-ph{width:72px;height:72px}
+body.v9-skin #past .event.past h3{font-size:20px;line-height:1.25}
+body.v9-skin #past .event.past .meta{font-size:12px}
+body.v9-skin #past .event.past .ev-line{font-size:14px}
+}
+/* a phone keeps the hover look after a tap; on touch screens the buttons keep their own colours */
+@media (hover:none){body.v9-skin #past .button.ghost:hover{background:transparent;color:#161512;border-color:#161512}}
