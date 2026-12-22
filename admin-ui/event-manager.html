@@ -5,8 +5,8 @@
 <div id="notice" class="notice" role="status" aria-live="polite" hidden></div>
 <section class="panel em-pick" id="type-pick" aria-labelledby="h-pick" hidden><h2 id="h-pick">สร้างนัดแบบไหน</h2>
   <div class="em-pick-row">
-    <button type="button" class="em-pick-btn" data-type="event"><strong>อีเวนต์</strong><span>ฟอร์มสมัครเต็ม: อายุ ประสบการณ์ ข้อตกลง มีค่าสมัครและผู้ร่วมจัดได้</span></button>
-    <button type="button" class="em-pick-btn" data-type="practice"><strong>นัดซ้อม</strong><span>ลงชื่อสั้น: ชื่อ เบอร์โทร ผู้ติดต่อฉุกเฉิน ไม่มีค่าสมัคร</span></button>
+    <button type="button" class="em-pick-btn" data-type="event"><strong>Event</strong><span>ฟอร์มสมัครเต็ม: อายุ ประสบการณ์ ข้อตกลง มีค่าสมัครและผู้ร่วมจัดได้</span></button>
+    <button type="button" class="em-pick-btn" data-type="practice"><strong>Group Run</strong><span>ลงชื่อสั้น: ชื่อ เบอร์โทร ผู้ติดต่อฉุกเฉิน ไม่มีค่าสมัคร</span></button>
     <button type="button" class="em-pick-btn" data-type="other"><strong>Community Run</strong><span>นัดวิ่งของรันคลับหรือคอมมูนิตี้ในเชียงราย ใส่ข้อมูลจากโพสต์ของคลับ ไม่มีหน้าลงชื่อบนเว็บ NORX</span></button>
   </div>
   <button type="button" class="secondary small" id="pick-cancel">ยกเลิก</button>
@@ -23,7 +23,7 @@
 
 <form id="form" novalidate autocomplete="off">
 <fieldset><legend>1. ข้อมูลหลัก</legend>
-  <p class="f">แบบของนัด</p><div class="em-radio" role="radiogroup" aria-label="แบบของนัด"><label><input type="radio" name="type" value="event" checked> อีเวนต์</label><label><input type="radio" name="type" value="practice"> นัดซ้อม</label><label><input type="radio" name="type" value="other"> Community Run</label></div>
+  <p class="f">แบบของนัด</p><div class="em-radio" role="radiogroup" aria-label="แบบของนัด"><label><input type="radio" name="type" value="event" checked> Event</label><label><input type="radio" name="type" value="practice"> Group Run</label><label><input type="radio" name="type" value="other"> Community Run</label></div>
   <p class="muted small-note" id="type-note"></p>
   <label class="f" for="title">ชื่อกิจกรรม</label><input id="title" maxlength="120" required placeholder="เช่น NORX Trail Morning">
   <label class="f" for="subtitle">คำโปรยสั้น ๆ <span class="opt">ไม่บังคับ</span></label><input id="subtitle" maxlength="160" placeholder="เช่น วิ่งเทรลเช้าวันอาทิตย์ ชวนเพื่อนมาด้วย">
@@ -62,7 +62,7 @@
   <label class="f" for="description">เล่าเรื่องกิจกรรม <span class="opt">ไม่บังคับ</span></label><textarea id="description" rows="4" maxlength="3000" aria-describedby="description-hint"></textarea><p id="description-hint" class="muted small-note">เขียนสั้น ๆ 1 ถึง 3 บรรทัด ว่าวิ่งแบบไหน เหมาะกับใคร วันที่ เวลา ระยะทาง จุดนัด และค่าสมัคร ขึ้นบนหน้านัดให้เองจากช่องด้านบนแล้ว</p>
   <p class="f" id="schedule-label">กำหนดการเพิ่มเติม <span class="opt">ไม่บังคับ</span></p><p id="schedule-hint" class="muted small-note">เวลานัดกับเวลาออกวิ่งขึ้นในกำหนดการให้เองแล้ว ใส่เฉพาะช่วงอื่น เช่น 11:00 จบการซ้อม ถ้าใส่เวลาเดียวกับเวลานัด จะรวมเป็นบรรทัดเดียว</p><ol id="schedule" class="em-schedule" aria-labelledby="schedule-label" aria-describedby="schedule-hint"></ol><button type="button" class="secondary small" id="add-row">เพิ่มแถว</button>
   <fieldset class="em-bring"><legend class="f">สิ่งที่ต้องเตรียม <span class="opt">ไม่บังคับ</span></legend><div id="bring-items" class="em-checks"></div><label class="f" for="bring">อื่น ๆ <span class="opt">ไม่บังคับ</span></label><textarea id="bring" rows="2" maxlength="600" placeholder="เช่น น้ำอย่างน้อย 500 ml"></textarea></fieldset>
-  <label class="f" for="chatUrl">ลิงก์ห้องพูดคุย <span class="opt">ไม่บังคับ</span></label><input id="chatUrl" type="url" maxlength="500" placeholder="https://m.me/ch/…" aria-describedby="chatUrl-hint"><p id="chatUrl-hint" class="muted small-note">ใส่ลิงก์ห้อง Messenger หรือ LINE แล้วหน้านัดจะมีปุ่ม "เข้าห้องพูดคุยของนัดนี้"</p>
+  <label class="f" for="chatUrl">ลิงก์ห้องพูดคุย <span class="opt">ไม่บังคับ</span></label><input id="chatUrl" type="url" maxlength="500" placeholder="https://m.me/ch/…" aria-describedby="chatUrl-hint"><p id="chatUrl-hint" class="muted small-note">ใส่ลิงก์ห้อง Messenger หรือ LINE แล้วหน้านัดจะมีปุ่ม "เข้าห้องพูดคุย"</p>
 </fieldset>
 <fieldset><legend>5. ที่กิน ที่พัก ใกล้จุดนัด</legend>
   <p class="muted small-note">ขึ้นบนหน้านัดเมื่อมีข้อความหรือมีอย่างน้อย 1 แห่ง เรียงใกล้สุดก่อน ระยะคิดจากพิกัดจุดนัดในข้อ 2</p>
