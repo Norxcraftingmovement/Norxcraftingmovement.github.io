@@ -5,6 +5,7 @@
 //   POST /api/events/e/<slug>/registration    sign up (production site only, like MOVE KIDS)
 //   GET  /media/events/e/<slug>/poster        poster from R2 MEDIA_BUCKET
 //   GET  /media/events/e/<slug>/cover         homepage picture (optional) from R2 MEDIA_BUCKET
+//   GET  /media/events/e/<slug>/p/<id>        a photo on the meetup's Community card (round 3), only while the card is on
 //   GET  /api/events/places                   the NORX place library, with the hide switch from /admin/places/
 //   GET  /events/<slug>/                      the page, only when no static page has that path (MOVE KIDS keeps its own)
 // Until migration 0006 is applied every read answers "no events", so the live site looks exactly as today.
@@ -18,6 +19,7 @@ const json = (b, s = 200, extra = {}) => Response.json(b, { status: s, headers: 
 const noTable = (e) => /no such table/i.test(String(e?.message));
 const LIST = /^\/api\/events\/list$/, ONE = /^\/api\/events\/e\/([a-z0-9-]{3,60})$/, REG = /^\/api\/events\/e\/([a-z0-9-]{3,60})\/registration$/;
 const PLACES_API = /^\/api\/events\/places$/;
+const PHOTO = /^\/media\/events\/e\/([a-z0-9-]{3,60})\/p\/([a-f0-9]{32})$/;
 const POSTER = /^\/media\/events\/e\/([a-z0-9-]{3,60})\/(poster|cover)$/, PAGE = /^\/events\/([a-z0-9-]{3,60})\/?$/;
 
 /** Who may write sign-ups: the real site (with rate limiter), or localhost in explicit test mode. */
@@ -58,6 +60,15 @@ export async function eventPublicFetch(request, env, now = Date.now()) {
     return json({ places: PLACES.map((pl) => ({ ...pl, hidden: hidden.has(pl.id) })) });
   }
   if ((m = REG.exec(p))) return registration(request, env, url, m[1], now);
+  if ((m = PHOTO.exec(p))) {
+    if (request.method !== "GET" && request.method !== "HEAD") return json({ error: "METHOD" }, 405);
+    try {
+      const key = env.EVENTS_DB && (await cat.publicAfterPhotoKey(env.EVENTS_DB, m[1], m[2], now));
+      const obj = key && env.MEDIA_BUCKET && (await env.MEDIA_BUCKET.get(key));
+      if (!obj) return new Response(null, { status: 404, headers: { "Cache-Control": "no-store" } });
+      return new Response(request.method === "HEAD" ? null : obj.body, { headers: { "Content-Type": obj.httpMetadata?.contentType || "image/jpeg", "Cache-Control": "public, max-age=3600", "X-Content-Type-Options": "nosniff" } });
+    } catch { return new Response(null, { status: 404 }); }
+  }
   if ((m = POSTER.exec(p))) {
     if (request.method !== "GET" && request.method !== "HEAD") return json({ error: "METHOD" }, 405);
     try {
