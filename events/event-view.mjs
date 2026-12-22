@@ -75,3 +75,35 @@ export function pastRow(ev, h, hidden = false) {
       h("h3", { style: "overflow-wrap:anywhere;text-wrap:balance" }, ev.title), line ? h("p", { class: "ev-line" }, line) : null),
     h("a", { class: "button ghost", href: ev.url, "aria-label": "ดูหน้านัด " + ev.title }, "ดูหน้านัด"));
 }
+
+/* ---------- a local run club's run (content.type "other", Jira KAN-20 / LM-1, แมน picked layout A on 21 Dec 2026) ----------
+ * Shown in the Local Run Clubs section under the NORX runs (#others). Wording follows แมน's "Local Run Clubs &
+ * Community Communication Direction" (22 Dec 2026): category COMMUNITY RUN, the club's own name with nothing in
+ * front of it, and a button "ดูรายละเอียดจาก <club>" that opens the club's post. No "กลุ่มอื่น" or "NORX ไม่ได้เป็นผู้จัด".
+ * The card shows only what the club's post says. A box the post leaves out reads "ไม่ระบุในประกาศ" instead of a guess. */
+export const isOther = (ev) => ev?.content?.type === "other";
+export const UNKNOWN = "ไม่ระบุในประกาศ";
+const otherTime = (c) => (c.startTime ? c.startTime + (c.endTime ? "–" + c.endTime : "") + " น." : "");
+const otherFee = (c) => (c.fee === null || c.fee === undefined ? "" : c.fee ? c.fee.toLocaleString("en-US") + " บาท" : "ฟรี");
+const otherKind = (c) => (c.kind === "trail" ? "เทรล" : c.kind === "road" ? "ถนน" : "");
+/** Rows of the card: [field, label, text]. Empty text = the post does not say. */
+export const otherRows = (c) => [["time", "เวลา", otherTime(c)], ["distance", "ระยะ", c.distanceKm ? c.distanceKm + " กม." : ""],
+  ["place", "จุดนัด", [c.place, c.area].filter(Boolean).join(" · ")], ["join", "วิธีเข้าร่วม", c.joinHow], ["fee", "ค่าสมัคร", otherFee(c)], ["kind", "ทาง", otherKind(c)]];
+/** "20 ธ.ค. 2026" style check date for the line under the facts. */
+const thaiShort = ["ม.ค.", "ก.พ.", "มี.ค.", "เม.ย.", "พ.ค.", "มิ.ย.", "ก.ค.", "ส.ค.", "ก.ย.", "ต.ค.", "พ.ย.", "ธ.ค."];
+export const checkedDate = (d) => { const [y, m, day] = String(d || "").split("-").map(Number); return y && m ? day + " " + thaiShort[m - 1] + " " + y : ""; };
+export function otherCard(ev, h) {
+  const c = ev.content, src = safeUrl(c.sourceUrl), page = safeUrl(c.organizerUrl);
+  const row = ([field, dt, dd]) => h("div", { "data-field": field }, h("dt", {}, dt), dd ? h("dd", {}, dd) : h("dd", { class: "unk" }, UNKNOWN));
+  return h("article", { class: "event other", "data-until": ev.showUntil, "data-source": "back-office", "data-slug": ev.slug },
+    h("div", { class: "ev-tx" },
+      h("p", { class: "meta" }, "COMMUNITY RUN · " + longDate(c.date)),
+      h("p", { class: "club" }, c.organizer),
+      h("h3", { style: "overflow-wrap:anywhere;text-wrap:balance" }, c.title),
+      h("dl", { class: "ev-facts" }, ...otherRows(c).map(row)),
+      c.note ? h("p", { class: "note" }, c.note) : null,
+      h("p", { class: "src" }, "ข้อมูลจากโพสต์ของ " + c.organizer + (c.checked ? " · ตรวจล่าสุด " + checkedDate(c.checked) : ""))),
+    h("div", { class: "acts" },
+      src ? h("a", { href: src, class: "button", target: "_blank", rel: "noopener" }, "ดูรายละเอียดจาก " + c.organizer) : null,
+      page ? h("a", { href: page, class: "page", target: "_blank", rel: "noopener" }, "เพจ " + c.organizer) : null));
+}

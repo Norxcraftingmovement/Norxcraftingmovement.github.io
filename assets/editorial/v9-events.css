@@ -89,3 +89,35 @@ body.v9-skin #past .event.past .ev-line{font-size:14px}
 }
 /* a phone keeps the hover look after a tap; on touch screens the buttons keep their own colours */
 @media (hover:none){body.v9-skin #past .button.ghost:hover{background:transparent;color:#161512;border-color:#161512}}
+/* Local Run Clubs (#others, layout A, แมน 21 Dec 2026; wording and equal look per his direction of 22 Dec 2026).
+ * A club's card uses the same lines, type sizes and button as a NORX card, so it does not read as a lesser item. */
+body.v9-skin #others{border-top:1px solid rgba(22,21,18,.18)}
+body.v9-skin #others[hidden]{display:none}
+body.v9-skin #others .others-label{margin:0 0 8px;font-size:13px;font-weight:700;letter-spacing:.1em;color:rgba(22,21,18,.62)}
+body.v9-skin #others h2{margin:0}
+body.v9-skin #others .others-lead{margin:12px 0 0;max-width:62ch;font-size:17px;line-height:1.65}
+body.v9-skin #others .others-contact{margin:6px 0 0;max-width:62ch;font-size:15px;line-height:1.65;color:rgba(22,21,18,.72)}
+body.v9-skin .others-list{margin-top:6px}
+body.v9-skin .event.other{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:20px 32px;margin:18px 0 0;padding-inline:0}
+body.v9-skin .others-list .event.other+.event.other{margin-top:0;border-top:0}
+body.v9-skin .event.other[hidden]{display:none}
+body.v9-skin .event.other .ev-tx{max-width:760px}
+body.v9-skin .event.other .meta{margin:0 0 8px;font-size:14px;font-weight:700;letter-spacing:.02em}
+body.v9-skin .event.other .club{margin:0 0 4px;font-size:17px;font-weight:700;letter-spacing:.01em;overflow-wrap:anywhere}
+body.v9-skin .event.other h3{margin:0}
+body.v9-skin .event.other .ev-facts{margin:14px 0 0;padding:0;border-top:1px solid rgba(22,21,18,.18)}
+body.v9-skin .event.other .ev-facts>div{display:grid;grid-template-columns:6.5em minmax(0,1fr);gap:12px;padding:10px 0;border-bottom:1px solid rgba(22,21,18,.18)}
+body.v9-skin .event.other .ev-facts dt{margin:0;font-size:13px;font-weight:700;letter-spacing:.02em;color:rgba(22,21,18,.62);padding-top:2px}
+body.v9-skin .event.other .ev-facts dd{margin:0;font-size:16px;line-height:1.55;overflow-wrap:anywhere}
+body.v9-skin .event.other .ev-facts dd.unk{color:rgba(22,21,18,.64)}
+body.v9-skin .event.other .note{margin:12px 0 0;font-size:15px;line-height:1.6}
+body.v9-skin .event.other .src{margin:10px 0 0;font-size:13px;line-height:1.6;color:rgba(22,21,18,.72)}
+body.v9-skin .event.other .acts{display:flex;flex-direction:column;gap:6px;min-width:0}
+body.v9-skin .event.other .acts .button{justify-content:center;text-align:center;min-height:48px}
+body.v9-skin .event.other .acts .page{display:flex;justify-content:center;align-items:center;min-height:44px;font-size:14px;font-weight:700;color:#161512;text-underline-offset:.25em}
+body.v9-skin .event.other .acts .page:hover{color:#a9431d}
+@media (max-width:660px){
+body.v9-skin .event.other{grid-template-columns:minmax(0,1fr);gap:18px;align-items:start}
+body.v9-skin .event.other h3{font-size:clamp(30px,9vw,40px);line-height:1.05}
+}
+body.v9-skin .jump a[hidden]{display:none}
