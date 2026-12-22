@@ -492,7 +492,7 @@ async function picker() {
     const item = (e) => {
       const li = el("li", "ci-pick"), a = el("a", "ci-pick-link");
       a.href = "?e=" + encodeURIComponent(e.slug);
-      a.append(el("strong", "", e.title), el("span", "ci-pick-meta", thaiDate(e.date) + " · " + (e.type === "practice" ? "นัดซ้อม" : "อีเวนต์")),
+      a.append(el("strong", "", e.title), el("span", "ci-pick-meta", thaiDate(e.date) + " · " + (e.type === "practice" ? "Group Run" : "Event")),
         el("span", "ci-pick-count", (e.type === "practice" ? "ลงชื่อ " : "สมัคร ") + e.registered + " · มาแล้ว " + (e.arrived + e.walkins)));
       li.append(a); return li;
     };
