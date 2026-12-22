@@ -66,8 +66,8 @@ function itemFor(ev) {
   const tags = el("span");
   tags.append(el("span", "em-tag " + ev.status, ev.status === "published" ? "บนเว็บ" : ev.status === "archived" ? "เก็บแล้ว" : "ร่าง"));
   const p = isPractice(ev.content), o = isOther(ev.content);
-  if (p) tags.append(el("span", "em-tag practice", "นัดซ้อม"));
-  if (o) tags.append(el("span", "em-tag practice", "Community Run"));
+  if (p) tags.append(el("span", "em-tag practice", "Group Run"));
+  if (o) tags.append(el("span", "em-tag club", "Community Run"));
   if (past) tags.append(el("span", "em-tag ended", "จบแล้ว"));
   else if (ev.registrationOpen) tags.append(el("span", "em-tag open", WORD(p).reg));
   b.append(tags, el("strong", "", ev.content.title), el("span", "em-meta", shortDate(ev.content.date) + " · " + (o ? ev.content.organizer : (p ? "ลงชื่อ " : "สมัคร ") + ev.registrations + (ev.capacity ? "/" + ev.capacity : "") + " คน")));
@@ -81,10 +81,10 @@ function renderList() {
   const byDate = (a, b) => String(a.content.date).localeCompare(String(b.content.date)) || a.id - b.id;
   const upcoming = events.filter((ev) => !isPastDay(ev.content.date)).sort(byDate);
   const past = events.filter((ev) => isPastDay(ev.content.date)).sort((a, b) => byDate(b, a));
-  const items = [groupHead("นัดที่ยังไม่ถึงวัน")];
+  const items = [groupHead("Upcoming")];
   if (upcoming.length) items.push(...upcoming.map(itemFor));
-  else { const li = el("li", "em-group-none"); li.append(el("p", "muted", "ยังไม่มีนัดที่ยังไม่ถึงวัน")); items.push(li); }
-  if (past.length) items.push(groupHead("นัดที่ผ่านไปแล้ว"), ...past.map(itemFor));
+  else { const li = el("li", "em-group-none"); li.append(el("p", "muted", "ยังไม่มีนัดที่กำลังจะมา")); items.push(li); }
+  if (past.length) items.push(groupHead("Past"), ...past.map(itemFor));
   $("list").replaceChildren(...items);
 }
 function row(s = { time: "", text: "" }) {
@@ -130,7 +130,7 @@ function open(ev, type = "event") {
   $("type-pick").hidden = true;
   $("editor").hidden = false; $("main").classList.add("editing"); msg("");
   fill(ev, type);
-  $("h-edit").textContent = ev ? ev.content.title : type === "practice" ? "นัดซ้อมใหม่" : type === "other" ? "Community Run ใหม่" : "อีเวนต์ใหม่";
+  $("h-edit").textContent = ev ? ev.content.title : type === "practice" ? "Group Run ใหม่" : type === "other" ? "Community Run ใหม่" : "Event ใหม่";
   $("state").textContent = ev ? "แก้ไขล่าสุด " + new Date(ev.updatedAt).toLocaleString("th-TH", { dateStyle: "medium", timeStyle: "short" }) : "กรอกแล้วกดบันทึก กิจกรรมจะยังไม่ขึ้นเว็บ";
   const locked = ev && (ev.status !== "draft" || ev.registrations > 0);
   $("slug").disabled = !!locked;
