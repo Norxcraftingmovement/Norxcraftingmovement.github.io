@@ -132,3 +132,26 @@ p.f{display:block;margin:12px 0 4px;font-weight:700}
 .em-tag.ended{background:#eeeeea;border-color:#a4a69a;color:#444}
 /* The shared button rule centres content; with a short name the card's lines drifted to the middle. Keep them on the left. */
 .em-list button{justify-content:start}
+/* 9. หลังจบนัด (round 3, แมน 22 Dec 2026): Community card photos, story and links. Phone first, 44px+ tap targets, no arrows. */
+.em-after-state{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;margin:12px 0;padding:12px;border:1px solid var(--line);border-radius:8px;background:#fbfaf6}
+.em-after-state>.muted{flex:1 0 100%;font-size:14px}
+.em-after-state.on{background:#e3f1e5;border-color:#7fa886}
+.em-after-state.on>.muted{color:#245d37}
+.em-after-act{display:flex;flex-wrap:wrap;gap:8px;flex:1 0 100%}
+.em-after-act:has(> :not([hidden])){margin-top:4px}
+.em-after-act .btn,.em-after-act button{min-height:44px;flex:0 1 auto}
+.em-photos{list-style:none;margin:8px 0;padding:0;display:grid;gap:0}
+.em-photos li{display:grid;grid-template-columns:72px minmax(0,1fr);gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
+.em-photos img{width:72px;height:90px;object-fit:cover;border-radius:4px;background:#e9e7e0;display:block}
+.em-photo-info{display:grid;gap:6px;min-width:0}
+.em-photo-no{font-size:13px;font-weight:700}
+.em-editor .em-photo-info input{min-height:44px;font-size:15px}
+.em-photo-act{display:flex;gap:6px;flex-wrap:wrap}
+.em-photo-act button{flex:0 1 auto;min-height:44px}
+.em-photos-none{margin:4px 0 8px}
+.em-after:has(#after-file:focus-visible) #after-pick{outline:2px solid var(--ink);outline-offset:2px}
+.em-after-save{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+.em-after-save button{min-height:48px;flex:1 1 180px}
+.em-after-save button:disabled{opacity:1;background:#e9e7e0;border-color:#c9c7bd;color:#62635c;cursor:not-allowed}
+#after-save-status.err{color:var(--danger,#8c2f23);font-weight:700}
+@media (min-width:861px){.em-photos li{grid-template-columns:96px minmax(0,1fr)}.em-photos img{width:96px;height:120px}}

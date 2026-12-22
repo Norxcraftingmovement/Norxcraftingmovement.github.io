@@ -60,3 +60,30 @@ const showImage = (kind) => ready(async (r, env, a, m) => {
 });
 export const uploadPoster = uploadImage("poster"), uploadCover = uploadImage("cover");
 export const poster = showImage("poster"), cover = showImage("cover");
+
+// After the meetup (round 3, แมน "สร้างตามแบบนี้" 22 Dec 2026): photos, story and links for the Community page card.
+// Photos go to the same bucket as posters, one file each; the order, captions and text are saved with adminSetAfter.
+const dim = (u, k) => { const v = Number(u.searchParams.get(k)); return Number.isInteger(v) && v > 0 && v <= 10000 ? v : null; };
+export const uploadAfterPhoto = ready(wrap(async (r, env, a, m) => {
+  if (!env.EVENT_MEDIA) throw new UserError("ยังไม่ได้เชื่อมพื้นที่เก็บรูปกิจกรรม");
+  const id = +m[1], ev = await cat.adminGet(db(env), id);
+  const type = (r.headers.get("content-type") || "").split(";")[0].trim();
+  const bytes = await boundedBody(r), ext = imageType(bytes, type), u = new URL(r.url);
+  const pid = crypto.randomUUID().replace(/-/g, "");
+  const key = "event-system/" + ev.slug + "/after-" + pid + "." + ext;
+  await env.EVENT_MEDIA.put(key, bytes, { httpMetadata: { contentType: type }, customMetadata: { purpose: "event-after" } });
+  try { return json({ ok: true, event: await cat.adminAddAfterPhoto(db(env), a, id, { id: pid, key, w: dim(u, "w"), h: dim(u, "h") }) }); }
+  catch (e) { try { await env.EVENT_MEDIA.delete(key); } catch { /* keep rather than fail twice */ } throw e; }
+}));
+export const afterPhoto = ready(async (r, env, a, m) => {
+  const h = { ...headers, "Cache-Control": "private, no-store", "Content-Security-Policy": "default-src 'none'; sandbox" };
+  const key = env.EVENT_MEDIA && (await cat.afterPhotoKey(db(env), +m[1], m[2]));
+  const obj = key && (await env.EVENT_MEDIA.get(key));
+  if (!obj) return new Response(null, { status: 404, headers: h });
+  return new Response(obj.body, { headers: { ...h, "Content-Type": obj.httpMetadata?.contentType || "image/jpeg" } });
+});
+export const saveAfter = ready(wrap(async (r, env, a, m) => {
+  const { event, removed } = await cat.adminSetAfter(db(env), a, +m[1], await body(r));
+  if (env.EVENT_MEDIA) for (const k of removed) if (k && k.startsWith("event-system/")) { try { await env.EVENT_MEDIA.delete(k); } catch { /* an orphan file is harmless */ } }
+  return json({ ok: true, event });
+}));

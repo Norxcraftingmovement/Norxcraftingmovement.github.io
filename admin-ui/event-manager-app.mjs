@@ -41,11 +41,11 @@ function applyType() {
 const EXP = { regular: "วิ่งประจำ", some: "เคยวิ่งบ้าง", new: "มือใหม่" };
 const MONTHS = ["ม.ค.", "ก.พ.", "มี.ค.", "เม.ย.", "พ.ค.", "มิ.ย.", "ก.ค.", "ส.ค.", "ก.ย.", "ต.ค.", "พ.ย.", "ธ.ค."];
 const shortDate = (d) => { const [y, m, day] = d.split("-").map(Number); return day + " " + MONTHS[m - 1] + " " + y; };
-let events = [], current = null, slugTouched = false, posterReady = true, dirty = false;
+let events = [], current = null, slugTouched = false, posterReady = true, dirty = false, afterDirty = false;
 // Unsaved edits: ask before leaving the form, so a tap on the list or the back button doesn't lose them.
 const LEAVE = "มีที่แก้ไขยังไม่ได้บันทึก ออกโดยไม่บันทึกไหม";
-const mayLeave = () => !dirty || confirm(LEAVE);
-window.addEventListener("beforeunload", (e) => { if (dirty) { e.preventDefault(); e.returnValue = ""; } });
+const mayLeave = () => !(dirty || afterDirty) || confirm(LEAVE);
+window.addEventListener("beforeunload", (e) => { if (dirty || afterDirty) { e.preventDefault(); e.returnValue = ""; } });
 const msg = (t, err) => notice($("notice"), t, err);
 const fail = (e) => msg(e.userMessage || errText(e), true);
 
@@ -151,6 +151,7 @@ function open(ev, type = "event") {
     $("open").hidden = ended || ev.registrationOpen || ev.status !== "published"; $("close").hidden = ended || !ev.registrationOpen;
   }
   posterUi(ev);
+  afterUi(ev);
   regs(ev);
   renderList();
   $("editor").scrollIntoView({ block: "start", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
@@ -212,12 +213,12 @@ $("add-row").onclick = () => { if ($("schedule").children.length < 20) { $("sche
 $("form").addEventListener("input", () => { dirty = true; });
 $("form").addEventListener("change", () => { dirty = true; });
 // "สร้างกิจกรรมใหม่" asks first: event or practice run. The choice can still be changed in the form.
-$("new").onclick = () => { if (!mayLeave()) return; dirty = false; $("type-pick").hidden = false; $("editor").hidden = true; $("main").classList.remove("editing"); $("type-pick").querySelector("button").focus(); };
+$("new").onclick = () => { if (!mayLeave()) return; dirty = false; afterDirty = false; $("type-pick").hidden = false; $("editor").hidden = true; $("main").classList.remove("editing"); $("type-pick").querySelector("button").focus(); };
 for (const b of document.querySelectorAll(".em-pick-btn")) b.onclick = () => open(null, b.dataset.type);
 $("pick-cancel").onclick = () => { $("type-pick").hidden = true; };
 for (const r of document.querySelectorAll("input[name=type]")) r.addEventListener("change", applyType);
 // Phones show the list or the editor, not both; this returns to the list.
-$("back").onclick = () => { if (!mayLeave()) return; dirty = false; current = null; $("editor").hidden = true; $("main").classList.remove("editing"); renderList(); window.scrollTo(0, 0); };
+$("back").onclick = () => { if (!mayLeave()) return; dirty = false; afterDirty = false; current = null; $("editor").hidden = true; $("main").classList.remove("editing"); renderList(); window.scrollTo(0, 0); };
 $("form").addEventListener("submit", async (e) => {
   e.preventDefault();
   const b = $("save"); $("save-status").classList.remove("err");
@@ -259,15 +260,19 @@ $("open").onclick = () => setStatus({ registrationOpen: true }, WORD(isPractice(
 $("close").onclick = () => setStatus({ registrationOpen: false }, WORD(isPractice(current?.content)).close + "แล้ว");
 
 // Poster: shrink on the device first (phones take 5–12 MB photos), then upload as one JPEG.
-async function shrink(file) {
+async function shrink(file, max = 1600, sized = false) {
   const url = URL.createObjectURL(file);
   try {
     const img = await new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = url; });
-    const scale = Math.min(1, 1600 / Math.max(img.naturalWidth, img.naturalHeight));
-    if (scale === 1 && file.size <= 1.5 * 1024 * 1024 && file.type !== "image/png") return file;
-    const c = document.createElement("canvas"); c.width = Math.round(img.naturalWidth * scale); c.height = Math.round(img.naturalHeight * scale);
-    c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
-    return await new Promise((ok) => c.toBlob(ok, "image/jpeg", 0.85));
+    const scale = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
+    const w = Math.round(img.naturalWidth * scale), h = Math.round(img.naturalHeight * scale);
+    let blob = file;
+    if (!(scale === 1 && file.size <= 1.5 * 1024 * 1024 && file.type !== "image/png")) {
+      const c = document.createElement("canvas"); c.width = w; c.height = h;
+      c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+      blob = await new Promise((ok) => c.toBlob(ok, "image/jpeg", 0.85));
+    }
+    return sized ? { blob, w, h } : blob;
   } finally { URL.revokeObjectURL(url); }
 }
 for (const kind of Object.keys(IMAGES)) $(kind + "-file").addEventListener("change", async (e) => {
@@ -284,3 +289,109 @@ for (const kind of Object.keys(IMAGES)) $(kind + "-file").addEventListener("chan
   } catch (err) { $(kind + "-status").textContent = err.userMessage || "อัปโหลดไม่สำเร็จ ลองเลือกรูปใหม่"; }
 });
 load();
+
+// ---------- 9. หลังจบนัด: photos, story and links for the Community page (round 3, แมน "สร้างตามแบบนี้" 22 Dec 2026) ----------
+// Photos upload at once (each one needs a file); order, captions, removals and the text are kept here until a save.
+const AFTER_MAX = 10;
+const startOf = (c) => Date.parse(c.date + "T" + (c.startTime || c.meetTime || "06:00") + ":00+07:00");
+let after = null; // { photos: [{ id, alt }], story, tags, fbUrl, credit, shown } as shown in the form
+const km = (v) => (v === null || v === undefined || v === "" ? "" : String(Math.round(Number(v) * 10) / 10) + "K");
+/** Card tags from the meetup's own facts, used until แมน writes his own. */
+function defaultTags(c) {
+  return [km(c.distanceKm), c.kind === "trail" ? "Trail" : c.kind === "road" ? "Road" : "", isPractice(c) ? "Group Run" : "", c.partner || ""].filter(Boolean).join(", ");
+}
+function afterUi(ev) {
+  const box = $("after-box");
+  box.hidden = !ev || isOther(ev.content);
+  // Saving the main form reloads this meetup: keep section 9 edits that are not saved yet.
+  if (!box.hidden && afterDirty && after?.eventId === ev.id) { afterRender(); return; }
+  afterDirty = false;
+  if (box.hidden) { after = null; return; }
+  const c = ev.content, a = c.after || {};
+  const open = startOf(c) <= Date.now();
+  $("after-wait").hidden = open; $("after-fields").hidden = !open;
+  $("after-wait").textContent = "ส่วนนี้ใส่ได้ตั้งแต่วันนัด " + shortDate(c.date);
+  after = { eventId: ev.id, photos: (a.photos || []).map((p) => ({ id: p.id, alt: p.alt || "" })), shown: !!a.shown };
+  $("after-story").value = a.story || "";
+  $("after-tags").value = a.tags?.length ? a.tags.join(", ") : a.story ? "" : defaultTags(c);
+  $("after-fb").value = a.fbUrl || "";
+  $("after-credit").value = a.credit || "";
+  $("after-upload").textContent = ""; $("after-save-status").textContent = ""; $("after-save-status").classList.remove("err");
+  afterRender();
+}
+function afterRender() {
+  if (!current || !after) return;
+  const shown = after.shown, n = after.photos.length;
+  $("after-state").classList.toggle("on", shown);
+  $("after-status").textContent = shown ? "ขึ้นแล้ว · แก้แล้วกดบันทึก การ์ดเปลี่ยนตาม" : "ยังไม่ขึ้น";
+  $("after-view").hidden = !shown || current.status !== "published";
+  $("after-view").href = SITE + "/community/#run-" + current.slug;
+  $("after-hide").hidden = !shown;
+  $("after-count").textContent = n ? n + " จาก " + AFTER_MAX + " รูป" : "ได้ถึง " + AFTER_MAX + " รูป";
+  $("after-none").hidden = n > 0;
+  $("after-pick").hidden = n >= AFTER_MAX;
+  $("after-file").disabled = n >= AFTER_MAX || !posterReady;
+  $("after-photos").replaceChildren(...after.photos.map(photoRow));
+  $("after-show").hidden = shown;
+  $("after-save").textContent = shown ? "บันทึก" : "บันทึกไว้ก่อน";
+  $("after-save").className = shown ? "" : "secondary";
+  const ready = n > 0 && $("after-story").value.trim() !== "";
+  $("after-show").disabled = !ready;
+  $("after-need").hidden = shown || ready;
+  if (current.status !== "published" && !shown) { $("after-need").hidden = false; $("after-need").textContent = "นัดนี้ยังไม่แสดงบนเว็บ การ์ดจะขึ้นเมื่อกด \"แสดงบนเว็บ\" ด้วย"; }
+  else $("after-need").textContent = "ใส่รูปอย่างน้อย 1 รูป และเรื่องเล่า ก่อนกดขึ้นหน้า Community";
+}
+function photoRow(p, i) {
+  const li = el("li"), img = el("img"), box = el("div", "em-photo-info"), cap = el("input"), acts = el("span", "em-photo-act");
+  img.src = BASE + "/" + current.id + "/after/photos/" + p.id; img.alt = ""; img.loading = "lazy"; img.width = 72; img.height = 90;
+  cap.type = "text"; cap.maxLength = 160; cap.value = p.alt; cap.placeholder = "บรรยายรูปสั้น ๆ"; cap.setAttribute("aria-label", "บรรยายรูปที่ " + (i + 1));
+  cap.oninput = () => { p.alt = cap.value; afterDirty = true; afterSaved(""); };
+  const up = el("button", "secondary small", "เลื่อนขึ้น"), rm = el("button", "secondary small danger-text", "ลบ");
+  up.type = "button"; rm.type = "button"; up.disabled = i === 0;
+  up.setAttribute("aria-label", "เลื่อนรูปที่ " + (i + 1) + " ขึ้น"); rm.setAttribute("aria-label", "ลบรูปที่ " + (i + 1));
+  up.onclick = () => { [after.photos[i - 1], after.photos[i]] = [after.photos[i], after.photos[i - 1]]; afterDirty = true; afterRender(); afterSaved("ย้ายแล้ว กดบันทึกเพื่อเก็บลำดับใหม่"); $("after-photos").children[i - 1]?.querySelector("button")?.focus(); };
+  rm.onclick = () => { after.photos.splice(i, 1); afterDirty = true; afterRender(); afterSaved("เอารูปออกแล้ว กดบันทึกเพื่อลบจริง"); $("after-pick").focus(); };
+  acts.append(up, rm);
+  box.append(el("span", "em-photo-no", "รูปที่ " + (i + 1)), cap, acts);
+  li.append(img, box); return li;
+}
+const afterSaved = (t, err = false) => { $("after-save-status").textContent = t; $("after-save-status").classList.toggle("err", err); };
+for (const id of ["after-story", "after-tags", "after-fb", "after-credit"]) $(id).addEventListener("input", () => { afterDirty = true; if (id === "after-story") afterRender(); });
+$("after-file").addEventListener("change", async (e) => {
+  const files = [...e.target.files]; e.target.value = "";
+  if (!files.length || !current || !after) return;
+  const room = AFTER_MAX - after.photos.length, take = files.slice(0, room);
+  let done = 0;
+  for (const f of take) {
+    $("after-upload").textContent = "กำลังอัปโหลด " + (done + 1) + " จาก " + take.length + " รูป…";
+    try {
+      const { blob, w, h } = await shrink(f, 1600, true);
+      const r = await fetch(BASE + "/" + current.id + "/after/photos?w=" + w + "&h=" + h, { method: "POST", headers: { "Content-Type": blob.type }, body: blob, credentials: "same-origin" });
+      const d = await r.json().catch(() => null);
+      if (!r.ok || !d?.ok) { const err = new Error(d?.error || "HTTP_" + r.status); err.code = d?.error; err.userMessage = d?.message; throw err; }
+      const known = new Set(after.photos.map((p) => p.id));
+      for (const p of d.event.content.after?.photos || []) if (!known.has(p.id)) after.photos.push({ id: p.id, alt: "" });
+      current = d.event; done++;
+      afterRender();
+    } catch (err) { $("after-upload").textContent = (err.userMessage || "อัปโหลดไม่สำเร็จ ลองเลือกรูปใหม่") + (done ? " (ใส่แล้ว " + done + " รูป)" : ""); return; }
+  }
+  $("after-upload").textContent = "ใส่รูปแล้ว " + done + " รูป" + (files.length > take.length ? " เกิน " + AFTER_MAX + " รูป จึงไม่ได้ใส่อีก " + (files.length - take.length) + " รูป" : "");
+});
+async function afterSave(shown) {
+  if (!current || !after) return;
+  const b = shown === undefined ? $("after-save") : shown ? $("after-show") : $("after-hide");
+  b.disabled = true; afterSaved("กำลังบันทึก…");
+  try {
+    const body = { story: $("after-story").value, tags: $("after-tags").value, fbUrl: $("after-fb").value.trim(), credit: $("after-credit").value,
+      photos: after.photos.map((p) => ({ id: p.id, alt: p.alt })), shown: shown === undefined ? after.shown : shown };
+    const d = await api(BASE + "/" + current.id + "/after", { method: "PUT", body });
+    const text = shown === true ? "ขึ้นหน้า Community แล้ว" : shown === false ? "ซ่อนจาก Community แล้ว รูปและข้อความยังเก็บไว้" : after.shown ? "บันทึกแล้ว การ์ดบนหน้า Community เปลี่ยนตามแล้ว" : "บันทึกแล้ว ยังไม่ขึ้นหน้า Community";
+    current = d.event; events = events.map((e) => (e.id === current.id ? current : e));
+    afterUi(current);
+    afterSaved(text); msg(text);
+  } catch (e) { afterSaved(e.userMessage || errText(e), true); }
+  finally { b.disabled = false; afterRender(); }
+}
+$("after-save").onclick = () => afterSave();
+$("after-show").onclick = () => afterSave(true);
+$("after-hide").onclick = () => afterSave(false);

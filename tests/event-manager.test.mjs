@@ -171,3 +171,38 @@ test("place library page (/admin/places/): hide switch, before and after table 0
   const html = await r.text(); assert.equal(r.status, 200); assert.match(html, /คลังที่กินที่พัก/); assert.doesNotMatch(html, /[→←↗↓]/);
   assert.match(html, /id="districts"/, "อำเภอ filter (แมน: เพิ่มกลุ่มตามอำเภอ)");
 });
+
+test("9. หลังจบนัด: upload photos, save order, captions and text, show on Community, removed photo file is deleted", async () => {
+  const { env: E, ctx } = await env();
+  let r = await call(worker, E, ctx, "/api/admin/event-manager", { method: "POST", body: { slug: "trail-2026-12-20", content: content({ date: "2026-12-20", type: "practice" }) } });
+  const id = (await r.json()).event.id;
+  const jpg = new Uint8Array([255, 216, 255, 224, 0, 16, 1, 2, 255, 217]);
+  const up = () => worker.fetch(new Request(origin + "/api/admin/event-manager/" + id + "/after/photos?w=1200&h=1500", { method: "POST", headers: { Origin: origin, "Content-Type": "image/jpeg" }, body: jpg }), E, ctx);
+  r = await up(); let d = await r.json(); assert.equal(r.status, 200, JSON.stringify(d));
+  r = await up(); d = await r.json();
+  const photos = d.event.content.after.photos;
+  assert.equal(photos.length, 2); assert.equal(photos[0].w, 1200); assert.equal(photos[0].h, 1500);
+  assert.equal(E.EVENT_MEDIA.m.size, 2); assert.ok([...E.EVENT_MEDIA.m.keys()].every((k) => /^event-system\/trail-2026-12-20\/after-[a-f0-9]{32}\.jpg$/.test(k)));
+  r = await call(worker, E, ctx, "/api/admin/event-manager/" + id + "/after/photos/" + photos[1].id);
+  assert.equal(r.status, 200); assert.equal(r.headers.get("content-type"), "image/jpeg");
+  r = await call(worker, E, ctx, "/api/admin/event-manager/" + id + "/after", { method: "PUT", body: { story: "", photos: photos.map((p) => ({ id: p.id, alt: "" })), shown: true } });
+  assert.equal(r.status, 400); assert.match((await r.json()).message, /เรื่องเล่า/);
+  r = await call(worker, E, ctx, "/api/admin/event-manager/" + id + "/after", { method: "PUT", body: { story: "เล่าสมมติ", tags: "12K, Trail", fbUrl: "https://www.facebook.com/share/p/x/", credit: "ทีมสมมติ", photos: [{ id: photos[1].id, alt: "รูปสอง" }], shown: true } });
+  d = await r.json(); assert.equal(r.status, 200, JSON.stringify(d));
+  assert.deepEqual(d.event.content.after.photos.map((p) => [p.id, p.alt]), [[photos[1].id, "รูปสอง"]]);
+  assert.equal(d.event.content.after.shown, true);
+  assert.equal(E.EVENT_MEDIA.m.size, 1, "the photo left out is deleted from the bucket");
+  // Saving the main form keeps section 9.
+  r = await call(worker, E, ctx, "/api/admin/event-manager/" + id, { method: "PUT", body: { slug: "trail-2026-12-20", content: content({ date: "2026-12-20", type: "practice", title: "ชื่อใหม่" }) } });
+  d = await r.json(); assert.equal(d.event.content.after.story, "เล่าสมมติ");
+  r = await worker.fetch(new Request(origin + "/api/admin/event-manager/" + id + "/after/photos", { method: "POST", headers: { Origin: origin, "Content-Type": "image/png" }, body: jpg }), E, ctx);
+  assert.equal(r.status, 400);
+});
+
+test("9. หลังจบนัด: the editor page has the section, with no arrow icons", () => {
+  const html = readFileSync(new URL("../admin-ui/event-manager.html", import.meta.url), "utf8");
+  const box = html.slice(html.indexOf('id="after-box"'), html.indexOf("</fieldset>", html.indexOf('id="after-box"')));
+  for (const id of ["after-file", "after-story", "after-tags", "after-fb", "after-credit", "after-show", "after-save", "after-hide", "after-view"]) assert.match(box, new RegExp('id="' + id + '"'));
+  for (const a of ["→", "←", "↗", "↓"]) assert.ok(!box.includes(a));
+  assert.match(box, /<label class="f" for="after-story">/);
+});

@@ -198,6 +198,8 @@ export async function adminCreate(db, actor, body, now = Date.now()) {
 export async function adminUpdate(db, actor, id, body, now = Date.now()) {
   const cur = await adminGet(db, id);
   const content = stampChecked(cleanContent(body?.content), now), capacity = isOther(content) ? null : cleanCapacity(body?.capacity);
+  // Photos, story and links after the meetup are saved from their own section (adminSetAfter); the main form keeps them.
+  if (cur.content?.after) content.after = cur.content.after;
   let slug = cur.slug;
   if (body?.slug !== undefined && body.slug !== cur.slug) {
     if (cur.status !== "draft" || cur.registrations) bad("เปลี่ยนชื่อลิงก์ได้เฉพาะตอนเป็นฉบับร่างและยังไม่มีคนสมัคร");
@@ -233,6 +235,75 @@ export async function adminSetImage(db, actor, id, kind, key, now = Date.now()) 
 export async function imageKey(db, id, kind) { return (await db.prepare(`SELECT ${imageCol(kind)} AS k FROM events WHERE id=?1`).bind(id).first())?.k ?? null; }
 export const adminSetPoster = (db, actor, id, key, now) => adminSetImage(db, actor, id, "poster", key, now);
 export const posterKey = (db, id) => imageKey(db, id, "poster");
+
+// ---------- after the meetup: photos, story and links on the Community page (round 3, แมน "สร้างตามแบบนี้" 22 Dec 2026) ----------
+// Kept inside events.content as `after` (no new table). Photo files sit in the poster bucket; the list keeps their keys.
+// The card shows on /community/ only while `shown` is on, the meetup is published, and it has a story and at least one photo.
+export const AFTER_MAX_PHOTOS = 10;
+const PHOTO_ID = /^[a-f0-9]{32}$/;
+/** Photos often come the same day, so the card may go up once the meetup has started (Thai time). */
+export const afterOpen = (c, now = Date.now()) => Date.parse(startsAt(c)) <= now;
+export const afterOf = (c) => ({ story: "", tags: [], fbUrl: "", credit: "", photos: [], shown: false, ...(c?.after || {}) });
+const size = (v) => (Number.isInteger(v) && v > 0 && v <= 10000 ? v : null);
+/** The text part of the section: story, card tags, Facebook album link, photographer credit. */
+export function cleanAfterText(raw) {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) bad("ข้อมูลหลังจบนัดไม่ถูกต้อง");
+  const a = {};
+  a.story = text(raw.story, 1200, "เรื่องเล่าหลังจบนัด");
+  let tags = raw.tags ?? [];
+  if (typeof tags === "string") tags = tags.split(/[,\uFF0C]/);
+  if (!Array.isArray(tags)) bad("ป้ายบนการ์ดไม่ถูกต้อง");
+  a.tags = tags.map((t) => line(t, 40, "ป้ายบนการ์ด")).filter(Boolean);
+  if (a.tags.length > 6) bad("ป้ายบนการ์ดใส่ได้ไม่เกิน 6 ป้าย");
+  a.fbUrl = httpsUrl(raw.fbUrl, 500, "ลิงก์อัลบั้ม Facebook");
+  a.credit = line(raw.credit, 120, "เครดิตช่างภาพ");
+  return a;
+}
+async function readContent(db, id) {
+  const row = await db.prepare("SELECT content FROM events WHERE id=?1").bind(id).first();
+  if (!row) bad("ไม่พบกิจกรรมนี้");
+  const c = JSON.parse(row.content);
+  if (isOther(c)) bad("นัดของคลับไม่มีการ์ดหลังจบนัดบนหน้า Community");
+  return c;
+}
+const saveAfter = (db, actor, id, c, after, now) => db.prepare("UPDATE events SET content=?2,updated_at=?3,updated_by=?4 WHERE id=?1")
+  .bind(id, JSON.stringify({ ...c, after: { ...after, updatedAt: isoNow(now) } }), isoNow(now), actor || null).run();
+/** Save the section. body: { story, tags, fbUrl, credit, photos: [{ id, alt }] in order, shown }.
+ *  A photo left out of the list is removed; its file key comes back in `removed` for the caller to delete. */
+export async function adminSetAfter(db, actor, id, body, now = Date.now()) {
+  const c = await readContent(db, id), cur = afterOf(c), t = cleanAfterText(body);
+  const want = body?.photos ?? cur.photos.map((p) => ({ id: p.id, alt: p.alt }));
+  if (!Array.isArray(want) || want.length > AFTER_MAX_PHOTOS) bad("รายการรูปไม่ถูกต้อง");
+  const byId = new Map(cur.photos.map((p) => [p.id, p])), seen = new Set();
+  const photos = want.map((w) => {
+    const p = byId.get(w?.id);
+    if (!p || seen.has(p.id)) bad("รายการรูปไม่ตรงกับที่บันทึกไว้ โหลดหน้าใหม่แล้วลองอีกครั้ง");
+    seen.add(p.id);
+    return { ...p, alt: line(w.alt, 160, "คำบรรยายรูป") };
+  });
+  const removed = cur.photos.filter((p) => !seen.has(p.id)).map((p) => p.key);
+  const shown = typeof body?.shown === "boolean" ? body.shown : !!cur.shown;
+  if (shown) {
+    if (!afterOpen(c, now)) bad("ขึ้นหน้า Community ได้ตั้งแต่วันนัด");
+    if (!photos.length) bad("ใส่รูปอย่างน้อย 1 รูป ก่อนขึ้นหน้า Community");
+    if (!t.story) bad("เขียนเรื่องเล่าก่อน ขึ้นหน้า Community");
+  }
+  await saveAfter(db, actor, id, c, { ...t, photos, shown }, now);
+  return { event: await adminGet(db, id), removed };
+}
+/** One uploaded photo, added at the end of the list. photo: { id (32 hex), key, w, h }. */
+export async function adminAddAfterPhoto(db, actor, id, photo, now = Date.now()) {
+  const c = await readContent(db, id), cur = afterOf(c);
+  if (cur.photos.length >= AFTER_MAX_PHOTOS) bad("ใส่รูปได้ไม่เกิน " + AFTER_MAX_PHOTOS + " รูป ลบรูปเก่าก่อน");
+  if (!PHOTO_ID.test(photo?.id || "") || typeof photo.key !== "string" || !photo.key) bad("รูปไม่ถูกต้อง");
+  await saveAfter(db, actor, id, c, { ...cur, photos: [...cur.photos, { id: photo.id, key: photo.key, alt: "", w: size(photo.w), h: size(photo.h) }] }, now);
+  return adminGet(db, id);
+}
+/** File key of one photo, for the admin's own preview. */
+export async function afterPhotoKey(db, id, pid) {
+  const row = await db.prepare("SELECT content FROM events WHERE id=?1").bind(id).first();
+  return (row && afterOf(JSON.parse(row.content)).photos.find((p) => p.id === pid)?.key) || null;
+}
 /** Sign-up list for the admin (round 1: count + basic columns; no export yet). */
 export async function adminRegistrations(db, id) {
   const { results } = await db.prepare("SELECT reference,payload,created_at FROM event_registrations WHERE event_id=?1 ORDER BY created_at").bind(id).all();
@@ -245,14 +316,33 @@ const publicView = (r, now) => {
   const other = isOther(c);
   const open = !other && r.status === "published" && r.registration_open === 1 && !full && Date.parse(closesAt(c)) > now;
   return { slug: r.slug, url: other ? c.sourceUrl : "/events/" + r.slug + "/", poster: r.poster_key ? "/media/events/e/" + r.slug + "/poster" : null,
-    cover: r.cover_key ? "/media/events/e/" + r.slug + "/cover" : null, content: c,
+    cover: r.cover_key ? "/media/events/e/" + r.slug + "/cover" : null, content: withoutAfter(c),
     startsAt: r.starts_at, showUntil: showUntil(c), registration: { open, full, closesAt: closesAt(c), spotsLeft: r.capacity === null ? null : Math.max(0, r.capacity - r.registrations) } };
 };
+const withoutAfter = (c) => { if (!c || !("after" in c)) return c; const { after, ...rest } = c; return rest; };
 const PUBLIC_SQL = `SELECT e.*,(SELECT COUNT(*) FROM event_registrations r WHERE r.event_id=e.id) AS registrations FROM events e WHERE e.status='published'`;
 /** Published events whose day has not ended yet, soonest first. */
 export async function publicList(db, now = Date.now()) {
   const { results } = await db.prepare(PUBLIC_SQL + " ORDER BY e.starts_at, e.id LIMIT 50").all();
   return results.map(parse).filter((r) => Date.parse(showUntil(r.content)) > now).map((r) => publicView(r, now));
+}
+/** Community page cards (round 3): published NORX meetups whose card is switched on, newest first, at most 50. */
+export async function publicCommunity(db, now = Date.now()) {
+  const { results } = await db.prepare("SELECT e.id,e.slug,e.content,e.starts_at FROM events e WHERE e.status='published' ORDER BY e.starts_at DESC, e.id DESC LIMIT 300").all();
+  return results.map(parse).filter((r) => communityReady(r.content, now)).slice(0, 50).map((r) => {
+    const c = r.content, a = afterOf(c);
+    return { slug: r.slug, url: "/events/" + r.slug + "/", title: c.title, date: c.date, place: c.place || "", area: c.area || "",
+      story: a.story, tags: a.tags, fbUrl: a.fbUrl, credit: a.credit,
+      photos: a.photos.map((p) => ({ url: "/media/events/e/" + r.slug + "/p/" + p.id, alt: p.alt, w: p.w ?? null, h: p.h ?? null })) };
+  });
+}
+const communityReady = (c, now) => { const a = c?.after; return !isOther(c) && !!a?.shown && !!a.story && a.photos?.length > 0 && afterOpen(c, now); };
+/** File key of a photo on a card that is on the Community page; null otherwise (hidden cards keep their photos private). */
+export async function publicAfterPhotoKey(db, slug, pid, now = Date.now()) {
+  if (!SLUG.test(slug) || !PHOTO_ID.test(pid)) return null;
+  const row = parse(await db.prepare("SELECT e.content FROM events e WHERE e.status='published' AND e.slug=?1").bind(slug).first());
+  if (!row || !communityReady(row.content, now)) return null;
+  return row.content.after.photos.find((p) => p.id === pid)?.key || null;
 }
 export async function publicGet(db, slug, now = Date.now()) {
   if (!SLUG.test(slug)) return null;

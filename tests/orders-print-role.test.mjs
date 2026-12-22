@@ -19,7 +19,7 @@ async function printSetup() {
 // One concrete path per route pattern, so every owner route is exercised (the table is read from the Worker itself).
 const sample = (re) => re.source.replace(/^\^|\$$/g, "")
   .replace("((?:NORX|TEST)-[A-Za-z0-9-]{1,60})", "TEST-0002").replace("(ROUND-\\d{3,})", "ROUND-001")
-  .replace("(open|close|cancel-unpaid|send-to-shop)", "open").replace("([0-9a-f-]{36}\\.(?:jpg|png|webp))", [8, 4, 4, 4, 12].map((n) => "0".repeat(n)).join("-") + ".jpg")
+  .replace("(open|close|cancel-unpaid|send-to-shop)", "open").replace("([a-f0-9]{32})", "0".repeat(32)).replace("([0-9a-f-]{36}\\.(?:jpg|png|webp))", [8, 4, 4, 4, 12].map((n) => "0".repeat(n)).join("-") + ".jpg")
   .replace("([A-Za-z0-9._-]+)", "style.css").replace(/\(\\d\{1,12\}\)|\\d\{1,12\}/g, "2").replace(/\\\/\?/g, "/").replace(/\\\//g, "/").replace(/\\\./g, ".");
 
 test("role check: owner via either audience; helper only via the print audience; everything else fails closed", async () => {
