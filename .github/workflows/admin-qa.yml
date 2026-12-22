@@ -1,0 +1,48 @@
+# [ChatGPT] Isolated QA only; never deploys or uses production credentials.
+name: NORX Admin QA
+on:
+  push:
+    branches: ['codex/admin-qa-*']
+permissions:
+  contents: read
+concurrency:
+  group: admin-qa-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  node-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: All repository tests
+        run: node --test tests/*.test.mjs
+  browser-fixture:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install pinned browser test dependency
+        run: |
+          npm install --prefix "$RUNNER_TEMP/norx-qa" --no-save --ignore-scripts playwright@1.56.1
+          "$RUNNER_TEMP/norx-qa/node_modules/.bin/playwright" install --with-deps chromium
+      - name: Event Manager synthetic browser QA
+        env:
+          QA_PLAYWRIGHT: ${{ runner.temp }}/norx-qa/node_modules/playwright/index.mjs
+        run: node qa/admin-event-manager.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: synthetic-admin-screenshots
+          path: qa-output/
+          if-no-files-found: ignore
+          retention-days: 3
