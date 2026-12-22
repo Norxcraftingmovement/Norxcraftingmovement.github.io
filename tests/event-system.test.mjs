@@ -326,3 +326,16 @@ test("place library hide switch (/admin/places/): table 0010, public list, missi
   assert.equal((await hiddenPlaces(old.db)).size, 0, "before migration 0010 nothing is hidden");
   assert.equal((await hiddenPlaces(null)).size, 0);
 });
+
+// [Claude] Brand Voice final review (แมน, 22 Dec 2026): a local run club's Community Run never takes sign-ups on the NORX site.
+test("a Community Run from a local club takes no sign-ups and has no NORX page", async () => {
+  const { env, db, s } = setup();
+  const ev = await cat.adminCreate(db, "tester", { slug: "club-run", capacity: 30, content: { type: "other", title: "ทดสอบวิ่งเช้า 5K", organizer: "กลุ่มสมมติ",
+    sourceUrl: "https://www.facebook.com/example/posts/1", date: "2027-01-10", startTime: "06:30", distanceKm: "5", place: "จุดนัดสมมติ", joinHow: "ลงทะเบียนผ่าน QR" } }, NOW);
+  assert.equal(ev.capacity, null, "no seat count for a club run");
+  const pub = await cat.adminSetStatus(db, "tester", ev.id, { status: "published", registrationOpen: true }, NOW);
+  assert.equal(pub.registrationOpen, false, "sign-up stays closed even when asked to open");
+  const r = await post(env, PROD, "club-run", person());
+  assert.notEqual(r.status, 201); assert.equal(s.prepare("SELECT COUNT(*) n FROM event_registrations").get().n, 0);
+  assert.notEqual((await req(env, PROD + "/events/club-run/")).status, 200, "no NORX detail page for a club run");
+});
