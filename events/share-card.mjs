@@ -170,7 +170,7 @@ function init() {
   const dlg = document.createElement("dialog");
   dlg.className = "share-sheet"; dlg.setAttribute("aria-labelledby", "share-title");
   const fb = "https://www.facebook.com/sharer/sharer.php?u=" + encodeURIComponent(d.url);
-  dlg.innerHTML = `<div class="share-in"><div class="share-top"><h2 id="share-title">แชร์นัดนี้</h2><button type="button" class="share-close">ปิด</button></div>
+  dlg.innerHTML = `<div class="share-in"><div class="share-top"><h2 id="share-title">แชร์</h2><button type="button" class="share-close">ปิด</button></div>
 <p class="share-hint">${files ? "เลือกการ์ด แล้วเลือก Instagram, Facebook, LINE หรือแอปอื่นจากเมนูแชร์ของมือถือ การ์ดสตอรี่จะคัดลอกลิงก์นัดไว้ให้ด้วย" : (touch ? "เครื่องนี้ส่งรูปเข้าแอปตรงๆ ไม่ได้ กดการ์ดแล้วจะบันทึกรูปลงเครื่อง แล้วไปลงในแอปได้เลย" : "กดการ์ดแล้วจะบันทึกรูปลงเครื่อง ถ้าเปิดหน้านี้บนมือถือ กดการ์ดแล้วส่งเข้า IG หรือ FB ได้ตรงๆ")}</p>
 <div class="share-cards">
 <button type="button" class="share-card" data-kind="story" disabled><span class="share-thumb story"></span><b>การ์ดสตอรี่</b><small>${files ? "IG / FB Story" : "บันทึกรูปสตอรี่"}</small></button>

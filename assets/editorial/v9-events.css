@@ -121,3 +121,6 @@ body.v9-skin .event.other{grid-template-columns:minmax(0,1fr);gap:18px;align-ite
 body.v9-skin .event.other h3{font-size:clamp(30px,9vw,40px);line-height:1.05}
 }
 body.v9-skin .jump a[hidden]{display:none}
+/* [Claude] Brand Voice V1.0 (22 Dec 2026): small uppercase label over Upcoming Runs and Past Runs, same look as RUNNING TOGETHER over Local Run Clubs */
+body.v9-skin .sec-label{margin:0 0 8px;font-size:13px;font-weight:700;letter-spacing:.1em;color:rgba(22,21,18,.62)}
+body.v9-skin #upcoming.is-empty>.sec-label{display:none}
