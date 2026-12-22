@@ -155,3 +155,5 @@ p.f{display:block;margin:12px 0 4px;font-weight:700}
 .em-after-save button:disabled{opacity:1;background:#e9e7e0;border-color:#c9c7bd;color:#62635c;cursor:not-allowed}
 #after-save-status.err{color:var(--danger,#8c2f23);font-weight:700}
 @media (min-width:861px){.em-photos li{grid-template-columns:96px minmax(0,1fr)}.em-photos img{width:96px;height:120px}}
+/* Phones keep the tap "hover" on whatever button ends up under the finger after a photo moves: no tint there. */
+@media (hover:none){.em-photos button.secondary:hover:not(:disabled){background:var(--paper);border-color:#a7a397}.em-photos button.danger-text:hover:not(:disabled){background:var(--paper);border-color:#cda59e}}

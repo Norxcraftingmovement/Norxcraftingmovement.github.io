@@ -396,3 +396,6 @@ async function afterSave(shown) {
 $("after-save").onclick = () => afterSave();
 $("after-show").onclick = () => afterSave(true);
 $("after-hide").onclick = () => afterSave(false);
+
+// TEST ONLY: ?open=N opens the Nth meetup in the list, so phone-width frames can show the editor.
+{ const o = +new URLSearchParams(location.search).get("open"); if (o) { const t = setInterval(() => { const b = document.querySelectorAll(".em-list li button"); if (b.length >= o) { clearInterval(t); b[o - 1].click(); const s = new URLSearchParams(location.search).get("to"); if (s) setTimeout(() => document.getElementById(s)?.scrollIntoView(), 300); } }, 200); } }
