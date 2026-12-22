@@ -26,7 +26,7 @@ export const safeUrl = (u) => (typeof u === "string" && /^https?:\/\//i.test(u) 
 
 /** One Events-page card (#upcoming). data-slug lets the browser swap the Worker's card for a fresh one. */
 export function card(ev, h) {
-  const c = ev.content, regTxt = ev.registration.open ? openTxt(ev) : ev.registration.full ? "เต็มแล้ว" : practice(ev) ? "ตอนนี้ปิดลงชื่อ" : "ตอนนี้ปิดรับสมัคร";
+  const c = ev.content, regTxt = ev.registration.open ? openTxt(ev) : ev.registration.full ? "เต็มแล้ว" : practice(ev) ? "ปิดลงชื่อแล้ว" : "ปิดรับสมัครแล้ว";
   const row = (field, dt, dd) => dd ? h("div", { "data-field": field }, h("dt", {}, dt), h("dd", {}, dd)) : null;
   const map = safeUrl(c.mapUrl);
   const place = c.place || c.area ? h("dd", { class: "ev-place" }, [c.place, c.area].filter(Boolean).join(" · "), ...(map ? [" · ", h("a", { class: "nw", href: map, target: "_blank", rel: "noopener" }, "เปิดแผนที่")] : [])) : null;

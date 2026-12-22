@@ -13,8 +13,8 @@ const submit = form.querySelector("button[type=submit]");
 const sections = [...form.querySelectorAll("fieldset")];
 // Two forms (แมน, 18 Dec 2026): a full event form, or a short practice-run form. Send only the boxes this page has.
 const practice = box.dataset.type === "practice";
-const W = practice ? { submit: "ลงชื่อ", test: "ทดสอบลงชื่อ", open: "เปิดลงชื่อ", closedNow: "ตอนนี้ปิดลงชื่อ", closed: "ปิดลงชื่อแล้ว", word: "ลงชื่อ" }
-  : { submit: "ส่งใบสมัคร", test: "ทดสอบส่งใบสมัคร", open: "เปิดรับสมัคร", closedNow: "ตอนนี้ปิดรับสมัคร", closed: "ปิดรับสมัครแล้ว", word: "รับสมัคร" };
+const W = practice ? { submit: "ลงชื่อ", test: "ทดสอบลงชื่อ", open: "เปิดลงชื่อ", closedNow: "ปิดลงชื่อแล้ว", closed: "ปิดลงชื่อแล้ว", word: "ลงชื่อ" }
+  : { submit: "ส่งใบสมัคร", test: "ทดสอบส่งใบสมัคร", open: "เปิดรับสมัคร", closedNow: "ปิดรับสมัครแล้ว", closed: "ปิดรับสมัครแล้ว", word: "รับสมัคร" };
 const fields = ["fullName", "nickname", "age", "phone", "emergencyName", "emergencyPhone", "emergencyRelationship", "experience", "termsAccepted", "safetyAccepted", "mediaConsent"]
   .filter((f) => form.elements.namedItem(f));
 const required = ["fullName", "emergencyName"];
@@ -86,10 +86,10 @@ form.addEventListener("submit", async (event) => {
       const h = success.querySelector("h3"); if (res.test) h.textContent = practice ? "ทดสอบลงชื่อสำเร็จ!" : "ทดสอบลงทะเบียนสำเร็จ!"; h.focus();
       return;
     }
-    if (res.error === "FULL") { showClosed("เต็มแล้ว", "ที่นั่งเต็มแล้ว ติดตามกิจกรรมครั้งต่อไปได้ที่เพจ NORX"); notice("ขออภัย ที่นั่งเต็มพอดี ข้อมูลที่กรอกยังอยู่ แต่ส่งไม่ได้"); }
-    else if (res.error === "CLOSED" || res.error === "PREVIEW") { showClosed(W.closed); notice("ตอนนี้" + W.closed + " ข้อมูลที่กรอกยังอยู่ แต่ส่งไม่ได้"); }
+    if (res.error === "FULL") { showClosed("เต็มแล้ว", "เต็มแล้ว ติดตามกิจกรรมครั้งต่อไปได้ที่เพจ NORX"); notice("ขออภัย ตอนนี้ผู้เข้าร่วมเต็มแล้ว ข้อมูลที่กรอกยังอยู่ แต่ไม่สามารถส่งได้"); }
+    else if (res.error === "CLOSED" || res.error === "PREVIEW") { showClosed(W.closed); notice("ตอนนี้" + W.closed + " ข้อมูลที่กรอกยังอยู่ แต่ไม่สามารถส่งได้"); }
     else if (r.status === 429) notice("ส่งถี่เกินไป รอสักหนึ่งนาทีแล้วลองส่งอีกครั้ง");
-    else if (r.status === 400) notice(practice ? "กรุณาตรวจข้อมูลที่กรอก และติ๊กช่องก่อนไปซ้อม" : "กรุณาตรวจข้อมูลที่กรอก และทำเครื่องหมายรับทราบทั้ง 2 ข้อ");
+    else if (r.status === 400) notice(practice ? "กรุณาตรวจสอบข้อมูลและทำเครื่องหมายรับทราบในส่วนก่อนออกวิ่ง" : "กรุณาตรวจข้อมูลที่กรอก และทำเครื่องหมายรับทราบทั้ง 2 ข้อ");
     else notice("บันทึกไม่สำเร็จ ข้อมูลยังอยู่ ลองส่งอีกครั้งได้");
   } catch { notice("ติดต่อระบบไม่ได้ ข้อมูลที่กรอกยังอยู่ ลองส่งอีกครั้งได้"); }
   finally { busy(false); }
@@ -103,7 +103,7 @@ try {
   const s = await r.json();
   if (r.ok && s.open === true) showOpen(s);
   else if (s.reason === "PAST") showPast();
-  else if (s.reason === "FULL") showClosed("เต็มแล้ว", "ที่นั่งเต็มแล้ว ติดตามกิจกรรมครั้งต่อไปได้ที่เพจ NORX");
+  else if (s.reason === "FULL") showClosed("เต็มแล้ว", "เต็มแล้ว ติดตามกิจกรรมครั้งต่อไปได้ที่เพจ NORX");
   else if (s.reason === "PREVIEW") showClosed("หน้าทดลอง ยังไม่" + W.word + "จริง", "หน้านี้เป็นหน้าทดลองของทีมงาน ฟอร์มจริงอยู่บน norxcraftingmovement.com");
   else showClosed(W.closedNow);
 } catch { showClosed("ตรวจสอบการ" + W.word + "ไม่ได้ในขณะนี้"); }

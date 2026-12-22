@@ -46,7 +46,7 @@ test("over at the end of its day, Thai time: 23:59 still the old page, 00:00 say
   clock = Date.parse("2027-01-10T23:59:00+07:00");
   let html = await page(env, "past-run");
   assert.doesNotMatch(html, />Past Run</);
-  assert.match(html, /<p class="reg-state">ตอนนี้ปิดลงชื่อ<\/p>/, "on the day, after the start: closed, as before");
+  assert.match(html, /<p class="reg-state">ปิดลงชื่อแล้ว<\/p>/, "on the day, after the start: closed, as before");
   assert.equal((await state(env, "past-run")).reason, "CLOSED");
   clock = Date.parse("2027-01-11T00:00:00+07:00"); // = 2027-01-10T17:00Z, so a UTC date would still say the 10th
   html = await page(env, "past-run");
@@ -63,9 +63,9 @@ test("a page that is over: no sign-up form, button or 'wait for sign-ups' words;
   await signUp(env, "past-run");
   clock = Date.parse("2027-01-12T09:00:00+07:00");
   const html = await page(env, "past-run");
-  for (const gone of [/registration-form/, /event-register\.mjs/, /jump-register/, /href="#register"/, /ติดตามประกาศเปิด/, /ลงชื่อไปซ้อม</, /ตอนนี้ปิดลงชื่อ/, /class="reg-count"/, /คนลงชื่อแล้ว/])
+  for (const gone of [/registration-form/, /event-register\.mjs/, /jump-register/, /href="#register"/, /ติดตามประกาศเปิด/, /ลงชื่อเข้าร่วม</, /ปิดลงชื่อแล้ว/, /class="reg-count"/, /คนลงชื่อแล้ว/])
     assert.doesNotMatch(html, gone, String(gone));
-  assert.match(html, /เปิดแผนที่จุดนัด/); assert.match(html, /href="https:\/\/maps\.app\.goo\.gl\/test"/);
+  assert.match(html, />เปิดแผนที่</); assert.match(html, /href="https:\/\/maps\.app\.goo\.gl\/test"/);
   assert.match(html, /เข้าห้องพูดคุย/);
   assert.match(html, /<dt>จุดนัดพบ<\/dt><dd>จุดนัดสมมติ · เมืองเชียงราย<\/dd>/);
   assert.match(html, /<a class="button" href="\/events\/">View All Runs<\/a>/, "no next meetup in the list: open the Events page");
@@ -106,7 +106,7 @@ test("meetups not over yet keep the same page, and the Events list rule is the s
     assert.match(html, /event-register\.mjs/, slug);
     assert.notEqual((await state(env, slug)).reason, "PAST");
   }
-  assert.match(await page(env, "open-run"), /<a class="button" href="#register">ลงชื่อไปซ้อม<\/a>/);
+  assert.match(await page(env, "open-run"), /<a class="button" href="#register">ลงชื่อเข้าร่วม<\/a>/);
   const list = async () => (await (await req(env, "/api/events/list")).json()).events.map((e) => e.slug);
   clock = Date.parse("2027-01-10T23:59:58+07:00");
   assert.deepEqual(await list(), ["open-run", "closed-run"]);
