@@ -28,7 +28,7 @@ function applyType() {
   $("startTime-label").textContent = o ? "เวลาเริ่ม" : "ออกวิ่ง";
   document.querySelector("label[for=slug]").textContent = o ? "ชื่อเรียกในระบบ (อังกฤษ ตัวเลข ขีด) ไม่มีหน้าเว็บของ NORX" : "ชื่อลิงก์ของหน้า (อังกฤษ ตัวเลข ขีด)";
   if (!o && document.querySelector("input[name=kind]:checked").value === "") document.querySelector("input[name=kind][value=trail]").checked = true;
-  if (o) { $("type-note").textContent = "การ์ดขึ้นในส่วน นัดวิ่งจากกลุ่มอื่น ของหน้า Events ปุ่มพาไปที่โพสต์ของผู้จัด ไม่ขึ้นหน้าแรก"; return; }
+  if (o) { $("type-note").textContent = "การ์ดขึ้นในส่วน Local Run Clubs ของหน้า Events ปุ่มพาไปที่โพสต์ของคลับ ไม่ขึ้นหน้าแรก"; return; }
   const p = typeNow() === "practice", w = WORD(p);
   for (const id of ["fee-wrap", "feeNote-wrap", "partner-wrap"]) $(id).hidden = p;
   $("reg-legend").textContent = "3. การ" + w.reg;
@@ -64,7 +64,7 @@ function renderList() {
     tags.append(el("span", "em-tag " + ev.status, ev.status === "published" ? "บนเว็บ" : ev.status === "archived" ? "เก็บแล้ว" : "ร่าง"));
     const p = isPractice(ev.content), o = isOther(ev.content);
     if (p) tags.append(el("span", "em-tag practice", "นัดซ้อม"));
-    if (o) tags.append(el("span", "em-tag practice", "กลุ่มอื่น"));
+    if (o) tags.append(el("span", "em-tag practice", "Community Run"));
     if (ev.registrationOpen) tags.append(el("span", "em-tag open", WORD(p).reg));
     b.append(tags, el("strong", "", ev.content.title), el("span", "em-meta", shortDate(ev.content.date) + " · " + (o ? "โดย " + ev.content.organizer : (p ? "ลงชื่อ " : "สมัคร ") + ev.registrations + (ev.capacity ? "/" + ev.capacity : "") + " คน")));
     b.onclick = () => { if (mayLeave()) open(ev); };
@@ -114,7 +114,7 @@ function open(ev, type = "event") {
   $("type-pick").hidden = true;
   $("editor").hidden = false; $("main").classList.add("editing"); msg("");
   fill(ev, type);
-  $("h-edit").textContent = ev ? ev.content.title : type === "practice" ? "นัดซ้อมใหม่" : type === "other" ? "นัดกลุ่มอื่นใหม่" : "อีเวนต์ใหม่";
+  $("h-edit").textContent = ev ? ev.content.title : type === "practice" ? "นัดซ้อมใหม่" : type === "other" ? "Community Run ใหม่" : "อีเวนต์ใหม่";
   $("state").textContent = ev ? "แก้ไขล่าสุด " + new Date(ev.updatedAt).toLocaleString("th-TH", { dateStyle: "medium", timeStyle: "short" }) : "กรอกแล้วกดบันทึก กิจกรรมจะยังไม่ขึ้นเว็บ";
   const locked = ev && (ev.status !== "draft" || ev.registrations > 0);
   $("slug").disabled = !!locked;
@@ -127,7 +127,7 @@ function open(ev, type = "event") {
   if (ev) $("checkin").href = "/admin/checkin/?e=" + encodeURIComponent(ev.slug);
   if (ev) {
     $("view").href = other ? ev.content.sourceUrl : SITE + "/events/" + ev.slug + "/";
-    $("view").textContent = other ? "ดูโพสต์ของผู้จัด" : "ดูหน้าเว็บ";
+    $("view").textContent = other ? "ดูโพสต์ของคลับ" : "ดูหน้าเว็บ";
     $("live-status").textContent = ev.status === "published" ? "แสดงอยู่" : ev.status === "archived" ? "เก็บเข้าคลังแล้ว" : "ยังไม่แสดง (ร่าง)";
     $("reg-status").textContent = ev.registrationOpen ? "เปิดอยู่" : "ปิดอยู่";
     $("h-regs").textContent = WORD(isPractice(ev.content)).who;
@@ -205,7 +205,7 @@ $("back").onclick = () => { if (!mayLeave()) return; dirty = false; current = nu
 $("form").addEventListener("submit", async (e) => {
   e.preventDefault();
   const b = $("save"); $("save-status").classList.remove("err");
-  const need = [["title", "ชื่อกิจกรรม"], ["date", "วันที่"], ...(typeNow() === "other" ? [["o-sourceUrl", "ลิงก์โพสต์ประกาศ"], ["o-organizer", "ผู้จัด"]] : [])];
+  const need = [["title", "ชื่อกิจกรรม"], ["date", "วันที่"], ...(typeNow() === "other" ? [["o-sourceUrl", "ลิงก์โพสต์ของคลับ"], ["o-organizer", "ชื่อคลับ"]] : [])];
   for (const [id, label] of need) if (!$(id).value.trim()) { saveError("กรุณากรอก " + label); return; }
   b.disabled = true; $("save-status").textContent = "กำลังบันทึก…";
   try {
@@ -220,7 +220,7 @@ $("form").addEventListener("submit", async (e) => {
   finally { b.disabled = false; }
 });
 // Show a save problem next to the button and move to the field it is about.
-const FIELD_WORDS = [["ลิงก์โพสต์ประกาศ", "o-sourceUrl"], ["ลิงก์เพจผู้จัด", "o-organizerUrl"], ["ผู้จัด", "o-organizer"], ["เวลาจบ", "o-endTime"], ["เวลาเริ่ม", "startTime"],
+const FIELD_WORDS = [["ลิงก์โพสต์ของคลับ", "o-sourceUrl"], ["ลิงก์เพจของคลับ", "o-organizerUrl"], ["ชื่อคลับ", "o-organizer"], ["เวลาจบ", "o-endTime"], ["เวลาเริ่ม", "startTime"],
   ["วิธีเข้าร่วม", "o-joinHow"], ["ทางเลือกได้", "kind-unknown"], ["ปิดรับสมัคร", "cutoff"], ["ชื่อลิงก์", "slug"], ["เวลาในกำหนดการ", "schedule"], ["รายการในกำหนดการ", "schedule"], ["เวลาออกวิ่ง", "startTime"], ["เวลานัด", "meetTime"],
   ["ลิงก์แผนที่", "mapUrl"], ["พิกัดจุดนัด", "meetPoint"], ["ข้อความเรื่องที่กินที่พัก", "nearbyNote"], ["ที่กินที่พัก", "nearby"], ["แหล่งข้อมูล", "nearby"], ["วันที่ตรวจ", "nearby"], ["ลิงก์ห้องพูดคุย", "chatUrl"], ["สิ่งที่ต้องเตรียม", "bring"], ["คำโปรย", "subtitle"], ["ผู้ร่วมจัด", "partner"], ["จำนวนรับ", "capacity"], ["รับกี่คน", "capacity"]];
 function saveError(text) {
@@ -236,7 +236,7 @@ async function setStatus(body, done) {
   try { const d = await api(BASE + "/" + current.id + "/status", { method: "POST", body }); msg(done); await load(d.event.id); }
   catch (e) { fail(e); }
 }
-$("publish").onclick = () => setStatus({ status: "published" }, isOther(current?.content) ? "แสดงบนเว็บแล้ว ในส่วนนัดวิ่งจากกลุ่มอื่น" : "แสดงบนเว็บแล้ว (ยัง" + (isPractice(current?.content) ? "ไม่เปิดลงชื่อ)" : "ไม่เปิดรับสมัคร)"));
+$("publish").onclick = () => setStatus({ status: "published" }, isOther(current?.content) ? "แสดงบนเว็บแล้ว ในส่วน Local Run Clubs" : "แสดงบนเว็บแล้ว (ยัง" + (isPractice(current?.content) ? "ไม่เปิดลงชื่อ)" : "ไม่เปิดรับสมัคร)"));
 $("unpublish").onclick = () => setStatus({ status: "draft" }, "ซ่อนจากเว็บแล้ว และ" + WORD(isPractice(current?.content)).close + "แล้ว");
 $("archive").onclick = () => { if (confirm("เก็บกิจกรรมนี้เข้าคลัง? หน้าเว็บของกิจกรรมจะหายไป")) setStatus({ status: "archived" }, "เก็บเข้าคลังแล้ว"); };
 $("open").onclick = () => setStatus({ registrationOpen: true }, WORD(isPractice(current?.content)).open + "แล้ว");

@@ -18,4 +18,6 @@ test("admin form: the other-group fields exist and every id the script uses is i
   for (const id of [...js.matchAll(/\$\("([a-zA-Z-]+)"\)/g)].map((m) => m[1])) assert.match(html, new RegExp('id="' + id + '"'), "missing #" + id);
   assert.match(html, /data-type="other"/); assert.match(html, /name="type" value="other"/); assert.match(html, /name="kind" value=""/);
   assert.doesNotMatch(html + js, /[→←↗↓]/);
+  // แมน's Local Run Clubs direction (22 Dec 2026): no dividing words in the form either.
+  assert.doesNotMatch(html + js, /กลุ่มอื่น|ผู้จัด/); assert.match(html, /<strong>Community Run<\/strong>/); assert.match(html, />ชื่อคลับ</);
 });
