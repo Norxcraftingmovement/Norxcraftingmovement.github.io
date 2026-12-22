@@ -74,6 +74,8 @@ export function pastRow(ev, h, hidden = false) {
     h("div", { class: "ev-tx" }, h("p", { class: "meta" }, longDate(ev.date) + " · " + (ev.type === "practice" ? "นัดซ้อม" : "อีเวนต์")),
       h("h3", { style: "overflow-wrap:anywhere;text-wrap:balance" }, ev.title), line ? h("p", { class: "ev-line" }, line) : null),
     h("a", { class: "button ghost", href: ev.url, "aria-label": "ดูหน้านัด " + ev.title }, "ดูหน้านัด"));
+}
+
 /* ---------- a local run club's run (content.type "other", Jira KAN-20 / LM-1, แมน picked layout A on 21 Dec 2026) ----------
  * Shown in the Local Run Clubs section under the NORX runs (#others). Wording follows แมน's "Local Run Clubs &
  * Community Communication Direction" (22 Dec 2026): category COMMUNITY RUN, the club's own name with nothing in
