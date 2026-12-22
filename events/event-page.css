@@ -41,6 +41,7 @@ main .detail .detail-actions .button.outline:hover { background: #161512; color:
 /* Food and places to stay near the meet point (แมน picked list B, 18 Dec 2026). */
 main .detail .nearby { margin-top: 44px; padding-top: 28px; border-top: 1px solid #C9C3B7; }
 main .detail .nearby h2 { margin: 0 0 8px; }
+main .detail .near-lead { margin: 0 0 8px; font-size: 16px; line-height: 1.5; color: #555149; }
 main .detail .near-filters { display: flex; flex-wrap: wrap; gap: 8px; margin: 18px 0 4px; }
 main .detail .near-filter { min-height: 40px; padding: 8px 14px; border: 1px solid #161512; background: transparent; color: #161512; font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; }
 main .detail .near-filter[aria-pressed="true"] { background: #161512; color: #EEEAE1; }
