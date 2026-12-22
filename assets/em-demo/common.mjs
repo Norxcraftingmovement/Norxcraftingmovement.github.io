@@ -31,6 +31,15 @@ globalThis.fetch = async (url, opt = {}) => {
 };
 export async function api(path, { method = "GET", body } = {}) {
   await new Promise((r) => setTimeout(r, 250));
+  if (/\/api\/admin\/event-manager\/move-kids$/.test(path) && method === "POST") {
+    let ev = db.find((e) => e.slug === "move-kids-2026");
+    if (!ev) { ev = { id: Math.max(0, ...db.map((e) => e.id)) + 1, slug: "move-kids-2026", status: "published", registrationOpen: false, capacity: null, hasPoster: false, hasCover: false,
+      content: { type: "event", title: "MOVE KIDS", subtitle: "NORX × SUPERSPORTS", kind: "trail", date: "2026-12-13", meetTime: "06:00", startTime: "06:30", distanceKm: 14, elevationM: 450,
+        route: "วงรอบประมาณ 14 กม.", fee: 0, feeNote: "", fit: "", place: "จุดจอดรถใกล้ปางช้างกะเหรี่ยงรวมมิตร", area: "เชียงราย", mapUrl: "https://maps.app.goo.gl/3nNr9nwVGJoPyDb89",
+        chatUrl: "", description: "", bring: "", bringItems: [], partner: "SUPERSPORTS", gift: "", hashtag: "", cutoff: "", schedule: [], meetPoint: null, nearbyNote: "", nearby: [] },
+      startsAt: "2026-12-13T06:30:00+07:00", updatedAt: now(), registrations: 0 }; db.push(ev); }
+    return { ok: true, event: structuredClone(ev) };
+  }
   const m = path.match(/\/api\/admin\/event-manager(?:\/(\d+))?(?:\/(\w+))?$/); if (!m) err("หน้าทดลองไม่มีส่วนนี้");
   const id = m[1] ? +m[1] : null, sub = m[2];
   if (!id && method === "GET") return { ok: true, events: structuredClone(db), posterReady: true };
