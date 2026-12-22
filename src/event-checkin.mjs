@@ -24,6 +24,7 @@ async function findEvent(db, slug) {
   const row = await db.prepare("SELECT id, slug, status, starts_at, content FROM events WHERE slug=?1 AND status IN ('published','archived')").bind(slug).first();
   if (!row) throw new UserError("ไม่พบกิจกรรมนี้");
   const c = parse(row.content);
+  if (c.type === "other") throw new UserError("ไม่พบกิจกรรมนี้");
   return { id: row.id, slug: row.slug, title: text(c.title, 120) || row.slug, date: text(c.date, 10) || String(row.starts_at).slice(0, 10), startsAt: row.starts_at, type: c.type === "practice" ? "practice" : "event", gift: text(c.gift, 40) || null };
 }
 
@@ -58,7 +59,8 @@ export async function checkinEvents(env) {
     (extras ? ", (SELECT COUNT(*) FROM event_registrations r JOIN event_checkins c ON c.reference=r.reference WHERE r.event_id=e.id AND c.checked_in_at IS NOT NULL) AS arrived, (SELECT COUNT(*) FROM event_walkins w WHERE w.event_id=e.id AND w.checked_in_at IS NOT NULL) AS walkins" : ", 0 AS arrived, 0 AS walkins") +
     " FROM events e WHERE e.status IN ('published','archived') ORDER BY e.starts_at DESC LIMIT 60",
   ).all();
-  const events = results.map((r) => { const c = parse(r.content); return { slug: r.slug, title: text(c.title, 120) || r.slug, date: text(c.date, 10) || String(r.starts_at).slice(0, 10), startsAt: r.starts_at, type: c.type === "practice" ? "practice" : "event", past: r.status === "archived", registered: r.registered, arrived: r.arrived, walkins: r.walkins }; });
+  // A club's Community Run has no NORX sign-up or check-in (Brand Voice V1.0, 22 Dec 2026), so the desk never lists it.
+  const events = results.filter((r) => parse(r.content).type !== "other").map((r) => { const c = parse(r.content); return { slug: r.slug, title: text(c.title, 120) || r.slug, date: text(c.date, 10) || String(r.starts_at).slice(0, 10), startsAt: r.starts_at, type: c.type === "practice" ? "practice" : "event", past: r.status === "archived", registered: r.registered, arrived: r.arrived, walkins: r.walkins }; });
   return json({ ok: true, connected: true, extras, events });
 }
 

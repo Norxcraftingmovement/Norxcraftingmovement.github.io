@@ -19,3 +19,8 @@ test("overview: a draft is flagged as not on the web yet", () => {
   assert.equal(eventState({ status: "published", registrationOpen: true }).text, "เปิดรับอยู่");
   assert.equal(eventState({ status: "published", registrationOpen: false }).text, "ปิดรับแล้ว");
 });
+
+test("overview: a club's Community Run is just on the web, with no NORX sign-up state (Brand Voice V1.0)", () => {
+  assert.deepEqual(eventState({ status: "published", registrationOpen: false, content: { type: "other" } }), { text: "แสดงบนเว็บ", tone: "ok" });
+  assert.equal(eventState({ status: "draft", content: { type: "other" } }).tone, "todo");
+});

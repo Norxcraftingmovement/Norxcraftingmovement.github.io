@@ -162,3 +162,5 @@ p.f{display:block;margin:12px 0 4px;font-weight:700}
 .em-fold-box p{margin:0 0 8px}
 .em-fold-box button{width:100%;min-height:48px}
 .em-folded #form,.em-folded #poster-box,.em-folded #cover-box{display:none}
+/* [Claude] Brand Voice V1.0 (22 Dec 2026): a club's Community Run gets its own tag colour, apart from NORX Group Runs */
+.em-tag.club{background:#f3ecd9;border-color:#b9a36a}

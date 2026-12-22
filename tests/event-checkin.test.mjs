@@ -195,3 +195,13 @@ test("check-in links: picker hides its parts for real; events page and overview 
   assert.match(assets["event-manager-app.mjs"].text, /"\/admin\/checkin\/\?e=" \+ encodeURIComponent\(ev\.slug\)/);
   assert.match(assets["overview-extra.mjs"].text, /"\/admin\/checkin\/\?e=" \+ encodeURIComponent\(e\.slug\)/);
 });
+
+test("check-in desk: a club's Community Run is never listed and cannot be opened (Brand Voice V1.0)", async () => {
+  const c = await env();
+  c.events.prepare("INSERT INTO events (id,slug,status,registration_open,starts_at,content,created_at,updated_at) VALUES (?,?,?,0,?,?,?,?)")
+    .run(9, "club-run", "published", "2027-01-10T06:30:00+07:00", content({ title: "นัดคลับสมมติ", type: "other", organizer: "คลับสมมติ", date: "2027-01-10" }), "2026-12-01T00:00:00Z", "2026-12-01T00:00:00Z");
+  const data = await (await call(worker, c.env, c.ctx, "/api/admin/checkin")).json();
+  assert.ok(!data.events.some((e) => e.slug === "club-run"));
+  const r = await call(worker, c.env, c.ctx, "/api/admin/checkin/e/club-run");
+  assert.notEqual(r.status, 200);
+});
