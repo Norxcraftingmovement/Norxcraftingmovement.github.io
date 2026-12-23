@@ -143,3 +143,13 @@ test("P0-02 browser: only a good answer puts the normal wording back; a failed o
   const fn = js.slice(js.indexOf("function answered()"), js.indexOf("if (show !== \"none\")"));
   assert.match(fn, /UNAVAILABLE_TEXT\) p\.textContent = NONE_TEXT/);
 });
+
+test("P0-02 stale snapshot: a failed or unusable refresh marks the page instead of keeping it as current", async () => {
+  const js = readFileSync(new URL("../events/events-live.mjs", import.meta.url), "utf8");
+  assert.match(js, /catch \{ refreshFailed\(\);/);
+  const check = js.indexOf("Array.isArray(data.events)"), back = js.indexOf("answered();");
+  assert.ok(check > 0 && back > check, "a 200 without a list is rejected before any mark is cleared");
+  const { STALE_TEXT } = await import("../events/event-view.mjs");
+  for (const t of [STALE_TEXT, UNAVAILABLE_TEXT, NONE_TEXT]) { assert.doesNotMatch(t, /ซ้อม/); assert.doesNotMatch(t, /[→←↗↓]/); }
+  assert.notEqual(STALE_TEXT, UNAVAILABLE_TEXT);
+});

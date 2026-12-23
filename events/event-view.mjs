@@ -86,6 +86,8 @@ export function pastRow(ev, h, hidden = false) {
 // answered. When it could not be read, the same box says so instead (wording proposed by Claude, for แมน to check).
 export const NONE_TEXT = "ตอนนี้ NORX ยังไม่มีนัดวิ่งครั้งถัดไป";
 export const UNAVAILABLE_TEXT = "ตอนนี้โหลดรายการนัดวิ่งไม่ได้ ลองรีเฟรชหน้านี้อีกครั้ง";
+// Shown above runs that are still on the page when the browser refresh failed, so they don't pass for the current list.
+export const STALE_TEXT = "ข้อมูลที่แสดงอาจไม่เป็นปัจจุบัน ลองรีเฟรชอีกครั้ง";
 export const isOther = (ev) => ev?.content?.type === "other";
 export const UNKNOWN = "ไม่ระบุในประกาศ";
 const otherTime = (c) => (c.startTime ? c.startTime + (c.endTime ? "–" + c.endTime : "") + " น." : "");
