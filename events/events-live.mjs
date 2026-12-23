@@ -2,7 +2,7 @@
 // Hand-written cards stay as they are; events from the back office are added in front of them, soonest first.
 // The Worker (src/home-next-run.mjs) writes the same content into the first HTML; this script refreshes it.
 // If the list can't be read, the page stays as the first HTML. A good answer with no NORX run shows the "no next run" box.
-import { longDate, practice, cta, homeRows, safeUrl, card as cardWith, homeWinner, titleFit, isOther, otherCard, clubCard, CLUBS_SHOWN } from "./event-view.mjs";
+import { longDate, practice, cta, homeRows, safeUrl, card as cardWith, homeWinner, titleFit, isOther, otherCard, clubCard, CLUBS_SHOWN, NONE_TEXT, UNAVAILABLE_TEXT } from "./event-view.mjs";
 const h = (tag, attrs = {}, ...kids) => { const n = document.createElement(tag); for (const [k, v] of Object.entries(attrs)) if (v !== undefined && v !== null && v !== false) n.setAttribute(k, v); n.append(...kids.filter((k) => k !== null && k !== undefined && k !== "")); return n; };
 const show = new URLSearchParams(location.search).get("show");
 const API = (document.documentElement.dataset.eventsApi || "/api/events/list") + (new URLSearchParams(location.search).get("demo") === "others" ? "?demo=others" : "");
@@ -117,12 +117,22 @@ if (pastMore) pastMore.addEventListener("click", () => {
   if (link) link.focus({ preventScroll: true });
 });
 
+// The Worker could not read the run list when it made this page (data-events="unavailable", Data Contract P0-02): now the
+// list has answered, so its "no next run" boxes go back to saying there is no run.
+function answered() {
+  for (const sec of document.querySelectorAll('[data-events="unavailable"]')) {
+    sec.removeAttribute("data-events");
+    for (const p of sec.querySelectorAll(".fn-none-t, .ev-none > p")) if (p.textContent.trim() === UNAVAILABLE_TEXT) p.textContent = NONE_TEXT;
+  }
+}
+
 if (show !== "none") {
   try {
     const r = await fetch(API, { cache: "no-store" });
     // A failed refresh (e.g. a 503) keeps what the Worker already wrote; only a good answer may clear cards (Codex review on #97).
     if (!r.ok) throw new Error("events list " + r.status);
     const { events = [] } = await r.json();
+    answered();
     const all = events.filter((e) => Date.parse(e.showUntil) > Date.now());
     othersPage(all.filter(isOther));
     clubsStrip(all.filter(isOther));

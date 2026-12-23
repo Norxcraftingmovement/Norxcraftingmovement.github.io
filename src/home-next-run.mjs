@@ -2,7 +2,7 @@
 // Why: link previews, Google and slow phones read the first HTML before events-live.mjs runs (18 Dec 2026: "/" still said MOVE KIDS 13 Dec).
 // How: the Worker takes the static page and writes the back-office event into it with the same words and layout as events-live.mjs
 // (shared module events/event-view.mjs). If anything is missing or the database can't be read, the static page goes out unchanged.
-import { longDate, cta, homeRows, safeUrl, card, homeWinner, titleFit, pastRow, PAST_SHOWN, PAST_LEAD, pastMoreText, isOther, otherCard, clubCard, CLUBS_SHOWN } from "../events/event-view.mjs";
+import { longDate, cta, homeRows, safeUrl, card, homeWinner, titleFit, pastRow, PAST_SHOWN, PAST_LEAD, pastMoreText, isOther, otherCard, clubCard, CLUBS_SHOWN, NONE_TEXT, UNAVAILABLE_TEXT } from "../events/event-view.mjs";
 import { publicList, publicPast, publicCommunity } from "./event-catalog.mjs";
 import { renderCommunity } from "./event-community.mjs";
 import { OTHERS_DEMO, wantsOthersDemo } from "./others-demo.mjs";
@@ -205,8 +205,11 @@ export async function livePageFetch(request, env, now = Date.now()) {
   }
   let list = [];
   if (show !== "none") {
-    try { list = env.EVENTS_DB ? await publicList(env.EVENTS_DB, now) : []; }
-    catch { list = null; } // database not readable: send the static page as it is; events-live.mjs still tries in the browser
+    // No binding, no table or a read error: the run list is unknown, not empty (Data Contract P0-02, 23 Dec 2026).
+    // The static page goes out with its "no next run" box saying the list could not be loaded; events-live.mjs still
+    // tries in the browser and puts the normal wording back when the list answers.
+    if (!env.EVENTS_DB) list = null;
+    else { try { list = await publicList(env.EVENTS_DB, now); } catch { list = null; } }
   }
   // Past meetups for the Events page, Community cards for the homepage's Field notes; if they can't be read, that part
   // stays as the static page.
@@ -216,11 +219,21 @@ export async function livePageFetch(request, env, now = Date.now()) {
   if (list && wantsOthersDemo(url)) list = [...list, OTHERS_DEMO];
   let out = html;
   if (list) { try { out = render(html, list, now, show, past); } catch { out = html; } }
+  else if (list === null) return page(markUnavailable(out), asset, "no-store");
   return page(out, asset);
 }
-function page(out, asset) {
+/** The run list could not be read: the "no next run" boxes of the homepage (#next .fn-none) and the Events page
+ *  (#upcoming .ev-none) say so instead of saying there is no run, and the section carries data-events="unavailable". */
+export function markUnavailable(html) {
+  let s = html;
+  s = s.replace(/(<p class="fn-none-t"[^>]*>)([^<]*)(<\/p>)/, (m, a, t, b) => (t.trim() === NONE_TEXT ? a + UNAVAILABLE_TEXT + b : m));
+  s = s.replace(/(<div class="ev-none"[^>]*><p>)([^<]*)(<\/p>)/, (m, a, t, b) => (t.trim() === NONE_TEXT ? a + UNAVAILABLE_TEXT + b : m));
+  s = s.replace(/<section id="(next|upcoming)"/g, '<section id="$1" data-events="unavailable"');
+  return s;
+}
+function page(out, asset, cache = "public, max-age=60") {
   const headers = new Headers(asset.headers);
   headers.delete("ETag"); headers.delete("Content-Length");
-  headers.set("Cache-Control", "public, max-age=60");
+  headers.set("Cache-Control", cache);
   return new Response(out, { status: 200, headers });
 }

@@ -82,6 +82,10 @@ export function pastRow(ev, h, hidden = false) {
  * Community Communication Direction" (22 Dec 2026): category COMMUNITY RUN, the club's own name with nothing in
  * front of it, and a button "ดูรายละเอียดจาก <club>" that opens the club's post. No "กลุ่มอื่น" or "NORX ไม่ได้เป็นผู้จัด".
  * The card shows only what the club's post says. A box the post leaves out reads "ไม่ระบุในประกาศ" instead of a guess. */
+// Data Contract P0-02 (Phase 3 handover, 23 Dec 2026): the "no next run" box says there is no run only after the run list
+// answered. When it could not be read, the same box says so instead (wording proposed by Claude, for แมน to check).
+export const NONE_TEXT = "ตอนนี้ NORX ยังไม่มีนัดวิ่งครั้งถัดไป";
+export const UNAVAILABLE_TEXT = "ตอนนี้โหลดรายการนัดวิ่งไม่ได้ ลองรีเฟรชหน้านี้อีกครั้ง";
 export const isOther = (ev) => ev?.content?.type === "other";
 export const UNKNOWN = "ไม่ระบุในประกาศ";
 const otherTime = (c) => (c.startTime ? c.startTime + (c.endTime ? "–" + c.endTime : "") + " น." : "");

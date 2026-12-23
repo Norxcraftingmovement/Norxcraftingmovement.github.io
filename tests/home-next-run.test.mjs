@@ -89,7 +89,15 @@ test("worker: only / and /events/ are handled; database trouble sends the static
   const r = await livePageFetch(new Request("https://x.test/", { headers: { "If-None-Match": '"x"' } }), env([], true), NOW);
   assert.equal(r.status, 200);
   assert.equal(r.headers.get("ETag"), null);
-  assert.equal(await r.text(), HOME);
+  // Data Contract P0-02 (23 Dec 2026): the static page, with its "no next run" box saying the list could not be loaded.
+  const { markUnavailable } = await import("../src/home-next-run.mjs");
+  const { NONE_TEXT, UNAVAILABLE_TEXT } = await import("../events/event-view.mjs");
+  const body = await r.text();
+  assert.equal(body, markUnavailable(HOME));
+  assert.equal(r.headers.get("Cache-Control"), "no-store");
+  const box = body.slice(body.indexOf('<div class="fn-none'), body.indexOf("</div>", body.indexOf('<div class="fn-none')));
+  assert.match(box, new RegExp(UNAVAILABLE_TEXT)); assert.doesNotMatch(box, new RegExp(NONE_TEXT));
+  assert.match(body, /<section id="next" data-events="unavailable"/);
   const r2 = await livePageFetch(new Request("https://x.test/"), env([]), NOW);
   assert.match(await r2.text(), /is-empty/);
 });
