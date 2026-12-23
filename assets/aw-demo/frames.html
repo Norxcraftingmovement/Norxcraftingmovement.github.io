@@ -1,12 +1,12 @@
 <!doctype html><html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>ตัวอย่าง: คำในหน้าจัดการกิจกรรม ก่อน/หลัง</title>
-<style>body{font:14px/1.5 sans-serif;margin:12px;background:#eeeae1;color:#161512}h1{font-size:18px;margin:0 0 4px}p{margin:0 0 10px}.row{display:flex;gap:16px;overflow-x:auto;padding-bottom:12px;margin-bottom:8px}figure{margin:0}figcaption{font-weight:700;margin-bottom:4px}iframe{border:1px solid #161512;background:#fff;height:640px}a{color:#161512}</style></head>
+<style>body{font:14px/1.5 sans-serif;margin:12px;background:#eeeae1;color:#161512}h1{font-size:18px;margin:0 0 4px}p{margin:0 0 10px}.row{display:flex;gap:16px;overflow-x:auto;padding-bottom:12px;margin-bottom:8px}figure{margin:0}figcaption{font-weight:700;margin-bottom:4px}iframe{border:1px solid #161512;background:#fff;height:700px}a{color:#161512}</style></head>
 <body><h1>หน้าจัดการกิจกรรม /admin: ก่อนแก้ กับ หลังแก้</h1>
 <p>ตัวอย่างทดสอบเท่านั้น ข้อมูลสมมติ ไม่ใช่หลังบ้านจริง กดในกรอบได้เหมือนหน้าจริง ยกเว้นบันทึก · ความกว้าง <a href="?w=390">390</a> · <a href="?w=320">320</a></p>
 <div id="rows"></div>
 <script>
 var w=new URLSearchParams(location.search).get("w")==="320"?320:390;
 var states=[["Group Run: ตารางคนลงชื่อ","open=101"],["Event: ตารางคนสมัคร","open=102"],["คำใบ้กำหนดการ (Group Run)","open=101&to=schedule-label"]];
-var html="";states.forEach(function(s){html+='<h2 style="font-size:15px">'+s[0]+' · '+w+'px</h2><div class="row">';
+var only=new URLSearchParams(location.search).get("s");if(only!==null)states=[states[+only]];var html="";states.forEach(function(s){html+='<h2 style="font-size:15px">'+s[0]+' · '+w+'px</h2><div class="row">';
 [["ก่อนแก้","before"],["หลังแก้","after"]].forEach(function(v){html+='<figure><figcaption>'+v[0]+'</figcaption><iframe style="width:'+w+'px" src="'+v[1]+'/event-manager.html?'+s[1]+'" title="'+s[0]+' '+v[0]+'"></iframe></figure>';});html+='</div>';});
 document.getElementById("rows").innerHTML=html;
 </script></body></html>
