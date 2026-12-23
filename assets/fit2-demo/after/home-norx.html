@@ -743,6 +743,9 @@ html body .fl .head p.mut,html body .fl .t p.mut{max-width:42rem}
 @media (min-width:1024px){#next .fn-none-t{font-size:30px}#next .fn-none .act .btn{width:auto;min-width:280px}}
 /* Event system (16 Dec 2026): on phones the back-office picture sits in a shorter box, so it does not fill the whole screen (แมน: "ยาวเต็ม เกินไป"). */
 @media (max-width:1023.98px){#next .pic.has-poster .im{aspect-ratio:1/1!important;max-height:56svh}#next .pic.has-poster img{object-position:50% 30%}}
+
+/* [Claude] Desktop type size (แมน 23 Dec 2026: "บางอันตัวหนังสือใหญ่มาก กินพื้นที่มากเกินไป"): section headings capped on wide screens. Phones unchanged. */
+@media (min-width:1024px){html body h2.disp2#shop-h,html body h2.disp2#how-h,html body h2.disp2#runs-h,html body h2.disp2#about-h{font-size:clamp(48px,4.6vw,80px)!important;line-height:.92!important}}
 </style>
 <link rel="stylesheet" href="/assets/editorial/v9-header.css"><script src="/assets/editorial/v9-header.js" defer></script><script src="/assets/editorial/norx-overlay.js" defer></script></head>
 <body>
