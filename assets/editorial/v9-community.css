@@ -105,3 +105,4 @@ body.v9-skin .hero-full h1{font-size:clamp(56px,6vw,104px);white-space:nowrap}
 @media (max-width:660px){body.v9-skin .hero-full .hero-copy{min-height:min(calc(100svh - 80px),150vw);padding-bottom:140px}}
 body.v9-skin .community .hosted-head{margin-top:0;padding-top:24px;border-top:0}
 @media (max-width:660px){body.v9-skin .community-page .hero-full h1{font-size:13vw}}
+@media (min-width:1024px){body.v9-skin .community .run h3{font-size:clamp(28px,2.2vw,36px);line-height:1.05}}
