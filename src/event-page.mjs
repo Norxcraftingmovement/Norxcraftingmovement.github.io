@@ -358,7 +358,7 @@ ${P ? practiceForm(c) : `          <p class="form-intro">ช่องที่�
   <script type="application/ld+json">${JSON.stringify(ld).replace(/</g, "\\u003c")}</script>
 </head>
 <body class="v9-skin">
-  <a class="skip" href="#main">ข้ามไปเนื้อหา</a>${draft ? draftBar(ev) : ""}
+  <a class="skip" href="#main">ข้ามไปเนื้อหา</a>
   <header class="hdr bar"><div class="in"><a class="logo" href="/" aria-label="NORX หน้าแรก"><img decoding="async" src="/assets/editorial/logo-white.png" alt="NORX Crafting Movement" width="96" height="32"></a><div class="hr"><nav class="hnav" aria-label="เมนูหลัก"><a href="/#shop">Shop</a><a href="/events/" aria-current="page">Events</a><a href="/community/">Community</a><a href="/story/">About</a></nav><a class="hb" href="/cart/" data-internal>ตะกร้า<span class="cc">(<span data-cart-count>0</span>)</span></a><button type="button" class="hb mbtn" aria-expanded="false" aria-controls="norx-menu">เมนู</button></div></div></header><div class="menu" id="norx-menu" role="dialog" aria-modal="true" aria-label="เมนู" hidden><div class="in">
 <div class="top"><a href="/" data-internal aria-label="NORX หน้าแรก"><img src="/assets/editorial/logo-white.png" alt="NORX Crafting Movement" width="96" height="32"></a><button type="button" class="hb mclose">ปิด</button></div>
 <ul class="mlist">
@@ -368,7 +368,7 @@ ${P ? practiceForm(c) : `          <p class="form-intro">ช่องที่�
 <li><a class="mbig" href="/story/" data-internal>About</a><div class="msub"><a href="/story/" data-internal>Our Story</a></div></li>
 </ul>
 <div class="mfoot"><a class="msecondary" href="/cart/" data-internal>ตะกร้า (<span data-cart-count>0</span>)</a><a class="msecondary" href="${PAGE_FB}" target="_blank" rel="noopener noreferrer">ทักแชทเพจ NORX</a></div>
-</div></div><main id="main">
+</div></div><main id="main">${draft ? draftBar(ev) : ""}
     <section class="detail-head">
       <a class="back" href="/events/">All Runs</a>
       <p class="meta">${esc(c.partner ? "NORX × " + c.partner : "NORX · " + (P ? "Group Run · " : "") + (c.kind === "trail" ? "Trail" : "Road"))}</p>
