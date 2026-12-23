@@ -54,7 +54,8 @@ async function load(selectId) {
   try {
     const d = await api(BASE); events = d.events; posterReady = d.posterReady !== false;
     renderList();
-    if (selectId) open(events.find((e) => e.id === selectId));
+    const pick = selectId && events.find((e) => e.id === selectId);
+    if (pick) open(pick); // an id that is gone leaves the list showing, not an empty new form
   } catch (e) { $("count").textContent = ""; fail(e); }
 }
 // แมน 22 Dec 2026: a meetup whose day has ended (23:59:59 Thai time, the same rule as the website) moves to
@@ -154,14 +155,18 @@ function open(ev, type = "event") {
   $("slug").disabled = !!locked;
   $("slug-note").textContent = locked ? "ลิงก์นี้ใช้แล้ว เปลี่ยนไม่ได้" : "ตั้งให้อัตโนมัติจากวันที่ แก้ได้จนกว่าจะแสดงบนเว็บ";
   $("live").hidden = !ev;
-  $("view").hidden = !ev || ev.status !== "published";
   const other = isOther(ev?.content);
+  // Draft preview (แมน, "ทำเลย" 22 Dec 2026): a meetup that isn't on the website yet opens its page as a preview in the
+  // admin area, in this same window, so "กลับไปแก้" on that page brings the owner straight back here (home-screen app too).
+  const draftView = !!ev && ev.status !== "published" && !other && !isMoveKids(ev);
+  $("view").hidden = !ev || (ev.status !== "published" && !draftView);
+  $("view-note").hidden = !draftView;
   $("checkin").hidden = !ev || ev.status === "draft" || other || isMoveKids(ev);
   $("open").parentElement.hidden = other;
   if (ev) $("checkin").href = "/admin/checkin/?e=" + encodeURIComponent(ev.slug);
   if (ev) {
-    $("view").href = other ? ev.content.sourceUrl : SITE + "/events/" + ev.slug + "/";
-    $("view").textContent = other ? "ดูโพสต์ของคลับ" : "ดูหน้าเว็บ";
+    if (draftView) { $("view").href = "/admin/events/preview/" + ev.id + "/"; $("view").textContent = "ดูร่าง"; $("view").removeAttribute("target"); $("view").removeAttribute("rel"); }
+    else { $("view").href = other ? ev.content.sourceUrl : SITE + "/events/" + ev.slug + "/"; $("view").textContent = other ? "ดูโพสต์ของคลับ" : "ดูหน้าเว็บ"; $("view").target = "_blank"; $("view").rel = "noopener"; }
     $("live-status").textContent = ev.status === "published" ? "แสดงอยู่" : ev.status === "archived" ? "เก็บเข้าคลังแล้ว" : "ยังไม่แสดง (ร่าง)";
     const ended = isPastDay(ev.content.date); // the website already stopped sign-ups at the end of the day
     $("reg-status").textContent = ended ? "นัดจบแล้ว หน้าเว็บปิดให้เองแล้ว" : ev.registrationOpen ? "เปิดอยู่" : "ปิดอยู่";
@@ -312,7 +317,8 @@ for (const kind of Object.keys(IMAGES)) $(kind + "-file").addEventListener("chan
     await load(current.id);
   } catch (err) { $(kind + "-status").textContent = err.userMessage || "อัปโหลดไม่สำเร็จ ลองเลือกรูปใหม่"; }
 });
-load();
+// "กลับไปแก้" on the draft preview opens this page with ?id=<meetup>, which opens that meetup straight away.
+load(Number(new URLSearchParams(location.search).get("id")) || undefined);
 
 // ---------- 9. หลังจบนัด: photos, story and links for the Community page (round 3, แมน "สร้างตามแบบนี้" 22 Dec 2026) ----------
 // Photos upload at once (each one needs a file); order, captions, removals and the text are kept here until a save.
