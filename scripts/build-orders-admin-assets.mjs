@@ -19,11 +19,15 @@ export const MENU = [["overview.html", "/admin/", "ภาพรวม"],
   ["settings.html", "/admin/settings/", "ตั้งค่า", "-"]];
 // Phone bottom bar: the five daily shirt-work pages, same words as the menu.
 export const DAILY = ["overview.html", "orders.html", "production.html", "packing.html", "shipping.html"];
+// Batch 4 (แมน 23 Dec 2026): on the meetup pages the bottom bar holds meetup work instead of shirt work.
+export const EVENT_PAGES = ["event-manager.html", "places.html", "stats.html"];
+export const EVENT_DAILY = [["overview.html", "/admin/", "ภาพรวม"], ["event-manager.html", "/admin/event-manager/", "กิจกรรม"], [null, "/admin/checkin/", "เช็กอิน"], ["places.html", "/admin/places/", "ที่กินที่พัก"]];
 const isCurrent = (f, page) => f === page || (page === "product-content.html" && f === "products.html");
 const nav = (page) => {
   const links = MENU.map(([f, href, label, group]) => (group === "-" ? '<hr class="nav-sep">' : group ? '<p class="nav-group">' + group + "</p>" : "") + `<a href="${href}"${isCurrent(f, page) ? ' aria-current="page"' : ""}>${label}</a>`).join("");
   const label = MENU.find(([f]) => isCurrent(f, page))?.[2] || "เมนู";
-  const daily = '<nav class="daily-nav" aria-label="งานเสื้อบนมือถือ">' + MENU.filter(([f]) => DAILY.includes(f)).map(([f, href, label]) => '<a href="' + href + '"' + (f === page ? ' aria-current="page"' : '') + '>' + label + '</a>').join('') + '</nav>';
+  const ev = EVENT_PAGES.includes(page), items = ev ? EVENT_DAILY : MENU.filter(([f]) => DAILY.includes(f));
+  const daily = '<nav class="daily-nav' + (ev ? ' ev' : '') + '" aria-label="' + (ev ? 'งานนัดบนมือถือ' : 'งานเสื้อบนมือถือ') + '">' + items.map(([f, href, label]) => '<a href="' + href + '"' + (f === page ? ' aria-current="page"' : '') + '>' + label + '</a>').join('') + '</nav>';
   return '<header class="admin-shell"><a class="admin-brand" href="/admin/">NORX<span>ADMIN CONSOLE</span></a><nav class="main desktop-nav" aria-label="เมนูหลัก">' + links + '</nav><details class="mobile-nav"><summary><b>เมนู</b><span aria-label="หน้าปัจจุบัน">' + label + '</span></summary><nav class="main" aria-label="เมนูหลักบนมือถือ">' + links + '</nav></details></header>' + daily;
 };
 export function generate() {

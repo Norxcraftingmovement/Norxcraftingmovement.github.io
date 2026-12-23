@@ -219,9 +219,15 @@ export async function adminSetStatus(db, actor, id, body, now = Date.now()) {
   let open = typeof body?.registrationOpen === "boolean" ? body.registrationOpen : cur.registrationOpen;
   if (status !== "published" || isOther(cur.content)) open = false; // another group's run never takes sign-ups here
   if (open && Date.parse(closesAt(cur.content)) <= now) bad("เลยเวลาปิดรับสมัครแล้ว แก้วันหรือเวลาปิดรับสมัครก่อนเปิด");
+  // Batch 4 (แมน 23 Dec 2026): a NORX meetup goes on the website, or opens sign-ups, only with a meet point and a time,
+  // so nobody signs up for a page that doesn't say where or when. Already-live meetups are not taken down by this.
+  const goingLive = status === "published" && (cur.status !== "published" || (open && !cur.registrationOpen));
+  if (goingLive && !isOther(cur.content)) { const miss = missingForLive(cur.content); if (miss.length) bad("ใส่" + miss.join(" และ ") + "ก่อนขึ้นเว็บ"); }
   await db.prepare("UPDATE events SET status=?2,registration_open=?3,updated_at=?4,updated_by=?5 WHERE id=?1").bind(id, status, open ? 1 : 0, isoNow(now), actor || null).run();
   return adminGet(db, id);
 }
+/** What a NORX meetup must have before it goes on the website or opens sign-ups (batch 4). Club runs need only their post. */
+export const missingForLive = (c) => [!String(c?.place || "").trim() && "จุดนัด", !(c?.startTime || c?.meetTime) && "เวลานัดหรือเวลาออกวิ่ง"].filter(Boolean);
 /** Pictures: "poster" (event page, shown whole) and "cover" (homepage card, optional; empty = use the poster). */
 const IMAGE_COL = { poster: "poster_key", cover: "cover_key" };
 const imageCol = (kind) => { const c = IMAGE_COL[kind]; if (!c) bad("ชนิดรูปไม่ถูกต้อง"); return c; };
