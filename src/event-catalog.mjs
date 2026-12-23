@@ -343,6 +343,17 @@ export async function publicList(db, now = Date.now()) {
   return results.map(parse).filter((r) => Date.parse(showUntil(r.content)) > now)
     .sort((a, b) => at(a) - at(b) || a.id - b.id).slice(0, LIST_MAX).map((r) => publicView(r, now));
 }
+/** Pages for the sitemap (Master Blueprint sequence 5 "dynamic sitemap"; consistency report item 14, 23 Dec 2026):
+ *  every published NORX meetup that has its own page, upcoming and past, newest first. Same rule as the page route:
+ *  another group's run (type "other") has no NORX page; reserved names have none except MOVE KIDS 2026.
+ *  Only the slug and the day the meetup was last changed leave this function. */
+export const SITEMAP_MAX = 1000;
+export async function publicSitemap(db) {
+  const { results } = await db.prepare("SELECT e.slug,e.content,e.updated_at FROM events e WHERE e.status='published' ORDER BY e.starts_at DESC, e.id DESC LIMIT ?1")
+    .bind(SITEMAP_MAX).all();
+  return results.map(parse).filter((r) => !isOther(r.content) && (!RESERVED_SLUGS.has(r.slug) || r.slug === "move-kids-2026"))
+    .map((r) => ({ slug: r.slug, lastmod: /^\d{4}-\d{2}-\d{2}/.test(String(r.updated_at)) ? String(r.updated_at).slice(0, 10) : null }));
+}
 /** "กิจกรรมที่ผ่านมา" on the Events page (แมน picked layout A, 22 Dec 2026): published NORX meetups whose day has ended,
  *  same rule as isPast, newest first, at most 50. Only what the list shows: no sign-up count, no contact links.
  *  Another group's run (content type "other") is not a NORX meetup, so it stays out of this list. */

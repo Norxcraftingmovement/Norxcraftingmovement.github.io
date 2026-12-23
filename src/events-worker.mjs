@@ -1,5 +1,6 @@
 import { registrationState, slug } from "./event-registration-control.mjs";
 import { eventAdminFetch } from "./event-admin-worker.mjs";
+import { sitemapFetch } from "./event-sitemap.mjs";
 import { mediaFetch } from "./media-worker.mjs";
 import { adminEntry, consolePath } from "./admin-console.mjs";
 import { clickFetch } from "./site-clicks.mjs";
@@ -162,6 +163,8 @@ export default {
     if (media) return media;
     const click = await clickFetch(request, env);
     if (click) return click;
+    const sitemap = await sitemapFetch(request, env); // /sitemap.xml: site pages + published NORX meetup pages
+    if (sitemap) return sitemap;
     const live = await livePageFetch(request, env); // "/", "/events/" and "/community/": first HTML shows the current run, past runs and the cards from /admin
     if (live) return live;
     const shareImage = await shareMediaFetch(request, env); // link picture of a meetup page (25 Dec 2026)
