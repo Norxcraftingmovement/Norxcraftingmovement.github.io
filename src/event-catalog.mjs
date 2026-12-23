@@ -355,6 +355,17 @@ export async function publicAfterPhotoKey(db, slug, pid, now = Date.now()) {
   if (!row || !communityReady(row.content, now)) return null;
   return row.content.after.photos.find((p) => p.id === pid)?.key || null;
 }
+/** Draft preview for the owner (แมน, "ทำเลย" 22 Dec 2026): one meetup as its page would look, whatever its status,
+ *  for /admin/events/preview/<id>/ behind the admin sign-in. Sign-up is never open here, and the poster comes from
+ *  the admin picture address, because the public picture address only serves published meetups. */
+export async function adminPreview(db, id, now = Date.now()) {
+  if (!Number.isInteger(id) || id < 1) return null;
+  const row = parse(await db.prepare(`SELECT e.*,(SELECT COUNT(*) FROM event_registrations r WHERE r.event_id=e.id) AS registrations FROM events e WHERE e.id=?1`).bind(id).first());
+  if (!row) return null;
+  const v = publicView(row, now), admin = "/api/admin/event-manager/" + row.id + "/";
+  return { ...v, id: row.id, status: row.status, poster: row.poster_key ? admin + "poster" : null, cover: row.cover_key ? admin + "cover" : null,
+    registration: { ...v.registration, open: false } };
+}
 export async function publicGet(db, slug, now = Date.now()) {
   if (!SLUG.test(slug)) return null;
   const row = parse(await db.prepare(PUBLIC_SQL + " AND e.slug=?1").bind(slug).first());

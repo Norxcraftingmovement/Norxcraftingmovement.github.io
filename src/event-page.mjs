@@ -171,6 +171,10 @@ export function shareCard(ev, origin = "https://norxcraftingmovement.com") {
     km: c.distanceKm || null, elev: c.elevationM || null,
     cta: !open ? "ดูรายละเอียดที่เว็บ NORX" : P ? "ลงชื่อเข้าร่วมที่เว็บ NORX" : "สมัครที่เว็บ NORX · " + (c.fee ? "ค่าสมัคร " : "") + feeText(c),
     poster: ev.poster || "", file: "norx-" + ev.slug,
+    // Post text (แมน, mockup 19 Dec 2026, "ทำเลย" 22 Dec): facts for the ready-to-copy Group post and short chat message.
+    type: P ? "Group Run" : "Event", kind: c.kind === "trail" ? "Trail" : "Road",
+    route: [c.distanceKm ? "ประมาณ " + c.distanceKm + " กม." : "", c.elevationM ? "ขึ้นเขาสะสม +" + c.elevationM + " ม." : ""].filter(Boolean).join(" · "),
+    bring: [...(c.bringItems || []).map((k) => BRING_LABEL.get(k)).filter(Boolean), ...String(c.bring || "").split(/\n+/).map((t) => t.trim()).filter(Boolean)].slice(0, 12),
   };
 }
 // A meetup whose day has ended, Thai time (ev.past, same rule as the Events list): the page keeps the details,
@@ -194,9 +198,39 @@ export function pastSection(ev, next) {
     </section>`;
 }
 const nextHref = (next) => (next ? next.url : "/events/");
-export function renderEventPage(ev, origin = "https://norxcraftingmovement.com", library = PLACES, next = null) {
+// ---- Draft preview (owner only) ----
+const DRAFT_STATE = { draft: ["ร่าง ยังไม่แสดงบนเว็บ", "หน้านี้เห็นเฉพาะคนที่ล็อกอินหลังบ้าน คนทั่วไปยังเปิดไม่ได้"],
+  archived: ["เก็บเข้าคลังแล้ว ไม่แสดงบนเว็บ", "หน้านี้เห็นเฉพาะคนที่ล็อกอินหลังบ้าน"],
+  published: ["แสดงบนเว็บอยู่", "นี่คือหน้าตัวอย่างในหลังบ้าน หน้าจริงเปิดได้จากปุ่มดูหน้าเว็บ"] };
+export const DRAFT_CSS = ".draft-bar{background:#EEEAE1;color:#161512;border-bottom:4px solid #161512;padding:12px 20px}"
+  + ".draft-in{max-width:1000px;margin:0 auto;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 16px}"
+  + ".draft-bar p{margin:0;display:flex;flex-direction:column;gap:2px;line-height:1.45}.draft-bar strong{font-size:16px}.draft-bar span{font-size:14px;color:#4A4740}"
+  + ".draft-back{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 20px;border:1px solid #161512;border-radius:999px;background:#161512;color:#EEEAE1;font-size:15px;font-weight:700;text-decoration:none}"
+  + ".draft-back:hover{background:#4A4740;border-color:#4A4740}.draft-back:focus-visible{outline:3px solid #161512;outline-offset:3px}"
+  + "@media (max-width:660px){.draft-back{width:100%}}"
+  + ".detail-head .draft-off{display:inline-flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:52px;margin:22px 0 16px;padding:6px 22px;border:1px dashed #CFC9BC;border-radius:999px;color:#CFC9BC;font-size:15px;font-weight:700;line-height:1.3;text-align:center}"
+  + ".detail-head .draft-off small{font-size:13px;font-weight:400}@media (max-width:660px){.detail-head .draft-off{display:flex;width:100%;box-sizing:border-box}}";
+export function draftBar(ev) {
+  const [head, line] = DRAFT_STATE[ev.status] || DRAFT_STATE.draft;
+  return `<div class="draft-bar" role="region" aria-label="หน้าตัวอย่าง"><div class="draft-in"><p><strong>${head}</strong><span>${line}</span></p>`
+    + `<a class="draft-back" href="/admin/event-manager/?id=${encodeURIComponent(ev.id)}">กลับไปแก้</a></div></div>`;
+}
+function draftRegistration(c, W, short) {
+  return `<section class="section registration" id="register" aria-labelledby="register-title">
+      <div class="registration-shell">
+        <p class="registration-eyebrow">${esc(c.title)}</p>
+        <h2 id="register-title">${W.heading}</h2>
+        <p class="registration-summary">${esc(short)}</p>
+        <div class="registration-message"><p>ฟอร์ม${W.row}จะขึ้นตรงนี้ หลังกดแสดงบนเว็บและ${W.open}ในหน้าแก้นัด</p></div>
+      </div>
+    </section>`;
+}
+// opts.draft (แมน, "ทำเลย" 22 Dec 2026): the owner's preview at /admin/events/preview/<id>/, behind the admin sign-in.
+// Same page, with a bar on top that says it is not on the website yet and a way back to the edit page. No sign-up form,
+// no share button and no scripts that talk to the public sign-up address, and search engines are told to skip it.
+export function renderEventPage(ev, origin = "https://norxcraftingmovement.com", library = PLACES, next = null, opts = {}) {
   const c = ev.content, url = origin + ev.url, title = c.title + (c.partner ? " | NORX × " + c.partner : " | NORX");
-  const type = typeOf(c), P = type === "practice", W = WORDS[type], past = ev.past === true;
+  const type = typeOf(c), P = type === "practice", W = WORDS[type], past = ev.past === true, draft = opts.draft === true;
   const desc = [c.subtitle, P ? "Group Run" : "", longDate(c.date), c.area, routeText(c), P ? "" : "ค่าสมัคร " + feeText(c)].filter(Boolean).join(" · ");
   const ld = { "@context": "https://schema.org", "@type": "SportsEvent", name: c.title, description: desc, startDate: ev.startsAt,
     eventStatus: "https://schema.org/EventScheduled", eventAttendanceMode: "https://schema.org/OfflineEventAttendanceMode", isAccessibleForFree: !c.fee,
@@ -204,7 +238,7 @@ export function renderEventPage(ev, origin = "https://norxcraftingmovement.com",
     organizer: { "@type": "Organization", name: "NORX : Crafting Movement", url: origin + "/" }, url, ...(ev.poster ? { image: [origin + ev.poster] } : {}) };
   const facts = [["วันที่", `<time datetime="${esc(c.date)}">${esc(longDate(c.date))}</time>`], ["เวลา", esc(timeText(c))], ["จุดนัดพบ", esc([c.place, c.area].filter(Boolean).join(" · "))],
     ["เส้นทาง", esc([c.route, routeText(c)].filter(Boolean).join(" · "))], ["ค่าสมัคร", P ? "" : esc(feeText(c) + (c.feeNote ? " · " + c.feeNote : ""))], ["เหมาะกับ", esc(c.fit)],
-    past ? ["สถานะ", "จบแล้ว"] : [W.row, esc(ev.registration.open ? (ev.registration.spotsLeft !== null ? "เหลือ " + ev.registration.spotsLeft + " ที่ · " : "") + W.closes + stamp(ev.registration.closesAt) : ev.registration.full ? "เต็มแล้ว" : W.closed)]]
+    past ? ["สถานะ", "จบแล้ว"] : draft ? [W.row, W.open + "หลังแสดงบนเว็บ"] : [W.row, esc(ev.registration.open ? (ev.registration.spotsLeft !== null ? "เหลือ " + ev.registration.spotsLeft + " ที่ · " : "") + W.closes + stamp(ev.registration.closesAt) : ev.registration.full ? "เต็มแล้ว" : W.closed)]]
     .filter(([, v]) => v).map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join("");
   const plan = fullSchedule(c);
   const sched = plan.length ? `<section aria-labelledby="schedule"><h2 id="schedule">Schedule</h2><dl class="facts">${plan.map((s) => `<div><dt>${esc(s.time || "–")}</dt><dd>${esc(s.text)}</dd></div>`).join("")}</dl><p>เวลาอาจเปลี่ยนตามสภาพเส้นทาง</p></section>` : "";
@@ -214,7 +248,7 @@ export function renderEventPage(ev, origin = "https://norxcraftingmovement.com",
   const exp = EXPERIENCE[c.kind].map(([v, t], i) => `<label class="choice"><input name="experience" type="radio" value="${v}"${i ? "" : " required"}><span>${t}</span></label>`).join("");
   const short = [shortDate(c.date), c.area, P ? "" : feeText(c)].filter(Boolean).join(" · ");
   const success = [["วันที่", longDate(c.date)], ["เวลา", timeText(c)], ["จุดนัดพบ", c.place]].filter(([, v]) => v).map(([k, v]) => `<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join("");
-  const registration = past ? pastSection(ev, next) : `<section class="section registration" id="register" aria-labelledby="register-title" data-slug="${esc(ev.slug)}" data-type="${type}">
+  const registration = past ? pastSection(ev, next) : draft ? draftRegistration(c, W, short) : `<section class="section registration" id="register" aria-labelledby="register-title" data-slug="${esc(ev.slug)}" data-type="${type}">
       <div class="registration-shell">
         <p class="registration-eyebrow">${esc(c.title)}</p>
         <h2 id="register-title">${W.heading}</h2>
@@ -292,14 +326,14 @@ ${P ? practiceForm(c) : `          <p class="form-intro">ช่องที่�
   <meta property="og:title" content="${esc(title)}">
   <meta property="og:description" content="${esc(desc)}">
   ${ev.poster ? `<meta property="og:image" content="${esc(origin + ev.poster)}">` : ""}
-  <link rel="canonical" href="${esc(url)}">
+  ${draft ? `<meta name="robots" content="noindex, nofollow">\n  <style>${DRAFT_CSS}</style>` : `<link rel="canonical" href="${esc(url)}">`}
   <link rel="stylesheet" href="/events/events.css">
   <link rel="stylesheet" href="/events/event-page.css">
   <link rel="preload" href="/assets/fonts/Arimo-Bold-latin.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="/assets/editorial/v9-shell.css"><link rel="stylesheet" href="/assets/editorial/v9-header.css"><script src="/assets/editorial/v9-header.js" defer></script>
   <script type="application/ld+json">${JSON.stringify(ld).replace(/</g, "\\u003c")}</script>
 </head>
 <body class="v9-skin">
-  <a class="skip" href="#main">ข้ามไปเนื้อหา</a>
+  <a class="skip" href="#main">ข้ามไปเนื้อหา</a>${draft ? draftBar(ev) : ""}
   <header class="hdr bar"><div class="in"><a class="logo" href="/" aria-label="NORX หน้าแรก"><img decoding="async" src="/assets/editorial/logo-white.png" alt="NORX Crafting Movement" width="96" height="32"></a><div class="hr"><nav class="hnav" aria-label="เมนูหลัก"><a href="/#shop">Shop</a><a href="/events/" aria-current="page">Events</a><a href="/community/">Community</a><a href="/story/">About</a></nav><a class="hb" href="/cart/" data-internal>ตะกร้า<span class="cc">(<span data-cart-count>0</span>)</span></a><button type="button" class="hb mbtn" aria-expanded="false" aria-controls="norx-menu">เมนู</button></div></div></header><div class="menu" id="norx-menu" role="dialog" aria-modal="true" aria-label="เมนู" hidden><div class="in">
 <div class="top"><a href="/" data-internal aria-label="NORX หน้าแรก"><img src="/assets/editorial/logo-white.png" alt="NORX Crafting Movement" width="96" height="32"></a><button type="button" class="hb mclose">ปิด</button></div>
 <ul class="mlist">
@@ -315,10 +349,10 @@ ${P ? practiceForm(c) : `          <p class="form-intro">ช่องที่�
       <p class="meta">${esc(c.partner ? "NORX × " + c.partner : "NORX · " + (P ? "Group Run · " : "") + (c.kind === "trail" ? "Trail" : "Road"))}</p>
       <h1>${esc(c.title)}</h1>
       ${c.subtitle ? `<p>${esc(c.subtitle)}</p>` : ""}
-      ${ev.registration.signedUp && !past ? `<p class="reg-count"><strong>${ev.registration.signedUp}</strong> <span>${P ? "คนลงชื่อแล้ว" : "คนสมัครแล้ว"}</span></p>` : ""}
-      ${past ? `<p class="reg-state past">Past Run</p>` : ev.registration.open ? `<a class="button" href="#register">${W.see}</a>` : `<p class="reg-state">${ev.registration.full ? "เต็มแล้ว" : W.closed}</p>`}
-      <button type="button" class="button share-open" hidden><svg class="share-icon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.6" y1="13.5" x2="15.4" y2="17.5"/><line x1="15.4" y1="6.5" x2="8.6" y2="10.5"/></svg><span>แชร์</span></button>
-      <script type="application/json" id="share-card-data">${JSON.stringify(shareCard(ev, origin)).replace(/</g, "\\u003c")}</script>
+      ${ev.registration.signedUp && !past && !draft ? `<p class="reg-count"><strong>${ev.registration.signedUp}</strong> <span>${P ? "คนลงชื่อแล้ว" : "คนสมัครแล้ว"}</span></p>` : ""}
+      ${past ? `<p class="reg-state past">Past Run</p>` : draft ? `<p class="draft-off">${W.see}<small>ใช้ได้หลังแสดงบนเว็บ</small></p>` : ev.registration.open ? `<a class="button" href="#register">${W.see}</a>` : `<p class="reg-state">${ev.registration.full ? "เต็มแล้ว" : W.closed}</p>`}
+      ${draft ? "" : `<button type="button" class="button share-open" hidden><svg class="share-icon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.6" y1="13.5" x2="15.4" y2="17.5"/><line x1="15.4" y1="6.5" x2="8.6" y2="10.5"/></svg><span>แชร์</span></button>
+      <script type="application/json" id="share-card-data">${JSON.stringify(shareCard(ev, origin)).replace(/</g, "\\u003c")}</script>`}
     </section>
     ${ev.poster ? `<figure class="event-poster" style="margin:0 auto;max-width:1000px;padding:24px 20px 0"><img src="${esc(ev.poster)}" alt="โปสเตอร์กิจกรรม ${esc(c.title)}" style="display:block;max-width:100%;height:auto;margin:auto"></figure>` : ""}
     <div class="section detail">
@@ -336,8 +370,8 @@ ${P ? practiceForm(c) : `          <p class="form-intro">ช่องที่�
     ${registration}
   </main>
   <footer class="ft"><div class="in"><div class="grid"><div><p class="lab">NORX : Crafting Movement</p><p class="root">Rooted in<br>Chiang Rai.</p><div class="cbox"><p style="font-size:16px;font-weight:700;line-height:1.5">สอบถามเรื่องไซส์ การสั่งซื้อ หรือกิจกรรมวิ่ง</p><a href="${PAGE_FB}" target="_blank" rel="noopener noreferrer">ทักแชทเพจ NORX</a></div></div><nav class="fnav" aria-label="ลิงก์ท้ายหน้า"><div><p class="h">Shop</p><ul><li><a href="/home-terrain/" data-internal>Home Terrain</a></li><li><a href="/woven-stride/" data-internal>Woven Stride</a></li><li><a href="/help/" data-internal>วิธีสั่งซื้อ</a></li><li><a href="/cart/" data-internal>ตะกร้า</a></li></ul></div><div><p class="h">Events</p><ul><li><a href="/events/#upcoming" data-internal>Upcoming Runs</a></li><li><a href="/events/#past" data-internal>Past Runs</a></li><li><a href="/events/" data-internal>All Runs</a></li></ul></div><div><p class="h">Community</p><ul><li><a href="/community/" data-internal>Photos</a></li><li><a href="${PAGE_FB}" target="_blank" rel="noopener noreferrer">Facebook</a></li><li><a href="https://www.instagram.com/norx.craftingmovement/" target="_blank" rel="noopener noreferrer">Instagram</a></li></ul></div><div><p class="h">About</p><ul><li><a href="/story/" data-internal>Our Story</a></li></ul></div></nav></div><div class="fbot"><img decoding="async" src="/assets/editorial/logo-white.png" alt="NORX Crafting Movement" width="120" height="40"><p>Road · Trail · Community</p></div></div></footer>
-  ${past ? "" : `<script type="module" src="/events/event-register.mjs"></script>`}
-  <script type="module" src="/events/share-card.mjs"></script>
+  ${past || draft ? "" : `<script type="module" src="/events/event-register.mjs"></script>`}
+  ${draft ? "" : `<script type="module" src="/events/share-card.mjs"></script>`}
 <script>window.NORX_API="/api/orders";window.NORX_PAGE={"root":"/"};</script><script src="/shop.js?v=5"></script><script src="/assets/editorial/v9-menu.js" defer></script></body>
 </html>
 `;
