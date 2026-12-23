@@ -335,10 +335,15 @@ export async function publicPast(db, now = Date.now()) {
   const { results } = await db.prepare("SELECT e.id,e.slug,e.poster_key,e.cover_key,e.content,e.starts_at FROM events e WHERE e.status='published' ORDER BY e.starts_at DESC, e.id DESC LIMIT 300").all();
   return results.map(parse).filter((r) => r.content?.type !== "other" && isPast(r.content, now))
     .sort((a, b) => String(b.starts_at).localeCompare(String(a.starts_at)) || b.id - a.id).slice(0, 50)
-    .map((r) => { const c = r.content; return { slug: r.slug, url: "/events/" + r.slug + "/",
-      picture: r.poster_key ? "/media/events/e/" + r.slug + "/poster" : r.cover_key ? "/media/events/e/" + r.slug + "/cover" : null,
+    .map((r) => { const c = r.content, story = communityReady(c, now);
+      // No poster and no homepage picture: use the first photo of the story card, so แมน uploads a picture once
+      // (แมน "เพิ่มในชุด 1", 23 Dec 2026). Only while the card is on Community, since its photos are private otherwise.
+      const first = story ? afterOf(c).photos[0] : null;
+      return { slug: r.slug, url: "/events/" + r.slug + "/",
+      picture: r.poster_key ? "/media/events/e/" + r.slug + "/poster" : r.cover_key ? "/media/events/e/" + r.slug + "/cover"
+        : first ? "/media/events/e/" + r.slug + "/p/" + first.id : null,
       title: c.title, date: c.date, type: typeOf(c), kind: c.kind, distanceKm: c.distanceKm ?? null, area: c.area || "",
-      story: communityReady(c, now) }; });
+      story }; });
 }
 /** Community page cards (round 3): published NORX meetups whose card is switched on, newest first, at most 50. */
 export async function publicCommunity(db, now = Date.now()) {
