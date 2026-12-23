@@ -219,11 +219,18 @@ export async function livePageFetch(request, env, now = Date.now()) {
   if (list && wantsOthersDemo(url)) list = [...list, OTHERS_DEMO];
   let out = html;
   if (list) { try { out = render(html, list, now, show, past); } catch { out = html; } }
-  else if (list === null) return page(markUnavailable(out), asset, "no-store");
+  else if (list === null) {
+    // P0-02 SSR (Codex QA on a8b57d2, 23 Dec 2026): the run list is unknown, so the page is drawn as the empty state
+    // would be (ended hand-written runs hidden, the "no next run" box shown, homepage section named by that box), with
+    // the box saying the list could not be loaded. A hand-written run that has not ended stays, as it would anyway.
+    try { out = render(html, [], now, show, past); } catch { out = html; }
+    return page(markUnavailable(out), asset, "no-store");
+  }
   return page(out, asset);
 }
 /** The run list could not be read: the "no next run" boxes of the homepage (#next .fn-none) and the Events page
- *  (#upcoming .ev-none) say so instead of saying there is no run, and the section carries data-events="unavailable". */
+ *  (#upcoming .ev-none) say so instead of saying there is no run, and the section carries data-events="unavailable".
+ *  Only the wording and the mark change here; which parts show is decided by render() with an empty list first. */
 export function markUnavailable(html) {
   let s = html;
   s = s.replace(/(<p class="fn-none-t"[^>]*>)([^<]*)(<\/p>)/, (m, a, t, b) => (t.trim() === NONE_TEXT ? a + UNAVAILABLE_TEXT + b : m));

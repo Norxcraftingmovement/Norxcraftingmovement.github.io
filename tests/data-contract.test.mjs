@@ -153,3 +153,57 @@ test("P0-02 stale snapshot: a failed or unusable refresh marks the page instead 
   for (const t of [STALE_TEXT, UNAVAILABLE_TEXT, NONE_TEXT]) { assert.doesNotMatch(t, /ซ้อม/); assert.doesNotMatch(t, /[→←↗↓]/); }
   assert.notEqual(STALE_TEXT, UNAVAILABLE_TEXT);
 });
+
+// P0-02 SSR (Codex QA on a8b57d2, 23 Dec 2026): what the first HTML shows before any script runs, read from the markup
+// and the pages' own CSS rules (#next .fn-none hidden unless #next.is-empty; #next.is-empty hides the run card;
+// [hidden] hides an Events card or box). Three ways the list can't be read, two good answers to compare with.
+const sectionOf = (html, id) => { const at = html.indexOf('<section id="' + id + '"'); return html.slice(at, html.indexOf("</section>", at)); };
+const tag = (html, re) => (html.match(re) || [""])[0];
+const hasHidden = (t) => /\shidden(?=[\s>=])/.test(t);
+function firstView(html, path) {
+  if (path === "/") {
+    const sec = sectionOf(html, "next"), head = tag(sec, /<section id="next"[^>]*>/);
+    const empty = /\sclass="[^"]*\bis-empty\b/.test(head);
+    const text = (sec.match(/<p class="fn-none-t"[^>]*>([^<]*)<\/p>/) || [])[1];
+    return { box: empty ? text : null, runs: empty ? [] : [(head.match(/data-until="([^"]*)"/) || [])[1] || "card"],
+      label: (head.match(/aria-labelledby="([^"]*)"/) || [])[1], state: (head.match(/data-events="([^"]*)"/) || [])[1] || null, signUp: !empty && /class="btn solid"/.test(sec) };
+  }
+  const sec = sectionOf(html, "upcoming"), head = tag(sec, /<section id="upcoming"[^>]*>/), boxTag = tag(sec, /<div class="ev-none"[^>]*>/);
+  const runs = [...sec.matchAll(/<article class="event next"([^>]*)>/g)].filter((m) => !hasHidden(m[0])).map((m) => (m[1].match(/data-until="([^"]*)"/) || [])[1] || "card");
+  return { box: hasHidden(boxTag) ? null : (sec.match(/<div class="ev-none"[^>]*><p>([^<]*)<\/p>/) || [])[1], runs, state: (head.match(/data-events="([^"]*)"/) || [])[1] || null };
+}
+const UNREADABLE = { "no binding": () => ({}), "no table": () => ({ EVENTS_DB: setup({ core: false }).db }), "read error": () => ({ EVENTS_DB: { prepare() { throw Error("QA unavailable"); } } }) };
+const AFTER_MK = Date.parse("2026-12-23T12:00:00+07:00"); // the hand-written MOVE KIDS run (13 Dec) has ended
+const BEFORE_MK = Date.parse("2026-12-10T12:00:00+07:00"); // it has not
+
+test("P0-02 SSR: list unreadable, ended hand-written run hidden and the unavailable box shown before any script", async () => {
+  for (const path of ["/", "/events/"]) for (const [name, env] of Object.entries(UNREADABLE)) {
+    const r = await livePageFetch(new Request(PROD + path), { ASSETS, ...env() }, AFTER_MK);
+    const v = firstView(await r.text(), path), at = path + " " + name;
+    assert.equal(r.status, 200, at); assert.equal(r.headers.get("Cache-Control"), "no-store", at);
+    assert.equal(v.state, "unavailable", at);
+    assert.equal(v.box, UNAVAILABLE_TEXT, at);
+    assert.deepEqual(v.runs, [], at + ": the ended MOVE KIDS run and its sign-up button must not show");
+    if (path === "/") { assert.equal(v.label, "next-none-h", at + ": section named by the box it shows"); assert.equal(v.signUp, false, at); }
+  }
+});
+
+test("P0-02 SSR: list unreadable, a hand-written run that has not ended still shows, with no box claiming anything", async () => {
+  for (const path of ["/", "/events/"]) for (const [name, env] of Object.entries(UNREADABLE)) {
+    const v = firstView(await (await livePageFetch(new Request(PROD + path), { ASSETS, ...env() }, BEFORE_MK)).text(), path);
+    assert.equal(v.state, "unavailable", path + " " + name); assert.equal(v.box, null, path + " " + name); assert.equal(v.runs.length, 1, path + " " + name);
+  }
+});
+
+test("P0-02 SSR: good answers for comparison (empty: normal no-run box; one run: that run, no box)", async () => {
+  for (const path of ["/", "/events/"]) {
+    const empty = firstView(await (await livePageFetch(new Request(PROD + path), { ASSETS, EVENTS_DB: setup().db }, AFTER_MK)).text(), path);
+    assert.equal(empty.state, null, path); assert.equal(empty.box, NONE_TEXT, path); assert.deepEqual(empty.runs, [], path);
+    const { s, db } = setup();
+    add(s, "qa-road-5k", content({ type: "practice", title: "ทดสอบนัดวิ่ง 5 กม.", kind: "road", date: "2026-12-26", distanceKm: 5 }));
+    const html = await (await livePageFetch(new Request(PROD + path), { ASSETS, EVENTS_DB: db }, AFTER_MK)).text();
+    const one = firstView(html, path);
+    assert.equal(one.state, null, path); assert.equal(one.box, null, path); assert.equal(one.runs.length, 1, path);
+    assert.match(html, /href="\/events\/qa-road-5k\/"/, path); assert.match(html, /ทดสอบนัดวิ่ง 5 กม\./, path);
+  }
+});

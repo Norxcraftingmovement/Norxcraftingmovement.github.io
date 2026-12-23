@@ -89,15 +89,20 @@ test("worker: only / and /events/ are handled; database trouble sends the static
   const r = await livePageFetch(new Request("https://x.test/", { headers: { "If-None-Match": '"x"' } }), env([], true), NOW);
   assert.equal(r.status, 200);
   assert.equal(r.headers.get("ETag"), null);
-  // Data Contract P0-02 (23 Dec 2026): the static page, with its "no next run" box saying the list could not be loaded.
-  const { markUnavailable } = await import("../src/home-next-run.mjs");
+  // Data Contract P0-02 (23 Dec 2026; SSR fix after Codex QA on a8b57d2): the page as the empty state would draw it
+  // (the hand-written MOVE KIDS run ended on 13 Dec), its "no next run" box saying the list could not be loaded.
+  // Checked from the markup itself, not by rebuilding the expected page with the same helper.
   const { NONE_TEXT, UNAVAILABLE_TEXT } = await import("../events/event-view.mjs");
   const body = await r.text();
-  assert.equal(body, markUnavailable(HOME));
   assert.equal(r.headers.get("Cache-Control"), "no-store");
+  const head = next(body).slice(0, next(body).indexOf(">") + 1);
+  assert.match(head, /^<section id="next" data-events="unavailable"/);
+  assert.match(head, /\sclass="[^"]*\bis-empty\b/, "the ended run card is hidden by the empty state");
+  assert.match(head, /aria-labelledby="next-none-h"/);
+  const boxTag = next(body).match(/<div class="fn-none[^"]*"[^>]*>/)[0];
+  assert.doesNotMatch(boxTag, /\shidden/);
   const box = body.slice(body.indexOf('<div class="fn-none'), body.indexOf("</div>", body.indexOf('<div class="fn-none')));
   assert.match(box, new RegExp(UNAVAILABLE_TEXT)); assert.doesNotMatch(box, new RegExp(NONE_TEXT));
-  assert.match(body, /<section id="next" data-events="unavailable"/);
   const r2 = await livePageFetch(new Request("https://x.test/"), env([]), NOW);
   assert.match(await r2.text(), /is-empty/);
 });
