@@ -64,8 +64,10 @@ test("events page: NORX runs stay in #upcoming, other groups go in #others; home
   assert.match(renderEvents(EVENTS, [norx], NOW, null), /<a href="#others" data-others hidden>/);
   assert.match(part(renderEvents(EVENTS, [norx], NOW, null), "others"), /aria-labelledby="others-h" hidden>/, "no other runs: section hidden");
   assert.match(part(renderEvents(EVENTS, [other()], Date.parse("2027-01-11T09:00:00+07:00"), null), "others"), /hidden>/, "ended run drops off");
+  // Batch 2 (23 Dec 2026): the homepage shows club runs only in their own Local Run Clubs strip, never as Next Run.
   const home = renderHome(HOME, [other()], NOW, null);
-  assert.doesNotMatch(home, /ทดสอบวิ่งเช้า 5K/);
+  assert.doesNotMatch(part(home, "next"), /ทดสอบวิ่งเช้า 5K/);
+  assert.match(part(home, "clubs"), /ทดสอบวิ่งเช้า 5K/);
 });
 
 test("preview sample shows only on a preview host with ?demo=others", async () => {

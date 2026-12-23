@@ -186,18 +186,42 @@ export function pastSection(ev, next) {
         <h2 id="past-title">Past Run</h2>
         <p class="registration-summary">${esc(short)}</p>
         <div class="registration-message">
-          <p>กิจกรรมนี้จัดขึ้นเมื่อ${esc(longDate(c.date))} รายละเอียดและแผนที่ด้านบนยังเปิดดูได้</p>
+          <p>กิจกรรมนี้จัดขึ้นเมื่อ${esc(longDate(c.date))} ${ev.card ? "รายละเอียดและแผนที่ยังเปิดดูได้ในรายละเอียดนัดวันนั้น" : "รายละเอียดและแผนที่ด้านบนยังเปิดดูได้"}</p>
           ${nextLine}
           ${!next && ev.clubRuns ? `<p class="past-clubs">นัดจากรันคลับในเชียงราย ดูได้ที่ <a href="/events/#others">Local Run Clubs</a></p>` : ""}
-          ${ev.story ? `<a class="button" href="/community/#run-${esc(ev.slug)}">ดูรูปและเรื่องเล่า</a> ` : ""}<a class="button${ev.story ? " outline" : ""}" href="${esc(nextHref(next))}">${next ? "ดูรายละเอียด" : "View All Runs"}</a>
+          <a class="button" href="${esc(nextHref(next))}">${next ? "ดูรายละเอียด" : "View All Runs"}</a>
         </div>
       </div>
     </section>`;
 }
 const nextHref = (next) => (next ? next.url : "/events/");
+const safeHttps = (u) => { try { const x = new URL(u); return x.protocol === "https:" && !x.username && !x.password ? x.href : ""; } catch { return ""; } };
+// Batch 2 (แมน "ตามที่แนะนำทั้ง 7 ข้อ", 23 Dec 2026): one page per meetup. When its after-meetup card is on Community, the page
+// of a meetup that is over opens with the card's photos and story; the day's details fold away under "รายละเอียดนัดวันนั้น".
+// card comes from publicGet() and is null unless the card is on Community, so hidden photos never show here.
+export function storySection(ev) {
+  const a = ev.card, name = String(ev.content.title || "").trim();
+  const figures = a.photos.map((p, i) => {
+    const alt = p.alt || "ภาพจาก " + name + " รูปที่ " + (i + 1);
+    const wh = p.w && p.h ? ` width="${p.w}" height="${p.h}"` : "";
+    return `<figure><a class="zoom" href="${esc(p.url)}" aria-label="ดูภาพเต็ม: ${esc(alt)}"><img src="${esc(p.url)}"${wh} alt="${esc(alt)}" ${i ? 'loading="lazy" ' : ""}decoding="async"></a></figure>`;
+  }).join("");
+  const fb = safeHttps(a.fbUrl);
+  return `<section class="past-story" id="story" aria-labelledby="story-h">
+      <h2 id="story-h" class="sr-only">รูปและเรื่องเล่า</h2>
+      <div class="story-gallery" tabindex="0" role="group" aria-label="ภาพจากงาน ${esc(name)} ${a.photos.length} ภาพ">${figures}</div>
+      ${a.photos.length > 1 ? `<p class="story-hint">เลื่อนดูรูป ${a.photos.length} ภาพ · แตะรูปเพื่อดูภาพเต็ม</p>` : ""}
+      ${a.story ? `<div class="story-text">${paras(a.story)}</div>` : ""}
+      ${a.credit ? `<p class="story-credit">ภาพ: ${esc(a.credit)}</p>` : ""}
+      <div class="story-actions"><a class="button" href="/community/#run-${esc(ev.slug)}">ดูรูปทั้งหมดใน Community</a>${fb ? `<a class="button outline" href="${esc(fb)}" target="_blank" rel="noopener noreferrer">ดูภาพทั้งหมดบน Facebook</a>` : ""}</div>
+      <dialog class="lightbox" id="lightbox" aria-label="ภาพเต็ม"><img alt=""><p class="lb-cap"></p><button type="button" class="lb-btn lb-close">ปิด</button><button type="button" class="lb-btn lb-prev" aria-label="ภาพก่อนหน้า">ก่อนหน้า</button><button type="button" class="lb-btn lb-next" aria-label="ภาพถัดไป">ถัดไป</button></dialog>
+      <script>(()=>{const d=document.getElementById("lightbox"),g=document.querySelector("#story .story-gallery");if(!d||!g||!d.showModal)return;const im=d.querySelector("img"),cap=d.querySelector(".lb-cap");let set=[],i=0;const show=()=>{const a=set[i];im.src=a.href;im.alt=a.querySelector("img").alt;cap.textContent=im.alt+"  ("+(i+1)+"/"+set.length+")";};g.addEventListener("click",(e)=>{const a=e.target.closest("a.zoom");if(!a)return;e.preventDefault();set=[...g.querySelectorAll("a.zoom")];i=set.indexOf(a);show();d.showModal();});const step=(n)=>{i=(i+n+set.length)%set.length;show();};d.querySelector(".lb-close").onclick=()=>d.close();d.querySelector(".lb-prev").onclick=()=>step(-1);d.querySelector(".lb-next").onclick=()=>step(1);d.addEventListener("click",(e)=>{if(e.target===d)d.close();});d.addEventListener("keydown",(e)=>{if(e.key==="ArrowLeft")step(-1);if(e.key==="ArrowRight")step(1);});let x0=null;d.addEventListener("touchstart",(e)=>{x0=e.touches[0].clientX;},{passive:true});d.addEventListener("touchend",(e)=>{if(x0===null)return;const dx=e.changedTouches[0].clientX-x0;if(Math.abs(dx)>40)step(dx<0?1:-1);x0=null;});})();</script>
+    </section>`;
+}
 export function renderEventPage(ev, origin = "https://norxcraftingmovement.com", library = PLACES, next = null) {
   const c = ev.content, url = origin + ev.url, title = c.title + (c.partner ? " | NORX × " + c.partner : " | NORX");
   const type = typeOf(c), P = type === "practice", W = WORDS[type], past = ev.past === true;
+  const story = past && !!ev.card && (ev.card.photos || []).length > 0;
   const desc = [c.subtitle, P ? "Group Run" : "", longDate(c.date), c.area, routeText(c), P ? "" : "ค่าสมัคร " + feeText(c)].filter(Boolean).join(" · ");
   const ld = { "@context": "https://schema.org", "@type": "SportsEvent", name: c.title, description: desc, startDate: ev.startsAt,
     eventStatus: "https://schema.org/EventScheduled", eventAttendanceMode: "https://schema.org/OfflineEventAttendanceMode", isAccessibleForFree: !c.fee,
@@ -315,13 +339,16 @@ ${P ? practiceForm(c) : `          <p class="form-intro">ช่องที่�
       <a class="back" href="/events/">All Runs</a>
       <p class="meta">${esc(c.partner ? "NORX × " + c.partner : "NORX · " + (P ? "Group Run · " : "") + (c.kind === "trail" ? "Trail" : "Road"))}</p>
       <h1>${esc(c.title)}</h1>
-      ${c.subtitle ? `<p>${esc(c.subtitle)}</p>` : ""}
+      ${story ? `<p class="past-when">${esc([longDate(c.date), c.area].filter(Boolean).join(" · "))}</p>${ev.card.tags.length ? `<ul class="past-tags">${ev.card.tags.map((t) => `<li>${esc(t)}</li>`).join("")}</ul>` : ""}` : c.subtitle ? `<p>${esc(c.subtitle)}</p>` : ""}
       ${ev.registration.signedUp && !past ? `<p class="reg-count"><strong>${ev.registration.signedUp}</strong> <span>${P ? "คนลงชื่อแล้ว" : "คนสมัครแล้ว"}</span></p>` : ""}
       ${past ? `<p class="reg-state past">Past Run</p>` : ev.registration.open ? `<a class="button" href="#register">${W.see}</a>` : `<p class="reg-state">${ev.registration.full ? "เต็มแล้ว" : W.closed}</p>`}
       <button type="button" class="button share-open" hidden><svg class="share-icon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.6" y1="13.5" x2="15.4" y2="17.5"/><line x1="15.4" y1="6.5" x2="8.6" y2="10.5"/></svg><span>แชร์</span></button>
       <script type="application/json" id="share-card-data">${JSON.stringify(shareCard(ev, origin)).replace(/</g, "\\u003c")}</script>
     </section>
-    ${ev.poster ? `<figure class="event-poster" style="margin:0 auto;max-width:1000px;padding:24px 20px 0"><img src="${esc(ev.poster)}" alt="โปสเตอร์กิจกรรม ${esc(c.title)}" style="display:block;max-width:100%;height:auto;margin:auto"></figure>` : ""}
+    ${story ? storySection(ev) + `
+    <details class="past-details" id="details"><summary>รายละเอียดนัดวันนั้น</summary>
+    ${c.subtitle ? `<p class="past-subtitle">${esc(c.subtitle)}</p>` : ""}` : ""}
+    ${ev.poster ? `<figure class="event-poster" style="margin:0 auto;max-width:1000px;padding:24px 20px 0"><img src="${esc(ev.poster)}" alt="โปสเตอร์กิจกรรม ${esc(c.title)}" ${story ? 'loading="lazy" ' : ""}style="display:block;max-width:100%;height:auto;margin:auto"></figure>` : ""}
     <div class="section detail">
       <section aria-labelledby="info">
         <h2 id="info">Run Details</h2>
@@ -333,7 +360,7 @@ ${P ? practiceForm(c) : `          <p class="form-intro">ช่องที่�
         ${nearbySection(c, library)}
       </section>
       ${sched}
-    </div>
+    </div>${story ? "\n    </details>" : ""}
     ${registration}
   </main>
   <footer class="ft"><div class="in"><div class="grid"><div><p class="lab">NORX : Crafting Movement</p><p class="root">Rooted in<br>Chiang Rai.</p><div class="cbox"><p style="font-size:16px;font-weight:700;line-height:1.5">สอบถามเรื่องไซส์ การสั่งซื้อ หรือกิจกรรมวิ่ง</p><a href="${PAGE_FB}" target="_blank" rel="noopener noreferrer">ทักแชทเพจ NORX</a></div></div><nav class="fnav" aria-label="ลิงก์ท้ายหน้า"><div><p class="h">Shop</p><ul><li><a href="/home-terrain/" data-internal>Home Terrain</a></li><li><a href="/woven-stride/" data-internal>Woven Stride</a></li><li><a href="/help/" data-internal>วิธีสั่งซื้อ</a></li><li><a href="/cart/" data-internal>ตะกร้า</a></li></ul></div><div><p class="h">Events</p><ul><li><a href="/events/#upcoming" data-internal>Upcoming Runs</a></li><li><a href="/events/#past" data-internal>Past Runs</a></li><li><a href="/events/" data-internal>All Runs</a></li></ul></div><div><p class="h">Community</p><ul><li><a href="/community/" data-internal>Photos</a></li><li><a href="${PAGE_FB}" target="_blank" rel="noopener noreferrer">Facebook</a></li><li><a href="https://www.instagram.com/norx.craftingmovement/" target="_blank" rel="noopener noreferrer">Instagram</a></li></ul></div><div><p class="h">About</p><ul><li><a href="/story/" data-internal>Our Story</a></li></ul></div></nav></div><div class="fbot"><img decoding="async" src="/assets/editorial/logo-white.png" alt="NORX Crafting Movement" width="120" height="40"><p>Road · Trail · Community</p></div></div></footer>

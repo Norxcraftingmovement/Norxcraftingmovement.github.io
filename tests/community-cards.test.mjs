@@ -152,7 +152,7 @@ test("renderCommunity: cards go first in RUNS WE HOSTED, hand-written cards stay
   assert.equal(renderCommunity(COMMUNITY, []), COMMUNITY);
   const card = { slug: "run-z", title: "นัดล่าสุด", date: "2026-12-20", area: "เชียงราย", story: "เล่า", tags: [], fbUrl: "", credit: "", photos: [{ url: "/p1", alt: "a" }] };
   const out = renderCommunity(COMMUNITY, [card]);
-  const hosted = out.indexOf('<span id="hosted"'), mine = out.indexOf('id="run-run-z"'), first = out.indexOf('<article class="run" id="mae-mon-17k"');
+  const hosted = out.indexOf('id="hosted"'), mine = out.indexOf('id="run-run-z"'), first = out.indexOf('<article class="run" id="mae-mon-17k"');
   assert.ok(hosted > 0 && mine > hosted && first > mine, "new card sits between the hosted marker and the first hand-written card");
   assert.equal(out.match(/<article class="run"/g).length, COMMUNITY.match(/<article class="run"/g).length + 1);
   assert.equal(renderCommunity("<p>no marker</p>", [card]), "<p>no marker</p>");

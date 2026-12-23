@@ -348,13 +348,15 @@ export async function publicPast(db, now = Date.now()) {
 /** Community page cards (round 3): published NORX meetups whose card is switched on, newest first, at most 50. */
 export async function publicCommunity(db, now = Date.now()) {
   const { results } = await db.prepare("SELECT e.id,e.slug,e.content,e.starts_at FROM events e WHERE e.status='published' ORDER BY e.starts_at DESC, e.id DESC LIMIT 300").all();
-  return results.map(parse).filter((r) => communityReady(r.content, now)).slice(0, 50).map((r) => {
-    const c = r.content, a = afterOf(c);
-    return { slug: r.slug, url: "/events/" + r.slug + "/", title: c.title, date: c.date, place: c.place || "", area: c.area || "",
-      story: a.story, tags: a.tags, fbUrl: a.fbUrl, credit: a.credit,
-      photos: a.photos.map((p) => ({ url: "/media/events/e/" + r.slug + "/p/" + p.id, alt: p.alt, w: p.w ?? null, h: p.h ?? null })) };
-  });
+  return results.map(parse).filter((r) => communityReady(r.content, now)).slice(0, 50).map((r) => storyCard(r.slug, r.content));
 }
+/** The after-meetup card of one meetup, as the Community page shows it. Call only when communityReady() is true. */
+const storyCard = (slug, c) => {
+  const a = afterOf(c);
+  return { slug, url: "/events/" + slug + "/", title: c.title, date: c.date, place: c.place || "", area: c.area || "",
+    story: a.story, tags: a.tags, fbUrl: a.fbUrl, credit: a.credit,
+    photos: a.photos.map((p) => ({ url: "/media/events/e/" + slug + "/p/" + p.id, alt: p.alt, w: p.w ?? null, h: p.h ?? null })) };
+};
 const communityReady = (c, now) => { const a = c?.after; return !isOther(c) && !!a?.shown && !!a.story && a.photos?.length > 0 && afterOpen(c, now); };
 /** File key of a photo on a card that is on the Community page; null otherwise (hidden cards keep their photos private). */
 export async function publicAfterPhotoKey(db, slug, pid, now = Date.now()) {
@@ -366,7 +368,11 @@ export async function publicAfterPhotoKey(db, slug, pid, now = Date.now()) {
 export async function publicGet(db, slug, now = Date.now()) {
   if (!SLUG.test(slug)) return null;
   const row = parse(await db.prepare(PUBLIC_SQL + " AND e.slug=?1").bind(slug).first());
-  return row ? { ...publicView(row, now), id: row.id, posterKey: row.poster_key, coverKey: row.cover_key } : null;
+  if (!row) return null;
+  // card: the meetup's after-meetup card, only while it is on Community (batch 2, แมน "ตามที่แนะนำทั้ง 7 ข้อ" 23 Dec 2026:
+  // one page per meetup, so the meetup page shows its own photos and story). Hidden cards keep their photos private.
+  const card = !isOther(row.content) && communityReady(row.content, now) ? storyCard(row.slug, row.content) : null;
+  return { ...publicView(row, now), id: row.id, posterKey: row.poster_key, coverKey: row.cover_key, card };
 }
 
 // ---------- sign-up ----------

@@ -45,7 +45,8 @@ export function communityCard(ev) {
 /** Whole Community page with the cards from /admin at the top of RUNS WE HOSTED. */
 export function renderCommunity(html, cards) {
   if (!cards || !cards.length) return html;
-  const mark = html.match(/<span id="hosted"[^>]*><\/span>/g);
+  // Batch 2 (23 Dec 2026): RUNS WE HOSTED has its own heading like ON THE TRAIL; cards go right under it.
+  const mark = html.match(/<div class="raced-head hosted-head" id="hosted"[^>]*>[\s\S]*?<\/div>/g);
   if (!mark || mark.length !== 1) return html; // the static page no longer looks as expected: leave it alone
   const at = html.indexOf(mark[0]) + mark[0].length;
   return html.slice(0, at) + "\n " + cards.map(communityCard).join("\n ") + html.slice(at);

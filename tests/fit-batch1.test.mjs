@@ -69,19 +69,20 @@ test("over page: a NORX run after a sooner club run is the Next Run, and no club
   assert.ok(!html.includes("past-clubs") && !html.includes("ทดสอบ นัดคลับ"));
 });
 
-test("over page with its Community card on: a button to the card; without the card: no button", async () => {
+test("over page with its Community card on: the story is on the page (batch 2); without the card: page as batch 1", async () => {
   const t = setup();
   const ev = await make(t, "past-run");
   clock = AFTER;
   let html = await page(t.env, "past-run");
-  assert.ok(!html.includes("ดูรูปและเรื่องเล่า"));
+  assert.ok(!html.includes("past-story") && !html.includes("past-details"));
   await story(t, ev);
   html = await page(t.env, "past-run");
-  assert.match(html, /<a class="button" href="\/community\/#run-past-run">ดูรูปและเรื่องเล่า<\/a> <a class="button outline" href="\/events\/">View All Runs<\/a>/);
+  assert.match(html, /<a class="button" href="\/community\/#run-past-run">ดูรูปทั้งหมดใน Community<\/a>/);
+  assert.match(html, /<a class="button" href="\/events\/">View All Runs<\/a>/);
   for (const w of ["→", "←", "↗", "↓"]) assert.ok(!html.includes(w), "no arrows in the UI");
 });
 
-test("Past Runs row: a card that is on adds a second button to it; rows without a card stay as before", async () => {
+test("Past Runs row: one button to the meetup page, with or without a card (batch 2)", async () => {
   const t = setup();
   const a = await make(t, "run-a", { title: "ทดสอบ หนึ่ง" });
   await make(t, "run-b", { title: "ทดสอบ สอง", date: "2027-01-09" });
@@ -89,7 +90,8 @@ test("Past Runs row: a card that is on adds a second button to it; rows without 
   const past = await cat.publicPast(t.db, AFTER);
   assert.deepEqual(past.map((e) => [e.slug, e.story]), [["run-a", true], ["run-b", false]]);
   const html = renderPast(EVENTS, past);
-  assert.match(html, /<div class="past-acts"><a class="button ghost" href="\/events\/run-a\/" aria-label="ดูรายละเอียด ทดสอบ หนึ่ง">ดูรายละเอียด<\/a><a class="button ghost" href="\/community\/#run-run-a" aria-label="ดูรูปและเรื่องเล่า ทดสอบ หนึ่ง">ดูรูปและเรื่องเล่า<\/a><\/div>/);
+  assert.match(html, /<\/div><a class="button ghost" href="\/events\/run-a\/" aria-label="ดูรายละเอียด ทดสอบ หนึ่ง">ดูรายละเอียด<\/a><\/article>/);
+  assert.ok(!html.includes("past-acts") && !html.includes("ดูรูปและเรื่องเล่า"));
   assert.match(html, /<\/div><a class="button ghost" href="\/events\/run-b\/" aria-label="ดูรายละเอียด ทดสอบ สอง">ดูรายละเอียด<\/a><\/article>/);
 });
 
