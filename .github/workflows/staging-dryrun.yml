@@ -46,3 +46,20 @@ jobs:
               --config ".staging/ci-dryrun/wrangler.$config.jsonc" \
               --outdir "$RUNNER_TEMP/norx-bundle/$config"
           done
+
+      - name: Whole-website synthetic integration (pinned source pair)
+        shell: bash
+        run: |
+          set -euo pipefail
+          # No git fetch here: checkout above already fetched complete history.
+          WEB_SHA='fd4bce3182723e017392be885b79c8123eb91184' # pinned public source; preflight-allow
+          ADMIN_SHA='539d2d02b69a6199d9b0647a72bc58d18deb4ef7' # pinned admin source; preflight-allow
+          git cat-file -e "$WEB_SHA^{commit}"
+          git cat-file -e "$ADMIN_SHA^{commit}"
+          git worktree add --detach "$RUNNER_TEMP/norx-web-fixture" "$WEB_SHA"
+          git worktree add --detach "$RUNNER_TEMP/norx-admin-fixture" "$ADMIN_SHA"
+          test "$(git -C "$RUNNER_TEMP/norx-web-fixture" rev-parse HEAD)" = "$WEB_SHA"
+          test "$(git -C "$RUNNER_TEMP/norx-admin-fixture" rev-parse HEAD)" = "$ADMIN_SHA"
+          env -i PATH="$PATH" HOME="$RUNNER_TEMP/norx-empty-home" CI=true \
+            NORX_WEB_FIXTURE="$RUNNER_TEMP/norx-web-fixture" NORX_ADMIN_FIXTURE="$RUNNER_TEMP/norx-admin-fixture" \
+            node --test tests/whole-website-integration.test.mjs
