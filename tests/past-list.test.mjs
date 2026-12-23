@@ -41,7 +41,7 @@ test("publicPast: only published meetups whose day has ended (Thai time), newest
   await make(t, "run-dec-13", { date: "2026-12-13", title: "อีเวนต์สิบสาม", type: "event", fee: 100 });
   const list = await cat.publicPast(t.db, Date.parse("2026-12-22T08:00:00+07:00"));
   assert.deepEqual(list.map((e) => e.slug), ["run-dec-20", "run-dec-13"]);
-  assert.deepEqual(list[0], { slug: "run-dec-20", url: "/events/run-dec-20/", picture: null, title: "นัดยี่สิบ", date: "2026-12-20", type: "practice", kind: "trail", distanceKm: 12, area: "เมืองเชียงราย" });
+  assert.deepEqual(list[0], { slug: "run-dec-20", url: "/events/run-dec-20/", picture: null, title: "นัดยี่สิบ", date: "2026-12-20", type: "practice", kind: "trail", distanceKm: 12, area: "เมืองเชียงราย", story: false });
   assert.equal(list[1].type, "event");
   for (const e of list) assert.ok(!("registration" in e) && !("signedUp" in e));
 });

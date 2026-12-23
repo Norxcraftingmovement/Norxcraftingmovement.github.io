@@ -317,6 +317,8 @@ const publicView = (r, now) => {
   const open = !other && r.status === "published" && r.registration_open === 1 && !full && !past && Date.parse(closesAt(c)) > now;
   return { slug: r.slug, url: other ? c.sourceUrl : "/events/" + r.slug + "/", poster: r.poster_key ? "/media/events/e/" + r.slug + "/poster" : null,
     cover: r.cover_key ? "/media/events/e/" + r.slug + "/cover" : null, content: withoutAfter(c),
+    // story: the after-meetup card of this meetup is on the Community page (batch 1, แมน "เริ่มชุด 1" 23 Dec 2026), so pages can link to it.
+    story: !other && communityReady(c, now),
     startsAt: r.starts_at, showUntil: showUntil(c), past, registration: { open, full, closesAt: closesAt(c), spotsLeft: r.capacity === null ? null : Math.max(0, r.capacity - r.registrations), signedUp: r.registrations ?? 0 } };
 };
 const withoutAfter = (c) => { if (!c || !("after" in c)) return c; const { after, ...rest } = c; return rest; };
@@ -335,7 +337,8 @@ export async function publicPast(db, now = Date.now()) {
     .sort((a, b) => String(b.starts_at).localeCompare(String(a.starts_at)) || b.id - a.id).slice(0, 50)
     .map((r) => { const c = r.content; return { slug: r.slug, url: "/events/" + r.slug + "/",
       picture: r.poster_key ? "/media/events/e/" + r.slug + "/poster" : r.cover_key ? "/media/events/e/" + r.slug + "/cover" : null,
-      title: c.title, date: c.date, type: typeOf(c), kind: c.kind, distanceKm: c.distanceKm ?? null, area: c.area || "" }; });
+      title: c.title, date: c.date, type: typeOf(c), kind: c.kind, distanceKm: c.distanceKm ?? null, area: c.area || "",
+      story: communityReady(c, now) }; });
 }
 /** Community page cards (round 3): published NORX meetups whose card is switched on, newest first, at most 50. */
 export async function publicCommunity(db, now = Date.now()) {
