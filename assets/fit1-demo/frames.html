@@ -1,0 +1,16 @@
+<!doctype html><html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex, nofollow">
+<title>ชุด 1 ก่อน/หลัง (ทดสอบเท่านั้น)</title>
+<style>body{margin:0;font:15px/1.5 "Noto Sans Thai",system-ui,sans-serif;background:#ddd;color:#161512}header{padding:12px 16px;background:#161512;color:#EEEAE1}header p{margin:4px 0 0;font-size:13px;opacity:.85}
+.bar{display:flex;flex-wrap:wrap;gap:8px;padding:10px 16px;background:#EEEAE1;position:sticky;top:0;z-index:2}.bar button{font:inherit;padding:8px 14px;border-radius:999px;border:1px solid #161512;background:#fff;min-height:44px}.bar button[aria-pressed=true]{background:#161512;color:#EEEAE1}
+.row{display:flex;gap:16px;padding:16px;overflow-x:auto}.col h2{font-size:15px;margin:0 0 6px}iframe{border:1px solid #888;background:#fff;height:1100px}</style></head><body>
+<header><b>ชุด 1 รอบเก็บความเข้ากัน: ก่อน / หลัง</b><p>หน้านี้ใช้ทดสอบอย่างเดียว ไม่ขึ้นเว็บจริง ข้อมูลนัดเป็นข้อมูลจำลองจากหน้าจริง รูปใช้รูปแทน</p></header>
+<div class="bar" role="group" aria-label="เลือกหน้า">
+<button data-p="run" aria-pressed="true">หน้านัดที่จบแล้ว</button><button data-p="events">Events · Past Runs</button><button data-p="community">Community · การ์ด</button>
+<button data-s="club" aria-pressed="true">มีแต่นัดคลับรออยู่</button><button data-s="norx">มีนัด NORX รออยู่ด้วย</button>
+<button data-w="390" aria-pressed="true">จอ 390</button><button data-w="320">จอ 320</button></div>
+<div class="row"><div class="col"><h2>ก่อน (เว็บตอนนี้)</h2><iframe id="b" title="ก่อน"></iframe></div><div class="col"><h2>หลัง (ชุด 1)</h2><iframe id="a" title="หลัง"></iframe></div></div>
+<script>{const st={p:"run",s:"club",w:"390"},hash={run:"#past",events:"#past",community:"#hosted"};
+const q=new URLSearchParams(location.search);for(const k of ["p","s","w"])if(q.get(k))st[k]=q.get(k);
+function draw(){for(const [id,dir] of [["b","before"],["a","after"]]){const f=document.getElementById(id);f.style.width=st.w+"px";f.src=dir+"/"+st.p+"-"+st.s+".html"+hash[st.p];}
+document.querySelectorAll(".bar button").forEach(b=>{const k=b.dataset.p?"p":b.dataset.s?"s":"w";b.setAttribute("aria-pressed",String(b.dataset[k]===st[k]));});}
+document.querySelector(".bar").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;const k=b.dataset.p?"p":b.dataset.s?"s":"w";st[k]=b.dataset[k];draw();});draw();}</script></body></html>
