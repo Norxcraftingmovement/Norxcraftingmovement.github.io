@@ -1,0 +1,478 @@
+import { $, api, notice, el, errText } from "./common.mjs";
+import { communityCard } from "./community-card.mjs";
+const BASE = "/api/admin/event-manager";
+const SITE = document.body.dataset.site || "https://norxcraftingmovement.com";
+// Things to bring (แมน, 18 Dec 2026). Same keys and labels as BRING_ITEMS in src/event-catalog.mjs; a test checks they match.
+export const BRING = [["water", "เป้น้ำหรือขวดน้ำ"], ["electrolyte", "เกลือแร่"], ["food", "อาหารหรือเจล"], ["medicine", "ยาประจำตัว"],
+  ["firstaid", "ชุดปฐมพยาบาล"], ["headlamp", "ไฟฉายคาดหัว"], ["jacket", "เสื้อกันลมหรือกันฝน"], ["powerbank", "โทรศัพท์และแบตสำรอง"]];
+const TEXT = ["title", "subtitle", "date", "meetTime", "startTime", "route", "place", "area", "mapUrl", "chatUrl", "feeNote", "cutoff", "fit", "description", "bring", "partner", "gift", "hashtag", "meetPoint", "nearbyNote"];
+const NUM = ["distanceKm", "elevationM", "fee"];
+const REG_COLS = ["เลขสมัคร", "ชื่อ", "ชื่อเล่น", "อายุ", "ประสบการณ์", "ใช้รูปได้"];
+// Two kinds of meetup (แมน, 18 Dec 2026): a full event, or a practice run with a short sign-up and no fee or partner.
+const isPractice = (c) => c?.type === "practice";
+// A third kind (แมน picked layout A, 21 Dec 2026, Jira KAN-20): a run another Chiang Rai group organises. Only the facts
+// in the organiser's post, with a link to it. No sign-up, poster, check-in or NORX page, so those boxes are hidden.
+const isOther = (c) => c?.type === "other";
+const OTHER = { sourceUrl: "o-sourceUrl", organizer: "o-organizer", organizerUrl: "o-organizerUrl", endTime: "o-endTime", distanceKm: "o-distanceKm", fee: "o-fee",
+  place: "o-place", area: "o-area", joinHow: "o-joinHow", note: "o-note" };
+const typeNow = () => document.querySelector("input[name=type]:checked").value;
+const WORD = (p) => (p ? { reg: "ลงชื่อ", open: "เปิดลงชื่อ", close: "ปิดลงชื่อ", who: "คนลงชื่อ", ref: "เลขลงชื่อ", none: "ยังไม่มีคนลงชื่อ" }
+  : { reg: "รับสมัคร", open: "เปิดรับสมัคร", close: "ปิดรับสมัคร", who: "คนสมัคร", ref: "เลขสมัคร", none: "ยังไม่มีคนสมัคร" });
+// Show only the boxes this kind of meetup uses, and its words.
+function applyType() {
+  const o = typeNow() === "other";
+  $("other-box").hidden = !o;
+  for (const f of document.querySelectorAll("#form > fieldset")) if (f !== $("other-box") && f !== $("form").firstElementChild) f.hidden = o;
+  for (const id of ["poster-box", "cover-box"]) $(id).hidden = o;
+  $("subtitle").hidden = o; document.querySelector("label[for=subtitle]").hidden = o;
+  $("meetTime-wrap").hidden = o; $("endTime-wrap").hidden = !o; $("kind-unknown").hidden = !o;
+  $("startTime-label").textContent = o ? "เวลาเริ่ม" : "ออกวิ่ง";
+  document.querySelector("label[for=slug]").textContent = o ? "ชื่อเรียกในระบบ (อังกฤษ ตัวเลข ขีด) ไม่มีหน้าเว็บของ NORX" : "ชื่อลิงก์ของหน้า (อังกฤษ ตัวเลข ขีด)";
+  if (!o && document.querySelector("input[name=kind]:checked").value === "") document.querySelector("input[name=kind][value=trail]").checked = true;
+  if (o) { $("type-note").textContent = "การ์ดขึ้นในส่วน Local Run Clubs ของหน้า Events ปุ่มพาไปที่โพสต์ของคลับ ไม่ขึ้นหน้าแรก"; return; }
+  const p = typeNow() === "practice", w = WORD(p);
+  for (const id of ["fee-wrap", "feeNote-wrap", "partner-wrap"]) $(id).hidden = p;
+  $("reg-legend").textContent = "3. การ" + w.reg;
+  $("cutoff-label").firstChild.textContent = w.close + "เมื่อ ";
+  $("partner-legend").textContent = p ? "6. แฮชแท็ก" : "6. ผู้ร่วมจัด";
+  $("type-note").textContent = p ? "หน้านัดมีฟอร์มลงชื่อสั้น: ชื่อ เบอร์โทร ผู้ติดต่อฉุกเฉิน และติ๊กรับทราบว่าดูแลตัวเอง ไม่มีค่าสมัคร"
+    : "หน้านัดมีฟอร์มสมัครเต็ม: อายุ ประสบการณ์ ผู้ติดต่อฉุกเฉิน และข้อตกลง 2 ข้อ";
+  $("reg-word").textContent = w.reg; $("open").textContent = w.open; $("close").textContent = w.close;
+}
+const EXP = { regular: "วิ่งประจำ", some: "เคยวิ่งบ้าง", new: "มือใหม่" };
+const MONTHS = ["ม.ค.", "ก.พ.", "มี.ค.", "เม.ย.", "พ.ค.", "มิ.ย.", "ก.ค.", "ส.ค.", "ก.ย.", "ต.ค.", "พ.ย.", "ธ.ค."];
+const shortDate = (d) => { const [y, m, day] = d.split("-").map(Number); return day + " " + MONTHS[m - 1] + " " + y; };
+let events = [], current = null, slugTouched = false, posterReady = true, dirty = false, afterDirty = false;
+// Unsaved edits: ask before leaving the form, so a tap on the list or the back button doesn't lose them.
+const LEAVE = "มีที่แก้ไขยังไม่ได้บันทึก ออกโดยไม่บันทึกไหม";
+const mayLeave = () => !(dirty || afterDirty) || confirm(LEAVE);
+window.addEventListener("beforeunload", (e) => { if (dirty || afterDirty) { e.preventDefault(); e.returnValue = ""; } });
+const msg = (t, err) => notice($("notice"), t, err);
+const fail = (e) => msg(e.userMessage || errText(e), true);
+
+async function load(selectId) {
+  try {
+    const d = await api(BASE); events = d.events; posterReady = d.posterReady !== false;
+    renderList();
+    if (selectId) open(events.find((e) => e.id === selectId));
+  } catch (e) { $("count").textContent = ""; fail(e); }
+}
+// แมน 22 Dec 2026: a meetup whose day has ended (23:59:59 Thai time, the same rule as the website) moves to
+// "นัดที่ผ่านไปแล้ว" and its sign-up tag says "จบแล้ว". Upcoming meetups and drafts first, soonest first.
+const isPastDay = (d, now = Date.now()) => !!d && Date.parse(d + "T23:59:59+07:00") <= now;
+function itemFor(ev) {
+  const past = isPastDay(ev.content.date);
+  const b = el("button"); b.type = "button"; if (current?.id === ev.id) b.setAttribute("aria-current", "true");
+  const tags = el("span");
+  tags.append(el("span", "em-tag " + ev.status, ev.status === "published" ? "บนเว็บ" : ev.status === "archived" ? "เก็บแล้ว" : "ร่าง"));
+  const p = isPractice(ev.content), o = isOther(ev.content);
+  if (p) tags.append(el("span", "em-tag practice", "Group Run"));
+  if (o) tags.append(el("span", "em-tag club", "Community Run"));
+  if (past) tags.append(el("span", "em-tag ended", "จบแล้ว"));
+  else if (ev.registrationOpen) tags.append(el("span", "em-tag open", WORD(p).reg));
+  b.append(tags, el("strong", "", ev.content.title), el("span", "em-meta", shortDate(ev.content.date) + " · " + (o ? ev.content.organizer : isMoveKids(ev) ? "รายชื่อคนสมัครเป็นไฟล์ดาวน์โหลด" : (p ? "ลงชื่อ " : "สมัคร ") + ev.registrations + (ev.capacity ? "/" + ev.capacity : "") + " คน")));
+  b.onclick = () => { if (mayLeave()) open(ev); };
+  const li = el("li"); li.append(b); return li;
+}
+// MOVE KIDS 2026 came before this system (own page, own 55 sign-ups, own check-in). แมน 22 Dec 2026 "เพิ่ม":
+// one button adds it as a finished meetup, so it gets photos and a story too. Its sign-ups stay in the old system.
+const MOVE_KIDS = "move-kids-2026";
+const isMoveKids = (ev) => ev?.slug === MOVE_KIDS;
+function moveKidsOffer() {
+  const li = el("li", "em-legacy"), b = el("button", "secondary", "เพิ่ม MOVE KIDS");
+  li.append(el("p", "", "MOVE KIDS (13 ธ.ค. 2026) ทำก่อนมีหน้านี้ เลยยังไม่อยู่ในรายการ กดเพิ่มเพื่อใส่รูปและเรื่องเล่าหลังจบนัด หน้า MOVE KIDS เดิมและรายชื่อ 55 คนอยู่เหมือนเดิม"), b);
+  b.type = "button";
+  b.onclick = async () => {
+    if (!mayLeave()) return;
+    b.disabled = true; b.textContent = "กำลังเพิ่ม…";
+    try { const d = await api(BASE + "/move-kids", { method: "POST" }); dirty = afterDirty = false; msg("เพิ่ม MOVE KIDS แล้ว"); await load(d.event.id); }
+    catch (e) { b.disabled = false; b.textContent = "เพิ่ม MOVE KIDS"; fail(e); }
+  };
+  return li;
+}
+const groupHead = (text) => { const li = el("li", "em-group"); li.append(el("h3", "", text)); return li; };
+function renderList() {
+  $("count").textContent = events.length ? "มี " + events.length + " กิจกรรม" : "ยังไม่มีกิจกรรม กด \"สร้างกิจกรรมใหม่\" เพื่อเริ่ม";
+  const offer = events.some(isMoveKids) ? [] : [groupHead("Past"), moveKidsOffer()];
+  if (!events.length) { $("list").replaceChildren(...offer); return; }
+  const byDate = (a, b) => String(a.content.date).localeCompare(String(b.content.date)) || a.id - b.id;
+  const upcoming = events.filter((ev) => !isPastDay(ev.content.date)).sort(byDate);
+  const past = events.filter((ev) => isPastDay(ev.content.date)).sort((a, b) => byDate(b, a));
+  const items = [groupHead("Upcoming")];
+  if (upcoming.length) items.push(...upcoming.map(itemFor));
+  else { const li = el("li", "em-group-none"); li.append(el("p", "muted", "ยังไม่มีนัดที่กำลังจะมา")); items.push(li); }
+  if (past.length) items.push(groupHead("Past"), ...past.map(itemFor));
+  if (offer.length) items.push(...(past.length ? offer.slice(1) : offer));
+  $("list").replaceChildren(...items);
+}
+function row(s = { time: "", text: "" }) {
+  const li = el("li"), t = el("input"), x = el("input"), rm = el("button", "secondary small", "ลบ");
+  x.type = "text"; t.type = "time"; t.value = s.time; t.setAttribute("aria-label", "เวลา");
+  x.maxLength = 160; x.value = s.text; x.placeholder = "เช่น รวมตัว เช็กชื่อ"; x.setAttribute("aria-label", "รายการ");
+  rm.type = "button"; rm.setAttribute("aria-label", "ลบแถวนี้"); rm.onclick = () => { li.remove(); dirty = true; };
+  li.append(t, x, rm); return li;
+}
+// Food and places to stay near the meet point (แมน picked list B, 18 Dec 2026). Same keys as NEARBY_KINDS in src/event-catalog.mjs.
+const NEARBY = [["stay", "ที่พัก"], ["food", "ร้านอาหาร"], ["cafe", "กาแฟ"]];
+function place(n = {}) {
+  const li = el("li"), kind = el("select"), name = el("input"), pt = el("input"), note = el("input"), src = el("input"), chk = el("input"), rm = el("button", "secondary small", "ลบ");
+  for (const [k, t] of NEARBY) { const o = el("option", "", t); o.value = k; kind.append(o); }
+  kind.value = n.kind || "food"; kind.setAttribute("aria-label", "ประเภท");
+  name.type = "text"; name.maxLength = 80; name.value = n.name || ""; name.placeholder = "ชื่อที่พักหรือร้าน"; name.setAttribute("aria-label", "ชื่อ");
+  pt.type = "text"; pt.maxLength = 60; pt.inputMode = "decimal"; pt.value = n.point || ""; pt.placeholder = "พิกัด เช่น 19.90, 99.62"; pt.setAttribute("aria-label", "พิกัด");
+  note.type = "text"; note.maxLength = 160; note.value = n.note || ""; note.placeholder = "หมายเหตุ เช่น ถามห้องว่างก่อน"; note.setAttribute("aria-label", "หมายเหตุ");
+  src.type = "url"; src.maxLength = 500; src.value = n.source || ""; src.placeholder = "ลิงก์แหล่งข้อมูล https://…"; src.setAttribute("aria-label", "ลิงก์แหล่งข้อมูล");
+  chk.type = "date"; chk.value = n.checked || ""; chk.setAttribute("aria-label", "วันที่ตรวจ");
+  rm.type = "button"; rm.setAttribute("aria-label", "ลบที่นี้"); rm.onclick = () => { li.remove(); dirty = true; };
+  li.append(kind, name, pt, note, src, chk, rm); return li;
+}
+function fill(ev, type = "event") {
+  const c = ev?.content || { kind: "trail", type, schedule: [] };
+  for (const k of TEXT) $(k).value = c[k] ?? "";
+  for (const k of NUM) $(k).value = c[k] ?? "";
+  for (const [k, id] of Object.entries(OTHER)) $(id).value = isOther(c) ? c[k] ?? "" : "";
+  if (!ev && type === "other") c.kind = "";
+  document.querySelector(`input[name=kind][value="${isOther(c) ? c.kind ?? "" : c.kind || "trail"}"]`).checked = true;
+  document.querySelector(`input[name=type][value=${isOther(c) ? "other" : isPractice(c) ? "practice" : "event"}]`).checked = true;
+  applyType();
+  $("capacity").value = ev?.capacity ?? "";
+  $("slug").value = ev?.slug ?? "";
+  $("schedule").replaceChildren(...(c.schedule?.length ? c.schedule : [{ time: "", text: "" }]).map(row));
+  for (const box of $("bring-items").querySelectorAll("input")) box.checked = (c.bringItems || []).includes(box.value);
+  $("nearby").replaceChildren(...(c.nearby || []).map(place));
+  slugTouched = !!ev;
+  dirty = false;
+}
+function open(ev, type = "event") {
+  current = ev || null;
+  $("type-pick").hidden = true;
+  $("editor").hidden = false; $("main").classList.add("editing"); msg("");
+  fill(ev, type);
+  $("h-edit").textContent = ev ? ev.content.title : type === "practice" ? "Group Run ใหม่" : type === "other" ? "Community Run ใหม่" : "Event ใหม่";
+  $("state").textContent = ev ? "แก้ไขล่าสุด " + new Date(ev.updatedAt).toLocaleString("th-TH", { dateStyle: "medium", timeStyle: "short" }) : "กรอกแล้วกดบันทึก กิจกรรมจะยังไม่ขึ้นเว็บ";
+  const locked = ev && (ev.status !== "draft" || ev.registrations > 0);
+  $("slug").disabled = !!locked;
+  $("slug-note").textContent = locked ? "ลิงก์นี้ใช้แล้ว เปลี่ยนไม่ได้" : "ตั้งให้อัตโนมัติจากวันที่ แก้ได้จนกว่าจะแสดงบนเว็บ";
+  $("live").hidden = !ev;
+  $("view").hidden = !ev || ev.status !== "published";
+  const other = isOther(ev?.content);
+  $("checkin").hidden = !ev || ev.status === "draft" || other || isMoveKids(ev);
+  $("open").parentElement.hidden = other;
+  if (ev) $("checkin").href = "/admin/checkin/?e=" + encodeURIComponent(ev.slug);
+  if (ev) {
+    $("view").href = other ? ev.content.sourceUrl : SITE + "/events/" + ev.slug + "/";
+    $("view").textContent = other ? "ดูโพสต์ของคลับ" : "ดูหน้าเว็บ";
+    $("live-status").textContent = ev.status === "published" ? "แสดงอยู่" : ev.status === "archived" ? "เก็บเข้าคลังแล้ว" : "ยังไม่แสดง (ร่าง)";
+    const ended = isPastDay(ev.content.date); // the website already stopped sign-ups at the end of the day
+    $("reg-status").textContent = ended ? "นัดจบแล้ว หน้าเว็บปิดให้เองแล้ว" : ev.registrationOpen ? "เปิดอยู่" : "ปิดอยู่";
+    $("h-regs").textContent = WORD(isPractice(ev.content)).who;
+    $("publish").hidden = ev.status === "published"; $("unpublish").hidden = ev.status !== "published"; $("archive").hidden = ev.status === "archived";
+    $("open").hidden = ended || ev.registrationOpen || ev.status !== "published"; $("close").hidden = ended || !ev.registrationOpen;
+  }
+  posterUi(ev);
+  foldUi(ev);
+  afterUi(ev);
+  regs(ev);
+  renderList();
+  $("editor").scrollIntoView({ block: "start", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+}
+// Pictures: the poster (event page, shown whole) and the homepage picture (optional; empty = the homepage uses the poster).
+const IMAGES = {
+  poster: { has: "hasPoster", name: "โปสเตอร์", hint: "JPG PNG หรือ WebP ระบบย่อรูปให้เอง โปสเตอร์ขึ้นหน้าสมัครทั้งใบ" },
+  cover: { has: "hasCover", name: "รูปหน้าแรก", hint: "ใช้บนการ์ดหน้าแรกแทนโปสเตอร์ ครอปเป็นแนวตั้งแบบการ์ด MOVE KIDS ไม่ใส่ก็ได้ หน้าแรกจะใช้โปสเตอร์" },
+};
+function imageUi(kind, ev) {
+  const k = IMAGES[kind], img = $(kind), file = $(kind + "-file");
+  file.disabled = !ev || !posterReady;
+  $(kind + "-note").textContent = !ev ? "บันทึกกิจกรรมก่อน แล้วค่อยใส่" + k.name : !posterReady ? "ยังไม่ได้เชื่อมพื้นที่เก็บรูป ใส่" + k.name + "ได้หลังติดตั้ง" : k.hint;
+  img.hidden = !ev?.[k.has];
+  if (ev?.[k.has]) img.src = BASE + "/" + ev.id + "/" + kind + "?v=" + encodeURIComponent(ev.updatedAt);
+}
+function posterUi(ev) { imageUi("poster", ev); imageUi("cover", ev); }
+async function regs(ev) {
+  $("regs-box").hidden = !ev || isOther(ev.content);
+  if (!ev || isOther(ev.content)) return;
+  $("regs").replaceChildren();
+  $("regs-box").querySelector(".tablewrap").hidden = isMoveKids(ev);
+  // [Claude] 22 Dec 2026, แมน: "เก็บเป็นไฟล์ เอาหน้าเก่าออก": the old MOVE KIDS page is gone, its 55 sign-ups are a file download.
+  if (isMoveKids(ev)) { const get = el("a", "btn", "ดาวน์โหลดรายชื่อ MOVE KIDS"); get.href = "/admin/events/export"; get.setAttribute("download", ""); $("regs-count").replaceChildren(el("span", "", "รายชื่อ 55 คนของ MOVE KIDS ไม่ได้ย้ายมาที่นี่ เก็บเป็นไฟล์แทน "), get); return; }
+  $("regs-count").textContent = "กำลังโหลด…";
+  try {
+    const { registrations } = await api(BASE + "/" + ev.id + "/registrations");
+    const p = isPractice(ev.content), w = WORD(p);
+    $("regs-count").textContent = registrations.length ? registrations.length + " คน" : w.none;
+    // A practice run asks fewer things, so its table has fewer columns.
+    const cols = p ? [w.ref, "ชื่อ", "ใช้รูปได้"] : REG_COLS;
+    $("regs-head").replaceChildren(...cols.map((t) => el("th", "", t)));
+    $("regs").replaceChildren(...registrations.map((r) => {
+      const tr = el("tr");
+      const vals = p ? [r.reference, r.fullName, r.mediaConsent ? "ได้" : "ไม่ได้"]
+        : [r.reference, r.fullName, r.nickname || "–", r.age ?? "–", EXP[r.experience] || r.experience || "–", r.mediaConsent ? "ได้" : "ไม่ได้"];
+      vals.forEach((v, k) => { const td = el("td", "", String(v)); td.dataset.label = cols[k]; tr.append(td); });
+      return tr;
+    }));
+  } catch (e) { $("regs-count").textContent = e.userMessage || errText(e); }
+}
+function read() {
+  if (typeNow() === "other") {
+    const content = { type: "other", kind: document.querySelector("input[name=kind]:checked").value, title: $("title").value, date: $("date").value, startTime: $("startTime").value };
+    for (const [k, id] of Object.entries(OTHER)) content[k] = $(id).value.trim() === "" ? (k === "fee" || k === "distanceKm" ? null : "") : $(id).value.trim();
+    return { slug: $("slug").value.trim(), content, capacity: null };
+  }
+  const content = { kind: document.querySelector("input[name=kind]:checked").value, type: typeNow(), schedule: [] };
+  for (const k of TEXT) content[k] = $(k).value;
+  for (const k of NUM) content[k] = $(k).value.trim() === "" ? null : $(k).value.trim();
+  if (content.fee === null) content.fee = 0;
+  content.bringItems = [...$("bring-items").querySelectorAll("input:checked")].map((b) => b.value);
+  content.nearby = [...$("nearby").children].map((li) => { const [kind, name, point, note, source, checked] = li.querySelectorAll("select,input");
+    return { kind: kind.value, name: name.value, point: point.value, note: note.value, source: source.value, checked: checked.value }; });
+  content.schedule = [...$("schedule").children].map((li) => { const [t, x] = li.querySelectorAll("input"); return { time: t.value, text: x.value }; }).filter((s) => s.time || s.text.trim());
+  return { slug: $("slug").value.trim(), content, capacity: $("capacity").value.trim() || null };
+}
+$("date").addEventListener("change", () => { if (!slugTouched && $("date").value) $("slug").value = (typeNow() === "other" ? "group" : document.querySelector("input[name=kind]:checked").value || "run") + "-" + $("date").value; });
+$("slug").addEventListener("input", () => { slugTouched = true; });
+$("bring-items").replaceChildren(...BRING.map(([k, t]) => { const l = el("label", "em-check"), b = el("input"); b.type = "checkbox"; b.name = "bringItems"; b.value = k; l.append(b, el("span", "", t)); return l; }));
+$("add-nearby").onclick = () => { if ($("nearby").children.length < 12) { const li = place(); $("nearby").append(li); li.querySelector("input").focus(); dirty = true; } };
+$("add-row").onclick = () => { if ($("schedule").children.length < 20) { $("schedule").append(row()); dirty = true; } };
+$("form").addEventListener("input", () => { dirty = true; });
+$("form").addEventListener("change", () => { dirty = true; });
+// "สร้างกิจกรรมใหม่" asks first: event or practice run. The choice can still be changed in the form.
+$("new").onclick = () => { if (!mayLeave()) return; dirty = false; afterDirty = false; $("type-pick").hidden = false; $("editor").hidden = true; $("main").classList.remove("editing"); $("type-pick").querySelector("button").focus(); };
+for (const b of document.querySelectorAll(".em-pick-btn")) b.onclick = () => open(null, b.dataset.type);
+$("pick-cancel").onclick = () => { $("type-pick").hidden = true; };
+for (const r of document.querySelectorAll("input[name=type]")) r.addEventListener("change", applyType);
+// Phones show the list or the editor, not both; this returns to the list.
+$("back").onclick = () => { if (!mayLeave()) return; dirty = false; afterDirty = false; current = null; $("editor").hidden = true; $("main").classList.remove("editing"); renderList(); window.scrollTo(0, 0); };
+$("form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const b = $("save"); $("save-status").classList.remove("err");
+  const need = [["title", "ชื่อกิจกรรม"], ["date", "วันที่"], ...(typeNow() === "other" ? [["o-sourceUrl", "ลิงก์โพสต์ของคลับ"], ["o-organizer", "ชื่อคลับ"]] : [])];
+  for (const [id, label] of need) if (!$(id).value.trim()) { saveError("กรุณากรอก " + label); return; }
+  b.disabled = true; $("save-status").textContent = "กำลังบันทึก…";
+  try {
+    const body = read();
+    const d = current ? await api(BASE + "/" + current.id, { method: "PUT", body }) : await api(BASE, { method: "POST", body });
+    $("save-status").textContent = "";
+    const done = current ? "บันทึกแล้ว" : "สร้างกิจกรรมแล้ว (ยังไม่ขึ้นเว็บ)";
+    msg(done);
+    await load(d.event.id);
+    $("save-status").textContent = done; // next to the button, where a phone user is looking
+  } catch (err) { saveError(err.userMessage || errText(err)); }
+  finally { b.disabled = false; }
+});
+// Show a save problem next to the button and move to the field it is about.
+const FIELD_WORDS = [["ลิงก์โพสต์ของคลับ", "o-sourceUrl"], ["ลิงก์เพจของคลับ", "o-organizerUrl"], ["ชื่อคลับ", "o-organizer"], ["เวลาจบ", "o-endTime"], ["เวลาเริ่ม", "startTime"],
+  ["วิธีเข้าร่วม", "o-joinHow"], ["ทางเลือกได้", "kind-unknown"], ["ปิดรับสมัคร", "cutoff"], ["ชื่อลิงก์", "slug"], ["เวลาในกำหนดการ", "schedule"], ["รายการในกำหนดการ", "schedule"], ["เวลาออกวิ่ง", "startTime"], ["เวลานัด", "meetTime"],
+  ["ลิงก์แผนที่", "mapUrl"], ["พิกัดจุดนัด", "meetPoint"], ["ข้อความเรื่องที่กินที่พัก", "nearbyNote"], ["ที่กินที่พัก", "nearby"], ["แหล่งข้อมูล", "nearby"], ["วันที่ตรวจ", "nearby"], ["ลิงก์ห้องพูดคุย", "chatUrl"], ["สิ่งที่ต้องเตรียม", "bring"], ["คำโปรย", "subtitle"], ["ผู้ร่วมจัด", "partner"], ["จำนวนรับ", "capacity"], ["รับกี่คน", "capacity"]];
+function saveError(text) {
+  $("save-status").textContent = text; $("save-status").classList.add("err"); msg(text, true);
+  let id = FIELD_WORDS.find(([w]) => text.includes(w))?.[1];
+  if (!id) for (const l of document.querySelectorAll("#form label.f[for]")) { const name = l.firstChild.textContent.trim(); if (name && text.includes(name)) { id = l.getAttribute("for"); break; } }
+  const f = id === "schedule" || id === "nearby" ? $(id).querySelector("input") : id && $(id);
+  if (f && !f.disabled) f.focus();
+}
+async function setStatus(body, done) {
+  if (!current) return;
+  if (dirty) { msg("บันทึกที่แก้ไขก่อน แล้วค่อยเปลี่ยนสถานะ", true); $("save").focus(); return; }
+  try { const d = await api(BASE + "/" + current.id + "/status", { method: "POST", body }); msg(done); await load(d.event.id); }
+  catch (e) { fail(e); }
+}
+$("publish").onclick = () => setStatus({ status: "published" }, isOther(current?.content) ? "แสดงบนเว็บแล้ว ในส่วน Local Run Clubs" : "แสดงบนเว็บแล้ว (ยัง" + (isPractice(current?.content) ? "ไม่เปิดลงชื่อ)" : "ไม่เปิดรับสมัคร)"));
+$("unpublish").onclick = () => setStatus({ status: "draft" }, "ซ่อนจากเว็บแล้ว และ" + WORD(isPractice(current?.content)).close + "แล้ว");
+$("archive").onclick = () => { if (confirm("เก็บกิจกรรมนี้เข้าคลัง? หน้าเว็บของกิจกรรมจะหายไป")) setStatus({ status: "archived" }, "เก็บเข้าคลังแล้ว"); };
+$("open").onclick = () => setStatus({ registrationOpen: true }, WORD(isPractice(current?.content)).open + "แล้ว");
+$("close").onclick = () => setStatus({ registrationOpen: false }, WORD(isPractice(current?.content)).close + "แล้ว");
+
+// Poster: shrink on the device first (phones take 5–12 MB photos), then upload as one JPEG.
+async function shrink(file, max = 1600, sized = false) {
+  const url = URL.createObjectURL(file);
+  try {
+    const img = await new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = url; });
+    const scale = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
+    const w = Math.round(img.naturalWidth * scale), h = Math.round(img.naturalHeight * scale);
+    let blob = file;
+    if (!(scale === 1 && file.size <= 1.5 * 1024 * 1024 && file.type !== "image/png")) {
+      const c = document.createElement("canvas"); c.width = w; c.height = h;
+      c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+      blob = await new Promise((ok) => c.toBlob(ok, "image/jpeg", 0.85));
+    }
+    return sized ? { blob, w, h } : blob;
+  } finally { URL.revokeObjectURL(url); }
+}
+for (const kind of Object.keys(IMAGES)) $(kind + "-file").addEventListener("change", async (e) => {
+  const f = e.target.files[0]; e.target.value = "";
+  if (!f || !current) return;
+  $(kind + "-status").textContent = "กำลังอัปโหลด…";
+  try {
+    const blob = await shrink(f);
+    const r = await fetch(BASE + "/" + current.id + "/" + kind, { method: "POST", headers: { "Content-Type": blob.type }, body: blob, credentials: "same-origin" });
+    const d = await r.json().catch(() => null);
+    if (!r.ok || !d?.ok) { const err = new Error(d?.error || "HTTP_" + r.status); err.code = d?.error; err.userMessage = d?.message; throw err; }
+    $(kind + "-status").textContent = "ใส่" + IMAGES[kind].name + "แล้ว";
+    await load(current.id);
+  } catch (err) { $(kind + "-status").textContent = err.userMessage || "อัปโหลดไม่สำเร็จ ลองเลือกรูปใหม่"; }
+});
+load();
+
+// ---------- 9. หลังจบนัด: photos, story and links for the Community page (round 3, แมน "สร้างตามแบบนี้" 22 Dec 2026) ----------
+// Photos upload at once (each one needs a file); order, captions, removals and the text are kept here until a save.
+const AFTER_MAX = 10;
+const startOf = (c) => Date.parse(c.date + "T" + (c.startTime || c.meetTime || "06:00") + ":00+07:00");
+let after = null; // { photos: [{ id, alt }], story, tags, fbUrl, credit, shown } as shown in the form
+const km = (v) => (v === null || v === undefined || v === "" ? "" : String(Math.round(Number(v) * 10) / 10) + "K");
+/** Card tags from the meetup's own facts, used until แมน writes his own. */
+function defaultTags(c) {
+  return [km(c.distanceKm), c.kind === "trail" ? "Trail" : c.kind === "road" ? "Road" : "", isPractice(c) ? "Group Run" : "", c.partner || ""].filter(Boolean).join(", ");
+}
+// A meetup that has started opens on "after the run": the meetup details (1 to 8) fold away under one button (แมน 22 ธ.ค.).
+const foldOpen = new Set();
+function foldUi(ev) {
+  const past = !!ev && !isOther(ev.content) && startOf(ev.content) <= Date.now();
+  if (past) $("form").before($("after-box"), $("fold-box")); else $("cover-box").after($("after-box"));
+  $("fold-box").hidden = !past;
+  const shut = past && !foldOpen.has(ev.id);
+  $("editor").classList.toggle("em-folded", shut);
+  $("fold").setAttribute("aria-expanded", String(!shut));
+  $("fold").textContent = shut ? "แก้ข้อมูลนัด ข้อ 1 ถึง 8" : "พับข้อมูลนัดเก็บ";
+  $("after-legend").textContent = (past ? "" : "9. ") + "หลังจบนัด · ขึ้นหน้า Community";
+}
+$("fold").onclick = () => {
+  if (!current) return;
+  if (foldOpen.has(current.id)) foldOpen.delete(current.id); else foldOpen.add(current.id);
+  foldUi(current);
+  $("fold-box").scrollIntoView({ block: "start" }); // keep the button under the finger, details open below it
+};
+function afterUi(ev) {
+  const box = $("after-box");
+  box.hidden = !ev || isOther(ev.content);
+  // Saving the main form reloads this meetup: keep section 9 edits that are not saved yet.
+  if (!box.hidden && afterDirty && after?.eventId === ev.id) { afterRender(); return; }
+  afterDirty = false;
+  if (box.hidden) { after = null; return; }
+  const c = ev.content, a = c.after || {};
+  const open = startOf(c) <= Date.now();
+  $("after-wait").hidden = open; $("after-fields").hidden = !open;
+  $("after-wait").textContent = "ส่วนนี้ใส่ได้ตั้งแต่วันนัด " + shortDate(c.date);
+  after = { eventId: ev.id, photos: (a.photos || []).map((p) => ({ id: p.id, alt: p.alt || "", w: p.w ?? null, h: p.h ?? null })), shown: !!a.shown };
+  $("after-story").value = a.story || "";
+  $("after-tags").value = a.tags?.length ? a.tags.join(", ") : a.story ? "" : defaultTags(c);
+  $("after-fb").value = a.fbUrl || "";
+  $("after-credit").value = a.credit || "";
+  $("after-upload").textContent = ""; $("after-save-status").textContent = ""; $("after-save-status").classList.remove("err");
+  afterRender();
+}
+function afterRender() {
+  if (!current || !after) return;
+  const shown = after.shown, n = after.photos.length;
+  $("after-state").classList.toggle("on", shown);
+  $("after-status").textContent = shown ? "ขึ้นแล้ว · แก้แล้วกดบันทึก การ์ดเปลี่ยนตาม" : "ยังไม่ขึ้น";
+  $("after-view").hidden = !shown || current.status !== "published";
+  $("after-view").href = SITE + "/community/#run-" + current.slug;
+  $("after-hide").hidden = !shown;
+  $("after-count").textContent = n ? n + " จาก " + AFTER_MAX + " รูป" : "ได้ถึง " + AFTER_MAX + " รูป";
+  $("after-none").hidden = n > 0;
+  $("after-pick").hidden = n >= AFTER_MAX;
+  $("after-file").disabled = n >= AFTER_MAX || !posterReady;
+  $("after-photos").replaceChildren(...after.photos.map(photoRow));
+  $("after-show").hidden = shown;
+  $("after-save").textContent = shown ? "บันทึก" : "บันทึกไว้ก่อน";
+  $("after-save").className = shown ? "" : "secondary";
+  const ready = n > 0 && $("after-story").value.trim() !== "";
+  $("after-show").disabled = !ready;
+  $("after-preview-btn").disabled = n === 0 && $("after-story").value.trim() === "";
+  $("after-need").hidden = shown || ready;
+  if (current.status !== "published" && !shown) { $("after-need").hidden = false; $("after-need").textContent = "นัดนี้ยังไม่แสดงบนเว็บ การ์ดจะขึ้นเมื่อกด \"แสดงบนเว็บ\" ด้วย"; }
+  else $("after-need").textContent = "ใส่รูปอย่างน้อย 1 รูป และเรื่องเล่า ก่อนกดขึ้นหน้า Community";
+}
+const photoSrc = (pid) => BASE + "/" + current.id + "/after/photos/" + pid;
+function photoRow(p, i) {
+  const li = el("li"), img = el("img"), box = el("div", "em-photo-info"), cap = el("input"), acts = el("span", "em-photo-act");
+  img.src = photoSrc(p.id); img.alt = ""; img.loading = "lazy"; img.width = 72; img.height = 90;
+  cap.type = "text"; cap.maxLength = 160; cap.value = p.alt; cap.placeholder = "บรรยายรูปสั้น ๆ"; cap.setAttribute("aria-label", "บรรยายรูปที่ " + (i + 1));
+  cap.oninput = () => { p.alt = cap.value; afterDirty = true; afterSaved(""); };
+  const up = el("button", "secondary small", "เลื่อนขึ้น"), rm = el("button", "secondary small danger-text", "ลบ");
+  up.type = "button"; rm.type = "button"; up.disabled = i === 0;
+  up.setAttribute("aria-label", "เลื่อนรูปที่ " + (i + 1) + " ขึ้น"); rm.setAttribute("aria-label", "ลบรูปที่ " + (i + 1));
+  up.onclick = () => { [after.photos[i - 1], after.photos[i]] = [after.photos[i], after.photos[i - 1]]; afterDirty = true; afterRender(); afterSaved("ย้ายแล้ว กดบันทึกเพื่อเก็บลำดับใหม่"); $("after-photos").children[i - 1]?.querySelector("button")?.focus(); };
+  rm.onclick = () => { after.photos.splice(i, 1); afterDirty = true; afterRender(); afterSaved("เอารูปออกแล้ว กดบันทึกเพื่อลบจริง"); $("after-pick").focus(); };
+  acts.append(up, rm);
+  box.append(el("span", "em-photo-no", "รูปที่ " + (i + 1)), cap, acts);
+  li.append(img, box); return li;
+}
+const afterSaved = (t, err = false) => { $("after-save-status").textContent = t; $("after-save-status").classList.toggle("err", err); };
+for (const id of ["after-story", "after-tags", "after-fb", "after-credit"]) $(id).addEventListener("input", () => { afterDirty = true; if (id === "after-story") afterRender(); });
+$("after-file").addEventListener("change", async (e) => {
+  const files = [...e.target.files]; e.target.value = "";
+  if (!files.length || !current || !after) return;
+  const room = AFTER_MAX - after.photos.length, take = files.slice(0, room);
+  let done = 0;
+  for (const f of take) {
+    $("after-upload").textContent = "กำลังอัปโหลด " + (done + 1) + " จาก " + take.length + " รูป…";
+    try {
+      const { blob, w, h } = await shrink(f, 1600, true);
+      const r = await fetch(BASE + "/" + current.id + "/after/photos?w=" + w + "&h=" + h, { method: "POST", headers: { "Content-Type": blob.type }, body: blob, credentials: "same-origin" });
+      const d = await r.json().catch(() => null);
+      if (!r.ok || !d?.ok) { const err = new Error(d?.error || "HTTP_" + r.status); err.code = d?.error; err.userMessage = d?.message; throw err; }
+      const known = new Set(after.photos.map((p) => p.id));
+      for (const p of d.event.content.after?.photos || []) if (!known.has(p.id)) after.photos.push({ id: p.id, alt: "", w: p.w ?? null, h: p.h ?? null });
+      current = d.event; done++;
+      afterRender();
+    } catch (err) { $("after-upload").textContent = (err.userMessage || "อัปโหลดไม่สำเร็จ ลองเลือกรูปใหม่") + (done ? " (ใส่แล้ว " + done + " รูป)" : ""); return; }
+  }
+  $("after-upload").textContent = "ใส่รูปแล้ว " + done + " รูป" + (files.length > take.length ? " เกิน " + AFTER_MAX + " รูป จึงไม่ได้ใส่อีก " + (files.length - take.length) + " รูป" : "");
+});
+async function afterSave(shown) {
+  if (!current || !after) return;
+  const b = shown === undefined ? $("after-save") : shown ? $("after-show") : $("after-hide");
+  b.disabled = true; afterSaved("กำลังบันทึก…");
+  try {
+    const body = { story: $("after-story").value, tags: $("after-tags").value, fbUrl: $("after-fb").value.trim(), credit: $("after-credit").value,
+      photos: after.photos.map((p) => ({ id: p.id, alt: p.alt })), shown: shown === undefined ? after.shown : shown };
+    const d = await api(BASE + "/" + current.id + "/after", { method: "PUT", body });
+    const text = shown === true ? "ขึ้นหน้า Community แล้ว" : shown === false ? "ซ่อนจาก Community แล้ว รูปและข้อความยังเก็บไว้" : after.shown ? "บันทึกแล้ว การ์ดบนหน้า Community เปลี่ยนตามแล้ว" : "บันทึกแล้ว ยังไม่ขึ้นหน้า Community";
+    current = d.event; events = events.map((e) => (e.id === current.id ? current : e));
+    afterDirty = false;
+    afterUi(current);
+    afterSaved(text); msg(text);
+  } catch (e) { afterSaved(e.userMessage || errText(e), true); }
+  finally { b.disabled = false; afterRender(); }
+}
+// Card preview: the same card the Community page would show, from what is on screen now (saved or not), in a frame
+// that loads the Community page's own styles. Nothing is saved or shown to anyone.
+const PREVIEW_CSS = ["/community/community.css", "/assets/editorial/v9-shell.css", "/assets/editorial/v9-header.css", "/assets/editorial/v9-community.css"];
+function previewCard() {
+  const c = current.content;
+  return communityCard({ slug: current.slug, title: c.title, date: c.date, place: c.place || "", area: c.area || "",
+    story: $("after-story").value.trim(), tags: $("after-tags").value.split(",").map((t) => t.trim()).filter(Boolean).slice(0, 6),
+    fbUrl: $("after-fb").value.trim(), credit: $("after-credit").value.trim(),
+    photos: after.photos.map((p) => ({ url: photoSrc(p.id), alt: p.alt.trim(), w: p.w, h: p.h })) });
+}
+function previewMode(desk) {
+  $("pv-phone").setAttribute("aria-pressed", String(!desk)); $("pv-desk").setAttribute("aria-pressed", String(desk));
+  $("pv-view").classList.toggle("desk", desk);
+  previewFit();
+}
+// Computer view: a 1200 px wide page shrunk to fit the screen, so it reads like a computer without sideways scrolling.
+function previewFit() {
+  const view = $("pv-view"), f = $("pv-frame");
+  if (!view.classList.contains("desk")) { f.style.transform = ""; f.style.height = ""; return; }
+  const k = Math.min(1, view.clientWidth / 1200);
+  f.style.transform = k < 1 ? "scale(" + k + ")" : ""; f.style.height = view.clientHeight / k + "px";
+}
+addEventListener("resize", () => { if ($("after-preview").open) previewFit(); });
+$("after-preview-btn").onclick = () => {
+  if (!current || !after) return;
+  const css = PREVIEW_CSS.map((h) => '<link rel="stylesheet" href="' + SITE + h + '">').join("");
+  $("pv-frame").srcdoc = '<!doctype html><html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><base target="_blank">' + css
+    + "<style>body{margin:0}.zoom{pointer-events:none}</style></head><body class=\"v9-skin\"><main class=\"community-page\"><section class=\"community\">" + previewCard() + "</section></main></body></html>";
+  $("after-preview-note").textContent = after.shown ? "การ์ดนี้ขึ้นหน้า Community อยู่ ตัวอย่างนี้รวมที่แก้แต่ยังไม่ได้บันทึกด้วย" : "ยังไม่ขึ้นเว็บ คนอื่นยังไม่เห็น";
+  previewMode(false);
+  $("after-preview").showModal();
+  $("pv-close").focus();
+};
+$("pv-phone").onclick = () => previewMode(false);
+$("pv-desk").onclick = () => previewMode(true);
+$("pv-close").onclick = () => $("after-preview").close();
+$("after-save").onclick = () => afterSave();
+$("after-show").onclick = () => afterSave(true);
+$("after-hide").onclick = () => afterSave(false);
