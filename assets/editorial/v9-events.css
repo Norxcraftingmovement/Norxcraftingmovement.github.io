@@ -123,3 +123,4 @@ body.v9-skin .first-run{padding-top:0}
 body.v9-skin #upcoming .ev-none .button{min-height:48px}
 /* Desktop type size (แมน 23 Dec 2026): run names on cards no longer fill the screen. Phones keep their sizes. */
 @media (min-width:1024px){body.v9-skin .event.next h3,body.v9-skin .event.other h3{font-size:clamp(28px,2.6vw,38px);line-height:1.1}}
+@media (min-width:661px){body.v9-skin .event.next:not(:has(.ev-ph)){grid-template-columns:minmax(0,1fr) auto}}
