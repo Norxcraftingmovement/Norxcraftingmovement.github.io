@@ -7,7 +7,7 @@ export const BRING = [["water", "เป้น้ำหรือขวดน้�
   ["firstaid", "ชุดปฐมพยาบาล"], ["headlamp", "ไฟฉายคาดหัว"], ["jacket", "เสื้อกันลมหรือกันฝน"], ["powerbank", "โทรศัพท์และแบตสำรอง"]];
 const TEXT = ["title", "subtitle", "date", "meetTime", "startTime", "route", "place", "area", "mapUrl", "chatUrl", "feeNote", "cutoff", "fit", "description", "bring", "partner", "gift", "hashtag", "meetPoint", "nearbyNote"];
 const NUM = ["distanceKm", "elevationM", "fee"];
-const REG_COLS = ["เลขสมัคร", "ชื่อ", "ชื่อเล่น", "อายุ", "ประสบการณ์", "ใช้รูปได้"];
+const REG_COLS = ["หมายเลขการสมัคร", "ชื่อ", "ชื่อเล่น", "อายุ", "ประสบการณ์", "ใช้รูปได้"];
 // Two kinds of meetup (แมน, 18 Dec 2026): a full event, or a practice run with a short sign-up and no fee or partner.
 const isPractice = (c) => c?.type === "practice";
 // A third kind (แมน picked layout A, 21 Dec 2026, Jira KAN-20): a run another Chiang Rai group organises. Only the facts
@@ -16,8 +16,8 @@ const isOther = (c) => c?.type === "other";
 const OTHER = { sourceUrl: "o-sourceUrl", organizer: "o-organizer", organizerUrl: "o-organizerUrl", endTime: "o-endTime", distanceKm: "o-distanceKm", fee: "o-fee",
   place: "o-place", area: "o-area", joinHow: "o-joinHow", note: "o-note" };
 const typeNow = () => document.querySelector("input[name=type]:checked").value;
-const WORD = (p) => (p ? { reg: "ลงชื่อ", open: "เปิดลงชื่อ", close: "ปิดลงชื่อ", who: "คนลงชื่อ", ref: "เลขลงชื่อ", none: "ยังไม่มีคนลงชื่อ" }
-  : { reg: "รับสมัคร", open: "เปิดรับสมัคร", close: "ปิดรับสมัคร", who: "คนสมัคร", ref: "เลขสมัคร", none: "ยังไม่มีคนสมัคร" });
+const WORD = (p) => (p ? { reg: "ลงชื่อ", open: "เปิดลงชื่อ", close: "ปิดลงชื่อ", who: "คนลงชื่อ", ref: "หมายเลขลงชื่อ", none: "ยังไม่มีคนลงชื่อ" }
+  : { reg: "รับสมัคร", open: "เปิดรับสมัคร", close: "ปิดรับสมัคร", who: "คนสมัคร", ref: "หมายเลขการสมัคร", none: "ยังไม่มีคนสมัคร" });
 // Show only the boxes this kind of meetup uses, and its words.
 function applyType() {
   const o = typeNow() === "other";
