@@ -50,12 +50,12 @@ window.addEventListener("beforeunload", (e) => { if (dirty || afterDirty) { e.pr
 const msg = (t, err) => notice($("notice"), t, err);
 const fail = (e) => msg(e.userMessage || errText(e), true);
 
-async function load(selectId) {
+async function load(selectId, keepStatus = false) {
   try {
     const d = await api(BASE); events = d.events; posterReady = d.posterReady !== false;
     renderList();
     const pick = selectId && events.find((e) => e.id === selectId);
-    if (pick) open(pick, undefined, null, true); // an id that is gone leaves the list showing, not an empty new form
+    if (pick) open(pick, undefined, null, keepStatus); // an id that is gone leaves the list showing, not an empty new form
   } catch (e) { $("count").textContent = ""; fail(e); }
 }
 // แมน 22 Dec 2026: a meetup whose day has ended (23:59:59 Thai time, the same rule as the website) moves to
@@ -312,7 +312,7 @@ $("form").addEventListener("submit", async (e) => {
     $("save-status").textContent = "";
     const done = current ? "บันทึกแล้ว" : "สร้างกิจกรรมแล้ว (ยังไม่ขึ้นเว็บ)";
     msg(done);
-    await load(d.event.id);
+    await load(d.event.id, true);
     $("save-status").textContent = done; // next to the button, where a phone user is looking
   } catch (err) { saveError(err.userMessage || errText(err)); }
   finally { b.disabled = false; }
