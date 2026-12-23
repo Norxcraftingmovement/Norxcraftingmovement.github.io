@@ -48,18 +48,11 @@ body.v9-skin #past .button.all{margin-top:16px}
 #upcoming .ev-fit{margin-top:.25rem;font-size:.92em;opacity:.8}
 #upcoming .nw{white-space:nowrap}
 body.v9-skin #upcoming .ev-none p{margin:0 0 16px}
-body.v9-skin #upcoming .first-time{margin-top:40px;padding:22px 22px 6px;border:1px solid rgba(22,21,18,.22)}
-body.v9-skin #upcoming .first-time h3{margin:0 0 12px;font-size:20px;line-height:1.35}
-body.v9-skin #upcoming .first-time a{text-decoration:underline;text-underline-offset:3px;white-space:nowrap}
-body.v9-skin #upcoming .first-time p{margin:0 0 14px;font-size:15px;line-height:1.7}
-body.v9-skin #upcoming .first-time .ft-lead{font-weight:700}
-body.v9-skin #upcoming.is-empty>h2{display:none}
-body.v9-skin #upcoming.is-empty .ft-run{display:none}
-body.v9-skin #upcoming.is-empty .first-time{margin-top:0;padding:0;border:0}
-body.v9-skin #upcoming.is-empty .first-time h3{font-size:clamp(28px,6vw,40px);line-height:1.2;margin-bottom:16px}
-body.v9-skin #upcoming.is-empty .first-time .ft-lead{font-size:20px;line-height:1.5}
-body.v9-skin #upcoming.is-empty .first-time p{font-size:17px}
-body.v9-skin #upcoming.is-empty .ev-none{margin-top:32px;padding-top:28px;border-top:1px solid rgba(22,21,18,.22)}
+body.v9-skin .first-time{margin-top:0;padding:22px 22px 6px;border:1px solid rgba(22,21,18,.22)}
+body.v9-skin .first-time h3{margin:0 0 12px;font-size:20px;line-height:1.35}
+body.v9-skin .first-time a{text-decoration:underline;text-underline-offset:3px;white-space:nowrap}
+body.v9-skin .first-time p{margin:0 0 14px;font-size:15px;line-height:1.7}
+body.v9-skin .first-time .ft-lead{font-weight:700}
 
 /* [Claude] next-run facts: one labelled row per field (matches future back-office fields) */
 body.v9-skin .event.next .ev-facts{margin:14px 0 0;padding:0;border-top:1px solid rgba(22,21,18,.18)}
@@ -123,9 +116,8 @@ body.v9-skin .event.other h3{font-size:clamp(30px,9vw,40px);line-height:1.05}
 body.v9-skin .jump a[hidden]{display:none}
 /* [Claude] Brand Voice V1.0 (22 Dec 2026): small uppercase label over Upcoming Runs and Past Runs, same look as RUNNING TOGETHER over Local Run Clubs */
 body.v9-skin .sec-label{margin:0 0 8px;font-size:13px;font-weight:700;letter-spacing:.1em;color:rgba(22,21,18,.62)}
-body.v9-skin #upcoming.is-empty>.sec-label{display:none}
 /* [Claude] keep the small label clear of the fading header when a jump link lands on the section */
 body.v9-skin #upcoming,body.v9-skin #others,body.v9-skin #past{scroll-margin-top:28px}
-/* Past Runs row with a link to its Community card (batch 1, 23 Dec 2026): two buttons side by side, wrapping on small phones. */
-body.v9-skin #past .event.past .past-acts{display:flex;flex-wrap:wrap;gap:8px;justify-self:end}
-@media (max-width:660px){body.v9-skin #past .event.past .past-acts{grid-column:2;justify-self:start}}
+/* Batch 2 (23 Dec 2026): Upcoming Runs keeps its heading when NORX has no run; "วิ่งกับ NORX ครั้งแรก?" moved under Past Runs. */
+body.v9-skin .first-run{padding-top:0}
+body.v9-skin #upcoming .ev-none .button{min-height:48px}

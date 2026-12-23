@@ -73,9 +73,8 @@ export function pastRow(ev, h, hidden = false) {
       : h("div", { class: "ev-ph ev-ph-none", "aria-hidden": "true" }, "NORX"),
     h("div", { class: "ev-tx" }, h("p", { class: "meta" }, longDate(ev.date) + " · " + (ev.type === "practice" ? "Group Run" : "Event")),
       h("h3", { style: "overflow-wrap:anywhere;text-wrap:balance" }, ev.title), line ? h("p", { class: "ev-line" }, line) : null),
-    ev.story ? h("div", { class: "past-acts" }, h("a", { class: "button ghost", href: ev.url, "aria-label": "ดูรายละเอียด " + ev.title }, "ดูรายละเอียด"),
-      h("a", { class: "button ghost", href: "/community/#run-" + ev.slug, "aria-label": "ดูรูปและเรื่องเล่า " + ev.title }, "ดูรูปและเรื่องเล่า"))
-      : h("a", { class: "button ghost", href: ev.url, "aria-label": "ดูรายละเอียด " + ev.title }, "ดูรายละเอียด"));
+    // One button per row (batch 2, 23 Dec 2026): the meetup page now holds its photos and story, so it is the one place to go.
+    h("a", { class: "button ghost", href: ev.url, "aria-label": "ดูรายละเอียด " + ev.title }, "ดูรายละเอียด"));
 }
 
 /* ---------- a local run club's run (content.type "other", Jira KAN-20 / LM-1, แมน picked layout A on 21 Dec 2026) ----------
@@ -108,4 +107,19 @@ export function otherCard(ev, h) {
     h("div", { class: "acts" },
       src ? h("a", { href: src, class: "button", target: "_blank", rel: "noopener" }, "ดูรายละเอียดจาก " + c.organizer) : null,
       page ? h("a", { href: page, class: "page", target: "_blank", rel: "noopener" }, "เพจ " + c.organizer) : null));
+}
+
+/* ---------- homepage strip of local run clubs' runs under Next Run (batch 2, แมน "ตามที่แนะนำทั้ง 7 ข้อ" 23 Dec 2026) ----------
+ * At most CLUBS_SHOWN runs, soonest first, only facts from the club's post (no "จัดโดย", no NORX sign-up button, Brand Voice 5-6).
+ * A light card, so it never reads as a NORX run. The Worker writes it into the first HTML; events-live.mjs refreshes it. */
+export const CLUBS_SHOWN = 2;
+export function clubCard(ev, h) {
+  const c = ev.content;
+  const when = [longDate(c.date), otherTime(c)].filter(Boolean).join(" · ");
+  const where = [c.distanceKm ? c.distanceKm + " กม." : "", [c.place, c.area].filter(Boolean).join(" · ")].filter(Boolean).join(" · ");
+  return h("article", { class: "club-card", "data-slug": ev.slug, "data-until": ev.showUntil },
+    c.organizer ? h("p", { class: "club-name" }, c.organizer) : null,
+    h("h3", { style: "overflow-wrap:anywhere;text-wrap:balance" }, c.title),
+    h("p", { class: "club-when" }, when),
+    where ? h("p", { class: "club-where" }, where) : null);
 }

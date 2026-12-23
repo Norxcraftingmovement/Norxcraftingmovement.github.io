@@ -69,7 +69,7 @@ test("renderPast: one meetup row with picture, date, kind, line and link; Commun
   assert.match(s, /<p class="meta">อาทิตย์ 20 ธันวาคม 2026 · Group Run<\/p>/);
   assert.match(s, /<h3[^>]*>นัด &lt;1&gt;<\/h3><p class="ev-line">Trail · ประมาณ 12 กม. · เชียงราย<\/p>/);
   assert.match(s, /<a class="button ghost" href="\/events\/run-1\/" aria-label="ดูรายละเอียด นัด &lt;1&gt;">ดูรายละเอียด<\/a>/);
-  assert.match(s, /<a class="button ghost all" href="\/community\/">ดูรูปและเรื่องที่ผ่านมา<\/a>/);
+  assert.match(s, /<a class="button ghost all" href="\/community\/">ดูรูปทั้งหมดใน Community<\/a>/);
   assert.doesNotMatch(s, /past-more|hidden|ลงชื่อแล้ว|สมัครแล้ว|→|←/);
 });
 

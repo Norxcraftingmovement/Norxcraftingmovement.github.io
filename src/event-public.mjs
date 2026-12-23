@@ -80,7 +80,9 @@ export async function eventPublicFetch(request, env, now = Date.now()) {
     } catch { return new Response(null, { status: 404 }); }
   }
   if ((m = PAGE.exec(p)) && (request.method === "GET" || request.method === "HEAD")) {
-    if (cat.RESERVED_SLUGS.has(m[1])) return null; // static pages (MOVE KIDS) stay with the asset server
+    // MOVE KIDS 2026: the old static page was taken out (แมน 23 Dec 2026: "ไม่ต้องเอามาใช้แล้วนะ มันเป็นระบบเก่า ให้มันจบไปเถอะ ใช้อันใหม่"),
+    // so its link opens the meetup page from the new system. The old sign-up tables and API stay as they are.
+    if (cat.RESERVED_SLUGS.has(m[1]) && m[1] !== "move-kids-2026") return null;
     const asset = await env.ASSETS.fetch(request);
     if (asset.status !== 404) return asset;
     let ev = null;
@@ -104,7 +106,7 @@ export async function eventPublicFetch(request, env, now = Date.now()) {
   }
   return null;
 }
-const strip = ({ id, posterKey, coverKey, ...ev }) => ev;
+const strip = ({ id, posterKey, coverKey, card, ...ev }) => ev;
 
 async function registration(request, env, url, slug, now) {
   const mode = writeMode(url, env);

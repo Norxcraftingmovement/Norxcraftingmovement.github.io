@@ -2,7 +2,7 @@
 // Why: link previews, Google and slow phones read the first HTML before events-live.mjs runs (18 Dec 2026: "/" still said MOVE KIDS 13 Dec).
 // How: the Worker takes the static page and writes the back-office event into it with the same words and layout as events-live.mjs
 // (shared module events/event-view.mjs). If anything is missing or the database can't be read, the static page goes out unchanged.
-import { longDate, cta, homeRows, safeUrl, card, homeWinner, titleFit, pastRow, PAST_SHOWN, PAST_LEAD, pastMoreText, isOther, otherCard } from "../events/event-view.mjs";
+import { longDate, cta, homeRows, safeUrl, card, homeWinner, titleFit, pastRow, PAST_SHOWN, PAST_LEAD, pastMoreText, isOther, otherCard, clubCard, CLUBS_SHOWN } from "../events/event-view.mjs";
 import { publicList, publicPast, publicCommunity } from "./event-catalog.mjs";
 import { renderCommunity } from "./event-community.mjs";
 import { OTHERS_DEMO, wantsOthersDemo } from "./others-demo.mjs";
@@ -71,8 +71,53 @@ export function emptyHomeSection(sec) {
   return s;
 }
 
-/** Whole homepage. list = upcoming published events (soonest first); show = ?show= value. */
-export function renderHome(html, list, now, show) {
+/** Homepage strip "Local Run Clubs" under Next Run (batch 2, 23 Dec 2026): up to CLUBS_SHOWN club runs that have not ended.
+ *  Hidden (as the static page has it) when there are none. */
+export function renderClubs(html, others) {
+  const sec = section(html, "clubs");
+  if (!sec || !others.length) return html;
+  let s = one(sec.text, /<div class="clubs-list"><\/div>/, () => '<div class="clubs-list">' + others.slice(0, CLUBS_SHOWN).map((ev) => clubCard(ev, hs).html).join("") + "</div>");
+  s = s && one(s, /(<section id="clubs"[^>]*?)\shidden>/, (m, a) => a + ">");
+  return s ? html.slice(0, sec.start) + s + html.slice(sec.end) : html;
+}
+
+// Homepage "Community · Field notes" (#runs, batch 2): the same runs as the Community page, newest first, 5 cards.
+// Cards from /admin open the meetup's own page; the older hand-written cards keep their photo viewer. A meetup that has
+// both keeps the /admin one. Dates of the hand-written cards come from their data-date.
+const FIELD_SHOWN = 5;
+const SHORT_MONTH = ["ม.ค.", "ก.พ.", "มี.ค.", "เม.ย.", "พ.ค.", "มิ.ย.", "ก.ค.", "ส.ค.", "ก.ย.", "ต.ค.", "พ.ย.", "ธ.ค."];
+const dayMonth = (d) => { const m = /^\d{4}-(\d{2})-(\d{2})$/.exec(d || ""); return m ? +m[2] + " " + SHORT_MONTH[+m[1] - 1] : ""; };
+const PHOTO_LOOK = "filter: saturate(0.8) contrast(1.06) brightness(0.96) sepia(0.06);";
+export function fieldCard(ev) {
+  const n = (ev.photos || []).length, first = ev.photos[0], name = String(ev.title || "").trim();
+  const when = [dayMonth(ev.date), ev.area || ev.place].filter(Boolean).join(" · ");
+  const facts = (ev.tags || []).join(" · ");
+  const label = [n + " ภาพ", when, name, facts, "ดูรายละเอียด"].filter(Boolean).join(" ");
+  const wh = first.w && first.h ? ' width="' + first.w + '" height="' + first.h + '"' : ' width="640" height="640"';
+  return '<div role="listitem" id="field-' + esc(ev.slug) + '" data-date="' + esc(ev.date) + '"><a class="rc" href="' + esc(ev.url) + '" aria-label="' + esc(label) + '" style="text-decoration:none">'
+    + '<span class="im"><img' + wh + ' loading="lazy" decoding="async" src="' + esc(first.url) + '" alt="" style="' + PHOTO_LOOK + '"><span class="badge">' + n + ' ภาพ</span></span> '
+    + '<span class="d">' + esc(when) + '</span> <span class="t">' + esc(name) + "</span>" + (facts ? ' <span class="f">' + esc(facts) + "</span>" : "") + "</a></div>";
+}
+export function renderFieldNotes(html, cards) {
+  if (!cards || !cards.length) return html;
+  const sec = section(html, "runs");
+  if (!sec) return html;
+  const rail = sec.text.match(/(<div class="rail"[^>]*>)([\s\S]*?)(<\/div><div class="more">)/);
+  if (!rail) return html;
+  const items = [...rail[2].matchAll(/<div role="listitem" id="([^"]+)" data-date="(\d{4}-\d{2}-\d{2})">[\s\S]*?<\/button><\/div>/g)];
+  if (!items.length || items.map((m) => m[0]).join("") !== rail[2]) return html; // the static rail no longer looks as expected
+  const mine = cards.filter((c) => c.photos && c.photos.length).map((c) => ({ date: c.date, html: fieldCard(c), key: c.slug }));
+  const keys = new Set(mine.map((m) => m.key));
+  const old = items.filter((m) => !keys.has(m[1])).map((m) => ({ date: m[2], html: m[0] }));
+  const all = [...mine, ...old].sort((a, b) => b.date.localeCompare(a.date)).slice(0, FIELD_SHOWN);
+  const s = sec.text.replace(rail[0], () => rail[1].replace(/aria-label="[^"]*"/, 'aria-label="กิจกรรมที่ผ่านมา ' + all.length + ' งาน"') + all.map((a) => a.html).join("") + rail[3]);
+  return html.slice(0, sec.start) + s + html.slice(sec.end);
+}
+
+/** Whole homepage. list = upcoming published events (soonest first); show = ?show= value; cards = Community cards from /admin. */
+export function renderHome(html, list, now, show, cards) {
+  html = renderFieldNotes(html, cards);
+  html = renderClubs(html, show === "none" ? [] : list.filter((ev) => isOther(ev) && Date.parse(ev.showUntil) > now));
   const sec = section(html, "next");
   if (!sec) return html;
   const staticUntil = Date.parse((sec.text.match(/<section id="next"[^>]*\sdata-until="([^"]*)"/) || [])[1] || "");
@@ -164,9 +209,11 @@ export async function livePageFetch(request, env, now = Date.now()) {
     try { list = env.EVENTS_DB ? await publicList(env.EVENTS_DB, now) : []; }
     catch { list = null; } // database not readable: send the static page as it is; events-live.mjs still tries in the browser
   }
-  // Past meetups for the Events page; if they can't be read, the section stays as the static page.
+  // Past meetups for the Events page, Community cards for the homepage's Field notes; if they can't be read, that part
+  // stays as the static page.
   let past = [];
   if (url.pathname === "/events/" && env.EVENTS_DB) { try { past = await publicPast(env.EVENTS_DB, now); } catch { past = []; } }
+  if (url.pathname === "/" && env.EVENTS_DB) { try { past = await publicCommunity(env.EVENTS_DB, now); } catch { past = []; } }
   if (list && wantsOthersDemo(url)) list = [...list, OTHERS_DEMO];
   let out = html;
   if (list) { try { out = render(html, list, now, show, past); } catch { out = html; } }

@@ -124,3 +124,47 @@ main .detail .near-hint { display: block; margin-top: .4rem; font-size: .85rem; 
 .past-run .registration-message .button.outline:hover { background: #161512; color: #EEEAE1; }
 .past-run .registration-message .past-clubs { font-size: 15px; }
 .past-run .registration-message .past-clubs a { color: inherit; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
+/* Batch 2 (23 Dec 2026): a meetup that is over, with its after-meetup card on Community: photos and story first,
+   the day's details folded under "รายละเอียดนัดวันนั้น". No arrows anywhere (แมน). */
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+.detail-head .past-when { margin: 14px 0 0; font-size: 16px; font-weight: 700; line-height: 1.5; }
+.detail-head .past-tags { display: flex; flex-wrap: wrap; gap: 6px; margin: 12px 0 0; padding: 0; list-style: none; }
+.detail-head .past-tags li { padding: 4px 10px; border: 1px solid currentColor; font-size: 13px; font-weight: 700; line-height: 1.4; }
+.past-story { max-width: 1000px; margin: 0 auto; padding: 24px 20px 8px; }
+.story-gallery { display: flex; gap: 8px; overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding-left: 20px; margin: 0 -20px; padding: 0 20px 6px; -webkit-overflow-scrolling: touch; }
+.story-gallery:focus-visible { outline: 2px solid #161512; outline-offset: 2px; }
+.story-gallery figure { flex: 0 0 82%; margin: 0; scroll-snap-align: start; }
+@media (min-width: 661px) { .story-gallery figure { flex-basis: 40%; } }
+.story-gallery a.zoom { display: block; }
+.story-gallery img { display: block; width: 100%; height: auto; aspect-ratio: 4 / 5; object-fit: cover; background: #DDD8CC; }
+.story-hint { margin: 8px 0 0; font-size: 13px; color: rgba(22,21,18,.62); }
+.story-text p { margin: 18px 0 0; font-size: 17px; line-height: 1.7; }
+.story-credit { margin: 10px 0 0; font-size: 14px; color: rgba(22,21,18,.62); }
+.story-actions { display: flex; flex-wrap: wrap; gap: 10px; margin: 22px 0 0; }
+.story-actions .button { justify-content: center; min-height: 48px; background: #161512; color: #EEEAE1; border: 1px solid #161512; }
+.story-actions .button:hover { background: #000; }
+.story-actions .button.outline { background: transparent; color: #161512; }
+.story-actions .button.outline:hover { background: #161512; color: #EEEAE1; }
+@media (max-width: 660px) { .story-actions { flex-direction: column; align-items: stretch; } .story-actions .button { width: 100%; min-height: 52px; } }
+.past-details { max-width: 1000px; margin: 28px auto 0; padding: 0 20px; }
+.past-details > summary { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 56px; padding: 0 2px; border-top: 1px solid rgba(22,21,18,.22); border-bottom: 1px solid rgba(22,21,18,.22); font-size: 18px; font-weight: 700; cursor: pointer; list-style: none; }
+.past-details > summary::-webkit-details-marker { display: none; }
+.past-details > summary::after { content: "+"; font-size: 26px; font-weight: 400; line-height: 1; }
+.past-details[open] > summary::after { content: "\2212"; }
+.past-details > summary:focus-visible { outline: 2px solid #161512; outline-offset: 2px; }
+.past-details .past-subtitle { margin: 18px 0 0; font-size: 17px; line-height: 1.65; }
+.past-details .event-poster { padding-left: 0 !important; padding-right: 0 !important; }
+.past-details > .section.detail { padding-left: 0; padding-right: 0; }
+.lightbox { border: 0; padding: 0; margin: auto; max-width: 100vw; max-height: 100vh; width: 100vw; height: 100vh; background: transparent; color: #EEEAE1; }
+.lightbox::backdrop { background: #000e; }
+.lightbox[open] { display: flex; align-items: center; justify-content: center; flex-direction: column; }
+.lightbox img { width: auto; height: auto; max-width: 94vw; max-height: 84vh; object-fit: contain; }
+.lb-cap { margin: 12px 16px 0; font-size: 14px; line-height: 1.5; text-align: center; color: #d6d3c9; max-width: 680px; }
+.lb-btn { position: fixed; background: #1a1a18cc; color: #EEEAE1; border: 1px solid #55544d; min-width: 48px; height: 48px; padding: 0 18px; font-size: 15px; font-weight: 700; font-family: inherit; line-height: 1; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+.lb-btn:hover { background: #000; }
+.lb-btn:focus-visible { outline: 2px solid #EEEAE1; outline-offset: 2px; }
+.lb-close { top: 14px; right: 14px; background: #EEEAE1; color: #161512; border-color: #EEEAE1; }
+.lb-close:hover { background: #fff; }
+.lb-prev { left: 14px; top: 50%; transform: translateY(-50%); }
+.lb-next { right: 14px; top: 50%; transform: translateY(-50%); }
+@media (max-width: 700px) { .lb-prev, .lb-next { top: auto; bottom: 14px; transform: none; } }
