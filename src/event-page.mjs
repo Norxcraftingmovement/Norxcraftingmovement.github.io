@@ -32,6 +32,9 @@ const parts = (d) => { const [y, m, day] = d.split("-").map(Number); return { y,
 export const longDate = (d) => { const p = parts(d); return DAYS[p.wd] + " " + p.day + " " + MONTHS[p.m - 1] + " " + p.y; };
 export const shortDate = (d) => { const p = parts(d); return p.day + " " + SHORT[p.m - 1] + " " + p.y; };
 const stamp = (iso) => { const m = /^(\d{4}-\d{2}-\d{2})T(\d{2}:\d{2})/.exec(iso); return m ? shortDate(m[1]) + " " + m[2] + " น." : ""; };
+// Batch 4 (แมน 23 Dec 2026): when no cut-off and no meet or start time was entered, the system's stand-in time is not
+// a time anyone chose, so the page gives the day only.
+const closeStamp = (c, iso) => (c.cutoff || c.startTime || c.meetTime ? stamp(iso) : shortDate(c.date));
 export const feeText = (c) => (c.fee ? c.fee.toLocaleString("en-US") + " บาท" : "ฟรี");
 export const routeText = (c) => [c.kind === "trail" ? "Trail" : "Road", c.distanceKm ? "ประมาณ " + c.distanceKm + " กม." : "", c.elevationM ? "ขึ้นเขาสะสม +" + c.elevationM + " ม." : ""].filter(Boolean).join(" · ");
 const BRING_LABEL = new Map(BRING_ITEMS);
@@ -263,7 +266,7 @@ export function renderEventPage(ev, origin = "https://norxcraftingmovement.com",
     organizer: { "@type": "Organization", name: "NORX : Crafting Movement", url: origin + "/" }, url, ...(ev.poster ? { image: [origin + ev.poster] } : {}) };
   const facts = [["วันที่", `<time datetime="${esc(c.date)}">${esc(longDate(c.date))}</time>`], ["เวลา", esc(timeText(c))], ["จุดนัดพบ", esc([c.place, c.area].filter(Boolean).join(" · "))],
     ["เส้นทาง", esc([c.route, routeText(c)].filter(Boolean).join(" · "))], ["ค่าสมัคร", P ? "" : esc(feeText(c) + (c.feeNote ? " · " + c.feeNote : ""))], ["เหมาะกับ", esc(c.fit)],
-    past ? ["สถานะ", "จบแล้ว"] : draft ? [W.row, W.open + "หลังแสดงบนเว็บ"] : [W.row, esc(ev.registration.open ? (ev.registration.spotsLeft !== null ? "เหลือ " + ev.registration.spotsLeft + " ที่ · " : "") + W.closes + stamp(ev.registration.closesAt) : ev.registration.full ? "เต็มแล้ว" : W.closed)]]
+    past ? ["สถานะ", "จบแล้ว"] : draft ? [W.row, W.open + "หลังแสดงบนเว็บ"] : [W.row, esc(ev.registration.open ? (ev.registration.spotsLeft !== null ? "เหลือ " + ev.registration.spotsLeft + " ที่ · " : "") + W.closes + closeStamp(c, ev.registration.closesAt) : ev.registration.full ? "เต็มแล้ว" : W.closed)]]
     .filter(([, v]) => v).map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join("");
   const plan = fullSchedule(c);
   const sched = plan.length ? `<section aria-labelledby="schedule"><h2 id="schedule">Schedule</h2><dl class="facts">${plan.map((s) => `<div><dt>${esc(s.time || "–")}</dt><dd>${esc(s.text)}</dd></div>`).join("")}</dl><p>เวลาอาจเปลี่ยนตามสภาพเส้นทาง</p></section>` : "";
