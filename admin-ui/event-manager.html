@@ -14,9 +14,14 @@
 <div class="em-layout">
 <section class="panel em-list-panel" aria-labelledby="h-list"><h2 id="h-list">กิจกรรมทั้งหมด</h2><p id="count" class="muted" role="status">กำลังโหลด…</p><ul id="list" class="em-list"></ul></section>
 <section class="panel em-editor" aria-labelledby="h-edit" id="editor" hidden><button type="button" class="secondary small em-back" id="back">กิจกรรมทั้งหมด</button>
-<div class="em-edit-head"><div><h2 id="h-edit">กิจกรรมใหม่</h2><p id="state" class="muted"></p></div><a id="checkin" class="btn secondary em-view" hidden>เปิดหน้าเช็กอิน</a><a id="view" class="btn secondary em-view" target="_blank" rel="noopener" hidden>ดูหน้าเว็บ</a></div>
+<div class="em-edit-head"><div><h2 id="h-edit">กิจกรรมใหม่</h2><p id="state" class="muted"></p></div><button type="button" id="dup" class="secondary em-view" hidden>ทำซ้ำนัดนี้</button><a id="checkin" class="btn secondary em-view" hidden>เปิดหน้าเช็กอิน</a><a id="view" class="btn secondary em-view" target="_blank" rel="noopener" hidden>ดูหน้าเว็บ</a></div>
 
 <p id="view-note" class="muted small-note" hidden>ดูร่างได้ตั้งแต่ยังไม่แสดงบนเว็บ หน้าร่างเปิดได้เฉพาะคนที่ล็อกอินหลังบ้าน</p>
+<section id="ready" class="em-ready" aria-labelledby="ready-h" hidden><h3 id="ready-h">พร้อมขึ้นเว็บไหม</h3>
+  <ul id="ready-list" class="em-ready-list"></ul>
+  <p id="ready-note" class="muted small-note"></p>
+  <button type="button" id="go-live">ขึ้นเว็บและเปิดลงชื่อ</button><button type="button" class="secondary" id="go-quiet">ขึ้นเว็บ ยังไม่เปิดลงชื่อ</button>
+</section>
 <div id="live" class="em-live" hidden>
   <div class="em-live-row"><span>บนเว็บ</span><strong id="live-status"></strong><button type="button" class="secondary small" id="publish">แสดงบนเว็บ</button><button type="button" class="secondary small" id="unpublish">ซ่อนจากเว็บ</button><button type="button" class="secondary small danger-text" id="archive">เก็บเข้าคลัง</button></div>
   <div class="em-live-row"><span id="reg-word">รับสมัคร</span><strong id="reg-status"></strong><button type="button" class="small" id="open">เปิดรับสมัคร</button><button type="button" class="secondary small" id="close">ปิดรับสมัคร</button></div>

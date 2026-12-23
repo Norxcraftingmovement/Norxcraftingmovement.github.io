@@ -55,7 +55,7 @@ async function load(selectId) {
     const d = await api(BASE); events = d.events; posterReady = d.posterReady !== false;
     renderList();
     const pick = selectId && events.find((e) => e.id === selectId);
-    if (pick) open(pick); // an id that is gone leaves the list showing, not an empty new form
+    if (pick) open(pick, undefined, null, true); // an id that is gone leaves the list showing, not an empty new form
   } catch (e) { $("count").textContent = ""; fail(e); }
 }
 // แมน 22 Dec 2026: a meetup whose day has ended (23:59:59 Thai time, the same rule as the website) moves to
@@ -127,8 +127,8 @@ function place(n = {}) {
   rm.type = "button"; rm.setAttribute("aria-label", "ลบที่นี้"); rm.onclick = () => { li.remove(); dirty = true; };
   li.append(kind, name, pt, note, src, chk, rm); return li;
 }
-function fill(ev, type = "event") {
-  const c = ev?.content || { kind: "trail", type, schedule: [] };
+function fill(ev, type = "event", copy = null) {
+  const c = ev?.content || copy || { kind: "trail", type, schedule: [] };
   for (const k of TEXT) $(k).value = c[k] ?? "";
   for (const k of NUM) $(k).value = c[k] ?? "";
   for (const [k, id] of Object.entries(OTHER)) $(id).value = isOther(c) ? c[k] ?? "" : "";
@@ -136,7 +136,7 @@ function fill(ev, type = "event") {
   document.querySelector(`input[name=kind][value="${isOther(c) ? c.kind ?? "" : c.kind || "trail"}"]`).checked = true;
   document.querySelector(`input[name=type][value=${isOther(c) ? "other" : isPractice(c) ? "practice" : "event"}]`).checked = true;
   applyType();
-  $("capacity").value = ev?.capacity ?? "";
+  $("capacity").value = ev?.capacity ?? copy?.capacity ?? "";
   $("slug").value = ev?.slug ?? "";
   $("schedule").replaceChildren(...(c.schedule?.length ? c.schedule : [{ time: "", text: "" }]).map(row));
   for (const box of $("bring-items").querySelectorAll("input")) box.checked = (c.bringItems || []).includes(box.value);
@@ -144,13 +144,18 @@ function fill(ev, type = "event") {
   slugTouched = !!ev;
   dirty = false;
 }
-function open(ev, type = "event") {
+function open(ev, type = "event", from = null, keepStatus = false) {
   current = ev || null;
   $("type-pick").hidden = true;
   $("editor").hidden = false; $("main").classList.add("editing"); msg("");
-  fill(ev, type);
-  $("h-edit").textContent = ev ? ev.content.title : type === "practice" ? "Group Run ใหม่" : type === "other" ? "Community Run ใหม่" : "Event ใหม่";
-  $("state").textContent = ev ? "แก้ไขล่าสุด " + new Date(ev.updatedAt).toLocaleString("th-TH", { dateStyle: "medium", timeStyle: "short" }) : "กรอกแล้วกดบันทึก กิจกรรมจะยังไม่ขึ้นเว็บ";
+  if (!keepStatus) { $("save-status").textContent = ""; $("save-status").classList.remove("err"); }
+  pushEdit();
+  fill(ev, type, from && copyOf(from));
+  $("h-edit").textContent = ev ? ev.content.title : from ? "ทำซ้ำ: " + from.content.title : type === "practice" ? "Group Run ใหม่" : type === "other" ? "Community Run ใหม่" : "Event ใหม่";
+  $("state").textContent = ev ? "แก้ไขล่าสุด " + new Date(ev.updatedAt).toLocaleString("th-TH", { dateStyle: "medium", timeStyle: "short" })
+    : from ? "คัดลอกจากนัด " + shortDate(from.content.date) + " แล้ว เลือกวันที่ใหม่ แล้วกดบันทึก รูป คนลงชื่อ และเรื่องเล่าหลังนัดไม่ได้คัดลอกมา"
+    : "กรอกแล้วกดบันทึก กิจกรรมจะยังไม่ขึ้นเว็บ";
+  $("dup").hidden = !ev || isOther(ev.content) || isMoveKids(ev);
   const locked = ev && (ev.status !== "draft" || ev.registrations > 0);
   $("slug").disabled = !!locked;
   $("slug-note").textContent = locked ? "ลิงก์นี้ใช้แล้ว เปลี่ยนไม่ได้" : "ตั้งให้อัตโนมัติจากวันที่ แก้ได้จนกว่าจะแสดงบนเว็บ";
@@ -171,16 +176,63 @@ function open(ev, type = "event") {
     const ended = isPastDay(ev.content.date); // the website already stopped sign-ups at the end of the day
     $("reg-status").textContent = ended ? "นัดจบแล้ว หน้าเว็บปิดให้เองแล้ว" : ev.registrationOpen ? "เปิดอยู่" : "ปิดอยู่";
     $("h-regs").textContent = WORD(isPractice(ev.content)).who;
-    $("publish").hidden = ev.status === "published"; $("unpublish").hidden = ev.status !== "published"; $("archive").hidden = ev.status === "archived";
+    $("publish").hidden = ev.status === "published" || readyShown(ev); $("unpublish").hidden = ev.status !== "published"; $("archive").hidden = ev.status === "archived";
     $("open").hidden = ended || ev.registrationOpen || ev.status !== "published"; $("close").hidden = ended || !ev.registrationOpen;
   }
   posterUi(ev);
+  readyUi(ev);
   foldUi(ev);
   afterUi(ev);
   regs(ev);
   renderList();
   $("editor").scrollIntoView({ block: "start", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+  if (from) { dirty = true; $("date").classList.add("em-need"); $("date").scrollIntoView({ block: "center" }); }
 }
+// Batch 4 (แมน 23 Dec 2026): "ทำซ้ำนัดนี้". A weekly meetup keeps its meet point, route, things to bring, chat link and
+// Local Guide; only the day changes. Left out: date and cut-off (they belong to the old day), the page link (set from the
+// new date), pictures, sign-ups and the after-the-run story.
+function copyOf(ev) {
+  const c = JSON.parse(JSON.stringify(ev.content));
+  delete c.after; c.date = ""; c.cutoff = "";
+  c.capacity = ev.capacity ?? null;
+  return c;
+}
+$("dup").onclick = () => { if (!current || !mayLeave()) return; const src = current; open(null, isPractice(src.content) ? "practice" : "event", src); };
+$("date").addEventListener("input", () => $("date").classList.remove("em-need"));
+// Batch 4: one box at the top of a meetup that isn't on the website yet: what it still needs, the poster, and one button
+// that shows the page and opens sign-ups together. Place and time are a must (the server checks too); the rest is a nudge.
+const readyShown = (ev) => !!ev && ev.status !== "published" && !isOther(ev.content) && !isMoveKids(ev) && !isPastDay(ev.content.date);
+function readyUi(ev) {
+  const show = readyShown(ev);
+  $("ready").hidden = !show;
+  if (!show) return;
+  const c = ev.content, w = WORD(isPractice(c));
+  const items = [["ชื่อและวันที่", true, "", true], ["เวลานัดหรือเวลาออกวิ่ง", !!(c.startTime || c.meetTime), "meetTime", true],
+    ["จุดนัด", !!String(c.place || "").trim(), "place", true], ["ระยะทาง", c.distanceKm !== null && c.distanceKm !== undefined && c.distanceKm !== "", "distanceKm", false],
+    ["โปสเตอร์", !!ev.hasPoster, "poster", false]];
+  $("ready-list").replaceChildren(...items.map(([name, ok, field, must]) => {
+    const li = el("li", ok ? "ok" : must ? "need" : "soft");
+    li.append(el("span", "em-ready-name", name), el("strong", "", ok ? "ครบ" : must ? "ยังขาด" : "ยังไม่มี"));
+    if (!ok && field === "poster" && posterReady) { const l = el("label", "btn secondary small", "เลือกรูป"); l.htmlFor = "poster-file"; li.append(l); }
+    else if (!ok && field) { const b = el("button", "secondary small", "ไปกรอก"); b.type = "button"; b.onclick = () => { $(field).focus(); $(field).scrollIntoView({ block: "center" }); }; li.append(b); }
+    return li;
+  }));
+  const blocked = items.some(([, ok, , must]) => must && !ok), soft = items.some(([, ok, , must]) => !must && !ok);
+  $("go-live").textContent = "ขึ้นเว็บและ" + w.open; $("go-quiet").textContent = "ขึ้นเว็บ ยังไม่" + w.open;
+  $("go-live").disabled = $("go-quiet").disabled = blocked;
+  $("ready-note").textContent = blocked ? "ใส่ข้อที่ยังขาดแล้วกดบันทึก ปุ่มขึ้นเว็บจะกดได้" : soft ? "ข้อที่ยังไม่มีข้ามได้ แต่หน้านัดจะดูไม่ครบ" : "ครบแล้ว กดขึ้นเว็บได้เลย";
+}
+$("go-live").onclick = () => setStatus({ status: "published", registrationOpen: true }, "ขึ้นเว็บและ" + WORD(isPractice(current?.content)).open + "แล้ว");
+$("go-quiet").onclick = () => setStatus({ status: "published" }, "แสดงบนเว็บแล้ว (ยังไม่" + WORD(isPractice(current?.content)).open + ")");
+// Phone back button / swipe: the meetup form is one step, so going back shows the list instead of leaving the page.
+let inHist = false;
+function pushEdit() { if (inHist) return; try { history.pushState({ ...(history.state || {}), emEdit: 1 }, ""); inHist = true; } catch {} }
+function closeEditor() { dirty = false; afterDirty = false; current = null; $("editor").hidden = true; $("main").classList.remove("editing"); renderList(); window.scrollTo(0, 0); }
+addEventListener("popstate", () => {
+  if (!inHist || history.state?.emEdit) return; // a dialog closing keeps the form; only leaving the form's own step counts
+  if ((dirty || afterDirty) && !confirm(LEAVE)) { try { history.pushState({ ...(history.state || {}), emEdit: 1 }, ""); } catch {} return; }
+  inHist = false; closeEditor();
+});
 // Pictures: the poster (event page, shown whole) and the homepage picture (optional; empty = the homepage uses the poster).
 const IMAGES = {
   poster: { has: "hasPoster", name: "โปสเตอร์", hint: "JPG PNG หรือ WebP ระบบย่อรูปให้เอง โปสเตอร์ขึ้นหน้าสมัครทั้งใบ" },
@@ -247,7 +299,7 @@ for (const b of document.querySelectorAll(".em-pick-btn")) b.onclick = () => ope
 $("pick-cancel").onclick = () => { $("type-pick").hidden = true; };
 for (const r of document.querySelectorAll("input[name=type]")) r.addEventListener("change", applyType);
 // Phones show the list or the editor, not both; this returns to the list.
-$("back").onclick = () => { if (!mayLeave()) return; dirty = false; afterDirty = false; current = null; $("editor").hidden = true; $("main").classList.remove("editing"); renderList(); window.scrollTo(0, 0); };
+$("back").onclick = () => { if (inHist && history.state?.emEdit) { history.back(); return; } if (!mayLeave()) return; closeEditor(); };
 $("form").addEventListener("submit", async (e) => {
   e.preventDefault();
   const b = $("save"); $("save-status").classList.remove("err");
