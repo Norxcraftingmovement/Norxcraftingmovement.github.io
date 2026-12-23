@@ -42,9 +42,15 @@ export const DEMO_EVENT = Object.freeze({
     distanceKm: 12, elevationM: 450, place: "จุดนัดตัวอย่าง", area: "เทิง เชียงราย", fit: "คนที่วิ่งเทรลได้ 10 กม. ขึ้นไป",
     description: "หน้านี้เป็นตัวอย่างบนเว็บทดสอบ ข้อมูลทั้งหมดเป็นข้อมูลสมมติ", bringItems: ["water", "food", "medicine"], schedule: [] },
 });
+// /admin/events/preview/demo/ = the draft view, /events/demo-draft-run/ = the same sample as a public page, so the
+// share sheet and its post text can be tried on a preview site.
 export async function draftDemoFetch(request, env) {
   const url = new URL(request.url), m = DRAFT_PATH.exec(url.pathname);
-  if (!m || m[1] !== "demo" || url.origin === PROD || env.EVENT_ADMIN_DEMO !== "1") return null;
+  if (url.origin === PROD || env.EVENT_ADMIN_DEMO !== "1") return null;
+  const asPage = url.pathname === DEMO_EVENT.url;
+  if (!asPage && (!m || m[1] !== "demo")) return null;
   if (request.method !== "GET" && request.method !== "HEAD") return text("METHOD", 405);
-  return page(DEMO_EVENT, url.origin, [], request.method);
+  if (!asPage) return page(DEMO_EVENT, url.origin, [], request.method);
+  return new Response(request.method === "HEAD" ? null : renderEventPage({ ...DEMO_EVENT, status: "published" }, url.origin, []),
+    { headers: { ...headers, "X-Frame-Options": "SAMEORIGIN" } });
 }

@@ -78,6 +78,10 @@ test("sample draft page only on preview sites", async () => {
   assert.equal(r.status, 200);
   assert.match(await r.text(), /ข้อมูลสมมติ/);
   assert.notEqual((await worker.fetch(new Request(PROD + "/admin/events/preview/demo/"), env)).status, 200);
+  const sample = await worker.fetch(new Request(pv + "/events/demo-draft-run/"), env);
+  assert.equal(sample.status, 200);
+  assert.match(await sample.text(), /share-card\.mjs/);
+  assert.notEqual((await worker.fetch(new Request(PROD + "/events/demo-draft-run/"), env)).status, 200);
   assert.notEqual((await worker.fetch(new Request(pv + "/admin/events/preview/demo/"), { ...env, EVENT_ADMIN_DEMO: "0" })).status, 200);
 });
 
