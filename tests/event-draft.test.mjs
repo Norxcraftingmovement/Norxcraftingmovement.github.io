@@ -107,3 +107,14 @@ test("published page still has share and sign-up; draft option is off by default
   for (const kept of ["registration-form", "share-card.mjs", "event-register.mjs", 'rel="canonical"']) assert.ok(html.includes(kept), kept);
   assert.ok(!html.includes("draft-bar"));
 });
+
+test("batch 4: no time entered means no made-up closing time on the page", async () => {
+  const { renderEventPage } = await import("../src/event-page.mjs");
+  const base = { slug: "test-b4", url: "/events/test-b4/", status: "published", startsAt: "2027-01-17T06:00:00+07:00", poster: null, past: false,
+    registration: { open: true, full: false, closesAt: "2027-01-17T06:00:00+07:00", spotsLeft: null, signedUp: 0 } };
+  const bare = renderEventPage({ ...base, content: { type: "practice", title: "ทดสอบ", kind: "trail", date: "2027-01-17", schedule: [], bringItems: [], nearby: [] } });
+  assert.doesNotMatch(bare, /ปิดลงชื่อ 17 ม\.ค\. 2027 06:00/);
+  assert.match(bare, /ปิดลงชื่อ 17 ม\.ค\. 2027/);
+  const timed = renderEventPage({ ...base, content: { type: "practice", title: "ทดสอบ", kind: "trail", date: "2027-01-17", startTime: "06:00", schedule: [], bringItems: [], nearby: [] } });
+  assert.match(timed, /ปิดลงชื่อ 17 ม\.ค\. 2027 06:00 น\./);
+});
