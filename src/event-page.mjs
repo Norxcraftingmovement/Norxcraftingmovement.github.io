@@ -202,8 +202,8 @@ const nextHref = (next) => (next ? next.url : "/events/");
 const DRAFT_STATE = { draft: ["ร่าง ยังไม่แสดงบนเว็บ", "หน้านี้เห็นเฉพาะคนที่ล็อกอินหลังบ้าน คนทั่วไปยังเปิดไม่ได้"],
   archived: ["เก็บเข้าคลังแล้ว ไม่แสดงบนเว็บ", "หน้านี้เห็นเฉพาะคนที่ล็อกอินหลังบ้าน"],
   published: ["แสดงบนเว็บอยู่", "นี่คือหน้าตัวอย่างในหลังบ้าน หน้าจริงเปิดได้จากปุ่มดูหน้าเว็บ"] };
-export const DRAFT_CSS = ".draft-bar{background:#EEEAE1;color:#161512;border-bottom:4px solid #161512;padding:12px 20px}"
-  + ".draft-in{max-width:1000px;margin:0 auto;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 16px}"
+export const DRAFT_CSS = ".draft-bar{background:#EEEAE1;color:#161512;border-bottom:4px solid #161512;padding:12px 5.6vw}"
+  + ".draft-in{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 16px}"
   + ".draft-bar p{margin:0;display:flex;flex-direction:column;gap:2px;line-height:1.45}.draft-bar strong{font-size:16px}.draft-bar span{font-size:14px;color:#4A4740}"
   + ".draft-back{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 20px;border:1px solid #161512;border-radius:999px;background:#161512;color:#EEEAE1;font-size:15px;font-weight:700;text-decoration:none}"
   + ".draft-back:hover{background:#4A4740;border-color:#4A4740}.draft-back:focus-visible{outline:3px solid #161512;outline-offset:3px}"
