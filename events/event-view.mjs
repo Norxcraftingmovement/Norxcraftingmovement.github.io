@@ -73,7 +73,9 @@ export function pastRow(ev, h, hidden = false) {
       : h("div", { class: "ev-ph ev-ph-none", "aria-hidden": "true" }, "NORX"),
     h("div", { class: "ev-tx" }, h("p", { class: "meta" }, longDate(ev.date) + " · " + (ev.type === "practice" ? "Group Run" : "Event")),
       h("h3", { style: "overflow-wrap:anywhere;text-wrap:balance" }, ev.title), line ? h("p", { class: "ev-line" }, line) : null),
-    h("a", { class: "button ghost", href: ev.url, "aria-label": "ดูรายละเอียด " + ev.title }, "ดูรายละเอียด"));
+    ev.story ? h("div", { class: "past-acts" }, h("a", { class: "button ghost", href: ev.url, "aria-label": "ดูรายละเอียด " + ev.title }, "ดูรายละเอียด"),
+      h("a", { class: "button ghost", href: "/community/#run-" + ev.slug, "aria-label": "ดูรูปและเรื่องเล่า " + ev.title }, "ดูรูปและเรื่องเล่า"))
+      : h("a", { class: "button ghost", href: ev.url, "aria-label": "ดูรายละเอียด " + ev.title }, "ดูรายละเอียด"));
 }
 
 /* ---------- a local run club's run (content.type "other", Jira KAN-20 / LM-1, แมน picked layout A on 21 Dec 2026) ----------

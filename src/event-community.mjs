@@ -23,6 +23,8 @@ export function communityCard(ev) {
   const story = ev.story ? "<p>" + esc(ev.story).replace(/\n+/g, "<br>") + "</p>" : "";
   const fb = safeHttps(ev.fbUrl);
   const link = fb ? '<a class="run-link" href="' + esc(fb) + '" target="_blank" rel="noopener noreferrer">ดูภาพทั้งหมดบน Facebook</a>' : "";
+  // Way back to the meetup's own page (batch 1, 23 Dec 2026): the page and the card now point to each other.
+  const page = /^\/events\/[a-z0-9-]+\/$/.test(ev.url || "") ? '<a class="run-link" href="' + esc(ev.url) + '" aria-label="ดูรายละเอียด ' + esc(String(ev.title || "").trim()) + '">ดูรายละเอียด</a>' : "";
   const credit = ev.credit ? '<p class="run-credit">ภาพ: ' + esc(ev.credit) + "</p>" : "";
   const photos = ev.photos || [];
   const name = String(ev.title || "").trim();
@@ -37,7 +39,7 @@ export function communityCard(ev) {
       + ' alt="' + esc(alt) + '" loading="lazy" decoding="async"></a></figure>';
   }).join("");
   return '<article class="run" id="run-' + esc(ev.slug) + '" data-from="admin"><div class="run-info"><span class="mono">' + when + "</span><h3>" + esc(cardTitle(name)) + "</h3>"
-    + tags + story + link + credit + '</div><div class="run-gallery n' + photos.length + '" tabindex="0" role="group" aria-label="ภาพจากงาน ' + esc(name) + '">' + figures + "</div></article>";
+    + tags + story + page + link + credit + '</div><div class="run-gallery n' + photos.length + '" tabindex="0" role="group" aria-label="ภาพจากงาน ' + esc(name) + '">' + figures + "</div></article>";
 }
 
 /** Whole Community page with the cards from /admin at the top of RUNS WE HOSTED. */

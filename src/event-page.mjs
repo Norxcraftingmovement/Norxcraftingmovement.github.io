@@ -188,7 +188,8 @@ export function pastSection(ev, next) {
         <div class="registration-message">
           <p>กิจกรรมนี้จัดขึ้นเมื่อ${esc(longDate(c.date))} รายละเอียดและแผนที่ด้านบนยังเปิดดูได้</p>
           ${nextLine}
-          <a class="button" href="${esc(nextHref(next))}">${next ? "ดูรายละเอียด" : "View All Runs"}</a>
+          ${!next && ev.clubRuns ? `<p class="past-clubs">นัดจากรันคลับในเชียงราย ดูได้ที่ <a href="/events/#others">Local Run Clubs</a></p>` : ""}
+          ${ev.story ? `<a class="button" href="/community/#run-${esc(ev.slug)}">ดูรูปและเรื่องเล่า</a> ` : ""}<a class="button${ev.story ? " outline" : ""}" href="${esc(nextHref(next))}">${next ? "ดูรายละเอียด" : "View All Runs"}</a>
         </div>
       </div>
     </section>`;

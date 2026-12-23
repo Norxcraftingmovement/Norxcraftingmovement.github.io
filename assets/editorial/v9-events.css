@@ -126,3 +126,6 @@ body.v9-skin .sec-label{margin:0 0 8px;font-size:13px;font-weight:700;letter-spa
 body.v9-skin #upcoming.is-empty>.sec-label{display:none}
 /* [Claude] keep the small label clear of the fading header when a jump link lands on the section */
 body.v9-skin #upcoming,body.v9-skin #others,body.v9-skin #past{scroll-margin-top:28px}
+/* Past Runs row with a link to its Community card (batch 1, 23 Dec 2026): two buttons side by side, wrapping on small phones. */
+body.v9-skin #past .event.past .past-acts{display:flex;flex-wrap:wrap;gap:8px;justify-self:end}
+@media (max-width:660px){body.v9-skin #past .event.past .past-acts{grid-column:2;justify-self:start}}

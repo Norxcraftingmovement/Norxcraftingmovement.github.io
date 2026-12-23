@@ -92,7 +92,13 @@ export async function eventPublicFetch(request, env, now = Date.now()) {
     // A meetup that is over points to the next one on the Events list (soonest first). If the list can't be read,
     // its button opens the Events page instead.
     let next = null;
-    if (ev.past) try { next = (await cat.publicList(env.EVENTS_DB, now)).find((e) => e.slug !== ev.slug) || null; } catch { /* button opens /events/ */ }
+    // Only a NORX run can be this page's Next Run: a club's Community Run is not ours (Brand Voice 5, fixed 23 Dec 2026 after the
+    // DoiTung 5K club run showed up as "Next Run" under Doi Pang Khon). Club runs get their own line pointing to Local Run Clubs.
+    if (ev.past) try {
+      const list = (await cat.publicList(env.EVENTS_DB, now)).filter((e) => e.slug !== ev.slug);
+      next = list.find((e) => !cat.isOther(e.content)) || null;
+      if (!next && list.some((e) => cat.isOther(e.content))) ev = { ...ev, clubRuns: true };
+    } catch { /* button opens /events/ */ }
     return new Response(request.method === "HEAD" ? null : renderEventPage(ev, url.origin === PROD ? PROD : url.origin, PLACES.filter((pl) => !hidden.has(pl.id)), next),
       { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "public, max-age=60" } });
   }

@@ -119,3 +119,8 @@ main .detail .near-hint { display: block; margin-top: .4rem; font-size: .85rem; 
 .past-run .registration-message .past-next { font-size: 16px; }
 .past-run .registration-message .button { justify-content: center; min-height: 50px; margin-top: 6px; color: #fff; }
 @media (max-width: 660px) { .past-run .registration-message .button { display: flex; width: 100%; min-height: 52px; font-size: 16px; } }
+/* Batch 1 (23 Dec 2026): a second button to the meetup's Community card, and a line to Local Run Clubs when only club runs are next. */
+.past-run .registration-message .button.outline { background: transparent; color: #161512; border: 1px solid #161512; }
+.past-run .registration-message .button.outline:hover { background: #161512; color: #EEEAE1; }
+.past-run .registration-message .past-clubs { font-size: 15px; }
+.past-run .registration-message .past-clubs a { color: inherit; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
