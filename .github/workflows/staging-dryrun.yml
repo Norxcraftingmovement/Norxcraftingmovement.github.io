@@ -62,4 +62,4 @@ jobs:
           test "$(git -C "$RUNNER_TEMP/norx-admin-fixture" rev-parse HEAD)" = "$ADMIN_SHA"
           env -i PATH="$PATH" HOME="$RUNNER_TEMP/norx-empty-home" CI=true \
             NORX_WEB_FIXTURE="$RUNNER_TEMP/norx-web-fixture" NORX_ADMIN_FIXTURE="$RUNNER_TEMP/norx-admin-fixture" \
-            node --test tests/whole-website-integration.test.mjs
+            node --test tests/integration/whole-website-integration.test.mjs
