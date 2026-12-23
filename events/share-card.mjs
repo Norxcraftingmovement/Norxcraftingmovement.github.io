@@ -251,7 +251,7 @@ function init() {
   const showMode = (m) => {
     mode = m; box.textContent = texts[m];
     dlg.querySelectorAll(".share-mode").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.mode === m)));
-    clearTimeout(reset); copyText.textContent = "คัดลอกข้อความ";
+    clearTimeout(reset); copyText.textContent = "คัดลอกข้อความ"; say("");
   };
   dlg.querySelectorAll(".share-mode").forEach((b) => b.addEventListener("click", () => showMode(b.dataset.mode)));
   showMode("group");
