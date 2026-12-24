@@ -1,0 +1,29 @@
+<!doctype html><html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>UI measure (TEST ONLY)</title>
+<style>body{margin:0;padding:8px;font:12px/1.4 monospace}iframe{border:1px solid #999;height:900px}#out{white-space:pre;font-size:11px}</style></head><body>
+<div id="frame"></div><pre id="out">measuring…</pre>
+<script>
+const q=new URLSearchParams(location.search),p=q.get("p")||"/",w=+(q.get("w")||390);
+const f=document.createElement("iframe");f.width=w;f.src=p+(p.includes("?")?"&":"?")+"v="+Date.now();document.getElementById("frame").appendChild(f);
+f.onload=()=>setTimeout(run,2500);
+function vis(el){const r=el.getBoundingClientRect();const cs=el.ownerDocument.defaultView.getComputedStyle(el);return r.width>0&&r.height>0&&cs.visibility!=="hidden"&&cs.display!=="none";}
+function run(){
+ const d=f.contentDocument,W=f.contentWindow,sy=W.scrollY;
+ const sel='a.btn,a.button,button.button,.button,a.cta,.cta a,.act a,.acts a,.jump a,.go a,a.all,.lnk,.near-actions a,.story-actions a,.detail-actions a,.past-more a,section a[class]';
+ const els=[...new Set(d.querySelectorAll(sel))].filter(e=>vis(e)&&!e.closest('header,footer,.msub,.fnav,nav.hnav')&&e.getBoundingClientRect().height>=14);
+ const all=[...d.querySelectorAll('main *')].filter(vis);
+ const rows=[];
+ for(const e of els){
+  const r=e.getBoundingClientRect(),cs=W.getComputedStyle(e);
+  // nearest visible element ending above this one, not an ancestor/descendant, horizontally overlapping
+  let above=null,gap=1e9;
+  for(const o of all){if(o===e||o.contains(e)||e.contains(o))continue;const s=o.getBoundingClientRect();if(s.bottom<=r.top+1&&s.right>r.left&&s.left<r.right){const g=r.top-s.bottom;if(g<gap&&o.children.length===0||g<gap&&o.textContent.trim()&&o.childElementCount<3){if(g<gap){gap=g;above=o}}}}
+  const sec=e.closest('section,[id]');
+  const solid=cs.backgroundColor!=="rgba(0, 0, 0, 0)"&&cs.backgroundColor!=="transparent";
+  const border=parseFloat(cs.borderTopWidth)>0;
+  rows.push([(sec&&(sec.id||sec.className)||"").toString().slice(0,14).padEnd(14),(e.textContent.trim().replace(/\s+/g," ")).slice(0,30).padEnd(30),(solid?"solid":border?"outline":"text").padEnd(7),String(Math.round(r.width)).padStart(4),String(Math.round(r.height)).padStart(4),(cs.paddingLeft+"/"+cs.paddingTop).padEnd(11),cs.fontSize.padEnd(6),String(gap<1e8?Math.round(gap):"-").padStart(5)," "+(above?(above.tagName.toLowerCase()+"."+(above.className||"").toString().split(" ")[0]).slice(0,18):""),String(Math.round(r.left)).padStart(4)]);
+ }
+ // gaps between buttons that share a parent
+ const pair=[];for(const e of els){const n=els.find(o=>o!==e&&o.parentElement===e.parentElement&&els.indexOf(o)===els.indexOf(e)+1);if(n){const a=e.getBoundingClientRect(),b=n.getBoundingClientRect();pair.push(`${e.textContent.trim().slice(0,20)} | ${n.textContent.trim().slice(0,20)} : dy=${Math.round(b.top-a.bottom)} dx=${Math.round(b.left-a.right)}`)}}
+ document.getElementById("out").textContent=`page ${p} @${w}px  buttons=${rows.length}\nsection        text                           kind    w    h  pad L/T     font  gapUp  above              left\n`+rows.map(r=>r.join(" ")).join("\n")+"\n\nsibling pairs:\n"+pair.join("\n");
+}
+</script></body></html>
