@@ -696,9 +696,7 @@ html body .hdr .logo img{width:48px;height:44px;object-fit:contain;object-positi
 .nw{white-space:nowrap}
 html body [data-open-badge],html body .fl [data-open-badge]{letter-spacing:.02em!important}
 html body h1,html body h2,html body h3{text-wrap:balance}
-html body .fl .sec{padding-top:clamp(72px,8vw,120px)!important;padding-bottom:clamp(72px,8vw,120px)!important}
-/* [Claude] 24 Dec 2026 (แมน on iPhone: "ช่องไฟ ระหว่างปุ่ม และ ui ดูยาก"): phones and tablets keep the earlier roomier gaps; only computers use the tighter scale. */
-@media (min-width:1024px){html body .fl .sec{padding-top:clamp(40px,4.5vw,64px)!important;padding-bottom:clamp(24px,2.3vw,32px)!important}}
+html body .fl .sec{padding-top:clamp(40px,4.5vw,64px)!important;padding-bottom:clamp(24px,2.3vw,32px)!important}
 html body .fl .fh.sec,html body .fl .fh{padding-top:0!important;padding-bottom:0!important}
 html body .fl .sec h2.disp2 + p{margin-top:24px!important}
 html body .fl .head p.mut,html body .fl .t p.mut{max-width:42rem}
@@ -768,7 +766,7 @@ html body .fl .head p.mut,html body .fl .t p.mut{max-width:42rem}
    Next Run with no run and Local Run Clubs share one row on a computer, so neither leaves half the screen empty;
    Who we are puts its words beside the heading instead of below it. Phones keep their one-column layout. */
 html body .fl #clubs .clubs-k{font-family:'Cousine','Noto Sans Thai',monospace;font-size:12px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;line-height:1.5;color:#4A4740}
-@media (min-width:1024px){html body .fl #clubs{padding-top:clamp(40px,4.5vw,64px)!important;padding-bottom:clamp(24px,2.3vw,32px)!important}}
+html body .fl #clubs{padding-top:clamp(40px,4.5vw,64px)!important;padding-bottom:clamp(24px,2.3vw,32px)!important}
 @media (min-width:1024px){
 html body .fl .pair:has(#next.is-empty):has(#clubs:not([hidden])){display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);column-gap:clamp(40px,5vw,88px);align-items:start;max-width:var(--maxw);margin:0 auto;padding-inline:var(--edge);box-sizing:border-box;border-top:1px solid #CFC9BC}
 html body .fl .pair:has(#next.is-empty):has(#clubs:not([hidden])) #next{border-top:0}
