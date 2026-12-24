@@ -47,7 +47,7 @@ h3 { font-size: clamp(27px, 4.5vw, 55px); letter-spacing: -.04em; }
 .signup { align-self: start; background: var(--stone); padding: 24px; }
 .footer { min-height: 96px; flex-wrap: wrap; }
 @media (max-width: 660px) {
-  .header, .footer, .section, .hero-copy, .detail-head { padding-inline: 18px; }
+  .header, .footer, .section, .hero-copy, .detail-head { padding-inline: 20px; }
   .header { min-height: 70px; }
   .header img { width: 48px; }
   .header nav { gap: 8px 14px; }

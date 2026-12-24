@@ -1,0 +1,82 @@
+/* [Claude] 24 Dec 2026 (แมน on iPhone: "ช่องไฟ ระหว่างปุ่ม และ ui ดูยาก", then "วิเคราะห์ ui ... แบบเว็บมาตรฐานสากล แนวเดียวกับเรา").
+   One button system for every page, loaded last so it wins over the older per-page rules.
+
+   Sizes (one per role, not five):
+     large   52px  the main action of a page or section (full width on phones)
+     default 48px  other section actions
+     compact 44px  repeated actions inside a card or a list
+   Text links keep a 44px tap area.
+
+   Spacing (4px steps):
+     24px  from the content above to its action
+     12px  between two actions in one group, stacked or side by side
+     16px  from the content of a card to the card's actions
+
+   Weight: one solid button per region; everything that repeats per card is an outline button.
+   Labels do not break in the middle of a pill: a short label stays on one line, a long dynamic label (a club name) wraps
+   evenly with room above and below. */
+
+:root{--btn-lg:52px;--btn-md:48px;--btn-sm:44px;--act-gap:24px;--act-pair:12px;--act-card:16px}
+
+/* Every button: comfortable tap behaviour and a label that wraps cleanly when it must. */
+.btn,.button,a.cta,a.run-link,a.next-run,.near-show{touch-action:manipulation;-webkit-tap-highlight-color:transparent;line-height:1.25;text-wrap:balance;padding-block:10px}
+
+/* ---------- Home ---------- */
+/* Next Run: the two text links under the main button sit one step away from it, not touching. */
+html body .fl .fn .act .btn+div,html body .fl .fn .act .btn~.sub{margin-top:var(--act-pair)!important}
+/* Shop cards: price, then the size button one clear step below. */
+html body .fl .pc .btn{margin-top:var(--act-card)!important}
+/* "How preorders work" and "Who we are": the link to the full page sits a full step below the list above it. */
+html body .fl #how a.arrow[href="/help/"],html body .fl #how>div>a.btn{margin-top:var(--act-gap)!important}
+/* Past runs rail: the hint line and the "all photos" link are one group, with a small step between them. */
+html body .fl .more{display:flex;flex-direction:column;align-items:flex-start;gap:8px}
+html body .fl .more .lnk{display:inline-flex;align-items:center;min-height:var(--btn-sm)}
+/* Run Clubs strip: the button sits a full step below the last card. */
+html body .fl #clubs .clubs-list+.btn,html body .fl #clubs .btn{margin-top:var(--act-gap)!important}
+
+/* ---------- Run page ---------- */
+/* The main action never touches the title. */
+.detail-head h1+a.button,.detail-head h1+.reg-state,.detail-head h1+p+a.button{margin-top:var(--act-gap)}
+/* Chat and map: one group, one step apart. */
+main .detail .detail-actions{gap:var(--act-pair)}
+main .detail .detail-actions .button+.button{margin-top:0}
+/* Local Guide: each place card has quiet outline actions; the directions button takes the room, Reviews stays short,
+   and neither label breaks across two lines. */
+html body main .detail .near-actions{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:var(--act-pair);margin-top:var(--act-card)}
+html body main .detail .near-actions .button,html body.v9-skin main .detail .near-actions .button:not(.registration-submit){min-height:var(--btn-sm);padding-inline:16px;background:transparent;color:#161512;border:1px solid #161512;white-space:nowrap;font-size:14px}
+html body main .detail .near-actions .button:hover,html body.v9-skin main .detail .near-actions .button:not(.registration-submit):hover{background:#161512;color:#EEEAE1}
+/* "Places around the meet point": the section's own action, outline at the default size, a step below the list. */
+html body main .detail .near-more{gap:var(--act-pair);margin-top:var(--act-gap)}
+html body main .detail .near-more .button,html body.v9-skin main .detail .near-more .button:not(.registration-submit){min-height:var(--btn-md);background:transparent;color:#161512;border:1px solid #161512}
+html body main .detail .near-more .button:hover,html body.v9-skin main .detail .near-more .button:not(.registration-submit):hover{background:#161512;color:#EEEAE1}
+html body main .detail .near-show{min-height:var(--btn-md);margin-top:var(--act-pair)}
+@media (max-width:359px){html body main .detail .near-actions{grid-template-columns:minmax(0,1fr)}}
+
+/* ---------- Events ---------- */
+/* A club card: the main button and the club page link are one group, one step apart. */
+body.v9-skin .event.other .acts{gap:8px}
+body.v9-skin .event .acts,body.v9-skin .event>.button{margin-top:var(--act-card)}
+
+/* [Claude] 25 Dec: footer groups match the menu. Group names are links; the social row sits on the bottom line. */
+html body .ft .fnav .h a{display:inline-flex;align-items:center;min-height:44px;color:#CFC9BC;font-size:14px;font-weight:700;letter-spacing:.02em;text-decoration:none}
+html body .ft .fnav .h a:hover{color:#EEEAE1;text-decoration:underline;text-underline-offset:4px}
+html body .ft .fnav ul{margin-top:0}
+html body .ft .fsoc{display:flex;gap:24px;margin:0}
+html body .ft .fsoc a{display:inline-flex;align-items:center;min-height:44px;color:#EEEAE1;font-size:14px;font-weight:700;text-decoration:underline;text-underline-offset:4px;touch-action:manipulation}
+html body .ft .fsoc a:focus-visible,html body .ft .fnav .h a:focus-visible{outline:2px solid #EEEAE1;outline-offset:3px}
+@media (min-width:1024px){html body .fbot{align-items:center}}
+
+/* [Claude] 25 Dec: the map link inside an Events card gets a 44px tap area without moving the line. */
+html body .ev-place a{display:inline-block;padding:13px 6px;margin:-13px -6px;line-height:20px;min-height:44px;box-sizing:border-box}
+/* [Claude] 25 Dec: social links as icons (44px tap area, one colour) */
+html body .ft .fsoc{gap:12px}
+html body .ft .fsoc a{width:44px;height:44px;min-height:44px;justify-content:center;border:1px solid #4A4740;border-radius:999px;text-decoration:none;color:#EEEAE1}
+html body .ft .fsoc a:hover{background:#EEEAE1;color:#161512;border-color:#EEEAE1}
+html body .ft .fsoc svg{display:block;width:20px;height:20px}
+/* Footer follow group (แมน 25 ธ.ค.: ไม่ให้ดูยัด) — socials sit in the link grid under their own heading, like the other groups */
+html body .ft .ffollow{grid-column:1/-1}
+html body .ft .ffollow .h{display:flex;align-items:center;min-height:44px;font-size:14px;font-weight:700;letter-spacing:.02em;color:#CFC9BC}
+html body .ft .ffollow .fsoc{margin-top:0;display:flex;flex-wrap:wrap;gap:12px}
+@media (min-width:1024px){html body .ft .grid>nav.fnav{grid-template-columns:repeat(4,minmax(0,1fr)) max-content;max-width:1200px}html body .ft .ffollow{grid-column:auto}html body .ft .ffollow .fsoc{flex-wrap:nowrap}}
+/* Phones: the closing part of the footer sits in the middle (แมน 25 ธ.ค.: ทำไมไม่จัดให้มันอยู่กลาง) — Follow, then logo, then tagline; link groups stay in two columns */
+@media (max-width:1023.98px){html body .ft .ffollow{text-align:center;margin-top:8px}html body .ft .ffollow .h,html body .ft .ffollow .fsoc{justify-content:center}html body .fbot{flex-direction:column;align-items:center;gap:12px;text-align:center}html body .fbot img{object-position:center}html body .fbot p{text-align:center}}
