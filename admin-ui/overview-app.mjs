@@ -22,6 +22,31 @@ function roundPanel(title, theme = "") {
   return panel;
 }
 
+// 24 Dec 2026 (แมน): the round that is taking orders now sits at the top with how many orders it has, so a new order
+// shows on the overview the moment it comes in, not only after the round closes.
+function renderOpenRound(round, scope) {
+  const box = el("section", "open-round");
+  box.setAttribute("aria-labelledby", "openRoundHeading");
+  const head = el("h2", "", round && round.phase === "accepting" ? "รอบที่เปิดรับอยู่" : "รอบล่าสุด");
+  head.id = "openRoundHeading";
+  box.append(head);
+  if (!round) { box.append(el("p", "muted", "ยังไม่มีรอบรับออเดอร์")); $("openRound").replaceChildren(box); return; }
+  const status = el("span", "dashboard-status", PHASE[round.phase]);
+  status.dataset.phase = round.phase;
+  const name = el("p", "open-round-name", round.name + " ");
+  name.append(status);
+  box.append(name);
+  if (round.phase === "accepting" || round.phase === "scheduled") box.append(el("p", "muted", "ปิดรับ " + dateTime.format(new Date(round.closesAt))));
+  const c = round.counts || { orders: 0, paid: 0, unpaid: 0, later: 0, pieces: 0 };
+  const stats = el("div", "open-round-stats");
+  const stat = (label, n, unit) => { const d = el("div", "open-round-stat"); d.dataset.zero = String(!n); d.append(el("strong", "", number.format(n)), el("span", "", label + (unit ? " " + unit : ""))); return d; };
+  stats.append(stat("ออเดอร์", c.orders), stat("ชำระแล้ว", c.paid + c.later), stat("รอโอน", c.unpaid));
+  box.append(stats);
+  box.append(el("p", "open-round-pieces", c.pieces ? "ต้องผลิต " + number.format(c.pieces) + " ตัว" + (round.phase === "accepting" ? " ส่งยอดให้โรงงานได้หลังปิดรับ" : "") : "ยังไม่มีเสื้อที่ต้องผลิตในรอบนี้"));
+  box.append(link("ดูออเดอร์รอบนี้", "/admin/orders/?" + new URLSearchParams({ round: round.code }), "btn"));
+  $("openRound").replaceChildren(box);
+}
+
 function renderRounds(round, production, scope) {
   const sales = roundPanel("รอบรับออเดอร์", "dashboard-sales");
   if (round) {
@@ -52,7 +77,7 @@ function renderRounds(round, production, scope) {
   } else {
     batch.append(el("p", "muted", "ยังไม่มีรอบที่ปิดรับและพร้อมส่งยอด"));
   }
-  $("rounds").replaceChildren(sales, batch);
+  $("rounds").replaceChildren(batch);
 }
 
 function queueCard(title, count, unit, detail, href, label) {
@@ -113,6 +138,7 @@ function renderDashboard(d, includeTest) {
   const reviewUrl = "/admin/orders/?" + new URLSearchParams({ queue: "review", ...scope });
   const productionUrl = production.length === 1 ? "/admin/production/?" + new URLSearchParams({ round: production[0].code, ...scope }) : "";
   const shipmentUrl = "/admin/shipping/?" + new URLSearchParams({ queue: "ready", ...scope });
+  renderOpenRound(d.round, scope);
   renderRounds(d.round, production, scope);
   renderFlow(d, scope);
   // Cards with work waiting come first and are coloured orange; empty ones drop to the end in cream, so the eye lands
@@ -126,7 +152,21 @@ function renderDashboard(d, includeTest) {
     queueCard("รอลูกค้ามารับ", readyToPickUp, "ออเดอร์", "นัดรับในเมืองหรือรับที่งาน", "/admin/pickup/?" + new URLSearchParams({ ...scope }), "ไปหน้านัดรับ"),
   ];
   const busyCards = cards.filter(c => c.dataset.hasWork === "true");
-  $("cards").replaceChildren(...busyCards, ...cards.filter(c => c.dataset.hasWork !== "true"));
+  // 24 Dec 2026: empty cards no longer take a full card each; they fold into one line of links under the work.
+  const idle = cards.filter(c => c.dataset.hasWork !== "true");
+  $("cards").replaceChildren(...busyCards);
+  const none = $("noWork");
+  none.replaceChildren();
+  if (idle.length) {
+    none.append(el("span", "", "ไม่มีค้าง "));
+    idle.forEach((c, i) => {
+      const title = c.querySelector("h3")?.textContent.trim() || "";
+      const href = c.querySelector("a.dashboard-queue-content")?.getAttribute("href");
+      if (i) none.append(document.createTextNode(" · "));
+      none.append(href && href !== "#rounds" ? link(title, href) : el("span", "", title));
+    });
+  }
+  none.hidden = !idle.length;
   $("workSummary").textContent = busyCards.length ? "มีงานรอทำ " + busyCards.length + " เรื่อง" : "ตอนนี้ไม่มีงานค้าง";
   const alerts = $("alerts");
   alerts.replaceChildren();

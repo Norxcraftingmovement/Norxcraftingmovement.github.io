@@ -134,8 +134,20 @@ function draw(notifs, lat, ready = lastR) {
     const pieces = o.items.reduce((n, i) => n + i.qty, 0);
     g.append(el("br"), document.createTextNode(o.name + " · " + ({ city: "นัดรับในเมือง", event: "รับที่งาน", ship: "จัดส่ง" }[o.delivery])), el("br"),
       el("b", "", baht(o.total) + (o.shipping ? " (รวมส่ง " + baht(o.shipping) + ")" : "") + " · " + pieces + " ตัว"));
-    const more = el("details", "order-items"); more.append(el("summary", "", "ดูรายการสินค้าและเบอร์โทร"),
-      el("small", "muted", o.items.map((i) => i.name + " " + (i.sleeve === "short" ? "แขนสั้น" : "แขนยาว") + " " + i.size + "×" + i.qty).join(", ")), el("br"), el("small", "", "โทร " + o.phone));
+    if (o.sizeEdits?.length) g.append(el("span", "tag size-edited", "แก้ไซต์แล้ว"));
+    // Each line on its own row with its own "เปลี่ยนไซต์" button (24 Dec 2026), only while the round has not gone to the factory.
+    const more = el("details", "order-items"), lines = el("ul", "item-lines");
+    for (const i of o.items) {
+      const li2 = el("li", "item-line");
+      li2.append(el("span", "", itemText(i)));
+      if (i.sizes?.length > 1) { const sb = el("button", "secondary small", "เปลี่ยนไซต์"); sb.type = "button"; sb.onclick = () => changeSize(o, i); li2.append(sb); }
+      lines.append(li2);
+    }
+    more.append(el("summary", "", "ดูรายการสินค้าและเบอร์โทร"), lines);
+    for (const e of o.sizeEdits || []) more.append(el("p", "size-history", "แก้ไซต์ " + e.from + " เป็น " + e.to + " (" + e.qty + " ตัว) · " + thTime(Date.parse(e.at))));
+    more.append(el("small", "", "โทร " + o.phone));
+    more.ontoggle = () => { if (more.open) openItems.add(o.id); else openItems.delete(o.id); };
+    if (openItems.has(o.id)) more.open = true;
     g.append(more);
     // One main action per card, named for the next step; everything else waits under "ตัวเลือกอื่น".
     const acts = el("div", "acts"), otherActs = el("div", "acts other-acts"), st = stepOf(o);
@@ -166,6 +178,42 @@ function draw(notifs, lat, ready = lastR) {
     li.append(g); nl.append(li); }
   const f2 = (k) => (lat[k].count ? "p50 " + lat[k].p50 + " ms · p95 " + lat[k].p95 + " ms (" + lat[k].count + " ครั้ง)" : "ยังไม่มีข้อมูล");
   $("lat").textContent = "สร้างออเดอร์: " + f2("order_creation") + "  |  ส่งแจ้งเตือน: " + f2("notification");
+}
+
+const sleeveText = (s) => (s === "short" ? "แขนสั้น" : "แขนยาว");
+const itemText = (i) => i.name + " " + sleeveText(i.sleeve) + " ไซต์ " + i.size + " × " + i.qty;
+// Keep an opened item list open across the 15-second refresh, so the size change result stays in view.
+const openItems = new Set();
+// Change a line's size: pick the new size (chips), and how many pieces when the line has more than one.
+function changeSize(o, i) {
+  if (askPending) return;
+  askPending = true;
+  let pick = "";
+  $("sizeT").textContent = "เปลี่ยนไซต์ " + o.id;
+  $("sizeP").textContent = itemText(i);
+  const chips = i.sizes.filter((s) => s !== i.size).map((s) => {
+    const b = el("button", "secondary filter-chip", s); b.type = "button"; b.setAttribute("aria-pressed", "false");
+    b.onclick = () => { pick = s; for (const c of chips) c.setAttribute("aria-pressed", String(c === b)); $("sizeOk").disabled = false; $("sizeOk").textContent = "เปลี่ยนเป็นไซต์ " + s; notice($("sizeErr"), ""); };
+    return b;
+  });
+  $("sizeChoices").replaceChildren(...chips);
+  $("sizeQtyWrap").hidden = i.qty < 2;
+  $("sizeQty").replaceChildren(...Array.from({ length: i.qty }, (_, k) => { const op = el("option", "", (i.qty - k) + " ตัว" + (k === 0 ? " (ทั้งหมด)" : "")); op.value = String(i.qty - k); return op; }));
+  $("sizeOk").disabled = true; $("sizeOk").textContent = "เลือกไซต์ใหม่ก่อน"; notice($("sizeErr"), "");
+  const close = () => { $("sizeForm").onsubmit = null; $("sizeNo").onclick = null; if ($("sizeDlg").open) $("sizeDlg").close(); askPending = false; };
+  $("sizeNo").onclick = close; $("sizeDlg").onclose = () => { askPending = false; };
+  $("sizeForm").onsubmit = async (ev) => {
+    ev.preventDefault();
+    if (!pick) { notice($("sizeErr"), "เลือกไซต์ใหม่ก่อน", true); return; }
+    $("sizeOk").disabled = true;
+    try {
+      const qty = i.qty < 2 ? i.qty : Number($("sizeQty").value);
+      await api("/api/admin/orders/" + encodeURIComponent(o.id) + "/items/size", { method: "POST", body: { itemId: i.itemId, from: i.size, to: pick, qty } });
+      openItems.add(o.id); close(); await load();
+      notice($("notice"), o.id + " เปลี่ยนไซต์ " + i.size + " เป็น " + pick + " แล้ว (" + qty + " ตัว) ยอดเงินเท่าเดิม");
+    } catch (e) { notice($("sizeErr"), msg(e), true); $("sizeOk").disabled = false; }
+  };
+  $("sizeDlg").showModal();
 }
 
 async function move(o, to) {
@@ -249,7 +297,7 @@ $("rolling").onchange = async () => {
 };
 loadRolling();
 
-const interacting = trackInteraction(() => $("dlg").open || $("roundDlg").open || document.activeElement === $("q"));
+const interacting = trackInteraction(() => $("dlg").open || $("roundDlg").open || $("sizeDlg").open || document.activeElement === $("q"));
 let refresher = null;
 $("refresh").onclick = () => load(); $("showFresh").onclick = () => load();
 $("round").onchange = async () => { current = $("round").value; await load(); };

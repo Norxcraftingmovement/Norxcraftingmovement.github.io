@@ -359,3 +359,24 @@ button.pick-size{min-height:40px;min-width:64px;padding:6px 12px;border:1px soli
 button.pick-size[aria-pressed=true]{background:#20211f!important;color:#fff!important;border-color:#20211f!important}
 @media print{button.pick-size{min-height:0;padding:2px 8px;background:#fff!important;color:#000!important;border-color:#999!important}button.pick-size::before{content:"☐ "}}
 #rollingRules{margin:8px 0 0;padding-left:20px;line-height:1.6}#rollingHint{margin:0 0 8px;font-weight:600}
+/* Size change (24 Dec 2026): one row per shirt line with its own button; chips for the new size. */
+.item-lines{list-style:none;padding:0;margin:4px 0 8px}
+.item-line{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid #e6e0d5;font-size:15px;line-height:1.5}
+.item-line:last-child{border-bottom:0}.item-line button{flex:0 0 auto;min-height:40px}
+.size-history{font-size:14px;color:var(--success);margin:4px 0}
+.size-choices{flex-wrap:wrap;gap:8px}.size-choices .filter-chip{min-width:64px;font-size:17px}
+#sizeDlg fieldset{border:0;padding:0;margin:8px 0}#sizeDlg legend{font-weight:700;margin-bottom:6px}
+#sizeOk:disabled{opacity:.55}
+/* Overview (24 Dec 2026): the round taking orders now, on top, with its order count. */
+.open-round{background:#fff;border:2px solid #20211f;border-radius:16px;padding:20px;margin:0 0 20px}
+.open-round h2{font-size:15px;letter-spacing:.02em;color:#5b5b52;margin:0 0 4px}
+.open-round-name{font-size:22px;font-weight:700;line-height:1.4;margin:0 0 4px;display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.open-round .dashboard-status{background:#20211f;color:#fff;font-weight:700;padding:2px 10px;font-size:14px}
+.open-round-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:14px 0 10px}
+.open-round-stat{background:#f6f2ea;border-radius:12px;padding:12px 8px;text-align:center;display:flex;flex-direction:column;gap:2px}
+.open-round-stat strong{font-size:30px;line-height:1.1;color:#20211f}.open-round-stat span{font-size:14px;color:#5b5b52}
+.open-round-stat[data-zero=false]:first-child{background:#ee7438}.open-round-stat[data-zero=false]:first-child strong,.open-round-stat[data-zero=false]:first-child span{color:#fff}
+.open-round-stat[data-zero=true] strong{color:#9a958b}
+.open-round-pieces{font-size:15px;margin:0 0 12px}
+.open-round .btn{display:inline-flex;align-items:center;min-height:44px}
+.no-work{font-size:15px;color:#5b5b52;margin:8px 0 0;line-height:1.8}.no-work a{color:#20211f;text-decoration:underline;text-underline-offset:3px}

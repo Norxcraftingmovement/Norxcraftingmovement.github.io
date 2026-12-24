@@ -186,10 +186,17 @@ export async function listOrders(env, { round, status, q, queue, includeTest = t
   const reqs = new Map((await rowsOf(env.ORDERS_DB.prepare("SELECT order_id, status, provider, payee_name, payee_id_masked FROM payment_requests"))).map((r) => [r.order_id, r]));
   const rows = await rowsOf(env.ORDERS_DB.prepare(`${ORDER_SELECT} ${where.length ? "WHERE " + where.join(" AND ") : ""} ORDER BY o.created_at DESC, o.id DESC LIMIT ${Math.min(Math.max(+limit | 0, 1), 500)}`).bind(...args));
   const items = await rowsOf(env.ORDERS_DB.prepare("SELECT i.*, p.slug FROM order_items i JOIN products p ON p.id=i.product_id WHERE i.order_id IN (SELECT id FROM orders ORDER BY created_at DESC, id DESC LIMIT 500)"));
+  // Size change (24 Dec 2026): which sizes each product offers, which rounds are already with the factory, and past changes.
+  const sizesBy = new Map(), roundSent = new Set((await rowsOf(env.ORDERS_DB.prepare("SELECT code FROM rounds WHERE status='sent'"))).map((r) => r.code));
+  for (const s of await rowsOf(env.ORDERS_DB.prepare("SELECT product_id, size FROM product_sizes WHERE active=1 ORDER BY sort,id"))) (sizesBy.get(s.product_id) ?? sizesBy.set(s.product_id, []).get(s.product_id)).push(s.size);
+  const edits = await sizeEdits(env, rows.map((o) => o.order_no));
+  const sizeEditable = (o, i) => !roundSent.has(o.round_code) && o.fulfillment_status === "received" && !["cancelled", "refunded"].includes(o.payment_status) && i.production_status === "pending";
   const out = rows.map((o) => ({
     id: o.order_no, roundId: o.round_code, createdAt: o.created_at, name: o.customer_name, phone: o.customer_phone, delivery: o.delivery, subtotal: o.subtotal_baht, shipping: o.shipping_baht, total: o.total_baht,
     status: core.toLegacy(o.payment_status, o.fulfillment_status), moves: core.MOVES[core.toLegacy(o.payment_status, o.fulfillment_status)] ?? [], paymentStatus: o.payment_status, fulfillmentStatus: o.fulfillment_status, isTest: o.is_test === 1, updatedAt: o.updated_at, updatedBy: o.status_updated_by ?? "", note: o.note,
-    items: items.filter((i) => i.order_id === o.id).map((i) => ({ product: i.slug, name: i.product_name, fit: i.fit, sleeve: i.sleeve, size: i.size, qty: i.qty })),
+    items: items.filter((i) => i.order_id === o.id).map((i) => ({ itemId: i.id, product: i.slug, name: i.product_name, fit: i.fit, sleeve: i.sleeve, size: i.size, qty: i.qty,
+      sizes: sizeEditable(o, i) ? sizesBy.get(i.product_id) ?? [] : [] })),
+    sizeEdits: edits.get(o.order_no) ?? [],
     payment: reqs.has(o.id) ? { provider: reqs.get(o.id).provider, requestStatus: reqs.get(o.id).status, payeeName: reqs.get(o.id).payee_name, payeeMasked: reqs.get(o.id).payee_id_masked,
       // the QR this customer holds was issued for an account that is no longer the configured one: reconcile against that account's statement
       legacyPayee: !!ppSettings && (reqs.get(o.id).payee_name !== ppSettings.payeeName || reqs.get(o.id).payee_id_masked !== maskPromptPayId(ppSettings.idType, ppSettings.promptpayId)) } : null,
@@ -398,6 +405,18 @@ export async function dashboard(env, { now = Date.now(), includeTest = false } =
   const accepting = core.currentRound(config, now), live = accepting || config.rounds.filter((r) => r.state !== "draft").at(-1) || null;
   let round = null;
   if (live) { const all2 = await roundsWithSummary(env, now); const r = all2.rounds.find((x) => x.id === live.id); round = { code: r.id, name: r.name, phase: r.phase, opensAt: r.opensAt, closesAt: r.closesAt, paymentDue: r.paymentDue, summary: r.summary }; }
+  // 24 Dec 2026 (แมน: "มีลูกค้าสั่งมา ไม่ขึ้นตรงนี้"): live counts for this round on the overview. Test orders follow the
+  // overview's own switch; cancelled and refunded orders are left out, so the number is what is really ordered.
+  if (round) {
+    const live2 = `${w} AND r.code=?1 AND o.fulfillment_status!='cancelled' AND o.payment_status NOT IN ('cancelled','refunded')`;
+    const [c, pc] = await Promise.all([
+      one(`SELECT COUNT(*) orders, COALESCE(SUM(o.payment_status IN ('pending','slip_received')),0) unpaid, COALESCE(SUM(o.payment_status='confirmed'),0) paid,
+             COALESCE(SUM(o.payment_status='deferred_on_site'),0) later FROM orders o JOIN rounds r ON r.id=o.round_id WHERE ${live2}`, round.code),
+      one(`SELECT COALESCE(SUM(i.qty),0) pieces FROM orders o JOIN rounds r ON r.id=o.round_id JOIN order_items i ON i.order_id=o.id
+             WHERE ${live2} AND o.payment_status IN ('confirmed','deferred_on_site')`, round.code),
+    ]);
+    round.counts = { orders: c.orders, unpaid: c.unpaid, paid: c.paid, later: c.later, pieces: pc.pieces };
+  }
   const closedRounds = new Set(config.rounds.filter((r) => core.phase(r, now) === "closed").map((r) => r.id));
   const productionQueue = prodByRound.filter((r) => closedRounds.has(r.code));
   // Outstanding purchased pieces, including sent rounds that disappear from the pre-shop queue.
@@ -616,4 +635,64 @@ export async function ordersCsv(env, actor, { round, status, includeTest = true 
     ...list.map((o) => [o.id, o.createdAt, o.roundId, o.name, o.phone, core.DELIVERY[o.delivery], addr.get(o.id) ?? "", o.items.map((i) => i.name + " " + core.sleeveName(i.sleeve) + " " + i.size + "×" + i.qty).join("; "), o.subtotal, o.shipping, o.total, o.status, o.paymentStatus, o.fulfillmentStatus, o.isTest ? "ใช่" : "", o.note])]);
   await audit(env, actor, "export.orders", round || "all", null, { rows: list.length });
   return csv;
+}
+
+// ---------- admin: change the size of a line (customer asked before the round went to the factory) ----------
+// แมน, 24 Dec 2026: a customer asked to change NORX-…'s size and there was no way to do it. Price depends on product+sleeve only,
+// so the total never changes. Allowed only while nothing of the order has gone to the factory (round not sent, item still
+// 'pending', order still 'received'); after that the factory count is fixed and the change has to be agreed with the factory first.
+export const SIZE_EDIT_ACTION = "order.item_size";
+export async function changeItemSize(env, actor, { orderNo, itemId, from, to, qty, now = Date.now() }) {
+  const db = env.ORDERS_DB, at = iso(now);
+  const o = await db.prepare("SELECT o.*, r.code AS round_code, r.status AS round_status FROM orders o JOIN rounds r ON r.id=o.round_id WHERE o.order_no=?1").bind(String(orderNo)).first();
+  if (!o) throw new UserError("ไม่พบออเดอร์ " + orderNo);
+  if (o.fulfillment_status === "cancelled" || ["cancelled", "refunded"].includes(o.payment_status)) throw new UserError("ออเดอร์นี้ยกเลิกแล้ว เปลี่ยนไซต์ไม่ได้");
+  if (o.round_status === "sent" || o.fulfillment_status !== "received") throw new UserError("รอบนี้ส่งยอดให้โรงงานแล้ว เปลี่ยนไซต์ในระบบไม่ได้ ต้องคุยกับโรงงานก่อน");
+  const item = await db.prepare("SELECT i.*, p.slug FROM order_items i JOIN products p ON p.id=i.product_id WHERE i.id=?1 AND i.order_id=?2").bind(Number(itemId), o.id).first();
+  if (!item) throw new UserError("ไม่พบรายการนี้ในออเดอร์ " + orderNo);
+  if (item.production_status !== "pending") throw new UserError("รายการนี้ส่งโรงงานแล้ว เปลี่ยนไซต์ในระบบไม่ได้");
+  if (item.size !== from) throw new UserError("ไซต์ของรายการนี้เปลี่ยนไปแล้ว กรุณาโหลดหน้าใหม่");
+  const target = String(to || "");
+  if (target === item.size) throw new UserError("ไซต์ใหม่ต้องไม่ซ้ำกับไซต์เดิม");
+  const sizeOk = await db.prepare("SELECT 1 FROM product_sizes WHERE product_id=?1 AND size=?2 AND active=1").bind(item.product_id, target).first();
+  if (!sizeOk) throw new UserError("สินค้านี้ไม่มีไซต์ " + target);
+  const n = qty === undefined || qty === null || qty === "" ? item.qty : Number(qty);
+  if (!Number.isInteger(n) || n < 1 || n > item.qty) throw new UserError("จำนวนตัวที่เปลี่ยนต้องอยู่ระหว่าง 1 ถึง " + item.qty);
+  const merge = await db.prepare("SELECT * FROM order_items WHERE order_id=?1 AND product_id=?2 AND sleeve=?3 AND size=?4").bind(o.id, item.product_id, item.sleeve, target).first();
+  if (merge && merge.production_status !== "pending") throw new UserError("รายการไซต์ " + target + " ส่งโรงงานแล้ว เปลี่ยนไซต์ในระบบไม่ได้");
+  if (merge && merge.qty + n > 99) throw new UserError("จำนวนรวมเกิน 99 ตัว");
+  // Every statement after the first runs only if the first one claimed the order (updated_at still as read, round not sent):
+  // two people changing the same order at once cannot both apply.
+  const claimed = "EXISTS (SELECT 1 FROM orders WHERE id=?1 AND updated_at=?2)";
+  const stmts = [
+    db.prepare(`UPDATE orders SET updated_at=?3 WHERE id=?1 AND updated_at=?2 AND fulfillment_status='received' AND payment_status NOT IN ('cancelled','refunded')
+      AND (SELECT status FROM rounds WHERE id=orders.round_id)!='sent'`).bind(o.id, o.updated_at, at),
+  ];
+  const whole = n === item.qty, src = "id=?3 AND size=?4 AND qty=?5 AND production_status='pending'";
+  if (merge) {
+    stmts.push(db.prepare(`UPDATE order_items SET qty=qty+?5, line_total_baht=(qty+?5)*unit_price_baht WHERE id=?3 AND qty=?4 AND production_status='pending' AND ${claimed}`).bind(o.id, at, merge.id, merge.qty, n));
+    stmts.push(whole
+      ? db.prepare(`DELETE FROM order_items WHERE ${src} AND ${claimed}`).bind(o.id, at, item.id, item.size, item.qty)
+      : db.prepare(`UPDATE order_items SET qty=qty-?6, line_total_baht=(qty-?6)*unit_price_baht WHERE ${src} AND ${claimed}`).bind(o.id, at, item.id, item.size, item.qty, n));
+  } else if (whole) {
+    stmts.push(db.prepare(`UPDATE order_items SET size=?6 WHERE ${src} AND ${claimed}`).bind(o.id, at, item.id, item.size, item.qty, target));
+  } else {
+    stmts.push(db.prepare(`UPDATE order_items SET qty=qty-?6, line_total_baht=(qty-?6)*unit_price_baht WHERE ${src} AND ${claimed}`).bind(o.id, at, item.id, item.size, item.qty, n));
+    stmts.push(db.prepare(`INSERT INTO order_items(order_id,product_id,sleeve,size,qty,unit_price_baht,line_total_baht,product_name,fit,fit_name,production_status)
+      SELECT order_id,product_id,sleeve,?4,?5,unit_price_baht,?5*unit_price_baht,product_name,fit,fit_name,'pending' FROM order_items WHERE id=?3 AND ${claimed}`).bind(o.id, at, item.id, target, n));
+  }
+  const before = { item: item.product_name, sleeve: item.sleeve, size: item.size, qty: item.qty }, after = { item: item.product_name, sleeve: item.sleeve, size: target, qty: n };
+  stmts.push(db.prepare(`INSERT INTO audit_log(actor_hash,action,entity,entity_id,before,after,at) SELECT ?3,?4,'orders',?5,?6,?7,?2 WHERE ${claimed}`).bind(o.id, at, actor, SIZE_EDIT_ACTION, o.order_no, J(before), J(after)));
+  const res = await db.batch(stmts);
+  if (!res[0]?.meta?.changes) throw new UserError("ออเดอร์นี้เพิ่งมีการเปลี่ยนแปลง กรุณาโหลดหน้าใหม่แล้วลองอีกครั้ง");
+  return { changed: true, orderNo: o.order_no, from: item.size, to: target, qty: n };
+}
+
+/** Size changes per order number, oldest first (for the order card). */
+export async function sizeEdits(env, orderNos) {
+  if (!orderNos.length) return new Map();
+  const rows = await rowsOf(env.ORDERS_DB.prepare(`SELECT entity_id orderNo, at, before, after FROM audit_log WHERE entity='orders' AND action=?1 ORDER BY id`).bind(SIZE_EDIT_ACTION));
+  const want = new Set(orderNos), out = new Map();
+  for (const r of rows) if (want.has(r.orderNo)) { const b = JSON.parse(r.before), a = JSON.parse(r.after); (out.get(r.orderNo) ?? out.set(r.orderNo, []).get(r.orderNo)).push({ at: r.at, item: b.item, sleeve: b.sleeve, from: b.size, to: a.size, qty: a.qty }); }
+  return out;
 }

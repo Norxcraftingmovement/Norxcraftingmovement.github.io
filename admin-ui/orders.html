@@ -34,4 +34,9 @@
 <fieldset id="rOpenNowL"><label><input type="checkbox" id="rOpenNow"> เปิดและปิดรับเองตามเวลาที่ตั้ง (ถ้าไม่ติ๊ก ต้องกด "เปิดรับ" เอง)</label></fieldset>
 <div id="rErr" class="notice err" hidden></div>
 <div class="row"><button type="submit" id="rSave">บันทึก</button><button type="button" class="secondary" id="rCancel">ยกเลิก</button></div></form></dialog>
-<script type="module" src="/admin/assets/orders-app.mjs?v=words-1-1211"></script></body></html>
+<dialog id="sizeDlg" aria-labelledby="sizeT"><form id="sizeForm" novalidate><h2 id="sizeT"></h2><p id="sizeP"></p>
+<fieldset><legend>ไซต์ใหม่</legend><div id="sizeChoices" class="row size-choices"></div></fieldset>
+<div id="sizeQtyWrap" hidden><label class="f" for="sizeQty">เปลี่ยนกี่ตัว</label><select id="sizeQty"></select></div>
+<p class="muted">ราคาเท่าเดิม ยอดส่งโรงงาน ใบแพ็ก และหน้าติดตามของลูกค้าจะใช้ไซต์ใหม่</p><div id="sizeErr" class="notice err" hidden></div>
+<div class="row"><button type="submit" id="sizeOk" disabled>เลือกไซต์ใหม่ก่อน</button><button type="button" class="secondary" id="sizeNo">ยกเลิก</button></div></form></dialog>
+<script type="module" src="/admin/assets/orders-app.mjs?v=size-1224"></script></body></html>
