@@ -97,7 +97,7 @@ test("homepage Field notes: Community cards from /admin and the hand-written one
   const ids = [...rail.matchAll(/<div role="listitem" id="([^"]+)"/g)].map((m) => m[1]);
   assert.deepEqual(ids, ["field-run-new", "field-run-old", "mae-mon-17k", "teaw-waed-thoeng-ep5", "sunday-coffee-run"]);
   assert.match(rail, /<a class="rc" href="\/events\/run-new\/"[^>]*><span class="im"><img width="800" height="1000"[^>]*src="\/media\/events\/e\/run-new\/p\//);
-  assert.match(rail, /<span class="badge">2 ภาพ<\/span>/);
+  assert.match(rail, /<span class="badge">2 รูป<\/span>/);
   assert.match(rail, /<span class="d">20 ธ.ค. · เมืองเชียงราย<\/span>/);
   assert.match(out, /aria-label="นัดวิ่งที่ผ่านมา 5 ครั้ง"/);
   assert.equal(renderFieldNotes(HOME, []), HOME, "no cards: static rail as it is");

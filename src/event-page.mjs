@@ -210,7 +210,7 @@ export function storySection(ev) {
   return `<section class="past-story" id="story" aria-labelledby="story-h">
       <h2 id="story-h" class="sr-only">รูปและเรื่องเล่า</h2>
       <div class="story-gallery" tabindex="0" role="group" aria-label="ภาพจากงาน ${esc(name)} ${a.photos.length} ภาพ">${figures}</div>
-      ${a.photos.length > 1 ? `<p class="story-hint">เลื่อนดูรูป ${a.photos.length} ภาพ · แตะรูปเพื่อดูภาพเต็ม</p>` : ""}
+      ${a.photos.length > 1 ? `<p class="story-hint">เลื่อนดู ${a.photos.length} รูป · แตะรูปเพื่อดูรูปเต็ม</p>` : ""}
       ${a.story ? `<div class="story-text">${paras(a.story)}</div>` : ""}
       ${a.credit ? `<p class="story-credit">ภาพ: ${esc(a.credit)}</p>` : ""}
       <div class="story-actions"><a class="button" href="/community/#run-${esc(ev.slug)}">ดูรูปทั้งหมดใน Community</a>${fb ? `<a class="button outline" href="${esc(fb)}" target="_blank" rel="noopener noreferrer">ดูรูปทั้งหมดบน Facebook</a>` : ""}</div>
