@@ -1,0 +1,7 @@
+<!doctype html><html lang="th"><head><meta charset="utf-8"><meta name="robots" content="noindex"><title>NORX test pages (TEST ONLY)</title>
+<style>body{font:14px sans-serif;margin:12px;background:#ddd}section{margin:0 0 28px}h2{font-size:15px;margin:0 0 6px}iframe{border:1px solid #888;background:#fff;margin:0 12px 12px 0;vertical-align:top}</style></head>
+<body><p>TEST ONLY · ข้อมูลสมมติ · ไม่ใช่เว็บจริง · เปิดหน้าเดียวเต็มจอคอมได้ที่ลิงก์ชื่อหน้า</p>
+<script>
+const pages=[["home-empty.html","หน้าแรก: ไม่มีนัด NORX มีนัดคลับ"],["home.html","หน้าแรก: มีนัดถัดไป"],["events.html","Events"],["run-past.html","นัดที่จบแล้ว"],["run-past-nonext.html","นัดที่จบแล้ว ไม่มีนัดถัดไป"],["run-next.html","นัดถัดไป"],["/community/","Community"],["/story/","Story"]];
+for(const [p,t] of pages){const s=document.createElement("section");s.innerHTML=`<h2><a href="${p}" target="_blank">${t}</a></h2><iframe src="${p}" width="390" height="844"></iframe><iframe src="${p}" width="320" height="700"></iframe>`;document.body.append(s);}
+</script></body></html>
