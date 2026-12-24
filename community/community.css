@@ -98,7 +98,7 @@ img{display:block;width:100%;object-fit:cover}
  .hero-index{display:none}.hero-meta{bottom:12px;right:12px}
  .cta{padding:12px 15px;min-height:48px;max-width:220px}
  .round{padding:12px 18px;font-size:11px}
- .section,.movement{padding:38px 18px 44px}
+ .section,.movement{padding:38px 20px 44px}
  .section-head{display:block;margin-bottom:20px}.section-head h2{font-size:47px}.section-head p{margin:13px 0 0;max-width:100%}
  .cards{gap:12px}.card-image{aspect-ratio:.78}
  .card-image .tag{top:8px;left:8px;padding:6px;letter-spacing:.06em;font-size:9px}
@@ -139,7 +139,7 @@ body{font-family:"NORX Thai",Arial,Helvetica,"Noto Sans Thai","Sukhumvit Set","T
 @media(max-width:660px){
  .subnav a{font-size:12px}
  .hero-media{height:clamp(250px,44svh,420px);max-height:none}
- .hero-copy{padding:24px 18px 28px}
+ .hero-copy{padding:24px 20px 28px}
  .hero h1{font-size:clamp(40px,14vw,76px);line-height:.94}
  .hero p{font-size:14px;margin-bottom:18px}
  .cta{width:100%;max-width:320px}
@@ -223,7 +223,7 @@ body{font-family:"NORX Thai",Arial,Helvetica,"Noto Sans Thai","Sukhumvit Set","T
  .next-run .cta,.run-shop .cta{width:100%;max-width:none}
  .community{padding:38px 18px 44px}
  .run{grid-template-columns:minmax(0,1fr);gap:16px;padding:24px 0}
- .run-gallery{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:78%;overflow-x:auto;scroll-snap-type:x mandatory;margin:0 -18px;padding:0 18px 4px;scroll-padding:0 18px}
+ .run-gallery{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:78%;overflow-x:auto;scroll-snap-type:x mandatory;margin:0 -20px;padding:0 20px 4px;scroll-padding:0 20px}
  .run-gallery figure,.run-gallery figure:nth-child(-n+2),.run-gallery.n4 figure:nth-child(n+3){grid-column:auto;aspect-ratio:4/5;scroll-snap-align:start}
  .run-gallery.n1{margin:0;padding:0;overflow:visible;grid-auto-columns:100%}
  .run-gallery.n1 figure{aspect-ratio:auto}
