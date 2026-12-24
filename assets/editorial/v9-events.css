@@ -135,4 +135,4 @@ body.v9-skin #upcoming .ev-none .button{padding-inline:14px;font-size:13px;white
 }
 
 /* [Claude] 24 Dec 2026 (แมน "ทำตามเอกสาร"): on a computer the club card's button sits beside its details, not at the far edge. */
-@media (min-width:661px){body.v9-skin .event.other{grid-template-columns:minmax(0,760px) minmax(220px,auto);justify-content:start}}
+@media (min-width:661px){body.v9-skin .event.other{grid-template-columns:minmax(0,720px) minmax(240px,360px);justify-content:start}body.v9-skin .event.other .acts .button{white-space:normal}}
