@@ -77,4 +77,4 @@ html body .ft .fsoc svg{display:block;width:20px;height:20px}
 html body .ft .ffollow{grid-column:1/-1}
 html body .ft .ffollow .h{display:flex;align-items:center;min-height:44px;font-size:14px;font-weight:700;letter-spacing:.02em;color:#CFC9BC}
 html body .ft .ffollow .fsoc{margin-top:0;display:flex;flex-wrap:wrap;gap:12px}
-@media (min-width:1024px){html body .ft .grid>nav.fnav{grid-template-columns:repeat(5,minmax(0,1fr));max-width:1200px}html body .ft .ffollow{grid-column:auto}}
+@media (min-width:1024px){html body .ft .grid>nav.fnav{grid-template-columns:repeat(4,minmax(0,1fr)) max-content;max-width:1200px}html body .ft .ffollow{grid-column:auto}html body .ft .ffollow .fsoc{flex-wrap:nowrap}}
