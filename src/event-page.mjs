@@ -186,7 +186,7 @@ export function pastSection(ev, next) {
         <h2 id="past-title">Past Run</h2>
         <p class="registration-summary">${esc(short)}</p>
         <div class="registration-message">
-          <p>นัดนี้วิ่งกันไปเมื่อ${esc(longDate(c.date))} ${ev.card ? "รายละเอียดและแผนที่ยังเปิดดูได้ในรายละเอียดนัดวันนั้น" : "รายละเอียดและแผนที่ด้านบนยังเปิดดูได้"}</p>
+          <p>นัดนี้วิ่งกันไปเมื่อวัน${esc(longDate(c.date))} ${ev.card ? "รายละเอียดและแผนที่ยังเปิดดูได้ในรายละเอียดนัดวันนั้น" : "รายละเอียดและแผนที่ด้านบนยังเปิดดูได้"}</p>
           ${nextLine}
           ${!next && ev.clubRuns ? `<p class="past-clubs">นัดจากรันคลับในเชียงราย ดูได้ที่ <a href="/events/#others">Local Run Clubs</a></p>` : ""}
           <a class="button" href="${esc(nextHref(next))}">${next ? "ดูรายละเอียด" : "All Runs"}</a>
