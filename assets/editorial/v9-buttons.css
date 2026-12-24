@@ -68,4 +68,4 @@ html body .ft .fsoc a:focus-visible,html body .ft .fnav .h a:focus-visible{outli
 @media (min-width:1024px){html body .fbot{align-items:center}}
 
 /* [Claude] 25 Dec: the map link inside an Events card gets a 44px tap area without moving the line. */
-html body .ev-place a{display:inline-block;padding:12px 6px;margin:-12px -6px;line-height:20px}
+html body .ev-place a{display:inline-block;padding:13px 6px;margin:-13px -6px;line-height:20px;min-height:44px;box-sizing:border-box}
