@@ -11,7 +11,3 @@ html body .hdr.hfx{background:none!important}
 html body .hdr.hfx::after{content:"";position:absolute;inset:0;z-index:-2;pointer-events:none;background-color:var(--hbgc,transparent);background-image:var(--hbgi,none);opacity:calc(1 - var(--hp,0));transition:opacity .12s linear}
 .hdr-space{display:block;height:var(--hdr-h,0px)}
 @media (prefers-reduced-motion:reduce){html body .hdr.hfx::before,html body .hdr.hfx::after{transition:none}}
-/* [Claude] 24 Dec 2026 (แมน "เริ่มรอบข้อ 3", Events/Community points 5, 8, 9): once you scroll, every page shows the same
-   solid bar in the page's own dark or light colour. No see-through glass and no fading band, so nothing under the bar
-   shows through it and card titles are not faded. At the top of the page each page keeps its own look. */
-html body .hdr.hfx::before{inset:0;background:var(--hsolid,#161512);-webkit-backdrop-filter:none;backdrop-filter:none;-webkit-mask-image:none;mask-image:none}
