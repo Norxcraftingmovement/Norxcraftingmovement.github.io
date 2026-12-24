@@ -63,7 +63,8 @@ test("events page: NORX runs stay in #upcoming, other groups go in #others; home
   assert.match(out, /<a href="#others" data-others>Run Clubs<\/a>/);
   assert.match(part(out, "others"), /<p class="others-label">RUNNING TOGETHER<\/p>\s*<h2 id="others-h">Local Run Clubs<\/h2>/);
   assert.match(part(out, "others"), /รวมนัดวิ่งจากรันคลับและคอมมูนิตี้ทั่วเชียงราย ค้นหานัดวิ่งที่ใช่ แล้วออกไปวิ่งด้วยกัน/);
-  assert.match(part(out, "others"), /สอบถามรายละเอียดและเข้าร่วมกิจกรรมกับแต่ละคลับได้โดยตรง/);
+  // 24 Dec 2026 (แมน "ทำตามเอกสาร"): the separate contact line is gone; each card's own button goes to the club.
+  assert.doesNotMatch(part(out, "others"), /others-contact/);
   assert.ok(!/กลุ่มอื่น|NORX ไม่ได้เป็นผู้จัด/.test(out), "no dividing words anywhere on the Events page");
   assert.match(part(out, "others"), /<p class="others-none" hidden>/, "club runs on the page: the empty line is hidden");
   // 24 Dec 2026 (แมน "เริ่มรอบข้อ 3"): with no club runs the section still shows and says so, so "Run Clubs" links land on it.

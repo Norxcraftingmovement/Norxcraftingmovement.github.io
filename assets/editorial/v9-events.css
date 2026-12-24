@@ -89,7 +89,6 @@ body.v9-skin #others[hidden]{display:none}
 body.v9-skin #others .others-label{margin:0 0 8px;font-size:13px;font-weight:700;letter-spacing:.1em;color:rgba(22,21,18,.62)}
 body.v9-skin #others h2{margin:0}
 body.v9-skin #others .others-lead{margin:12px 0 0;max-width:62ch;font-size:17px;line-height:1.65}
-body.v9-skin #others .others-contact{margin:6px 0 0;max-width:62ch;font-size:15px;line-height:1.65;color:rgba(22,21,18,.72)}
 body.v9-skin .others-list{margin-top:6px}
 body.v9-skin .event.other{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:20px 32px;margin:18px 0 0;padding-inline:0}
 body.v9-skin .others-list .event.other+.event.other{margin-top:0;border-top:0}
@@ -134,3 +133,6 @@ body.v9-skin .hero-full .jump{gap:6px 12px}
 body.v9-skin .hero-full .jump a{font-size:13px}
 body.v9-skin #upcoming .ev-none .button{padding-inline:14px;font-size:13px;white-space:nowrap}
 }
+
+/* [Claude] 24 Dec 2026 (แมน "ทำตามเอกสาร"): on a computer the club card's button sits beside its details, not at the far edge. */
+@media (min-width:661px){body.v9-skin .event.other{grid-template-columns:minmax(0,760px) minmax(220px,auto);justify-content:start}}

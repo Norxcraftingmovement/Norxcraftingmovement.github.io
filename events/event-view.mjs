@@ -64,7 +64,7 @@ export function titleFit(title) {
  * from publicPast() in src/event-catalog.mjs: picture, date and kind, name, a short line, and a link to its own page.
  * No sign-up count (signing up is not the same as coming). The first PAST_SHOWN rows show; the rest wait behind a button. */
 export const PAST_SHOWN = 6;
-export const PAST_LEAD = "นัดวิ่งที่ NORX จัดไปแล้ว เรียงจากครั้งล่าสุด";
+export const PAST_LEAD = "นัดวิ่งของ NORX ที่ผ่านมา เรียงจากครั้งล่าสุด";
 export const pastMoreText = (n) => "ดูเพิ่มอีก " + n + " ครั้ง";
 export function pastRow(ev, h, hidden = false) {
   const line = [ev.kind === "trail" ? "Trail" : ev.kind === "road" ? "Road" : "", ev.distanceKm && "ประมาณ " + ev.distanceKm + " กม.", ev.area].filter(Boolean).join(" · ");

@@ -110,7 +110,7 @@ export function renderFieldNotes(html, cards) {
   const keys = new Set(mine.map((m) => m.key));
   const old = items.filter((m) => !keys.has(m[1])).map((m) => ({ date: m[2], html: m[0] }));
   const all = [...mine, ...old].sort((a, b) => b.date.localeCompare(a.date)).slice(0, FIELD_SHOWN);
-  const s = sec.text.replace(rail[0], () => rail[1].replace(/aria-label="[^"]*"/, 'aria-label="กิจกรรมที่ผ่านมา ' + all.length + ' งาน"') + all.map((a) => a.html).join("") + rail[3]);
+  const s = sec.text.replace(rail[0], () => rail[1].replace(/aria-label="[^"]*"/, 'aria-label="นัดวิ่งที่ผ่านมา ' + all.length + ' ครั้ง"') + all.map((a) => a.html).join("") + rail[3]);
   return html.slice(0, sec.start) + s + html.slice(sec.end);
 }
 

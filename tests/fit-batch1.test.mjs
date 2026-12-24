@@ -54,7 +54,7 @@ test("over page: a club's Community Run is never its Next Run; a line points to 
   assert.ok(!html.includes("facebook.com/share/p/test"), "no button to the club's post");
   assert.match(html, /<p class="past-next">ตอนนี้ NORX ยังไม่มีนัดวิ่งครั้งถัดไป<\/p>/);
   assert.match(html, /<p class="past-clubs">นัดจากรันคลับในเชียงราย ดูได้ที่ <a href="\/events\/#others">Local Run Clubs<\/a><\/p>/);
-  assert.match(html, /<a class="button" href="\/events\/">View All Runs<\/a>/);
+  assert.match(html, /<a class="button" href="\/events\/">All Runs<\/a>/);
 });
 
 test("over page: a NORX run after a sooner club run is the Next Run, and no club line", async () => {
@@ -78,7 +78,7 @@ test("over page with its Community card on: the story is on the page (batch 2); 
   await story(t, ev);
   html = await page(t.env, "past-run");
   assert.match(html, /<a class="button" href="\/community\/#run-past-run">ดูรูปทั้งหมดใน Community<\/a>/);
-  assert.match(html, /<a class="button" href="\/events\/">View All Runs<\/a>/);
+  assert.match(html, /<a class="button" href="\/events\/">All Runs<\/a>/);
   for (const w of ["→", "←", "↗", "↓"]) assert.ok(!html.includes(w), "no arrows in the UI");
 });
 

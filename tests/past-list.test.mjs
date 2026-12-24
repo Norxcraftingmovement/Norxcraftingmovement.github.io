@@ -64,7 +64,7 @@ test("renderPast: no past meetups leaves the section exactly as the static page"
 
 test("renderPast: one meetup row with picture, date, kind, line and link; Community button kept", () => {
   const s = past(renderPast(EVENTS, [row(1)]));
-  assert.match(s, /<h2>Past Runs<\/h2><p class="past-lead">นัดวิ่งที่ NORX จัดไปแล้ว เรียงจากครั้งล่าสุด<\/p><div class="past-list">/);
+  assert.match(s, /<h2>Past Runs<\/h2><p class="past-lead">นัดวิ่งของ NORX ที่ผ่านมา เรียงจากครั้งล่าสุด<\/p><div class="past-list">/);
   assert.match(s, /<article class="event past" data-source="back-office" data-slug="run-1"><img class="ev-ph" src="\/media\/events\/e\/run-1\/poster"/);
   assert.match(s, /<p class="meta">อาทิตย์ 20 ธันวาคม 2026 · Group Run<\/p>/);
   assert.match(s, /<h3[^>]*>นัด &lt;1&gt;<\/h3><p class="ev-line">Trail · ประมาณ 12 กม. · เชียงราย<\/p>/);

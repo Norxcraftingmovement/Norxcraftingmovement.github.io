@@ -22,7 +22,7 @@ export function communityCard(ev) {
   const tags = (ev.tags || []).length ? '<ul class="run-facts">' + ev.tags.map((t) => "<li>" + esc(t) + "</li>").join("") + "</ul>" : "";
   const story = ev.story ? "<p>" + esc(ev.story).replace(/\n+/g, "<br>") + "</p>" : "";
   const fb = safeHttps(ev.fbUrl);
-  const link = fb ? '<a class="run-link" href="' + esc(fb) + '" target="_blank" rel="noopener noreferrer">ดูภาพทั้งหมดบน Facebook</a>' : "";
+  const link = fb ? '<a class="run-link" href="' + esc(fb) + '" target="_blank" rel="noopener noreferrer">ดูรูปทั้งหมดบน Facebook</a>' : "";
   // Way back to the meetup's own page (batch 1, 23 Dec 2026): the page and the card now point to each other.
   const page = /^\/events\/[a-z0-9-]+\/$/.test(ev.url || "") ? '<a class="run-link" href="' + esc(ev.url) + '" aria-label="ดูรายละเอียด ' + esc(String(ev.title || "").trim()) + '">ดูรายละเอียด</a>' : "";
   const credit = ev.credit ? '<p class="run-credit">ภาพ: ' + esc(ev.credit) + "</p>" : "";
