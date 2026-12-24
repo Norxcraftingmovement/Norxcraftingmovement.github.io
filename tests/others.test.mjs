@@ -34,12 +34,16 @@ test("catalog: another group's run needs the organiser and a https link to their
   assert.equal(thaiDay(Date.parse("2026-12-20T18:00:00Z")), "2026-12-21", "the check date is the Thai day");
 });
 
-test("card: Local Run Clubs wording (แมน 22 Dec), the club's own name from its data, ไม่ระบุในประกาศ for the rest, links only to the club", () => {
+test("card: Local Run Clubs wording (แมน 22 Dec), the club's own name from its data, short card (แมน 24 Dec), links only to the club", () => {
   const html = otherCard(other(), hs).html;
   for (const word of ["กลุ่มอื่น", "คลับอื่น", "จัดโดย", "ผู้จัด", "NORX ไม่ได้เป็นผู้จัด"]) assert.ok(!html.includes(word), "no " + word);
   assert.match(html, /<p class="meta">COMMUNITY RUN · อาทิตย์ 10 มกราคม 2027<\/p><p class="club">กลุ่มสมมติ<\/p><h3/);
   assert.match(html, /06:30–08:15 น\./); assert.match(html, /<dd>5 กม\.<\/dd>/);
-  assert.equal(html.split(UNKNOWN).length - 1, 2, "fee and surface are not in the post");
+  // 24 Dec 2026 (แมน): only name, club, date and time, distance and meet point; fee, how to join and terrain stay in the club's post.
+  assert.equal(html.split(UNKNOWN).length - 1, 0, "no ไม่ระบุในประกาศ rows for fee, how to join or terrain");
+  for (const label of ["วิธีเข้าร่วม", "ค่าสมัคร", "ประเภท", "ลงทะเบียนผ่าน QR"]) assert.ok(!html.includes(label), "no " + label);
+  assert.match(html, /data-field="time"[\s\S]*data-field="distance"[\s\S]*data-field="place"/);
+  assert.match(otherCard(other({ distanceKm: null }), hs).html, new RegExp('data-field="distance"><dt>ระยะ</dt><dd class="unk">' + UNKNOWN), "a missing date, time, distance or place still says so");
   assert.match(html, /ข้อมูลจากโพสต์ของ กลุ่มสมมติ · ตรวจล่าสุด 21 ธ\.ค\. 2026/);
   assert.match(html, /href="https:\/\/www\.facebook\.com\/example\/posts\/1"[^>]*>ดูรายละเอียดจาก กลุ่มสมมติ</);
   const other2 = otherCard(other({ organizer: "Chiang Rai Morning Runners" }), hs).html;
@@ -61,9 +65,15 @@ test("events page: NORX runs stay in #upcoming, other groups go in #others; home
   assert.match(part(out, "others"), /รวมนัดวิ่งจากรันคลับและคอมมูนิตี้ทั่วเชียงราย ค้นหานัดวิ่งที่ใช่ แล้วออกไปวิ่งด้วยกัน/);
   assert.match(part(out, "others"), /สอบถามรายละเอียดและเข้าร่วมกิจกรรมกับแต่ละคลับได้โดยตรง/);
   assert.ok(!/กลุ่มอื่น|NORX ไม่ได้เป็นผู้จัด/.test(out), "no dividing words anywhere on the Events page");
-  assert.match(renderEvents(EVENTS, [norx], NOW, null), /<a href="#others" data-others hidden>/);
-  assert.match(part(renderEvents(EVENTS, [norx], NOW, null), "others"), /aria-labelledby="others-h" hidden>/, "no other runs: section hidden");
-  assert.match(part(renderEvents(EVENTS, [other()], Date.parse("2027-01-11T09:00:00+07:00"), null), "others"), /hidden>/, "ended run drops off");
+  assert.match(part(out, "others"), /<p class="others-none" hidden>/, "club runs on the page: the empty line is hidden");
+  // 24 Dec 2026 (แมน "เริ่มรอบข้อ 3"): with no club runs the section still shows and says so, so "Run Clubs" links land on it.
+  const none = renderEvents(EVENTS, [norx], NOW, null);
+  assert.match(none, /<a href="#others" data-others>Run Clubs<\/a>/);
+  assert.match(part(none, "others"), /aria-labelledby="others-h">/, "no other runs: section still shows");
+  assert.match(part(none, "others"), /<p class="others-none">ตอนนี้ยังไม่มีนัดวิ่งจากรันคลับในเชียงราย<\/p>/);
+  const ended = part(renderEvents(EVENTS, [other()], Date.parse("2027-01-11T09:00:00+07:00"), null), "others");
+  assert.doesNotMatch(ended, /ทดสอบวิ่งเช้า 5K/, "ended run drops off");
+  assert.match(ended, /<p class="others-none">/);
   // Batch 2 (23 Dec 2026): the homepage shows club runs only in their own Local Run Clubs strip, never as Next Run.
   const home = renderHome(HOME, [other()], NOW, null);
   assert.doesNotMatch(part(home, "next"), /ทดสอบวิ่งเช้า 5K/);

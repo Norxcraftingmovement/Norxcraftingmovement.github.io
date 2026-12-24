@@ -89,7 +89,9 @@ const otherFee = (c) => (c.fee === null || c.fee === undefined ? "" : c.fee ? c.
 const otherKind = (c) => (c.kind === "trail" ? "Trail" : c.kind === "road" ? "Road" : "");
 /** Rows of the card: [field, label, text]. Empty text = the post does not say. */
 export const otherRows = (c) => [["time", "เวลา", otherTime(c)], ["distance", "ระยะ", c.distanceKm ? c.distanceKm + " กม." : ""],
-  ["place", "จุดนัดพบ", [c.place, c.area].filter(Boolean).join(" · ")], ["join", "วิธีเข้าร่วม", c.joinHow], ["fee", "ค่าสมัคร", otherFee(c)], ["kind", "ประเภท", otherKind(c)]];
+  ["place", "จุดนัดพบ", [c.place, c.area].filter(Boolean).join(" · ")]];
+// 24 Dec 2026 (แมน): a club's card says only that the run is on and where; fee, how to join and terrain stay in the
+// club's own post (the button), so the card never shows "ไม่ระบุในประกาศ" for them or goes stale when the club changes them.
 /** "20 ธ.ค. 2026" style check date for the line under the facts. */
 const thaiShort = ["ม.ค.", "ก.พ.", "มี.ค.", "เม.ย.", "พ.ค.", "มิ.ย.", "ก.ค.", "ส.ค.", "ก.ย.", "ต.ค.", "พ.ย.", "ธ.ค."];
 export const checkedDate = (d) => { const [y, m, day] = String(d || "").split("-").map(Number); return y && m ? day + " " + thaiShort[m - 1] + " " + y : ""; };

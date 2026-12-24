@@ -35,8 +35,9 @@ function homeGone(n) {
 function othersPage(list) {
   const sec = document.getElementById("others"), box = sec && sec.querySelector(".others-list"); if (!box) return;
   box.replaceChildren(...list.map((ev) => otherCard(ev, h)));
-  sec.hidden = !list.length;
-  const jump = document.querySelector("a[data-others]"); if (jump) jump.hidden = !list.length;
+  // 24 Dec 2026 (แมน "เริ่มรอบข้อ 3"): the section always shows, so "Run Clubs" links never land on nothing;
+  // with no club runs it says so in one line.
+  const none = sec.querySelector(".others-none"); if (none) none.hidden = !!list.length;
 }
 
 // Homepage strip of club runs under Next Run (batch 2): same cards as the Worker writes, hidden when there are none.

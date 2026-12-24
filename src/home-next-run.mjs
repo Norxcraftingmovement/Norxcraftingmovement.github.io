@@ -159,15 +159,14 @@ export function renderEvents(html, list, now, show) {
   return html.slice(0, sec.start) + s + html.slice(sec.end);
 }
 
-/** Events page #others: runs other Chiang Rai groups organise (layout A, แมน 21 Dec 2026). Hidden while there are none. */
+/** Events page #others: runs other Chiang Rai groups organise (layout A, แมน 21 Dec 2026).
+ *  24 Dec 2026: the section always shows; with no club runs the static line "ตอนนี้ยังไม่มีนัดวิ่ง…" stays, otherwise it is hidden. */
 export function renderOthers(html, others) {
   const sec = section(html, "others");
   if (!sec || !others.length) return html;
   let s = one(sec.text, /<div class="others-list"><\/div>/, () => '<div class="others-list">' + others.map((ev) => otherCard(ev, hs).html).join("") + "</div>");
-  s = s && one(s, /(<section id="others"[^>]*?)\shidden>/, (m, a) => a + ">");
-  if (!s) return html;
-  const out = html.slice(0, sec.start) + s + html.slice(sec.end);
-  return one(out, /<a href="#others" data-others hidden>/, () => '<a href="#others" data-others>') || out;
+  s = s && one(s, /<p class="others-none">/, () => '<p class="others-none" hidden>');
+  return s ? html.slice(0, sec.start) + s + html.slice(sec.end) : html;
 }
 
 /** Events page "กิจกรรมที่ผ่านมา" (#past): meetups from /admin whose day has ended, newest first (แมน, 22 Dec 2026).

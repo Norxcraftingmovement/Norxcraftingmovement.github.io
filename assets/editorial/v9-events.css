@@ -124,3 +124,13 @@ body.v9-skin #upcoming .ev-none .button{min-height:48px}
 /* Desktop type size (แมน 23 Dec 2026): run names on cards no longer fill the screen. Phones keep their sizes. */
 @media (min-width:1024px){body.v9-skin .event.next h3,body.v9-skin .event.other h3{font-size:clamp(28px,2.6vw,38px);line-height:1.1}}
 @media (min-width:661px){body.v9-skin .event.next:not(:has(.ev-ph)){grid-template-columns:minmax(0,1fr) auto}}
+/* [Claude] 24 Dec 2026 (แมน "เริ่มรอบข้อ 3", Events/Community 9 points):
+   - Local Run Clubs always shows; with no club runs it says so in one line.
+   - Small phones: the three jump links fit one row, and the follow-page button fits one line. */
+body.v9-skin #others .others-none{margin:16px 0 0;font-size:17px;line-height:1.6}
+body.v9-skin #others .others-none[hidden]{display:none}
+@media (max-width:374px){
+body.v9-skin .hero-full .jump{gap:6px 12px}
+body.v9-skin .hero-full .jump a{font-size:13px}
+body.v9-skin #upcoming .ev-none .button{padding-inline:14px;font-size:13px;white-space:nowrap}
+}
