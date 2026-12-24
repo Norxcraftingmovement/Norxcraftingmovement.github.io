@@ -92,10 +92,10 @@ export function fieldCard(ev) {
   const n = (ev.photos || []).length, first = ev.photos[0], name = String(ev.title || "").trim();
   const when = [dayMonth(ev.date), ev.area || ev.place].filter(Boolean).join(" · ");
   const facts = (ev.tags || []).join(" · ");
-  const label = [n + " ภาพ", when, name, facts, "ดูรายละเอียด"].filter(Boolean).join(" ");
+  const label = [n + " รูป", when, name, facts, "ดูรายละเอียด"].filter(Boolean).join(" ");
   const wh = first.w && first.h ? ' width="' + first.w + '" height="' + first.h + '"' : ' width="640" height="640"';
   return '<div role="listitem" id="field-' + esc(ev.slug) + '" data-date="' + esc(ev.date) + '"><a class="rc" href="' + esc(ev.url) + '" aria-label="' + esc(label) + '" style="text-decoration:none">'
-    + '<span class="im"><img' + wh + ' loading="lazy" decoding="async" src="' + esc(first.url) + '" alt="" style="' + PHOTO_LOOK + '"><span class="badge">' + n + ' ภาพ</span></span> '
+    + '<span class="im"><img' + wh + ' loading="lazy" decoding="async" src="' + esc(first.url) + '" alt="" style="' + PHOTO_LOOK + '"><span class="badge">' + n + ' รูป</span></span> '
     + '<span class="d">' + esc(when) + '</span> <span class="t">' + esc(name) + "</span>" + (facts ? ' <span class="f">' + esc(facts) + "</span>" : "") + "</a></div>";
 }
 export function renderFieldNotes(html, cards) {
