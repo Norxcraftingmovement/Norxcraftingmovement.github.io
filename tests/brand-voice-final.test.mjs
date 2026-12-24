@@ -12,7 +12,11 @@ const PAGES = ["index.html", "events/index.html", "community/index.html", "story
 test("menu and footer: the same Events ways on every page, วิธีสั่งซื้อ everywhere (MOVE KIDS page left as it is)", () => {
   for (const p of PAGES) {
     const s = read(p), foot = s.slice(s.indexOf('<nav class="fnav"'));
-    assert.match(foot, /<a href="\/events\/#upcoming" data-internal>Upcoming Runs<\/a><\/li><li><a href="\/events\/#others" data-internal>Run Clubs<\/a><\/li><li><a href="\/events\/#past" data-internal>Past Runs<\/a><\/li><li><a href="\/events\/" data-internal>All Runs<\/a>/, p + " footer");
+    assert.match(foot, /<a href="\/events\/#upcoming" data-internal>Upcoming Runs<\/a><\/li><li><a href="\/events\/#others" data-internal>Run Clubs<\/a><\/li><li><a href="\/events\/#past" data-internal>Past Runs<\/a><\/li><\/ul>/, p + " footer");
+    assert.match(foot, /<p class="h"><a href="\/events\/" data-internal>Events<\/a><\/p>/, p + " footer group name opens Events");
+    const nav = foot.slice(0, foot.indexOf("</nav>"));
+    assert.doesNotMatch(nav, /ตะกร้า|Facebook|Instagram|ทักแชท|All Runs/, p + " footer groups hold only the menu's links");
+    assert.match(foot, /<p class="fsoc"><a href="[^"]+" target="_blank" rel="noopener noreferrer">Facebook<\/a><a href="https:\/\/www.instagram.com\/norx.craftingmovement\/" target="_blank" rel="noopener noreferrer">Instagram<\/a><a href="https:\/\/www.tiktok.com\/@norx.craftingmovement" target="_blank" rel="noopener noreferrer">TikTok<\/a><\/p>/, p + " social row");
     assert.match(s, /<div class="msub"><a href="\/events\/#upcoming" data-internal>Upcoming Runs<\/a><a href="\/events\/#others" data-internal>Run Clubs<\/a><a href="\/events\/#past" data-internal>Past Runs<\/a><\/div>/, p + " menu");
     assert.doesNotMatch(s, /วิธีสั่งซื้อและจัดส่ง/, p);
   }

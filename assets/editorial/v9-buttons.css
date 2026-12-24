@@ -56,3 +56,16 @@ html body main .detail .near-show{min-height:var(--btn-md);margin-top:var(--act-
 /* A club card: the main button and the club page link are one group, one step apart. */
 body.v9-skin .event.other .acts{gap:8px}
 body.v9-skin .event .acts,body.v9-skin .event>.button{margin-top:var(--act-card)}
+
+/* [Claude] 25 Dec: footer groups match the menu. Group names are links; the social row sits on the bottom line. */
+html body .ft .fnav .h a{display:inline-flex;align-items:center;min-height:44px;color:#CFC9BC;font-size:14px;font-weight:700;letter-spacing:.02em;text-decoration:none}
+html body .ft .fnav .h a:hover{color:#EEEAE1;text-decoration:underline;text-underline-offset:4px}
+html body .ft .fnav ul{margin-top:0}
+html body .ft .fsoc{display:flex;gap:24px;margin:0}
+html body .ft .fsoc a{display:inline-flex;align-items:center;min-height:44px;color:#EEEAE1;font-size:14px;font-weight:700;text-decoration:underline;text-underline-offset:4px;touch-action:manipulation}
+html body .ft .fsoc a:focus-visible,html body .ft .fnav .h a:focus-visible{outline:2px solid #EEEAE1;outline-offset:3px}
+@media (max-width:1023.98px){html body .fbot{flex-wrap:wrap;row-gap:16px}html body .ft .fsoc{order:-1;width:100%}}
+@media (min-width:1024px){html body .fbot{align-items:center}}
+
+/* [Claude] 25 Dec: the map link inside an Events card gets a 44px tap area without moving the line. */
+html body .ev-place a{display:inline-block;padding:12px 6px;margin:-12px -6px;line-height:20px}
