@@ -69,3 +69,8 @@ html body .ft .fsoc a:focus-visible,html body .ft .fnav .h a:focus-visible{outli
 
 /* [Claude] 25 Dec: the map link inside an Events card gets a 44px tap area without moving the line. */
 html body .ev-place a{display:inline-block;padding:13px 6px;margin:-13px -6px;line-height:20px;min-height:44px;box-sizing:border-box}
+/* [Claude] 25 Dec: social links as icons (44px tap area, one colour) */
+html body .ft .fsoc{gap:12px}
+html body .ft .fsoc a{width:44px;height:44px;min-height:44px;justify-content:center;border:1px solid #4A4740;border-radius:999px;text-decoration:none;color:#EEEAE1}
+html body .ft .fsoc a:hover{background:#EEEAE1;color:#161512;border-color:#EEEAE1}
+html body .ft .fsoc svg{display:block;width:20px;height:20px}

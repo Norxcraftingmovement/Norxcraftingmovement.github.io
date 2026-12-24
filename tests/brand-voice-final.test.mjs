@@ -16,7 +16,9 @@ test("menu and footer: the same Events ways on every page, วิธีสั่
     assert.match(foot, /<p class="h"><a href="\/events\/" data-internal>Events<\/a><\/p>/, p + " footer group name opens Events");
     const nav = foot.slice(0, foot.indexOf("</nav>"));
     assert.doesNotMatch(nav, /ตะกร้า|Facebook|Instagram|ทักแชท|All Runs/, p + " footer groups hold only the menu's links");
-    assert.match(foot, /<p class="fsoc"><a href="[^"]+" target="_blank" rel="noopener noreferrer">Facebook<\/a><a href="https:\/\/www.instagram.com\/norx.craftingmovement\/" target="_blank" rel="noopener noreferrer">Instagram<\/a><a href="https:\/\/www.tiktok.com\/@norx.craftingmovement" target="_blank" rel="noopener noreferrer">TikTok<\/a><\/p>/, p + " social row");
+    const soc = foot.slice(foot.indexOf('<p class="fsoc">'), foot.indexOf("</p>", foot.indexOf('<p class="fsoc">')));
+    for (const [n, u] of [["Facebook", "facebook.com"], ["Instagram", "instagram.com/norx.craftingmovement/"], ["TikTok", "tiktok.com/@norx.craftingmovement"]]) assert.ok((soc.includes(u) || (n === "Facebook" && soc.includes("${PAGE_FB}"))) && soc.includes('aria-label="NORX บน ' + n + '"'), p + " social icon " + n);
+    assert.ok((soc.match(/<svg /g) || []).length === 3, p + " three icons");
     assert.match(s, /<div class="msub"><a href="\/events\/#upcoming" data-internal>Upcoming Runs<\/a><a href="\/events\/#others" data-internal>Run Clubs<\/a><a href="\/events\/#past" data-internal>Past Runs<\/a><\/div>/, p + " menu");
     assert.doesNotMatch(s, /วิธีสั่งซื้อและจัดส่ง/, p);
   }
