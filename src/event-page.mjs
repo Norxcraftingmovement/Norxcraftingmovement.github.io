@@ -320,7 +320,7 @@ ${P ? practiceForm(c) : `          <p class="form-intro">ช่องที่�
   <link rel="canonical" href="${esc(url)}">
   <link rel="stylesheet" href="/events/events.css">
   <link rel="stylesheet" href="/events/event-page.css">
-  <link rel="preload" href="/assets/fonts/Arimo-Bold-latin.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="/assets/editorial/v9-shell.css"><link rel="stylesheet" href="/assets/editorial/v9-header.css"><script src="/assets/editorial/v9-header.js" defer></script>
+  <link rel="preload" href="/assets/fonts/Arimo-Bold-latin.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="/assets/editorial/v9-shell.css"><link rel="stylesheet" href="/assets/editorial/v9-header.css"><link rel="stylesheet" href="/assets/editorial/v9-buttons.css"><script src="/assets/editorial/v9-header.js" defer></script>
   <script type="application/ld+json">${JSON.stringify(ld).replace(/</g, "\\u003c")}</script>
 </head>
 <body class="v9-skin">
