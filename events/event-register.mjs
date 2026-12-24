@@ -45,7 +45,7 @@ function showOpen(s) {
 function showPast() {
   showClosed("Past Run", "ดูนัดวิ่งครั้งต่อไปได้ที่หน้า Events");
   const link = closed.querySelector("a");
-  if (link) { link.href = "/events/"; link.removeAttribute("target"); link.removeAttribute("rel"); link.textContent = "View All Runs"; }
+  if (link) { link.href = "/events/"; link.removeAttribute("target"); link.removeAttribute("rel"); link.textContent = "All Runs"; }
   const head = document.querySelector(".detail-head");
   head?.querySelector(".reg-count")?.remove();
   const state = head?.querySelector(".reg-state"), see = head?.querySelector('a.button[href="#register"]');
@@ -86,7 +86,7 @@ form.addEventListener("submit", async (event) => {
       const h = success.querySelector("h3"); if (res.test) h.textContent = practice ? "ทดสอบลงชื่อสำเร็จ!" : "ทดสอบลงทะเบียนสำเร็จ!"; h.focus();
       return;
     }
-    if (res.error === "FULL") { showClosed("เต็มแล้ว", "เต็มแล้ว ติดตามกิจกรรมครั้งต่อไปได้ที่เพจ NORX"); notice("ขออภัย ตอนนี้ผู้เข้าร่วมเต็มแล้ว ข้อมูลที่กรอกยังอยู่ แต่ไม่สามารถส่งได้"); }
+    if (res.error === "FULL") { showClosed("เต็มแล้ว", "เต็มแล้ว ติดตามนัดวิ่งครั้งต่อไปได้ที่เพจ NORX"); notice("ขออภัย ตอนนี้ผู้เข้าร่วมเต็มแล้ว ข้อมูลที่กรอกยังอยู่ แต่ไม่สามารถส่งได้"); }
     else if (res.error === "CLOSED" || res.error === "PREVIEW") { showClosed(W.closed); notice("ตอนนี้" + W.closed + " ข้อมูลที่กรอกยังอยู่ แต่ไม่สามารถส่งได้"); }
     else if (r.status === 429) notice("ส่งถี่เกินไป รอสักหนึ่งนาทีแล้วลองส่งอีกครั้ง");
     else if (r.status === 400) notice(practice ? "กรุณาตรวจสอบข้อมูลและทำเครื่องหมายรับทราบในส่วนก่อนออกวิ่ง" : "กรุณาตรวจข้อมูลที่กรอก และทำเครื่องหมายรับทราบทั้ง 2 ข้อ");
@@ -103,7 +103,7 @@ try {
   const s = await r.json();
   if (r.ok && s.open === true) showOpen(s);
   else if (s.reason === "PAST") showPast();
-  else if (s.reason === "FULL") showClosed("เต็มแล้ว", "เต็มแล้ว ติดตามกิจกรรมครั้งต่อไปได้ที่เพจ NORX");
+  else if (s.reason === "FULL") showClosed("เต็มแล้ว", "เต็มแล้ว ติดตามนัดวิ่งครั้งต่อไปได้ที่เพจ NORX");
   else if (s.reason === "PREVIEW") showClosed("หน้าทดลอง ยังไม่" + W.word + "จริง", "หน้านี้เป็นหน้าทดลองของทีมงาน ฟอร์มจริงอยู่บน norxcraftingmovement.com");
   else showClosed(W.closedNow);
 } catch { showClosed("ตรวจสอบการ" + W.word + "ไม่ได้ในขณะนี้"); }

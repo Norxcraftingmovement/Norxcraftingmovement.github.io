@@ -133,7 +133,7 @@ test("card markup matches the hand-written cards (MAE MON MOVEMENT 17K) and esca
     fbUrl: "https://www.facebook.com/share/p/x/", credit: "ทีม & เพื่อน", photos: [{ url: "/media/events/e/run-x/p/" + pid(1), alt: "", w: 1200, h: 1500 }, { url: "/p2", alt: "รูปสอง", w: null, h: null }] });
   assert.match(html, /^<article class="run" id="run-run-x" data-from="admin"><div class="run-info"><span class="mono">20 <span class="th0">ธ<\/span>\.<span class="th0">ค<\/span>\. 2026 · <span class="th0">เมืองเชียงราย<\/span><\/span><h3>RUN &lt;X&gt; 12K\.<\/h3>/);
   assert.match(html, /<ul class="run-facts"><li>12K<\/li><li>Trail<\/li><\/ul><p>เส้นทาง &lt;b&gt;ดี&lt;\/b&gt;<br>สนุก<\/p>/);
-  assert.match(html, /<a class="run-link" href="https:\/\/www\.facebook\.com\/share\/p\/x\/" target="_blank" rel="noopener noreferrer">ดูภาพทั้งหมดบน Facebook<\/a><p class="run-credit">ภาพ: ทีม &amp; เพื่อน<\/p>/);
+  assert.match(html, /<a class="run-link" href="https:\/\/www\.facebook\.com\/share\/p\/x\/" target="_blank" rel="noopener noreferrer">ดูรูปทั้งหมดบน Facebook<\/a><p class="run-credit">ภาพ: ทีม &amp; เพื่อน<\/p>/);
   assert.match(html, /<div class="run-gallery n2" tabindex="0" role="group" aria-label="ภาพจากงาน RUN &lt;X&gt; 12K">/);
   assert.match(html, /<figure><a class="zoom" href="\/media\/events\/e\/run-x\/p\/a+1" aria-label="ดูภาพเต็ม: ภาพจาก RUN &lt;X&gt; 12K รูปที่ 1"><img src="[^"]+" sizes="\(max-width:660px\) 78vw, 33vw" width="1200" height="1500"/);
   assert.match(html, /aria-label="ดูภาพเต็ม: รูปสอง"><img src="\/p2" sizes="\(max-width:660px\) 78vw, 33vw" alt="รูปสอง"/);

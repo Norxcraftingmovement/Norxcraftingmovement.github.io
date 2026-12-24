@@ -92,10 +92,10 @@ export function fieldCard(ev) {
   const n = (ev.photos || []).length, first = ev.photos[0], name = String(ev.title || "").trim();
   const when = [dayMonth(ev.date), ev.area || ev.place].filter(Boolean).join(" · ");
   const facts = (ev.tags || []).join(" · ");
-  const label = [n + " ภาพ", when, name, facts, "ดูรายละเอียด"].filter(Boolean).join(" ");
+  const label = [n + " รูป", when, name, facts, "ดูรายละเอียด"].filter(Boolean).join(" ");
   const wh = first.w && first.h ? ' width="' + first.w + '" height="' + first.h + '"' : ' width="640" height="640"';
   return '<div role="listitem" id="field-' + esc(ev.slug) + '" data-date="' + esc(ev.date) + '"><a class="rc" href="' + esc(ev.url) + '" aria-label="' + esc(label) + '" style="text-decoration:none">'
-    + '<span class="im"><img' + wh + ' loading="lazy" decoding="async" src="' + esc(first.url) + '" alt="" style="' + PHOTO_LOOK + '"><span class="badge">' + n + ' ภาพ</span></span> '
+    + '<span class="im"><img' + wh + ' loading="lazy" decoding="async" src="' + esc(first.url) + '" alt="" style="' + PHOTO_LOOK + '"><span class="badge">' + n + ' รูป</span></span> '
     + '<span class="d">' + esc(when) + '</span> <span class="t">' + esc(name) + "</span>" + (facts ? ' <span class="f">' + esc(facts) + "</span>" : "") + "</a></div>";
 }
 export function renderFieldNotes(html, cards) {
@@ -110,7 +110,7 @@ export function renderFieldNotes(html, cards) {
   const keys = new Set(mine.map((m) => m.key));
   const old = items.filter((m) => !keys.has(m[1])).map((m) => ({ date: m[2], html: m[0] }));
   const all = [...mine, ...old].sort((a, b) => b.date.localeCompare(a.date)).slice(0, FIELD_SHOWN);
-  const s = sec.text.replace(rail[0], () => rail[1].replace(/aria-label="[^"]*"/, 'aria-label="กิจกรรมที่ผ่านมา ' + all.length + ' งาน"') + all.map((a) => a.html).join("") + rail[3]);
+  const s = sec.text.replace(rail[0], () => rail[1].replace(/aria-label="[^"]*"/, 'aria-label="นัดวิ่งที่ผ่านมา ' + all.length + ' ครั้ง"') + all.map((a) => a.html).join("") + rail[3]);
   return html.slice(0, sec.start) + s + html.slice(sec.end);
 }
 
@@ -159,15 +159,14 @@ export function renderEvents(html, list, now, show) {
   return html.slice(0, sec.start) + s + html.slice(sec.end);
 }
 
-/** Events page #others: runs other Chiang Rai groups organise (layout A, แมน 21 Dec 2026). Hidden while there are none. */
+/** Events page #others: runs other Chiang Rai groups organise (layout A, แมน 21 Dec 2026).
+ *  24 Dec 2026: the section always shows; with no club runs the static line "ตอนนี้ยังไม่มีนัดวิ่ง…" stays, otherwise it is hidden. */
 export function renderOthers(html, others) {
   const sec = section(html, "others");
   if (!sec || !others.length) return html;
   let s = one(sec.text, /<div class="others-list"><\/div>/, () => '<div class="others-list">' + others.map((ev) => otherCard(ev, hs).html).join("") + "</div>");
-  s = s && one(s, /(<section id="others"[^>]*?)\shidden>/, (m, a) => a + ">");
-  if (!s) return html;
-  const out = html.slice(0, sec.start) + s + html.slice(sec.end);
-  return one(out, /<a href="#others" data-others hidden>/, () => '<a href="#others" data-others>') || out;
+  s = s && one(s, /<p class="others-none">/, () => '<p class="others-none" hidden>');
+  return s ? html.slice(0, sec.start) + s + html.slice(sec.end) : html;
 }
 
 /** Events page "กิจกรรมที่ผ่านมา" (#past): meetups from /admin whose day has ended, newest first (แมน, 22 Dec 2026).

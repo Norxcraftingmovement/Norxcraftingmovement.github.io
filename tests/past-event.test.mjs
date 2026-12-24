@@ -68,7 +68,7 @@ test("a page that is over: no sign-up form, button or 'wait for sign-ups' words;
   assert.match(html, />เปิดแผนที่</); assert.match(html, /href="https:\/\/maps\.app\.goo\.gl\/test"/);
   assert.match(html, /เข้าห้องพูดคุย/);
   assert.match(html, /<dt>จุดนัดพบ<\/dt><dd>จุดนัดสมมติ · เมืองเชียงราย<\/dd>/);
-  assert.match(html, /<a class="button" href="\/events\/">View All Runs<\/a>/, "no next meetup in the list: open the Events page");
+  assert.match(html, /<a class="button" href="\/events\/">All Runs<\/a>/, "no next meetup in the list: open the Events page");
 });
 
 test("the way to the next meetup: the soonest one still on the Events list", async () => {
@@ -101,7 +101,7 @@ test("meetups not over yet keep the same page, and the Events list rule is the s
   await make(db, { slug: "closed-run", type: "event", fee: 100 }, { open: false });
   for (const slug of ["open-run", "closed-run"]) {
     const html = await page(env, slug);
-    assert.doesNotMatch(html, />Past Run<|View All Runs|past-run/, slug);
+    assert.doesNotMatch(html, />Past Run<|class="button" href="\/events\/">All Runs|past-run/, slug);
     assert.match(html, /<section class="section registration" id="register"/, slug);
     assert.match(html, /event-register\.mjs/, slug);
     assert.notEqual((await state(env, slug)).reason, "PAST");

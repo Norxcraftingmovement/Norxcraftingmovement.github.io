@@ -12,8 +12,8 @@ const PAGES = ["index.html", "events/index.html", "community/index.html", "story
 test("menu and footer: the same Events ways on every page, วิธีสั่งซื้อ everywhere (MOVE KIDS page left as it is)", () => {
   for (const p of PAGES) {
     const s = read(p), foot = s.slice(s.indexOf('<nav class="fnav"'));
-    assert.match(foot, /<a href="\/events\/#upcoming" data-internal>Upcoming Runs<\/a><\/li><li><a href="\/events\/#past" data-internal>Past Runs<\/a><\/li><li><a href="\/events\/" data-internal>All Runs<\/a>/, p + " footer");
-    assert.match(s, /<div class="msub"><a href="\/events\/#upcoming" data-internal>Upcoming Runs<\/a><a href="\/events\/#past" data-internal>Past Runs<\/a><\/div>/, p + " menu");
+    assert.match(foot, /<a href="\/events\/#upcoming" data-internal>Upcoming Runs<\/a><\/li><li><a href="\/events\/#others" data-internal>Run Clubs<\/a><\/li><li><a href="\/events\/#past" data-internal>Past Runs<\/a><\/li><li><a href="\/events\/" data-internal>All Runs<\/a>/, p + " footer");
+    assert.match(s, /<div class="msub"><a href="\/events\/#upcoming" data-internal>Upcoming Runs<\/a><a href="\/events\/#others" data-internal>Run Clubs<\/a><a href="\/events\/#past" data-internal>Past Runs<\/a><\/div>/, p + " menu");
     assert.doesNotMatch(s, /วิธีสั่งซื้อและจัดส่ง/, p);
   }
   assert.match(read("events/index.html"), /id="past"/, "the Past Runs link has a place to land");
@@ -25,8 +25,8 @@ test("homepage: Next Run words, no Next Run button on the photo when NORX has no
   assert.match(s, /\.fl:has\(#next\.is-empty\) \.fh \.go\{display:none\}/);
   const none = s.slice(s.indexOf('<div class="fn-none'), s.indexOf("</section>", s.indexOf('<div class="fn-none')));
   assert.match(none, /ตอนนี้ NORX ยังไม่มีนัดวิ่งครั้งถัดไป/);
-  assert.match(none, /ติดตามกิจกรรมครั้งต่อไปที่เพจ NORX/); assert.match(none, />View All Runs</);
-  assert.match(s, /<a class="arrow" href="\/events\/" data-internal>All Runs<\/a>/, "All Runs shortcut stays");
+  assert.match(none, /ติดตามนัดวิ่งครั้งต่อไปที่เพจ NORX/); assert.match(none, /data-internal>All Runs</);
+  assert.match(s, /<nav class="jump" aria-label="ทางลัด"><a class="arrow" href="#shop">Shop<\/a><a class="arrow" href="\/events\/" data-internal>Events<\/a><a class="arrow" href="\/community\/" data-internal>Community<\/a><a class="arrow" href="\/story\/" data-internal>About<\/a>/, "shortcuts use the menu's own names (แมน 24 Dec)");
   assert.doesNotMatch(s, /เร็ว ?ๆ ?นี้/);
 });
 
@@ -52,7 +52,7 @@ test("Event: details and sign-up words; full, closed and over states say what is
   assert.doesNotMatch(html, /วันจัด|เปิดแผนที่จุดนัด|ดูการรับสมัคร|เลขสมัคร</);
   assert.match(renderEventPage(ev({}, { open: false })), /<dd>ปิดรับสมัครแล้ว<\/dd>/);
   assert.match(renderEventPage(ev({}, { open: false, full: true })), /<dd>เต็มแล้ว<\/dd>/);
-  assert.match(renderEventPage({ ...ev(), past: true }), /กิจกรรมนี้จัดขึ้นเมื่อ/);
+  assert.match(renderEventPage({ ...ev(), past: true }), /นัดนี้วิ่งกันไปเมื่อ/);
   assert.match(renderEventPage({ ...ev(), past: true }), /ตอนนี้ NORX ยังไม่มีนัดวิ่งครั้งถัดไป/);
   const h = (tag, attrs, ...kids) => tag + ":" + kids.flat().filter((k) => k !== null).join("|");
   assert.match(card(ev({ type: "practice" }, { open: false }), h), /ปิดลงชื่อแล้ว/);
@@ -65,5 +65,5 @@ test("Community: Woven Stride, NORX × JONGDEE, new lead; sections and สัน
   const s = read("community/index.html");
   assert.match(s, /เปิดตัวเสื้อ Woven Stride ที่งานนี้/); assert.match(s, /NORX × JONGDEE/); assert.match(s, /เรื่องราวจากวันที่เราออกไปวิ่งด้วยกัน/);
   assert.doesNotMatch(s, /WOVEN STRIDES|NORX w\/ JONGDEE|ชวนทุกคนออกมาวิ่งด้วยกันในเชียงราย/);
-  for (const w of ["Runs We Hosted", "On the Trail", "Behind the Run", "Training Session", 'id="san-king-ka-36k"']) assert.ok(s.includes(w), w);
+  for (const w of ["Our Runs", "On the Trail", "Behind the Run", "Training Session", 'id="san-king-ka-36k"']) assert.ok(s.includes(w), w);
 });

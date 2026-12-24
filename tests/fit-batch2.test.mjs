@@ -97,9 +97,9 @@ test("homepage Field notes: Community cards from /admin and the hand-written one
   const ids = [...rail.matchAll(/<div role="listitem" id="([^"]+)"/g)].map((m) => m[1]);
   assert.deepEqual(ids, ["field-run-new", "field-run-old", "mae-mon-17k", "teaw-waed-thoeng-ep5", "sunday-coffee-run"]);
   assert.match(rail, /<a class="rc" href="\/events\/run-new\/"[^>]*><span class="im"><img width="800" height="1000"[^>]*src="\/media\/events\/e\/run-new\/p\//);
-  assert.match(rail, /<span class="badge">2 ภาพ<\/span>/);
+  assert.match(rail, /<span class="badge">2 รูป<\/span>/);
   assert.match(rail, /<span class="d">20 ธ.ค. · เมืองเชียงราย<\/span>/);
-  assert.match(out, /aria-label="กิจกรรมที่ผ่านมา 5 งาน"/);
+  assert.match(out, /aria-label="นัดวิ่งที่ผ่านมา 5 ครั้ง"/);
   assert.equal(renderFieldNotes(HOME, []), HOME, "no cards: static rail as it is");
   assert.match(HOME, /<a class="lnk" href="\/community\/" data-internal>ดูรูปทั้งหมดใน Community<\/a>/);
   NO_ARROWS(out);
@@ -129,8 +129,8 @@ test("Events: Upcoming Runs heading always shows; first-time box moved under Pas
 
 test("Community: big heading COMMUNITY., a RUNS WE HOSTED heading the jump lands on, cards right under it", () => {
   assert.match(COMMUNITY, /<h1>COMMUNITY\.<\/h1>/);
-  assert.match(COMMUNITY, /<div class="raced-head hosted-head" id="hosted"[^>]*><span class="mono">RUNS WE HOSTED<\/span>/);
-  assert.match(COMMUNITY, /<a href="#hosted">Runs We Hosted<\/a>/);
+  assert.match(COMMUNITY, /<div class="raced-head hosted-head" id="hosted"[^>]*><span class="mono">OUR RUNS<\/span><h3>นัดวิ่งของ NORX<\/h3>/);
+  assert.match(COMMUNITY, /<a href="#hosted">Our Runs<\/a>/);
   assert.match(COMMUNITY, /<ul class="run-facts"><li>Coffee Run<\/li><\/ul>/, "Sunday Coffee Run label (แมน 23 Dec 2026)");
   const out = renderCommunity(COMMUNITY, [{ slug: "run-z", url: "/events/run-z/", title: "RUN Z", date: "2027-01-10", story: "s", photos: [{ url: "/p" }] }]);
   const head = out.indexOf('id="hosted"'), mine = out.indexOf('id="run-run-z"');

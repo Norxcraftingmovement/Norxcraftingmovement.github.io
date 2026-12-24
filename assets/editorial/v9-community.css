@@ -106,3 +106,13 @@ body.v9-skin .hero-full h1{font-size:clamp(56px,6vw,104px);white-space:nowrap}
 body.v9-skin .community .hosted-head{margin-top:0;padding-top:24px;border-top:0}
 @media (max-width:660px){body.v9-skin .community-page .hero-full h1{font-size:13vw}}
 @media (min-width:1024px){body.v9-skin .community .run h3{font-size:clamp(28px,2.2vw,36px);line-height:1.05}}
+/* [Claude] 24 Dec 2026 (แมน "เริ่มรอบข้อ 3", Events/Community 9 points):
+   - Small phones: the three jump links fit one row.
+   - Phones: a deeper dark band under the intro, so the words never sit on people's faces. */
+@media (max-width:374px){
+body.v9-skin .hero-full .jump{gap:6px 10px}
+body.v9-skin .hero-full .jump a{font-size:12px}
+}
+@media (max-width:660px){
+body.v9-skin .hero-full::after{background:linear-gradient(to bottom,rgba(18,17,15,.85) 0%,rgba(18,17,15,.55) 38%,rgba(18,17,15,0) 50%,rgba(18,17,15,.2) 58%,rgba(18,17,15,.92) 80%,rgba(18,17,15,.95) 100%)}
+}
