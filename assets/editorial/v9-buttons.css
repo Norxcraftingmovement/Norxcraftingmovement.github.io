@@ -78,3 +78,5 @@ html body .ft .ffollow{grid-column:1/-1}
 html body .ft .ffollow .h{display:flex;align-items:center;min-height:44px;font-size:14px;font-weight:700;letter-spacing:.02em;color:#CFC9BC}
 html body .ft .ffollow .fsoc{margin-top:0;display:flex;flex-wrap:wrap;gap:12px}
 @media (min-width:1024px){html body .ft .grid>nav.fnav{grid-template-columns:repeat(4,minmax(0,1fr)) max-content;max-width:1200px}html body .ft .ffollow{grid-column:auto}html body .ft .ffollow .fsoc{flex-wrap:nowrap}}
+/* Phones: the closing part of the footer sits in the middle (แมน 25 ธ.ค.: ทำไมไม่จัดให้มันอยู่กลาง) — Follow, then logo, then tagline; link groups stay in two columns */
+@media (max-width:1023.98px){html body .ft .ffollow{text-align:center;margin-top:8px}html body .ft .ffollow .h,html body .ft .ffollow .fsoc{justify-content:center}html body .fbot{flex-direction:column;align-items:center;gap:12px;text-align:center}html body .fbot img{object-position:center}html body .fbot p{text-align:center}}
