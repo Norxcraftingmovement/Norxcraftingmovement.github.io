@@ -23,3 +23,9 @@
 .pl-actions{margin-top:10px}.pl-actions button{min-height:44px}
 .pl-empty{margin:14px 0 0;padding:14px;background:#f6f4ef;border:1px dashed var(--line)}
 .pl-how ul{margin:8px 0 0;padding-left:20px}.pl-how li{margin:6px 0}
+
+/* หลังบ้านแบบเรียบ (25 ธ.ค. 2026): how-to folded */
+.pl-how{margin-top:16px;border-top:1px solid var(--line)}
+.pl-how>summary{list-style:none;display:flex;align-items:center;min-height:52px;font-weight:700;cursor:pointer}
+.pl-how>summary::-webkit-details-marker{display:none}
+.pl-how>summary:focus-visible{outline:2px solid var(--earth);outline-offset:2px}

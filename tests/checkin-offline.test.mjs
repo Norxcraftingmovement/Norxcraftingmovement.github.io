@@ -85,7 +85,7 @@ function phone({ fetch, local, cache, sw }) {
     document, localStorage: local, caches: cache.api, fetch, console, URL, URLSearchParams, AbortController, DOMException, JSON, Math, Date, Map, Set, Promise, Array, Object, String, Number, Uint8Array, crypto,
     location: { search: "?e=practice-run", pathname: "/admin/checkin/", href: origin + "/admin/checkin/?e=practice-run", origin },
     navigator: { vibrate: () => true, serviceWorker: sw },
-    performance: { getEntriesByType: () => [{ name: origin + "/admin/checkin/assets/checkin.css?v=checkin-9" }, { name: origin + "/api/admin/checkin/e/practice-run" }] },
+    performance: { getEntriesByType: () => [{ name: origin + "/admin/checkin/assets/checkin.css?v=checkin-10" }, { name: origin + "/api/admin/checkin/e/practice-run" }] },
     isSecureContext: true, scrollTo: () => {}, print: () => {},
     setTimeout: (f, ms) => { if (ms >= 5000) { timers.push(f); return timers.length; } return setTimeout(f, ms); }, clearTimeout: (t) => { if (typeof t !== "number") clearTimeout(t); }, setInterval: () => 0,
     addEventListener: (k, f) => { (handlers[k] ||= []).push(f); },
@@ -116,7 +116,7 @@ test("prepare once with signal, then the page opens and ticks with no signal at 
   const saved = JSON.parse(local.getItem("norx-checkin-roster-v1:practice-run"));
   assert.equal(saved.data.rows.length, 3); assert.equal(saved.data.title, "นัดซ้อมสมมติ");
   assert.ok(cache.caches.get("norx-checkin-offline-v1").has("/admin/checkin/?e=practice-run"), "the page itself is kept");
-  assert.ok(cache.caches.get("norx-checkin-offline-v1").has("/admin/checkin/assets/checkin.css?v=checkin-9"), "its files are kept");
+  assert.ok(cache.caches.get("norx-checkin-offline-v1").has("/admin/checkin/assets/checkin.css?v=checkin-10"), "its files are kept");
   assert.ok(![...cache.caches.get("norx-checkin-offline-v1").keys()].some((k) => k.startsWith("/api/")), "names never go in the page cache");
   assert.match(p.$("ci-off-text").textContent, /พร้อมใช้ออฟไลน์แล้ว/);
   assert.match(p.$("ci-off-text").textContent, /รายชื่อ ณ/);
