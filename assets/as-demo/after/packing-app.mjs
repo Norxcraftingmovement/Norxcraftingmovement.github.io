@@ -91,7 +91,7 @@ function drawSheet() {
   $("sheetDone").onclick = async () => {
     const picked = [...ul.querySelectorAll("input:checked")].map((i) => i.value); if (!picked.length) return;
     $("sheetDone").disabled = true;
-    try { await setPacked(picked, true); showUndo("แพ็กแล้ว " + picked.length + " ออเดอร์", picked); if (picked.length === left.length) sheetStore.save(null); draw(); await redrawBar(); }
+    try { await setPacked(picked, true); showUndo("แพ็กแล้ว " + picked.length + " ออเดอร์", picked); sheetStore.save(null); draw(); // the sheet is done; unfinished ones stay in รอแพ็ก await redrawBar(); }
     catch (e) { notice($("notice"), e.userMessage || "บันทึกแพ็กแล้วไม่ได้", true); $("sheetDone").disabled = false; }
   };
   $("sheetClose").onclick = () => { sheetStore.save(null); box.hidden = true; };
@@ -135,7 +135,7 @@ $("print").onclick = () => {
   if (cantPrint()) { $("printHint").textContent = "พิมพ์จากแอปนี้ไม่ได้ เปิดใน Safari หรือ Chrome หรือบนคอม แล้วกดอีกครั้ง"; $("printHint").classList.add("print-warn"); return; }
   const list = waiting(); if (!list.length) return;
   sheetStore.save({ at: Date.now(), orderNos: list.map((o) => o.orderNo) }); // the "packed as printed" tap afterwards
-  window.print(); drawSheet();
+  window.print(); drawSheet(); $("sheet").scrollIntoView({ block: "start", behavior: "smooth" });
 };
 await load();
 redrawBar = await mountWorkflowBar($("workflowBar"), "pack");
