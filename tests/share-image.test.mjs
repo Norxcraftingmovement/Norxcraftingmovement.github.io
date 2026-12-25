@@ -128,3 +128,24 @@ test("browser check: visitors stop at the sign-in, a fresh picture is not drawn 
   const ownerSame = async (u) => (u.includes("/admin/") ? Response.json({ v }) : new Response(null, { status: 302 }));
   assert.equal(await refresh(d, { f: ownerSame }), "fresh");
 });
+
+test("review fixes: a picture drawn from a photo that is no longer public is not shown", async () => {
+  const env = setup(); const ev = await make(env.EVENTS_DB, { slug: "test-run" });
+  await cat.adminSetPoster(env.EVENTS_DB, "tester", ev.id, "events/x/poster-1", MADE);
+  assert.equal((await put(env, "test-run", JPEG, { "X-Share-Photo": "0123456789abcdef0123456789abcdef" })).status, 200);
+  const r = await worker.fetch(new Request(PROD + "/media/events/e/test-run/share"), env);
+  assert.equal(r.status, 302, "photo is not on a shown Community card: back to the poster");
+  assert.equal((await put(env, "test-run", JPEG, { "X-Share-Photo": "../x" })).status, 400);
+});
+
+test("review fixes: draft preview only fills a missing picture; a picture that fails to load is not saved", async () => {
+  const d = ogCard({ slug: "x", url: "/events/x/", content: content(), registration: { open: true }, past: false, poster: "/missing.jpg", posterKey: "k" });
+  const puts = [];
+  const owner = (cur) => async (u, o = {}) => { if (o.method === "PUT") { puts.push(u); return new Response(null, { status: 200 }); } return u.includes("/admin/") ? Response.json({ v: cur }) : new Response(null, { status: 302 }); };
+  assert.equal(await refresh(d, { draft: true, f: owner("b".repeat(64)) }), "kept");
+  globalThis.FontFace ??= class { load() { return Promise.reject(new Error("no fonts")); } };
+  globalThis.document ??= { fonts: { add() {} } };
+  globalThis.Image ??= class { set src(_) { setTimeout(() => this.onerror && this.onerror(), 0); } };
+  assert.equal(await refresh(d, { f: owner(null) }), "picture-failed");
+  assert.equal(puts.length, 0);
+});

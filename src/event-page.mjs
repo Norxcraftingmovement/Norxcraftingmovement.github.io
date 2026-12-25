@@ -211,6 +211,8 @@ export function ogCard(ev, opts = {}) {
     picture: photo ? photo.url : ev.poster || "",
     // Changes when the poster file changes (its address stays the same), so the saved picture is drawn again.
     pic: photo ? photo.url : ev.posterKey ? fnv(ev.posterKey) : "",
+    // Which Community photo the picture was drawn from, so the website stops showing it if that photo is taken off.
+    photo: photo ? String(photo.url).split("/").pop() : "",
   };
 }
 const fnv = (t) => { let h = 0x811c9dc5; for (const ch of String(t)) { h ^= ch.codePointAt(0); h = Math.imul(h, 0x01000193) >>> 0; } return h.toString(16); };
