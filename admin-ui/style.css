@@ -379,3 +379,5 @@ header.admin-shell .app-back{align-self:flex-start}
 @media(max-width:820px){header.admin-shell .app-back{align-self:center;order:-1}header.admin-shell .admin-brand{margin-right:auto}}
 .print-top .app-back{color:inherit}
 @media print{.app-back{display:none!important}}
+@media(max-width:820px){header.admin-shell:has(.app-back){flex-wrap:nowrap;gap:10px}header.admin-shell:has(.app-back) .app-back{padding:6px 10px;font-size:14px}header.admin-shell:has(.app-back) .mobile-nav{min-width:0}}
+@media(max-width:420px){header.admin-shell:has(.app-back){padding-left:14px;padding-right:14px}header.admin-shell:has(.app-back) .mobile-nav>summary span{display:none}}
