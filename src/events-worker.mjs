@@ -5,6 +5,7 @@ import { adminEntry, consolePath } from "./admin-console.mjs";
 import { clickFetch } from "./site-clicks.mjs";
 import { eventPublicFetch } from "./event-public.mjs";
 import { livePageFetch } from "./home-next-run.mjs";
+import { draftDemoFetch } from "./event-draft.mjs";
 const route = "/api/events/move-kids-2026/registration";
 const qaRoute = "/api/events/move-kids-2026/qa";
 const qaOrigin = "https://feature-move-kids-qa-norx-crafting-movement.norx-craftingmovement.workers.dev";
@@ -151,6 +152,8 @@ export default {
     const entry = adminEntry(request);
     if (entry) return entry;
     if (new URL(request.url).pathname === consolePath) return reply({error:"ACCESS_REQUIRED"},403);
+    const draftDemo = await draftDemoFetch(request, env); // preview sites only: sample of the owner's draft page
+    if (draftDemo) return draftDemo;
     const eventAdmin = await eventAdminFetch(request, env);
     if (eventAdmin) return eventAdmin;
     const media = await mediaFetch(request, env);

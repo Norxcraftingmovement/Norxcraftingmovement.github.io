@@ -47,6 +47,17 @@ const font = (w, size, fam) => `${w} ${size}px ${fam}`;
 // Thai titles need taller lines than Latin capitals, so tone marks and vowels above and below don't touch.
 export const titleLead = (t) => (/[\u0E00-\u0E7F]/.test(t) ? 1.24 : 1.06);
 
+// Ready-to-copy post text (แมน, mockup 19 Dec 2026, "ทำเลย" 22 Dec 2026): built only from the facts on this page.
+// "group" = a full post for the Facebook Group, "chat" = a short message for the meetup's chat room.
+export function postTexts(d) {
+  const line = (...parts) => parts.filter(Boolean).join(" · ");
+  const place = d.place ? "จุดนัดพบ " + d.place : "";
+  const facts = [d.title, d.label, d.date, d.time, place, d.route, d.bring?.length ? "สิ่งที่ต้องเตรียม " + d.bring.join(" · ") : ""].filter(Boolean);
+  const group = facts.join("\n") + "\n\n" + d.cta + "\n" + d.url;
+  const chat = [line(d.title, d.dateShort), line(d.time, place), d.cta + " " + d.url].filter(Boolean).join("\n");
+  return { group, chat };
+}
+
 // ---- drawing (browser only) ----
 function setup(kind) {
   const [W, H] = SIZES[kind];
@@ -178,6 +189,11 @@ function init() {
 </div>
 <button type="button" class="share-save" hidden>บันทึกการ์ดนี้ลงเครื่อง</button>
 <div class="share-links"><button type="button" class="share-copy">คัดลอกลิงก์</button><a class="share-fb" href="${fb.replace(/"/g, "&quot;")}" target="_blank" rel="noopener noreferrer">แชร์ไป Facebook</a></div>
+<section class="share-text" aria-labelledby="share-text-title"><h3 id="share-text-title">ข้อความโพสต์</h3>
+<p class="share-text-hint">คัดลอกไปวางคู่กับการ์ด หรือส่งในห้องแชท ข้อความมาจากข้อมูลนัดในหน้านี้</p>
+<div class="share-modes" role="group" aria-label="เลือกแบบข้อความ"><button type="button" class="share-mode" data-mode="group" aria-pressed="true">โพสต์ Group</button><button type="button" class="share-mode" data-mode="chat" aria-pressed="false">ห้องแชท สั้น ๆ</button></div>
+<p class="share-text-box" id="share-text-box"></p>
+<button type="button" class="share-text-copy">คัดลอกข้อความ</button></section>
 <p class="share-status" role="status" aria-live="polite"></p></div>`;
   document.body.append(dlg);
   const status = dlg.querySelector(".share-status"), say = (t) => { status.textContent = t; };
@@ -229,6 +245,26 @@ function init() {
       say(e && e.name === "AbortError" ? "ยังไม่ได้ส่ง ถ้าในเมนูไม่มี Instagram กดบันทึกการ์ดลงเครื่อง แล้วเปิด IG เลือกรูปนี้ได้" : "ส่งไม่สำเร็จ กดบันทึกการ์ดลงเครื่องแทนได้");
     }
   }));
+  // Post text: pick the kind, then copy. The button says when it's copied; the words change back when the kind changes.
+  const texts = postTexts(d), box = dlg.querySelector(".share-text-box"), copyText = dlg.querySelector(".share-text-copy");
+  let mode = "group", reset = null;
+  const showMode = (m) => {
+    mode = m; box.textContent = texts[m];
+    dlg.querySelectorAll(".share-mode").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.mode === m)));
+    clearTimeout(reset); copyText.textContent = "คัดลอกข้อความ"; say("");
+  };
+  dlg.querySelectorAll(".share-mode").forEach((b) => b.addEventListener("click", () => showMode(b.dataset.mode)));
+  showMode("group");
+  copyText.addEventListener("click", async () => {
+    try { await navigator.clipboard.writeText(texts[mode]); copyText.textContent = "คัดลอกข้อความแล้ว"; say("คัดลอกข้อความแล้ว วางในโพสต์หรือห้องแชทได้เลย"); }
+    catch {
+      // No clipboard (old browser, or not allowed): select the words so they can be copied by hand.
+      const r = document.createRange(); r.selectNodeContents(box); const sel = getSelection(); sel.removeAllRanges(); sel.addRange(r);
+      say("กดค้างที่ข้อความที่เลือกไว้ แล้วกดคัดลอก");
+      return;
+    }
+    clearTimeout(reset); reset = setTimeout(() => { copyText.textContent = "คัดลอกข้อความ"; }, 4000);
+  });
   dlg.querySelector(".share-copy").addEventListener("click", async () => {
     try { await navigator.clipboard.writeText(d.url); say("คัดลอกลิงก์แล้ว"); }
     catch { say("คัดลอกเองได้จากลิงก์นี้: " + d.url); }
