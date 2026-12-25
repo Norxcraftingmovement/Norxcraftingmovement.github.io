@@ -368,7 +368,7 @@ $("form").addEventListener("submit", async (e) => {
 // Show a save problem next to the button and move to the field it is about.
 const FIELD_WORDS = [["ลิงก์โพสต์ของคลับ", "o-sourceUrl"], ["ลิงก์เพจของคลับ", "o-organizerUrl"], ["ชื่อคลับ", "o-organizer"], ["เวลาจบ", "o-endTime"], ["เวลาเริ่ม", "startTime"],
   ["วิธีเข้าร่วม", "o-joinHow"], ["ทางเลือกได้", "kind-unknown"], ["ปิดรับสมัคร", "cutoff"], ["ชื่อลิงก์", "slug"], ["เวลาในกำหนดการ", "schedule"], ["รายการในกำหนดการ", "schedule"], ["เวลาออกวิ่ง", "startTime"], ["เวลานัด", "meetTime"],
-  ["ลิงก์แผนที่", "mapUrl"], ["พิกัดจุดนัด", "meetPoint"], ["ข้อความเรื่องที่กินที่พัก", "nearbyNote"], ["ที่กินที่พัก", "nearby"], ["แหล่งข้อมูล", "nearby"], ["วันที่ตรวจ", "nearby"], ["ลิงก์ห้องพูดคุย", "chatUrl"], ["สิ่งที่ต้องเตรียม", "bring"], ["คำโปรย", "subtitle"], ["ผู้ร่วมจัด", "partner"], ["จำนวนรับ", "capacity"], ["รับกี่คน", "capacity"]];
+  ["ลิงก์แผนที่", "mapUrl"], ["พิกัดจุดนัด", "meetPoint"], ["ข้อความเรื่องที่กินที่พัก", "nearbyNote"], ["ที่กินที่พัก", "nearby"], ["แหล่งข้อมูล", "nearby"], ["วันที่ตรวจ", "nearby"], ["ลิงก์ห้องพูดคุย", "chatUrl"], ["สิ่งที่ต้องเตรียม", "bring"], ["คำโปรย", "subtitle"], ["Partner", "partner"], ["จำนวนรับ", "capacity"], ["รับกี่คน", "capacity"]];
 // Optional parts of the form sit in closed <details>; open the one that holds a field before moving to it.
 const reveal = (f) => { const d = f?.closest("details"); if (d) d.open = true; return f; };
 function saveError(text) {
@@ -421,6 +421,7 @@ for (const kind of Object.keys(IMAGES)) $(kind + "-file").addEventListener("chan
 });
 // "กลับไปแก้" on the draft preview opens this page with ?id=<meetup>, which opens that meetup straight away.
 load(Number(new URLSearchParams(location.search).get("id")) || undefined);
+if (new URLSearchParams(location.search).get("new") === "1") { history.replaceState(null, "", location.pathname); $("new").click(); } // from the overview's "สร้างนัดใหม่"
 
 // ---------- 9. หลังจบนัด: photos, story and links for the Community page (round 3, แมน "สร้างตามแบบนี้" 22 Dec 2026) ----------
 // Photos upload at once (each one needs a file); order, captions, removals and the text are kept here until a save.

@@ -298,7 +298,7 @@ export async function saveRound(env, actor, b) {
   if (b.id) {
     const cur = config.rounds.find((r) => r.id === b.id);
     if (!cur) throw new UserError("ไม่พบรอบ");
-    if (cur.state === "sent") throw new UserError("รอบที่ส่งร้านแล้วแก้ไม่ได้");
+    if (cur.state === "sent") throw new UserError("รอบที่ส่งโรงงานแล้วแก้ไม่ได้");
     if (cur.state === "open") checkOverlap({ opensAt: o, closesAt: c }, config.rounds.filter((r) => r.id !== b.id));
     await env.ORDERS_DB.prepare("UPDATE rounds SET name=?2,opens_at=?3,closes_at=?4,payment_due_at=?5,shipping_baht=?6,supplier_shipping_baht=?7,deliveries=?8,ready_text=?9,event_name=?10 WHERE code=?1 AND status!='sent'").bind(b.id, name, o, c, d, ship, sup, J(dl), ready, eventName).run();
     await audit(env, actor, "round.update", b.id, cur, { name, o, c, d, ship, sup, dl, eventName });
@@ -469,7 +469,7 @@ export async function productionSummary(env, { round = "", includeTest = false }
   return { round: round || "all", rows, totals: t };
 }
 export function productionCsv(sum) {
-  return toCsv([["รอบ", "Collection", "รุ่น", "ทรง", "แขน", "ไซส์", "ผลิต (ชำระแล้ว+จ่ายหน้างาน)", "ชำระแล้ว", "จ่ายหน้างาน (ยังไม่ชำระ)", "รอโอน (ไม่นับผลิต)", "รอส่งร้าน", "ส่งร้านแล้ว", "ผลิตเสร็จ (รอรับของ)", "รับของแล้ว (รวมรับบางส่วน)"],
+  return toCsv([["รอบ", "Collection", "รุ่น", "ทรง", "แขน", "ไซส์", "ผลิต (ชำระแล้ว+จ่ายหน้างาน)", "ชำระแล้ว", "จ่ายหน้างาน (ยังไม่ชำระ)", "รอโอน (ไม่นับผลิต)", "รอส่งโรงงาน", "ส่งโรงงานแล้ว", "ผลิตเสร็จ (รอรับของ)", "รับของแล้ว (รวมรับบางส่วน)"],
     ...sum.rows.map((r) => [r.round, r.collection, r.productName, r.fitName, core.sleeveName(r.sleeve), r.size, r.production, r.paid, r.deferred, r.pending, r.status.pending, r.status.batched, r.status.produced - r.partial, r.status.received + r.partial]),
     ["", "", "", "", "", "รวม", sum.totals.production, sum.totals.paid, sum.totals.deferred, sum.totals.pending, sum.totals.status.pending, sum.totals.status.batched, sum.totals.status.produced - sum.totals.partial, sum.totals.status.received + sum.totals.partial]]);
 }
@@ -492,7 +492,7 @@ function syncReceiptStatus(db, roundId, actor, at, undo = false) {
 
 export async function receiptLines(env, code, includeTest) {
   const r = roundOf(await loadConfig(env), code);
-  if (r.state !== "sent") throw new UserError("ต้องตัดยอดส่งร้านก่อน");
+  if (r.state !== "sent") throw new UserError("ต้องตัดยอดส่งโรงงานก่อน");
   const lines = await rowsOf(env.ORDERS_DB.prepare(`SELECT i.id, o.order_no AS orderNo, i.product_name AS product,
       i.sleeve, i.size, i.qty, i.received_qty AS received
     FROM order_items i JOIN orders o ON o.id=i.order_id
@@ -507,7 +507,7 @@ export async function receivePartial(env, actor, { round, lines, includeTest = f
       lines.some(l => !l || ![l.id, l.expected, l.add].every(Number.isSafeInteger) || l.id < 1 || l.expected < 0 || l.add < 1 || l.expected + l.add > 99) ||
       new Set(lines.map(l => l.id)).size !== lines.length) throw new UserError("ตรวจจำนวนที่รับและรายการที่เลือก (สูงสุด 100 แถว)");
   const r = roundOf(await loadConfig(env), round);
-  if (r.state !== "sent") throw new UserError("ต้องตัดยอดส่งร้านก่อน");
+  if (r.state !== "sent") throw new UserError("ต้องตัดยอดส่งโรงงานก่อน");
   const db = env.ORDERS_DB, input = J(lines.map(({ id, expected, add }) => ({ id, expected, add }))), at = iso(now);
   const valid = `SELECT i.id FROM json_each(?1) x JOIN order_items i ON i.id=json_extract(x.value,'$.id')
     JOIN orders o ON o.id=i.order_id JOIN rounds r ON r.id=o.round_id
@@ -612,7 +612,7 @@ export async function setItemsStatus(env, actor, { round, from, to, product = nu
   if (sleeve && !["short", "long"].includes(sleeve)) throw new UserError("แขนไม่ถูกต้อง");
   if (!Number.isSafeInteger(expected) || expected < 1) throw new UserError("จำนวนที่คาดหวังไม่ถูกต้อง");
   const r = roundOf(await loadConfig(env), round);
-  if (r.state !== "sent") throw new UserError("ต้องตัดยอดส่งร้านก่อน จึงจะอัปเดตสถานะการผลิตได้");
+  if (r.state !== "sent") throw new UserError("ต้องตัดยอดส่งโรงงานก่อน จึงจะอัปเดตสถานะการผลิตได้");
   const db = env.ORDERS_DB, at = iso(now);
   const receiving = to === "received" || from === "received";
   const receiptGuard = receiving ? RECEIPT_ORDER : "o.payment_status IN ('confirmed','deferred_on_site') AND o.fulfillment_status!='cancelled' AND i.received_qty=0";

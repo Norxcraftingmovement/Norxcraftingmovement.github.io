@@ -1,0 +1,25 @@
+<!doctype html><html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>NORX | สร้างลิงก์ติดป้าย</title><link rel="stylesheet" href="/admin/assets/style.css?v=menu-1218c"><link rel="stylesheet" href="/admin/assets/stats.css?v=stats-1225"></head>
+<body class="stats-page"><a class="skip" href="#main">ข้ามไปเนื้อหา</a><!--NAV-->
+<main id="main" class="stats-main stats-narrow">
+<a class="stats-back" href="/admin/stats/">สถิติเข้าเว็บ</a>
+<h1>สร้างลิงก์ติดป้าย</h1><p class="muted">ใช้ลิงก์นี้แทนลิงก์ธรรมดา จะได้รู้ว่าคนมาจากโพสต์ไหน</p>
+<div id="notice" class="notice" role="status" hidden></div>
+<form id="form" class="link-out stats-gap">
+  <label class="link-field">หน้าไหน<select id="page"></select></label>
+  <fieldset class="link-opts"><legend>จะเอาไปโพสต์ที่ไหน</legend>
+    <label><input type="radio" name="ch" value="fb-group" checked>Facebook Group</label>
+    <label><input type="radio" name="ch" value="fb-page">Facebook Page</label>
+    <label><input type="radio" name="ch" value="chat">ห้องแชท Messenger</label>
+    <label><input type="radio" name="ch" value="line">LINE</label>
+    <label><input type="radio" name="ch" value="ig">Instagram</label>
+    <label><input type="radio" name="ch" value="poster">ป้ายหรือโปสเตอร์ (QR)</label>
+  </fieldset>
+</form>
+<section class="stats-card link-out stats-gap" aria-label="ลิงก์ที่ได้">
+  <code id="link"></code>
+  <button type="button" id="copy">คัดลอกลิงก์</button>
+  <span id="copied" class="muted" role="status" aria-live="polite"></span>
+  <div class="link-qr"><canvas id="qr" width="320" height="320" role="img" aria-label="QR ของลิงก์นี้"></canvas><div><span class="muted">QR ของลิงก์นี้</span><a id="save" class="btn secondary" download="norx-qr.png" href="#">บันทึกรูป QR</a></div></div>
+</section>
+<p class="muted stats-foot">ป้ายจะติดวันที่สร้างไว้ท้ายลิงก์ เช่น fb-group-1225 ยอดจะขึ้นในหน้าสถิติ ใต้ ลิงก์ติดป้าย และในสรุปของแต่ละนัด</p>
+</main><script type="module" src="/admin/assets/stats-link-app.mjs?v=stats-1225"></script></body></html>

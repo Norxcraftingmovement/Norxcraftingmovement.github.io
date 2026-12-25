@@ -372,3 +372,7 @@ body.overview-page .overview .more-panel h2::before { display: none; }
 .section-details>summary::after{content:"";width:14px;height:14px;flex:none;background:linear-gradient(currentColor,currentColor) center/14px 2px no-repeat,linear-gradient(currentColor,currentColor) center/2px 14px no-repeat;transition:transform .2s}
 .section-details[open]>summary::after{transform:rotate(45deg)}
 @media (prefers-reduced-motion:reduce){.section-details>summary::after{transition:none}}
+
+/* 25 Dec 2026: orders page keeps one row of step tabs; the money-status filter folds under one line. */
+.more-filter{margin:8px 0 0}.more-filter summary{min-height:44px;display:inline-flex;align-items:center;font-weight:700;cursor:pointer}
+.more-filter .row{margin-top:4px}

@@ -45,8 +45,8 @@ test("admin transition rules match V1 setOrderStatus",()=>{
   assert.throws(t({order:mk(S.PENDING),round:rd("open"),from:S.PENDING,to:S.PAID,amount:979}),/ยอดเงินไม่ตรง/);
   assert.throws(t({order:mk(S.PAID),round:rd("open"),from:S.PENDING,to:S.PAID,amount:980}),/ถูกเปลี่ยนเป็น "ชำระแล้ว" แล้ว/);     // stale view
   assert.throws(t({order:mk(S.PENDING),round:rd("open"),from:S.PENDING,to:S.SENT}),/ไม่ได้/);                                         // illegal move
-  assert.throws(t({order:mk(S.PENDING),round:rd("sent"),from:S.PENDING,to:S.CANCEL}),/ส่งร้านแล้ว เปลี่ยนสถานะนี้ไม่ได้/);
-  assert.throws(t({order:mk(S.LATER),round:rd("closed"),from:S.LATER,to:S.DONE,amount:980}),/ยังไม่ได้ส่งร้าน/);
+  assert.throws(t({order:mk(S.PENDING),round:rd("sent"),from:S.PENDING,to:S.CANCEL}),/ส่งโรงงานแล้ว เปลี่ยนสถานะนี้ไม่ได้/);
+  assert.throws(t({order:mk(S.LATER),round:rd("closed"),from:S.LATER,to:S.DONE,amount:980}),/ยังไม่ได้ส่งโรงงาน/);
   assert.doesNotThrow(t({order:mk(S.LATER),round:rd("sent"),from:S.LATER,to:S.DONE,amount:980}));
   assert.doesNotThrow(t({order:mk(S.SENT),round:rd("sent"),from:S.SENT,to:S.DONE}));  // no amount needed after sent to shop
   assert.doesNotThrow(t({order:mk(S.PENDING),round:rd("open"),from:S.PENDING,to:S.LATER}));

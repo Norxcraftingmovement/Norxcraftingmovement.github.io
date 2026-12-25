@@ -13,13 +13,32 @@ const HEX32 = /^[0-9a-f]{32}$/, TAG = /^[0-9a-f]{32}$/;
 /** Bangkok calendar day "YYYY-MM-DD" of an epoch ms. */
 export const bkkDay = (ms) => new Date(ms + BKK).toISOString().slice(0, 10);
 /** Range of `days` Bangkok days ending today, plus the same-length period before it. All bounds are UTC ISO strings. */
+export const MAX_DAYS = 92;
+const DAY_RE = /^\d{4}-\d{2}-\d{2}$/;
+const dayMs = (d) => {
+  if (!DAY_RE.test(d ?? "")) return NaN;
+  const t = Date.parse(d + "T00:00:00Z");
+  return Number.isFinite(t) && new Date(t).toISOString().slice(0, 10) === d ? t - BKK : NaN; // rejects 2026-02-30
+};
+/** A custom range: Bangkok days `from`..`to` (both "YYYY-MM-DD", inclusive), at most MAX_DAYS long, not after today.
+ *  Returns null when the dates are not usable, so the caller falls back to 7 days. */
+export function customRange(from, to, now = Date.now()) {
+  const a = dayMs(from), b = dayMs(to), today = Date.parse(bkkDay(now) + "T00:00:00Z") - BKK;
+  if (!Number.isFinite(a) || !Number.isFinite(b) || a > b || a > today) return null;
+  const last = Math.min(b, today), d = Math.round((last - a) / DAY) + 1;
+  if (d < 1 || d > MAX_DAYS) return null;
+  const end = last === today ? now : last + DAY;
+  return shape(a, end, d);
+}
+const iso = (ms) => new Date(ms).toISOString(); // same shape as orders.created_at, so text comparison is exact
+function shape(start, end, d, custom = true) {
+  const list = Array.from({ length: d }, (_, i) => bkkDay(start + i * DAY));
+  return { days: d, custom, key: custom ? list[0] + "_" + list.at(-1) : String(d), start: iso(start), end: iso(end), prevStart: iso(start - d * DAY), prevEnd: iso(start), list };
+}
 export function statsRange(days, now = Date.now()) {
   const d = days === 30 ? 30 : 7;
   const todayStart = Date.parse(bkkDay(now) + "T00:00:00Z") - BKK; // Bangkok midnight today, as UTC ms
-  const start = todayStart - (d - 1) * DAY, end = now, prevStart = start - d * DAY;
-  const list = Array.from({ length: d }, (_, i) => bkkDay(start + i * DAY));
-  const iso = (ms) => new Date(ms).toISOString(); // same shape as orders.created_at, so text comparison is exact
-  return { days: d, start: iso(start), end: iso(end), prevStart: iso(prevStart), prevEnd: iso(start), list };
+  return shape(todayStart - (d - 1) * DAY, now, d, false);
 }
 
 const memo = new Map(); // per isolate: { at, value } keyed by days. Keeps us far below 300 GraphQL queries / 5 min.
@@ -34,7 +53,7 @@ export function visitsQuery(env, r) {
 total:rumPageloadEventsAdaptiveGroups(limit:1,filter:${cur}){count sum{visits}}
 prev:rumPageloadEventsAdaptiveGroups(limit:1,filter:${prev}){count sum{visits}}
 hours:rumPageloadEventsAdaptiveGroups(limit:1000,filter:${cur},orderBy:[datetimeHour_ASC]){count sum{visits} dimensions{datetimeHour}}
-pages:rumPageloadEventsAdaptiveGroups(limit:20,filter:${cur},orderBy:[count_DESC]){count dimensions{requestPath}}
+pages:rumPageloadEventsAdaptiveGroups(limit:60,filter:${cur},orderBy:[count_DESC]){count dimensions{requestPath}}
 refs:rumPageloadEventsAdaptiveGroups(limit:12,filter:${cur},orderBy:[count_DESC]){count sum{visits} dimensions{refererHost}}
 devices:rumPageloadEventsAdaptiveGroups(limit:5,filter:${cur},orderBy:[count_DESC]){count dimensions{deviceType}}
 }}}`;
@@ -45,7 +64,7 @@ export function shapeVisits(acc, r) {
   const one = (rows) => ({ views: num(rows?.[0]?.count), visits: num(rows?.[0]?.sum?.visits) });
   const byDay = Object.fromEntries(r.list.map((d) => [d, { views: 0, visits: 0 }]));
   for (const h of acc.hours ?? []) { const d = bkkDay(Date.parse(h.dimensions?.datetimeHour)); if (byDay[d]) { byDay[d].views += num(h.count); byDay[d].visits += num(h.sum?.visits); } }
-  const ownHost = (h) => !h || h === STATS_HOST || h.endsWith("." + STATS_HOST) || /(^|\.)(cloudflare|cloudflareaccess)\.com$/.test(h); // our own site and the Cloudflare dashboard / sign-in (that is us)
+  const ownHost = (h) => !h || h === STATS_HOST || h.endsWith("." + STATS_HOST) || /(^|\.)(cloudflare|cloudflareaccess)\.com$/.test(h) || /\.(workers|pages)\.dev$/.test(h); // our own site, our test sites (25 Dec 2026: they showed up as a source) and the Cloudflare dashboard / sign-in (that is us)
   return {
     total: one(acc.total), previous: one(acc.prev),
     daily: r.list.map((d) => ({ day: d, ...byDay[d] })),
@@ -58,7 +77,7 @@ export function shapeVisits(acc, r) {
 /** Cloudflare Web Analytics numbers, or { connected:false } when not set up, or { connected:true, error } on failure. */
 export async function webVisits(env, r, { fetchImpl = fetch, now = Date.now() } = {}) {
   if (!env.CF_ANALYTICS_TOKEN || !HEX32.test(env.CF_ACCOUNT_ID ?? "")) return { connected: false };
-  const hit = memo.get(r.days);
+  const hit = memo.get("web:" + r.key);
   if (hit && now - hit.at < 10 * 60e3) return hit.value;
   let value;
   try {
@@ -72,7 +91,7 @@ export async function webVisits(env, r, { fetchImpl = fetch, now = Date.now() } 
     }
     value = { connected: true, updatedAt: new Date(now).toISOString(), ...shapeVisits(acc, r) };
   } catch { return { connected: true, error: "ติดต่อ Cloudflare ไม่ได้" }; }
-  memo.set(r.days, { at: now, value });
+  memo.set("web:" + r.key, { at: now, value });
   return value;
 }
 
@@ -118,16 +137,18 @@ export async function signupStats(env, r) {
 const AE_SQL = (id) => `https://api.cloudflare.com/client/v4/accounts/${id}/analytics_engine/sql`;
 export const CLICK_DATASET = "norx_site_clicks";
 const aeTime = (iso) => iso.replace("T", " ").replace(/\.\d{3}Z$|Z$/, "");
-export const clicksQuery = (r) => `SELECT blob1 AS k, blob3 AS s, SUM(_sample_interval) AS n FROM ${CLICK_DATASET}
+export const clicksQuery = (r) => `SELECT blob1 AS k, blob2 AS p, blob3 AS s, SUM(_sample_interval) AS n FROM ${CLICK_DATASET}
   WHERE timestamp >= toDateTime('${aeTime(r.start)}') AND timestamp < toDateTime('${aeTime(r.end)}')
-  GROUP BY k, s ORDER BY n DESC LIMIT 500 FORMAT JSON`;
+  GROUP BY k, p, s ORDER BY n DESC LIMIT 2000 FORMAT JSON`;
 /** Rows { k, s, n } -> totals per button, and per link tag the visits it brought plus sign-up and order clicks. */
 export function shapeClicks(rows) {
-  const buttons = {}, tags = {};
+  const buttons = {}, tags = {}, pages = {};
   for (const row of rows ?? []) {
-    const k = String(row.k ?? ""), s = String(row.s ?? ""), n = Math.round(Number(row.n) || 0);
+    const k = String(row.k ?? ""), s = String(row.s ?? ""), p = String(row.p ?? ""), n = Math.round(Number(row.n) || 0);
     if (!k || !n) continue;
     if (k !== "land") buttons[k] = (buttons[k] ?? 0) + n;
+    // Per page and tag: sign-up clicks on a run page, so the run summary can say which link brought them (no tag = "")
+    if (p && k === "signup_submit") { const pg = (pages[p] ??= {}); pg[s] = (pg[s] ?? 0) + n; }
     if (!s) continue;
     const t = (tags[s] ??= { tag: s, visits: 0, signup: 0, order: 0, clicks: 0 });
     if (k === "land") t.visits += n;
@@ -136,11 +157,12 @@ export function shapeClicks(rows) {
   return {
     buttons: Object.entries(buttons).map(([key, n]) => ({ key, n })).sort((a, b) => b.n - a.n),
     tags: Object.values(tags).sort((a, b) => b.visits - a.visits || b.clicks - a.clicks).slice(0, 15),
+    signupsByPage: pages,
   };
 }
 export async function clickStats(env, r, { fetchImpl = fetch, now = Date.now() } = {}) {
   if (!env.CF_ANALYTICS_TOKEN || !HEX32.test(env.CF_ACCOUNT_ID ?? "")) return { connected: false };
-  const key = "clicks:" + r.days, hit = memo.get(key);
+  const key = "clicks:" + r.key, hit = memo.get(key);
   if (hit && now - hit.at < 10 * 60e3) return hit.value;
   let value;
   try {
@@ -158,8 +180,58 @@ export async function clickStats(env, r, { fetchImpl = fetch, now = Date.now() }
   return value;
 }
 
+// 5. NORX runs (25 Dec 2026, แมน "ทำให้วัดผลได้"): per run, sign-ups, check-ins and walk-ins from norx-events.
+//    Other clubs' Community Runs are left out (they are not ours to measure). Counts only, no names.
+const RUN_SQL = `SELECT e.id, e.slug, e.starts_at, e.created_at, e.content,
+  (SELECT COUNT(*) FROM event_registrations r WHERE r.event_id=e.id) signups,
+  (SELECT COUNT(*) FROM event_checkins c WHERE c.event_id=e.id AND c.checked_in_at IS NOT NULL) checkins,
+  (SELECT COUNT(*) FROM event_walkins w WHERE w.event_id=e.id) walkins
+  FROM events e WHERE e.status='published'`;
+const RUN_SQL_BASIC = `SELECT e.id, e.slug, e.starts_at, e.created_at, e.content,
+  (SELECT COUNT(*) FROM event_registrations r WHERE r.event_id=e.id) signups, 0 checkins, 0 walkins
+  FROM events e WHERE e.status='published'`;
+const runRow = (x) => {
+  let c = {}; try { c = JSON.parse(x.content); } catch {}
+  if (c.type === "other") return null;
+  return { id: num(x.id), slug: String(x.slug), title: String(c.title ?? x.slug).slice(0, 120), date: String(c.date ?? String(x.starts_at).slice(0, 10)),
+    type: c.type === "practice" ? "practice" : "event", startsAt: String(x.starts_at), createdAt: String(x.created_at),
+    signups: num(x.signups), checkins: num(x.checkins), walkins: num(x.walkins) };
+};
+const countQuery = async (db, sql, ...a) => { try { return (await db.prepare(sql).bind(...a).all()).results ?? []; } catch { return null; } };
+export async function runList(env, limit = 8) {
+  if (!env.EVENTS_DB) return { connected: false };
+  // event_checkins / event_walkins may not exist on an older database: fall back to sign-ups only.
+  let rows = await countQuery(env.EVENTS_DB, RUN_SQL + " ORDER BY e.starts_at DESC, e.id DESC LIMIT ?1", 40);
+  if (!rows) rows = await countQuery(env.EVENTS_DB, RUN_SQL_BASIC + " ORDER BY e.starts_at DESC, e.id DESC LIMIT ?1", 40);
+  if (!rows) return { connected: true, error: "อ่านข้อมูลนัดไม่ได้" };
+  return { connected: true, runs: rows.map(runRow).filter(Boolean).slice(0, limit) };
+}
+
 export async function siteStats(env, days, opts = {}) {
-  const r = statsRange(+days, opts.now);
-  const [web, orders, signups, clicks] = await Promise.all([webVisits(env, r, opts), orderStats(env, r), signupStats(env, r), clickStats(env, r, opts)]);
-  return { range: { days: r.days, from: r.list[0], to: r.list.at(-1) }, web, orders, signups, clicks };
+  const r = (opts.from && customRange(opts.from, opts.to, opts.now)) || statsRange(+days, opts.now);
+  const [web, orders, runs, clicks] = await Promise.all([webVisits(env, r, opts), orderStats(env, r), runList(env), clickStats(env, r, opts)]);
+  return { range: { days: r.days, custom: r.custom, from: r.list[0], to: r.list.at(-1) }, web, orders, runs, clicks };
+}
+
+/** One run: page views of its page and sign-up clicks per link tag, from when it was made until the day after the run
+ *  (or today), at most MAX_DAYS back from the end. Sign-ups, check-ins and walk-ins come from norx-events. */
+export async function runStats(env, id, opts = {}) {
+  const now = opts.now ?? Date.now();
+  if (!env.EVENTS_DB) return { connected: false };
+  const rows = await countQuery(env.EVENTS_DB, RUN_SQL + " AND e.id=?1", +id);
+  if (!rows) return { connected: true, error: "อ่านข้อมูลนัดไม่ได้" };
+  const run = rows[0] && runRow(rows[0]);
+  if (!run) return { connected: true, missing: true };
+  const today = bkkDay(now), made = bkkDay(Date.parse(run.createdAt.replace(" ", "T") + (/[zZ]|[+-]\d\d:?\d\d$/.test(run.createdAt) ? "" : "Z")) || now);
+  const after = bkkDay(Date.parse(run.date + "T00:00:00Z") + DAY);
+  const to = after < today ? after : today;
+  const fromMs = Math.max(Date.parse(made + "T00:00:00Z"), Date.parse(to + "T00:00:00Z") - (MAX_DAYS - 1) * DAY);
+  const r = customRange(bkkDay(fromMs + BKK), to, now) || statsRange(30, now);
+  const path = "/events/" + run.slug + "/";
+  const [web, clicks] = await Promise.all([webVisits(env, r, opts), clickStats(env, r, opts)]);
+  const views = web.connected && !web.error ? web.pages.filter((p) => p.path === path || p.path === path.slice(0, -1)).reduce((a, p) => a + p.views, 0) : null;
+  const bySrc = clicks.connected && !clicks.error && !clicks.empty ? (clicks.signupsByPage?.[path] ?? clicks.signupsByPage?.[path.slice(0, -1)] ?? {}) : null;
+  return { connected: true, run, path, range: { from: r.list[0], to: r.list.at(-1) }, views, web: { connected: web.connected, error: web.error },
+    sources: bySrc && Object.entries(bySrc).map(([tag, n]) => ({ tag, n })).sort((a, b) => b.n - a.n),
+    clicks: { connected: clicks.connected, error: clicks.error, empty: clicks.empty } };
 }

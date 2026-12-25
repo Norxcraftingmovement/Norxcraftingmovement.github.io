@@ -46,7 +46,7 @@ test("carriers: Thailand Post S10 check digit and Flash format only WARN; unknow
 
 test("partial receipts: per-line receipts with the count the admin saw; stale or over-receipts refused; complete order → pickup queue; audited",async()=>{
   const {env,sqlite,orders:[o]}=await sentRound();
-  await rejects(svc.receiptLines(env,"ROUND-002",true),/ต้องตัดยอดส่งร้านก่อน/);
+  await rejects(svc.receiptLines(env,"ROUND-002",true),/ต้องตัดยอดส่งโรงงานก่อน/);
   assert.deepEqual((await svc.receiptLines(env,"ROUND-001",true)).lines,[],"nothing to receive before the factory has produced it");
   await svc.setItemsStatus(env,"adm",{round:"ROUND-001",from:"batched",to:"produced",expected:2,now:CLOSED});
   const {lines}=await svc.receiptLines(env,"ROUND-001",true);

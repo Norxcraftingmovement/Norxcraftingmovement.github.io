@@ -68,7 +68,7 @@ test("orders CSV: hostile names/notes cannot become formulas, address included f
 test("batch production status: only after cut-off, atomic, guarded by the piece count the admin saw, valid transitions only",async()=>{
   const {env,sqlite}=await scenario();const st=()=>Object.fromEntries(sqlite.prepare("SELECT production_status s, SUM(qty) q FROM order_items i JOIN orders o ON o.id=i.order_id WHERE o.payment_status IN ('confirmed','deferred_on_site') AND o.fulfillment_status!='cancelled' GROUP BY 1").all().map(r=>[r.s,r.q]));
   const rej=(p,re)=>assert.rejects(p,e=>e instanceof core.UserError&&re.test(e.message));
-  await rej(svc.setItemsStatus(env,"adm",{round:"ROUND-001",from:"batched",to:"produced",expected:7,now:NOW}),/ต้องตัดยอดส่งร้านก่อน/);
+  await rej(svc.setItemsStatus(env,"adm",{round:"ROUND-001",from:"batched",to:"produced",expected:7,now:NOW}),/ต้องตัดยอดส่งโรงงานก่อน/);
   await svc.closeRound(env,"adm","ROUND-001");await svc.cancelUnpaid(env,"adm","ROUND-001",1,CLOSED);await svc.sendToShop(env,"adm","ROUND-001",7,CLOSED);
   assert.deepEqual(st(),{batched:7});
   await rej(svc.setItemsStatus(env,"adm",{round:"ROUND-001",from:"batched",to:"received",expected:7}),/ไม่ได้/);
@@ -84,13 +84,13 @@ test("batch production status: only after cut-off, atomic, guarded by the piece 
   assert.equal(sqlite.prepare("SELECT COUNT(*) n FROM order_items WHERE production_status='batched' AND order_id IN (SELECT id FROM orders WHERE fulfillment_status='cancelled')").get().n,0,"cancelled orders untouched");
   const sum=await svc.productionSummary(env,{round:"ROUND-001"});assert.equal(sum.totals.status.produced,7);
 });
-test("admin pages: one consistent menu (13 entries) on every page, current page marked, strict CSP, owner-only",async()=>{
+test("admin pages: one consistent menu (12 entries) on every page, current page marked, strict CSP, owner-only",async()=>{
   const {env,ctx}=await setupV1();
-  const pages=[["/admin/","ภาพรวม"],["/admin/orders/","ออเดอร์"],["/admin/production/","รับของ"],["/admin/packing/","แพ็ก"],["/admin/shipping/","ส่งพัสดุ"],["/admin/pickup/","นัดรับ"],["/admin/products/","สินค้า"],["/admin/products/1/content/","สินค้า"],["/admin/places/","ที่กินที่พัก"],["/admin/stats/","สถิติเข้าเว็บ"],["/admin/event-manager/","นัดวิ่ง"],["/admin/settings/","ตั้งค่า"]];
+  const pages=[["/admin/","ภาพรวม"],["/admin/orders/","ออเดอร์"],["/admin/production/","รับของ"],["/admin/packing/","แพ็ก"],["/admin/shipping/","ส่งพัสดุ"],["/admin/pickup/","นัดรับ"],["/admin/products/","สินค้า"],["/admin/products/1/content/","สินค้า"],["/admin/places/","ที่กินที่พัก"],["/admin/stats/","สถิติเข้าเว็บ"],["/admin/stats/run/?id=1","สถิติเข้าเว็บ"],["/admin/stats/link/","สถิติเข้าเว็บ"],["/admin/event-manager/","นัดวิ่ง"],["/admin/settings/","ตั้งค่า"]];
   for(const [path,label] of pages){
     const res=await call(worker,env,ctx,path);assert.equal(res.status,200,path);const html=await res.text();
     const navHtml=html.slice(html.indexOf("<nav"),html.indexOf("</nav>")),links=[...navHtml.matchAll(/<a href="(\/admin\/[^"]*)"( aria-current="page")?>([^<]+)<\/a>/g)];
-    assert.deepEqual(links.map(m=>m[3]),["ภาพรวม","ออเดอร์","รับของ","แพ็ก","ส่งพัสดุ","นัดรับ","สินค้า","นัดวิ่ง","เช็กอิน","ที่กินที่พัก","รูป","สถิติเข้าเว็บ","ตั้งค่า"],path);
+    assert.deepEqual(links.map(m=>m[3]),["ภาพรวม","ออเดอร์","รับของ","แพ็ก","ส่งพัสดุ","นัดรับ","สินค้า","นัดวิ่ง","เช็กอิน","ที่กินที่พัก","สถิติเข้าเว็บ","ตั้งค่า"],path);
     assert.deepEqual(links.filter(m=>m[2]).map(m=>m[3]),[label],path+" marks itself current");
     assert.ok(!/<script(?![^>]*src=)/.test(html)&&!/\sstyle=/.test(html),path+" no inline script/style");assert.match(res.headers.get("content-security-policy"),/default-src 'none'/);
     assert.match(html,/<html lang="th"/);assert.match(html,/class="skip"/);assert.match(html,/<main id="main"/);assert.match(html,/name="viewport"/);
@@ -104,7 +104,7 @@ test("new Phase 03 routes reject anonymous/non-owner callers and CSRF; CSV downl
   for(const [m,p,b] of routes){assert.equal((await call(worker,env,{},p,{method:m,body:b})).status,403,p);assert.equal((await call(worker,env,{access:{aud:"aud",getIdentity:async()=>({email:"x@example.test"})}},p,{method:m,body:b})).status,403,p)}
   const cross=await worker.fetch(new Request("https://orders.test/api/admin/production/items-status",{method:"POST",headers:{"Content-Type":"application/json",Origin:"https://evil.test"},body:"{}"}),env,ctx);assert.equal(cross.status,403);
   const csv=await call(worker,env,ctx,"/api/admin/orders/export.csv");assert.equal(csv.status,200);assert.match(csv.headers.get("content-disposition"),/attachment; filename="NORX-orders-all\.csv"/);assert.equal(csv.headers.get("cache-control"),"no-store");assert.match(csv.headers.get("content-type"),/text\/csv/);
-  const bad=await call(worker,env,ctx,"/api/admin/production/items-status",{method:"POST",body:{round:"ROUND-001",from:"batched",to:"produced",expected:1}});assert.equal(bad.status,400);assert.match((await bad.json()).message,/ต้องตัดยอดส่งร้านก่อน/);
+  const bad=await call(worker,env,ctx,"/api/admin/production/items-status",{method:"POST",body:{round:"ROUND-001",from:"batched",to:"produced",expected:1}});assert.equal(bad.status,400);assert.match((await bad.json()).message,/ต้องตัดยอดส่งโรงงานก่อน/);
 });
 
 test("factory overview retains sent lots, conserves partial pieces, excludes completed/cancelled/test and routes only received work",async()=>{

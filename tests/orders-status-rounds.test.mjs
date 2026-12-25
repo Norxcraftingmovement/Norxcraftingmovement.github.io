@@ -54,7 +54,7 @@ test("จ่ายหน้างาน is NOT paid: no payment/paid_at, counted
   assert.deepEqual({...st(sqlite,a.id)},{p:"deferred_on_site",f:"ready_pickup"},"received → waiting for pickup, still unpaid");
   // A39: at pickup the money and the shirts change hands together — one step, amount checked, recorded as on_site.
   // There is no separate "collect first" step after cut-off (V1 rule: จ่ายหน้างาน → ชำระแล้ว is blocked once sent).
-  await rejects(svc.changeStatus(env,"adm",{orderNo:a.id,from:S.LATER,to:S.PAID,amount:980,now:CLOSED}),/รอบนี้ส่งร้านแล้ว/);
+  await rejects(svc.changeStatus(env,"adm",{orderNo:a.id,from:S.LATER,to:S.PAID,amount:980,now:CLOSED}),/รอบนี้ส่งโรงงานแล้ว/);
   await rejects(svc.changeStatus(env,"adm",{orderNo:a.id,from:S.LATER,to:S.DONE,amount:979,now:CLOSED}),/ยอดเงินไม่ตรง/);
   assert.deepEqual({...st(sqlite,a.id)},{p:"deferred_on_site",f:"ready_pickup"},"nothing changed by the refused attempts");
   assert.deepEqual(await svc.changeStatus(env,"adm",{orderNo:a.id,from:S.LATER,to:S.DONE,amount:980,now:CLOSED}),{changed:true,status:S.DONE});
@@ -67,11 +67,11 @@ test("V1 rule: after cut-off ('sent') pending/paid/cancel changes are blocked; o
   const {env}=await setupV1();
   const a=await mk(env),b=await mk(env,{delivery:"event"});
   await svc.changeStatus(env,"x",{orderNo:b.id,from:S.PENDING,to:S.LATER,now:NOW});
-  await rejects(svc.changeStatus(env,"x",{orderNo:b.id,from:S.LATER,to:S.DONE,amount:980,now:NOW}),/ยังไม่ได้ส่งร้าน/);
+  await rejects(svc.changeStatus(env,"x",{orderNo:b.id,from:S.LATER,to:S.DONE,amount:980,now:NOW}),/ยังไม่ได้ส่งโรงงาน/);
   await svc.changeStatus(env,"x",{orderNo:a.id,from:S.PENDING,to:S.PAID,amount:980,now:NOW});await svc.closeRound(env,"x","ROUND-001");
   await svc.sendToShop(env,"x","ROUND-001",4,CLOSED);
   await rejects(svc.changeStatus(env,"x",{orderNo:a.id,from:S.SENT,to:S.PENDING,now:CLOSED}),/ไม่ได้/);
-  await rejects(svc.changeStatus(env,"x",{orderNo:b.id,from:S.LATER,to:S.CANCEL,now:CLOSED}),/รอบนี้ส่งร้านแล้ว/);
+  await rejects(svc.changeStatus(env,"x",{orderNo:b.id,from:S.LATER,to:S.CANCEL,now:CLOSED}),/รอบนี้ส่งโรงงานแล้ว/);
   // Partial receipts (recovered from staging 589b707d): hand-over waits until the order's shirts are received
   await rejects(svc.changeStatus(env,"x",{orderNo:a.id,from:S.SENT,to:S.DONE,now:CLOSED}),/รับเสื้อยังไม่ครบ/);
   await svc.setItemsStatus(env,"x",{round:"ROUND-001",from:"batched",to:"produced",expected:4,now:CLOSED});

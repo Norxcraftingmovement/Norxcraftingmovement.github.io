@@ -1,20 +1,20 @@
 import { $, api, notice, errText, el } from "./common.mjs";
+import { PAGE as PAGE0, REF, tagName } from "./stats-names.mjs";
 const fmt = (n) => Number(n || 0).toLocaleString("th-TH");
-const PAGE = { "/": "หน้าแรก", "/events/": "Events (นัดวิ่ง)", "/community/": "Community", "/events/move-kids-2026/": "MOVE KIDS (หน้าสมัคร)", "/home-terrain/": "Home Terrain (เสื้อ)", "/woven-stride/": "Woven Stride (เสื้อ)", "/cart/": "ตะกร้า", "/help/": "ช่วยเหลือ" };
-const REF = { "": "เข้าตรง / ไม่ระบุ", "facebook.com": "Facebook", "l.facebook.com": "Facebook", "m.facebook.com": "Facebook", "www.facebook.com": "Facebook", "lm.facebook.com": "Facebook", "www.google.com": "Google", "l.instagram.com": "Instagram", "www.instagram.com": "Instagram", "line.me": "LINE" };
+let PAGE = { ...PAGE0 }; // run pages get their titles once the run list arrives
 const DEV = { mobile: "มือถือ", desktop: "คอมพิวเตอร์", tablet: "แท็บเล็ต" };
 const thDay = (d) => new Date(d + "T00:00:00Z").toLocaleDateString("th-TH", { day: "numeric", month: "short", timeZone: "UTC" });
 const thDayW = (d) => new Date(d + "T00:00:00Z").toLocaleDateString("th-TH", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" });
 const baht = (n) => fmt(n) + " บาท";
 const CH = { web: "เว็บไซต์", facebook: "Facebook", manual: "แอดมินลงเอง", old: "ระบบเก่า" };
 const SLEEVE = { short: "แขนสั้น", long: "แขนยาว" };
-const CLICK = { signup_open: "เปิดหน้าสมัคร MOVE KIDS", signup_submit: "กดส่งใบสมัคร", size_pick: "กดเลือกไซส์เสื้อ", add: "กดเพิ่มเสื้อ (+)", checkout: "กดไปชำระเงิน", order_submit: "กดยืนยันสั่งซื้อ", chat: "กดทักแชทเพจ", facebook: "กดไปดูโพสต์ Facebook", instagram: "กดไป Instagram" };
+const CLICK = { signup_open: "เปิดใบลงชื่อ", signup_submit: "กดส่งใบลงชื่อ", size_pick: "กดเลือกไซส์เสื้อ", add: "กดเพิ่มเสื้อ (+)", checkout: "กดไปชำระเงิน", order_submit: "กดยืนยันสั่งซื้อ", chat: "กดทักแชทเพจ", facebook: "กดไปดูโพสต์ Facebook", instagram: "กดไป Instagram" };
 const pct = (a, b) => b ? (Math.round(a / b * 1000) / 10).toLocaleString("th-TH") + "%" : "–";
 function tagRows(list, empty) { // tag name, big number of visits, one short line of what they did next
   const ul = $("tags"); ul.replaceChildren();
   if (!list.length) { ul.append(el("li", "muted", empty)); return; }
   for (const t of list) {
-    const li = el("li"); li.append(el("span", null, t.tag), el("strong", null, fmt(t.visits) + " คน"), el("small", null, "สมัคร " + fmt(t.signup) + " · สั่งเสื้อ " + fmt(t.order) + " · กดปุ่ม " + fmt(t.clicks) + " ครั้ง")); ul.append(li);
+    const li = el("li"); li.append(el("span", null, t.tag), el("strong", null, fmt(t.visits) + " คน"), el("small", null, "ลงชื่อ " + fmt(t.signup) + " · สั่งเสื้อ " + fmt(t.order) + " · กดปุ่ม " + fmt(t.clicks) + " ครั้ง")); ul.append(li);
   }
 }
 function convRows(list, empty) { // label, big %, one short line of the two numbers under the label
@@ -47,24 +47,21 @@ function render(s) {
   const webOk = w.connected && !w.error;
   k.append(kpi("คนเข้าเว็บ", webOk ? fmt(w.total.visits) : "–", webOk ? change(w.total.visits, w.previous.visits) : (w.connected ? "ดึงจาก Cloudflare ไม่ได้" : "ยังไม่ได้ต่อ Cloudflare"), "Cloudflare"));
   k.append(kpi("หน้าที่ถูกเปิด", webOk ? fmt(w.total.views) : "–", webOk ? change(w.total.views, w.previous.views) : "", "Cloudflare"));
-  const su = s.signups;
-  k.append(kpi("สมัคร MOVE KIDS", su.connected && !su.error ? fmt(su.count) : "–", su.connected && !su.error ? "รวมทั้งหมด " + fmt(su.allTime) + " คน" : (su.connected ? su.error : "ยังไม่ได้ต่อฐานข้อมูลงานวิ่ง"), "ระบบสมัครของ NORX"));
   const o = s.orders;
   const before = s.range.days + " วันก่อนหน้า: ";
   k.append(kpi("ออเดอร์เสื้อ", fmt(o.orders), fmt(o.pieces) + " ตัว", "ระบบออเดอร์ของ NORX", before + fmt(o.previousOrders) + " ออเดอร์"));
   k.append(kpi("ยอดขายเสื้อ", baht(o.baht), "รับเงินแล้ว " + baht(o.paidBaht) + " · ยังไม่ได้รับ " + baht(o.unpaidBaht), "ระบบออเดอร์ของ NORX", before + baht(o.previousBaht)));
   rows("channels", Object.entries(o.channels || {}).sort((a, b) => b[1] - a[1]).map(([c, n]) => [CH[c] ?? c, n]), "ยังไม่มีออเดอร์ในช่วงนี้");
   rows("top", (o.top || []).map((t) => [t.product + " · " + (SLEEVE[t.sleeve] ?? t.sleeve) + " · " + t.size, t.qty]), "ยังไม่มีออเดอร์ในช่วงนี้");
+  runRows(s.runs || {}, webOk ? w.pages : null);
   if (webOk) {
     rows("days", w.daily.slice().reverse().map((d) => [thDayW(d.day), d.visits]), "ยังไม่มีข้อมูล"); // phone-friendly: one row per day, newest first, number beside the bar
     rows("pages", w.pages.map((p) => [PAGE[p.path] ?? p.path, p.views]), "ยังไม่มีข้อมูล");
     rows("refs", merge(w.referrers, "host", REF), "ยังไม่มีข้อมูล");
     rows("devices", merge(w.devices, "type", DEV), "ยังไม่มีข้อมูล");
     const views = (paths) => w.pages.filter((p) => paths.includes(p.path)).reduce((a, p) => a + p.views, 0);
-    const kidsViews = views(["/events/move-kids-2026/"]), shirtViews = views(["/home-terrain/", "/woven-stride/"]), webOrders = (o.channels || {}).web || 0;
-    const conv = [];
-    if (su.connected && !su.error) conv.push(["หน้าสมัคร MOVE KIDS", su.count, "คนสมัคร", kidsViews]);
-    conv.push(["หน้าเสื้อ (สั่งผ่านเว็บ)", webOrders, "ออเดอร์", shirtViews]);
+    const shirtViews = views(["/home-terrain/", "/woven-stride/"]), webOrders = (o.channels || {}).web || 0;
+    const conv = [["หน้าเสื้อ (สั่งผ่านเว็บ)", webOrders, "ออเดอร์", shirtViews]];
     convRows(conv, "ยังไม่มีข้อมูล");
   } else {
     const why = w.connected ? "ดึงข้อมูลจาก Cloudflare ไม่ได้: " + w.error : "ยังไม่ได้ใส่คีย์ Cloudflare (CF_ANALYTICS_TOKEN) ในหลังบ้าน";
@@ -76,28 +73,44 @@ function render(s) {
   else if (c.error) { rows("clicks", [], "ดึงข้อมูลไม่ได้: " + c.error); tagRows([], "ดึงข้อมูลไม่ได้"); }
   else {
     rows("clicks", (c.buttons || []).map((b) => [CLICK[b.key] ?? b.key, b.n]), "ยังไม่มีคนกดในช่วงนี้");
-    tagRows(c.tags || [], "ยังไม่มีคนเข้าจากลิงก์ติดป้ายในช่วงนี้");
+    tagRows((c.tags || []).map((t) => ({ ...t, tag: tagName(t.tag) })), "ยังไม่มีคนเข้าจากลิงก์ติดป้ายในช่วงนี้");
   }
   $("live").textContent = thDay(s.range.from) + " – " + thDay(s.range.to) + (webOk ? " · ยอดเข้าชมอัปเดตทุก 10 นาที" : "");
 }
-// Link builder: page + short tag -> https://norxcraftingmovement.com/page?src=tag (the site counter reads ?src=)
-const tagClean = (v) => v.toLowerCase().replace(/[^a-z0-9_-]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 32);
-$("make").addEventListener("submit", (e) => {
-  e.preventDefault(); const tag = tagClean($("make-tag").value); if (!tag) return;
-  $("made-link").textContent = "https://norxcraftingmovement.com" + $("make-page").value + "?src=" + tag;
-  $("made").hidden = false; $("made-status").textContent = "";
-});
-$("made-copy").addEventListener("click", async () => {
-  try { await navigator.clipboard.writeText($("made-link").textContent); $("made-status").textContent = "คัดลอกแล้ว"; }
-  catch { $("made-status").textContent = "แตะค้างที่ลิงก์เพื่อคัดลอก"; }
-});
+// [Claude] 25 Dec 2026: latest NORX runs with views, sign-ups and who came; a tap opens the run summary.
+function runRows(r, pages) {
+  const ul = $("runs"); ul.replaceChildren();
+  if (!r.connected) { ul.append(el("li", "muted", "ยังไม่ได้ต่อฐานข้อมูลนัด")); return; }
+  if (r.error) { ul.append(el("li", "muted", r.error)); return; }
+  if (!r.runs?.length) { ul.append(el("li", "muted", "ยังไม่มีนัด")); return; }
+  const todayStr = new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10);
+  for (const x of r.runs) {
+    PAGE["/events/" + x.slug + "/"] = x.title;
+    const v = pages ? pages.filter((p) => p.path === "/events/" + x.slug + "/" || p.path === "/events/" + x.slug).reduce((a, p) => a + p.views, 0) : null;
+    const came = x.checkins + x.walkins, done = x.date < todayStr;
+    const a = el("a"); a.href = "/admin/stats/run/?id=" + x.id;
+    a.append(el("strong", null, x.title), el("small", null, thDayW(x.date) + " · เปิดหน้า " + (v == null ? "–" : fmt(v)) + " · ลงชื่อ " + fmt(x.signups) + (done ? " · มาวิ่ง " + fmt(came) : "")),
+      el("span", "tag" + (done ? "" : " ok"), done ? "จบแล้ว" : "เปิดอยู่"));
+    const li = el("li"); li.append(a); ul.append(li);
+  }
+}
+const todayBkk = () => new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10);
 let current = 7;
-async function load(days) {
-  current = days;
-  for (const b of document.querySelectorAll(".stats-range button")) b.setAttribute("aria-pressed", String(+b.dataset.days === days));
+async function load(days, from, to) {
+  const key = from ? from + "_" + to : String(days); current = key;
+  for (const b of document.querySelectorAll(".stats-range button")) b.setAttribute("aria-pressed", String(from ? b.dataset.days === "custom" : +b.dataset.days === days));
   $("live").textContent = "กำลังโหลด…";
-  try { const s = await api("/api/admin/stats?days=" + days); if (days === current) { notice($("notice"), ""); render(s); } }
+  try { const s = await api("/api/admin/stats?" + (from ? "from=" + from + "&to=" + to : "days=" + days)); if (key === current) { notice($("notice"), ""); render(s); } }
   catch (e) { notice($("notice"), errText(e), true); $("live").textContent = ""; }
 }
-for (const b of document.querySelectorAll(".stats-range button")) b.addEventListener("click", () => load(+b.dataset.days));
+for (const b of document.querySelectorAll(".stats-range button")) b.addEventListener("click", () => {
+  if (b.dataset.days === "custom") { const open = $("custom").hidden; $("custom").hidden = !open; b.setAttribute("aria-expanded", String(open)); if (open) { $("to").max = $("from").max = todayBkk(); if (!$("to").value) $("to").value = todayBkk(); $("from").focus(); } return; }
+  $("custom").hidden = true; document.querySelector("[data-days=custom]").setAttribute("aria-expanded", "false"); load(+b.dataset.days);
+});
+$("custom").addEventListener("submit", (e) => {
+  e.preventDefault(); let f = $("from").value, t = $("to").value; if (!f || !t) return; if (f > t) [f, t] = [t, f];
+  const span = (Date.parse(t) - Date.parse(f)) / 864e5 + 1;
+  if (span > 92) { notice($("notice"), "เลือกได้สูงสุด 92 วัน", true); return; }
+  load(0, f, t);
+});
 load(7);

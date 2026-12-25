@@ -8,7 +8,7 @@ import { UserError } from "./orders-core.mjs";
 import * as pay from "./payments.mjs";
 import { getHome, reviewHome, publishHome } from "./website-home.mjs";
 import { saveHomeRequest, websiteJson } from "./website-home-request.mjs";
-import { siteStats } from "./site-stats.mjs";
+import { siteStats, runStats, runList } from "./site-stats.mjs";
 import * as eventManager from "./event-manager.mjs";
 import { checkinEvents, checkinGift, checkinList, checkinSet, walkinAdd, walkinRemove } from "./event-checkin.mjs";
 import * as places from "./admin-places.mjs";
@@ -51,6 +51,8 @@ const routes = [
   ["POST", /^\/api\/admin\/website\/home\/review$/, "write", async(r,env,a)=>api.json({ok:true,...await reviewHome(env,a,await websiteJson(r))})],
   ["POST", /^\/api\/admin\/website\/home\/publish$/, "write", async(r,env,a)=>api.json({ok:true,...await publishHome(env,a,await websiteJson(r))})],
   ["GET", /^\/admin\/stats\/?$/, "page", () => page("stats.html")],
+  ["GET", /^\/admin\/stats\/run\/?$/, "page", () => page("stats-run.html")],
+  ["GET", /^\/admin\/stats\/link\/?$/, "page", () => page("stats-link.html")],
   // Event system round 1 (test setup). Deliberately NOT /admin/events* — that path belongs to the older admin worker.
   ["GET", /^\/admin\/event-manager\/?$/, "page", () => page("event-manager.html")],
   // NORX place library (18 Dec 2026): list comes from the site's /api/events/places, the hide switch is here.
@@ -76,7 +78,9 @@ const routes = [
   ["PUT", /^\/api\/admin\/event-manager\/(\d{1,12})\/after$/, "write", eventManager.saveAfter],
   ["POST", /^\/api\/admin\/event-manager\/(\d{1,12})\/after\/photos$/, "write", eventManager.uploadAfterPhoto],
   ["GET", /^\/api\/admin\/event-manager\/(\d{1,12})\/after\/photos\/([a-f0-9]{32})$/, "api", eventManager.afterPhoto],
-  ["GET", /^\/api\/admin\/stats$/, "api", async (r, env) => api.json({ ok: true, ...(await siteStats(env, new URL(r.url).searchParams.get("days") === "30" ? 30 : 7)) })],
+  ["GET", /^\/api\/admin\/stats$/, "api", async (r, env) => { const q = new URL(r.url).searchParams; return api.json({ ok: true, ...(await siteStats(env, q.get("days") === "30" ? 30 : 7, { from: q.get("from") || undefined, to: q.get("to") || undefined })) }); }],
+  ["GET", /^\/api\/admin\/stats\/run$/, "api", async (r, env) => { const id = +new URL(r.url).searchParams.get("id"); if (!Number.isInteger(id) || id < 1) throw new UserError("ไม่พบนัดนี้"); return api.json({ ok: true, ...(await runStats(env, id)) }); }],
+  ["GET", /^\/api\/admin\/stats\/runs$/, "api", async (r, env) => api.json({ ok: true, ...(await runList(env, 20)) })],
   ["GET", /^\/api\/admin\/overview$/, "api", async (r, env) => api.json(await overview(env))],
   ["GET", /^\/api\/admin\/settings\/sender$/, "api", (r, env) => api.senderResponse(env)],
   ["PUT", /^\/api\/admin\/settings\/sender$/, "write", (r, env, a) => api.putSender(r, env, a)],

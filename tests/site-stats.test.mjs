@@ -72,9 +72,9 @@ test("HTTP: owner gets page and numbers (real orders only); everyone else 403 wi
   const { env, ctx } = await setupV1();
   await svc.submitOrder(env, orderInput(), { now: NOW });
   const page = await call(worker, env, ctx, "/admin/stats/");
-  assert.equal(page.status, 200); const html = await page.text(); assert.match(html, /สถิติเว็บ/); assert.match(html, /href="\/admin\/stats\/" aria-current="page"/);
+  assert.equal(page.status, 200); const html = await page.text(); assert.match(html, /สถิติเข้าเว็บ/); assert.match(html, /href="\/admin\/stats\/" aria-current="page"/);
   const res = await call(worker, env, ctx, "/api/admin/stats?days=30"); assert.equal(res.status, 200);
-  const body = await res.json(); assert.equal(body.range.days, 30); assert.equal(body.web.connected, false); assert.equal(body.signups.connected, false);
+  const body = await res.json(); assert.equal(body.range.days, 30); assert.equal(body.web.connected, false); assert.equal(body.runs.connected, false);
   assert.equal(typeof body.orders.orders, "number");
   for (const bad of [{}, { access: { aud: "aud", getIdentity: async () => ({ email: "intruder@example.test" }) } }]) {
     for (const p of ["/admin/stats/", "/api/admin/stats"]) assert.equal((await call(worker, env, bad, p)).status, 403);
