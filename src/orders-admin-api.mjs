@@ -124,7 +124,7 @@ const sameRecipient = (x, y) => `COALESCE(${x}.phone=${y}.phone AND ${x}.postal_
 const COMBINE_RULE = " (ใช้เลขเดียวกันได้เฉพาะออเดอร์ที่รวมกล่องส่งผู้รับคนเดียวกัน: เบอร์โทรและรหัสไปรษณีย์ตรงกัน)";
 
 // Provider and tracking number only (R5 fix). The shipped DATE is not set here: an order counts as shipped, and leaves the
-// ready-to-ship queue, only through "ส่งแล้ว · บันทึกจัดส่ง" (shipBatch, one or many orders), which also moves its status
+// ready-to-ship queue, only through "บันทึกส่งแล้ว" (shipBatch, one or many orders), which also moves its status
 // to shipped. A stored date is never changed or cleared from this form, so correcting a tracking number after shipping
 // still works (send no date, or the same one).
 export async function putShipment(request, env, actor, orderId) {
@@ -133,7 +133,7 @@ export async function putShipment(request, env, actor, orderId) {
   if (provider.length > 40 || !/^[A-Za-z0-9-]{0,40}$/.test(tracking) || (date !== null && !/^\d{4}-\d{2}-\d{2}$/.test(date))) return bad("INVALID_SHIPMENT");
   if (!(await env.ORDERS_DB.prepare("SELECT 1 AS x FROM orders WHERE id=?1").bind(orderId).first())) return bad("NOT_FOUND", 404);
   const before = await env.ORDERS_DB.prepare("SELECT provider,tracking_no,shipped_at FROM shipments WHERE order_id=?1").bind(orderId).first();
-  if (date !== null && date !== (before?.shipped_at ?? null)) throw new UserError('วันที่ส่งกำหนดได้เฉพาะตอนกด "ส่งแล้ว · บันทึกจัดส่ง" เพราะต้องเปลี่ยนสถานะออเดอร์เป็นจัดส่งแล้วพร้อมกัน');
+  if (date !== null && date !== (before?.shipped_at ?? null)) throw new UserError('วันที่ส่งกำหนดได้เฉพาะตอนกด "บันทึกส่งแล้ว" เพราะต้องเปลี่ยนสถานะออเดอร์เป็นส่งแล้วพร้อมกัน');
   // Same rule as the batch: a number belongs to one order, or to orders combined in one box for the same recipient.
   const taken = tracking && await env.ORDERS_DB.prepare(`SELECT o.order_no AS orderNo FROM shipments s JOIN orders o ON o.id=s.order_id
      LEFT JOIN shipping_addresses other ON other.order_id=s.order_id LEFT JOIN shipping_addresses mine ON mine.order_id=?2
@@ -180,7 +180,7 @@ export async function shipBatch(request, env, actor, now = Date.now()) {
     LEFT JOIN shipping_addresses mine ON mine.order_id=o.id
     WHERE o.id IS NULL OR ${saved} OR ${inBatch}`;
   const issue = await db.prepare(invalid + " LIMIT 1").bind(input).first();
-  if (issue) throw new UserError(issue.order_no + (issue.reason === "order" ? " ไม่อยู่ในคิวพร้อมจัดส่ง"
+  if (issue) throw new UserError(issue.order_no + (issue.reason === "order" ? " ไม่อยู่ในคิวพร้อมส่ง"
     : issue.reason === "batch" ? " ใช้เลขพัสดุซ้ำกับออเดอร์อื่นในชุดนี้ที่ผู้รับไม่ตรงกัน" + COMBINE_RULE
     : " ใช้เลขพัสดุที่ผูกกับออเดอร์อื่นแล้ว" + COMBINE_RULE));
   // Keep what each order had BEFORE this batch overwrites it (a mistyped number must stay traceable).

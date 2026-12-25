@@ -22,9 +22,9 @@ const filters = new URLSearchParams(location.search);
 // yet sit apart so they are never mistaken for work to do now.
 const TABS = [
   ["print", "รอพิมพ์ใบปะหน้า", { view: "print" }, "toPrint", "จ่ายแล้วและของครบ เลือกออเดอร์แล้วพิมพ์"],
-  ["send", "รอนำไปส่ง", { view: "send" }, "toSend", "นำกล่องไปส่ง ได้เลขแล้วเลือกออเดอร์ กดบันทึกจัดส่ง"],
+  ["send", "รอนำไปส่ง", { view: "send" }, "toSend", "นำกล่องไปส่ง ได้เลขแล้วเลือกออเดอร์ กดบันทึกส่งแล้ว"],
   ["shipped", "ส่งแล้ว", { view: "shipped" }, "shipped", "ส่งล่าสุดอยู่บน เลขผิดแก้ได้ที่ “แก้เลขพัสดุ”"],
-  ["notready", "ยังไม่พร้อม", { view: "notready" }, "notready", "ยังไม่จ่ายหรือของยังไม่ครบ พิมพ์ใบปะหน้าไว้ก่อนได้ แต่ยังบันทึกจัดส่งไม่ได้"],
+  ["notready", "ยังไม่พร้อม", { view: "notready" }, "notready", "ยังไม่จ่ายหรือของยังไม่ครบ พิมพ์ใบปะหน้าไว้ก่อนได้ แต่ยังบันทึกส่งแล้วไม่ได้"],
 ];
 let tab = TABS.some(([k]) => k === filters.get("tab")) ? filters.get("tab") : null, counts = null, redrawBar = () => {};
 const includeTest = () => false; // test orders never show on the live admin
@@ -96,7 +96,7 @@ async function refresh() {
   $("reviewSelected").textContent = "ตรวจใบปะหน้าที่เลือก " + sel.size + " รายการ";
   const has = sel.size > 0; $("slotRow").hidden = fmt() !== "A4"; $("slotRowA5").hidden = fmt() !== "A5";
   const selected = orders.filter((o) => sel.has(o.id));
-  $("selectionHint").textContent = !selected.length ? "เลือกออเดอร์เพื่อดูตัวอย่างใบปะหน้า" : selected.length > 50 ? "เลือกได้สูงสุด 50 ออเดอร์ต่อการบันทึกจัดส่งหนึ่งครั้ง" : !selected.every(readyForBatch) ? "เตรียมใบปะหน้าได้ แต่ยังบันทึกจัดส่งไม่ได้: ต้องชำระแล้ว รับสินค้าครบ และยังไม่ส่ง" : selected.length > 1 ? "พร้อมจัดส่ง " + selected.length + " ออเดอร์ ส่งของแล้วกดบันทึกจัดส่ง" : "พร้อมจัดส่ง ตรวจที่อยู่ก่อนพิมพ์ ส่งของแล้วกดบันทึกจัดส่ง";
+  $("selectionHint").textContent = !selected.length ? "เลือกออเดอร์เพื่อดูตัวอย่างใบปะหน้า" : selected.length > 50 ? "เลือกได้สูงสุด 50 ออเดอร์ต่อการบันทึกส่งแล้วหนึ่งครั้ง" : !selected.every(readyForBatch) ? "เตรียมใบปะหน้าได้ แต่ยังบันทึกส่งแล้วไม่ได้: ต้องชำระแล้ว รับสินค้าครบ และยังไม่ส่ง" : selected.length > 1 ? "พร้อมส่ง " + selected.length + " ออเดอร์ ส่งของแล้วกดบันทึกส่งแล้ว" : "พร้อมส่ง ตรวจที่อยู่ก่อนพิมพ์ ส่งของแล้วกดบันทึกส่งแล้ว";
   const c = $("preview"); c.getContext("2d").clearRect(0, 0, c.width, c.height);
   if (!has) { layouts = []; for (const b of ["png", "pdf", "print"]) $(b).disabled = true; notice($("warn"), ""); return; }
   let labels; try { labels = await fetchLabels(version); } catch (e) { if (version === selectionVersion) notice($("notice"), errText(e), true); return; }
@@ -227,7 +227,7 @@ $("batchForm").onsubmit = async (event) => {
     for (const id of sel) data.delete(id);
     sel.clear();
     await loadOrders();
-    notice($("notice"), "บันทึกจัดส่งแล้ว " + result.shipped + " รายการ");
+    notice($("notice"), "บันทึกส่งแล้ว " + result.shipped + " รายการ");
   } catch (error) { notice($("batchError"), error.userMessage || errText(error), true); }
   finally { $("batchSave").disabled = false; }
 };

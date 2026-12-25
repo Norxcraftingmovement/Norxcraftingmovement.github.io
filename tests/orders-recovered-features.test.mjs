@@ -95,7 +95,7 @@ test("batch shipping: only ready-to-ship orders, real date, unique numbers; mark
   assert.match((await post({rows:[row(a,"TH0123456789AA")],shippedAt:"2026-02-30"})).message,/วันที่ส่งไม่ถูกต้อง/);
   assert.match((await post({rows:[row(a,"TH0123456789AA"),row(a,"TH0123456789AB")],shippedAt:"2026-12-12"})).message,/เลขออเดอร์ซ้ำ/);
   assert.match((await post({rows:[row(a,"TH0123456789AA"),row(b,"TH0123456789AA")],shippedAt:"2026-12-12"})).message,/เลขพัสดุซ้ำ/);
-  assert.match((await post({rows:[{orderNo:"NORX-NOPE0000",provider:"Flash Express",trackingNo:"TH0123456789AA"}],shippedAt:"2026-12-12"})).message,/ไม่อยู่ในคิวพร้อมจัดส่ง/);
+  assert.match((await post({rows:[{orderNo:"NORX-NOPE0000",provider:"Flash Express",trackingNo:"TH0123456789AA"}],shippedAt:"2026-12-12"})).message,/ไม่อยู่ในคิวพร้อมส่ง/);
   assert.equal(sqlite.prepare("SELECT COUNT(*) n FROM orders WHERE fulfillment_status='shipped'").get().n,0,"refused batches change nothing");
   // a number typed earlier without a date (order stays in the queue), then corrected by the batch
   const aid=sqlite.prepare("SELECT id FROM orders WHERE order_no=?").get(a.id).id;
@@ -107,7 +107,7 @@ test("batch shipping: only ready-to-ship orders, real date, unique numbers; mark
   const au=sqlite.prepare("SELECT before b,after a FROM audit_log WHERE action='shipment.batch'").get();
   assert.match(au.b,/TH00000000TYPO/,"previous number kept");assert.match(au.a,/TH0123456789AA/);
   assert.equal(sqlite.prepare("SELECT COUNT(*) n FROM order_status_history WHERE kind='fulfillment' AND to_status='shipped'").get().n,1);
-  assert.match((await post({rows:[row(a,"TH0123456789AC")],shippedAt:"2026-12-12"})).message,/ไม่อยู่ในคิวพร้อมจัดส่ง/,"already shipped");
+  assert.match((await post({rows:[row(a,"TH0123456789AC")],shippedAt:"2026-12-12"})).message,/ไม่อยู่ในคิวพร้อมส่ง/,"already shipped");
   assert.match((await post({rows:[row(b,"TH0123456789AA")],shippedAt:"2026-12-12"})).message,/ผูกกับออเดอร์อื่นแล้ว/);
   assert.equal(st(sqlite,b.id).f,"ready_ship");
 });

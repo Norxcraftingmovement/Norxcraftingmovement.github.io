@@ -95,7 +95,7 @@ test("shipment: provider/tracking saved without touching status or the shipped d
   assert.deepEqual(row(),{provider:"TEST Express",tracking_no:"TST123-9",shipped_at:null});
   assert.equal(sqlite.prepare("SELECT fulfillment_status s FROM orders WHERE id=2").get().s,"ready_ship");
   // a date can no longer be set here: that is the batch "บันทึกจัดส่ง" (it also moves the status to shipped)
-  const refused=await put({provider:"TEST Express",trackingNo:"TST123-9",shippedAt:"2026-11-27"});assert.equal(refused.status,400);assert.match((await refused.json()).message,/บันทึกจัดส่ง/);
+  const refused=await put({provider:"TEST Express",trackingNo:"TST123-9",shippedAt:"2026-11-27"});assert.equal(refused.status,400);assert.match((await refused.json()).message,/บันทึกส่งแล้ว/);
   assert.deepEqual(row(),{provider:"TEST Express",tracking_no:"TST123-9",shipped_at:null},"refused request changed nothing");
   // after shipping, the number can still be corrected and the stored date is neither cleared nor changed
   sqlite.prepare("UPDATE shipments SET shipped_at='2026-11-27' WHERE order_id=2").run();
