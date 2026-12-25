@@ -8,7 +8,7 @@ const thDayW = (d) => new Date(d + "T00:00:00Z").toLocaleDateString("th-TH", { w
 const baht = (n) => fmt(n) + " บาท";
 const CH = { web: "เว็บไซต์", facebook: "Facebook", manual: "แอดมินลงเอง", old: "ระบบเก่า" };
 const SLEEVE = { short: "แขนสั้น", long: "แขนยาว" };
-const CLICK = { signup_open: "เปิดหน้าสมัคร MOVE KIDS", signup_submit: "กดส่งใบสมัคร", size_pick: "กดเลือกไซส์เสื้อ", add: "กดเพิ่มเสื้อ (+)", checkout: "กดไปชำระเงิน", order_submit: "กดยืนยันสั่งซื้อ", chat: "กดทักแชทเพจ", facebook: "กดไปดูโพสต์ Facebook", instagram: "กดไป Instagram" };
+const CLICK = { signup_open: "เปิดใบลงชื่อ", signup_submit: "กดส่งใบลงชื่อ", size_pick: "กดเลือกไซส์เสื้อ", add: "กดเพิ่มเสื้อ (+)", checkout: "กดไปชำระเงิน", order_submit: "กดยืนยันสั่งซื้อ", chat: "กดทักแชทเพจ", facebook: "กดไปดูโพสต์ Facebook", instagram: "กดไป Instagram" };
 const pct = (a, b) => b ? (Math.round(a / b * 1000) / 10).toLocaleString("th-TH") + "%" : "–";
 function tagRows(list, empty) { // tag name, big number of visits, one short line of what they did next
   const ul = $("tags"); ul.replaceChildren();

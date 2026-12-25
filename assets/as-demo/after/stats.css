@@ -31,3 +31,6 @@
 .stats-page .stats-range{margin-bottom:12px}
 .stats-small{font-size:13px}.stats-gap{margin-top:16px}.stats-narrow{max-width:640px}
 .stats-custom[hidden]{display:none}
+.stats-back{color:var(--ink,#20211f)}
+.link-opts{min-inline-size:0;width:100%}
+.link-qr .btn{background:#fff;color:var(--ink,#20211f)}.link-qr .btn:hover{background:#efede5}
