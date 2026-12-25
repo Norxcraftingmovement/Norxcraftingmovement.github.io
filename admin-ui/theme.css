@@ -404,3 +404,4 @@ button.pick-size[aria-pressed=true]{background:#20211f!important;color:#fff!impo
 .ship-switch a{display:flex;align-items:center;justify-content:center;min-height:44px;border-radius:8px;font-weight:700;color:var(--ink);text-decoration:none}
 .ship-switch a[aria-current=page]{background:var(--ink);color:#fff}
 .ship-switch a:focus-visible{outline:2px solid var(--earth);outline-offset:2px}
+.next-step[hidden]{display:none}

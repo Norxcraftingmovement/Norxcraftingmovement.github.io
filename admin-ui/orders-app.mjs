@@ -102,7 +102,8 @@ function draw(notifs, lat, ready = lastR) {
     if (r.state !== "sent") add("แก้ไขรอบนี้", () => openRoundDialog(r));
     box.append(acts); if (s.pieces) box.append(el("pre", "shop", r.shopText));
   }
-  nextStep(r);
+  // "ทุกรอบ" shows the card for the round that has work: the one open now, else a closed one not yet sent to the factory.
+  nextStep(r || rounds.find((x) => x.phase === "accepting") || rounds.find((x) => x.phase === "closed" && x.state !== "sent"));
   const q = $("q").value.trim().toLowerCase(), f = $("status").value, ul = $("orders"); ul.replaceChildren();
   const base = orders.filter((o) => (!f || o.status === f) && (!q || (o.id + " " + o.name + " " + o.phone).toLowerCase().includes(q)));
   // Tabs apply to the full list only; a search or a dashboard queue looks across every step.
