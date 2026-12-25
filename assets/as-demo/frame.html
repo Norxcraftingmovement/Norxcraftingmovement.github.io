@@ -1,0 +1,7 @@
+<!doctype html><html lang="th"><head><meta charset="utf-8"><meta name="robots" content="noindex"><title>phone frame</title>
+<style>body{margin:0;background:#888;display:flex;gap:16px;padding:8px}iframe{border:0;background:#fff;height:1600px}</style></head>
+<body><script>
+// TEST ONLY: shows one test page inside a phone-wide frame (320 or 390) so the page's own phone layout can be tapped.
+var q = new URLSearchParams(location.search), f = document.createElement("iframe");
+f.width = q.get("w") || "390"; f.src = q.get("p") || "after/packing.html"; f.title = "phone " + f.width; document.body.append(f);
+</script></body></html>
