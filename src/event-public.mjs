@@ -36,6 +36,16 @@ export async function hiddenPlaces(db) {
   try { return new Set(((await db.prepare("SELECT place_id FROM place_hidden").all()).results || []).map((r) => r.place_id)); }
   catch (e) { if (noTable(e)) return new Set(); throw e; }
 }
+// Places แมน added himself in /admin/places/add/ (table places_added, migration 0011, 25 Dec 2026). No table yet: none.
+// Shaped like a library place: open, his own map link as the source, the day he added it as the check date.
+export const addedPlace = (r) => ({ id: r.id, kind: r.kind, name: r.name, point: r.point, district: "", area: "", sources: [r.map_url],
+  status: "open", why: "แมนเพิ่มเองจากหลังบ้าน", norx: r.norx === 1, norxNote: r.norx === 1 ? r.note : "", note: r.norx === 1 ? "" : r.note,
+  checked: String(r.added_at || "").slice(0, 10), added: true });
+export async function addedPlaces(db) {
+  if (!db) return [];
+  try { return ((await db.prepare("SELECT id,kind,name,point,map_url,note,norx,added_at FROM places_added ORDER BY added_at").all()).results || []).map(addedPlace); }
+  catch (e) { if (/no such table: places_added/i.test(String(e?.message))) return []; throw e; }
+}
 export async function eventPublicFetch(request, env, now = Date.now()) {
   const url = new URL(request.url), p = url.pathname;
   let m;
@@ -55,9 +65,9 @@ export async function eventPublicFetch(request, env, now = Date.now()) {
   }
   if (PLACES_API.test(p)) {
     if (request.method !== "GET" && request.method !== "HEAD") return json({ error: "METHOD" }, 405);
-    let hidden;
-    try { hidden = await hiddenPlaces(env.EVENTS_DB); } catch { return json({ error: "UNAVAILABLE" }, 503); }
-    return json({ places: PLACES.map((pl) => ({ ...pl, hidden: hidden.has(pl.id) })) });
+    let hidden, added;
+    try { [hidden, added] = await Promise.all([hiddenPlaces(env.EVENTS_DB), addedPlaces(env.EVENTS_DB)]); } catch { return json({ error: "UNAVAILABLE" }, 503); }
+    return json({ places: [...PLACES, ...added].map((pl) => ({ ...pl, hidden: hidden.has(pl.id) })) });
   }
   if ((m = REG.exec(p))) return registration(request, env, url, m[1], now);
   if ((m = PHOTO.exec(p))) {
@@ -89,8 +99,9 @@ export async function eventPublicFetch(request, env, now = Date.now()) {
     try { ev = env.EVENTS_DB && (await cat.publicGet(env.EVENTS_DB, m[1], now)); } catch (e) { if (!noTable(e)) return asset; }
     if (!ev || cat.isOther(ev.content)) return asset; // another group's run has no NORX page: its card links to the organiser's post
     if (!p.endsWith("/")) return Response.redirect(url.origin + p + "/" + url.search, 301);
-    let hidden = new Set();
+    let hidden = new Set(), added = [];
     try { hidden = await hiddenPlaces(env.EVENTS_DB); } catch { /* the page still shows; a hidden place may show until the database answers */ }
+    try { added = await addedPlaces(env.EVENTS_DB); } catch { /* the page still shows the checked library */ }
     // A meetup that is over points to the next one on the Events list (soonest first). If the list can't be read,
     // its button opens the Events page instead.
     let next = null;
@@ -101,7 +112,7 @@ export async function eventPublicFetch(request, env, now = Date.now()) {
       next = list.find((e) => !cat.isOther(e.content)) || null;
       if (!next && list.some((e) => cat.isOther(e.content))) ev = { ...ev, clubRuns: true };
     } catch { /* button opens /events/ */ }
-    return new Response(request.method === "HEAD" ? null : renderEventPage(ev, url.origin === PROD ? PROD : url.origin, PLACES.filter((pl) => !hidden.has(pl.id)), next),
+    return new Response(request.method === "HEAD" ? null : renderEventPage(ev, url.origin === PROD ? PROD : url.origin, [...PLACES, ...added].filter((pl) => !hidden.has(pl.id)), next),
       { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "public, max-age=60" } });
   }
   return null;

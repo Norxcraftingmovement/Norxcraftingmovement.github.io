@@ -119,7 +119,7 @@ export function nearbyPlaces(c, library = PLACES) {
   const own = (c.nearby || []).filter((n) => n.name).map((n) => ({ ...n, own: true }));
   const names = new Set(own.map((n) => n.name.trim().toLowerCase()));
   const lib = meet ? library.filter((p) => p.status === "open" && p.name && p.kind in NEARBY_KINDS && !names.has(p.name.trim().toLowerCase()))
-    .map((p) => ({ kind: p.kind, name: p.name, gid: /^ChIJ[\w-]+$/.test(p.gid || "") ? p.gid : "", point: p.point, phone: p.phone, where: placeWhere(p), source: (p.sources || [])[0], checked: p.checked, norxNote: p.norx ? p.norxNote : "", norx: !!p.norx })) : [];
+    .map((p) => ({ kind: p.kind, name: p.name, gid: /^ChIJ[\w-]+$/.test(p.gid || "") ? p.gid : "", point: p.point, phone: p.phone, where: placeWhere(p), source: (p.sources || [])[0], checked: p.checked, norxNote: p.norx ? p.norxNote : "", note: p.added ? p.note || "" : "", norx: !!p.norx })) : [];
   const rows = [...own, ...lib].map((n) => { const at = latLng(n.point); return { ...n, at, km: meet && at ? kmBetween(meet, at) : null }; })
     .filter((r) => r.own || (r.km !== null && r.km <= NEAR_RADIUS_KM))
     .sort((a, b) => (b.own || b.norx ? 1 : 0) - (a.own || a.norx ? 1 : 0) || (a.km ?? Infinity) - (b.km ?? Infinity));
