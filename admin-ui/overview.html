@@ -8,9 +8,8 @@
     <button type="button" class="secondary" id="refresh">รีเฟรช</button>
   </div>
 </div>
-<nav class="quick-links" aria-label="ทางลัด"><a class="quick-link" href="/admin/event-manager/">กิจกรรม</a></nav>
 <nav id="workflowBar" class="workflow-bar" aria-label="ขั้นงานหลังโรงงานส่งของ"></nav>
-<section class="flow-guide" aria-label="ขั้นตอนการทำงาน"><p>ดูรอบที่ยังค้างก่อน แล้วทำงานที่พร้อม</p><a href="/admin/production/">ไปหน้ารับของ</a></section>
+
 <div id="notice" class="notice" role="status" hidden></div><div id="fresh" class="notice" hidden>มีการเปลี่ยนแปลงใหม่ <button type="button" class="secondary small" id="showFresh">แสดงเลย</button></div>
 <div id="dashboard" hidden>
   <div class="dashboard-layout">
@@ -28,9 +27,9 @@
     <aside id="rounds" class="dashboard-rounds" aria-label="สถานะรอบสั่งซื้อ"></aside>
   </div>
   <div class="norx-more">
-    <section class="dashboard-section more-panel" aria-labelledby="events-heading"><h2 id="events-heading">กิจกรรมถัดไป</h2><div id="nextEvents"><p class="muted">กำลังโหลด…</p></div></section>
-    <section class="dashboard-section more-panel" aria-labelledby="week-heading"><h2 id="week-heading">7 วันที่ผ่านมา</h2><div id="weekNumbers"><p class="muted">กำลังโหลด…</p></div></section>
+    <section class="dashboard-section more-panel" aria-labelledby="events-heading"><h2 id="events-heading">นัดถัดไป</h2><div id="nextEvents"><p class="muted">กำลังโหลด…</p></div></section>
+    <details class="dashboard-section more-panel ov-fold"><summary id="week-heading">7 วันที่ผ่านมา</summary><div id="weekNumbers"><p class="muted">กำลังโหลด…</p></div></details>
   </div>
-<section class="flow-overview" aria-labelledby="flowHeading"><h2 id="flowHeading">สินค้าอยู่ขั้นตอนไหน</h2><p id="flowSummary" role="status"></p><div id="factoryLots" class="factory-lots"></div><h3>ภาพรวมจำนวนสินค้า</h3><div id="flowChart" class="flow-chart"></div></section>
+<details class="flow-overview ov-fold"><summary id="flowHeading">เสื้ออยู่ขั้นไหน</summary><p id="flowSummary" role="status"></p><div id="factoryLots" class="factory-lots"></div><h3>ภาพรวมจำนวนสินค้า</h3><div id="flowChart" class="flow-chart"></div></details>
 </div>
 </main><script type="module" src="/admin/assets/overview-app.mjs?v=round-1224"></script></body></html>

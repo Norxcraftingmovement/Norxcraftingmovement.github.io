@@ -3,12 +3,12 @@
 <!--NAV-->
 <main id="main" class="orders-page"><h1>ออเดอร์</h1>
 <p class="muted"><span id="live" role="status" aria-live="polite">กำลังโหลด…</span> <button type="button" class="secondary small" id="refresh">รีเฟรช</button></p>
-<section class="flow-guide" aria-label="ขั้นตอนการทำงาน"><p>ตรวจยอดโอน แล้วส่งยอดให้โรงงานจากหน้านี้</p><a href="/admin/production/">ดูรอบที่ส่งโรงงานแล้ว</a></section>
 <div id="notice" class="notice" role="status" hidden></div>
 <div id="fresh" class="notice" hidden>มีการเปลี่ยนแปลงใหม่ <button type="button" class="secondary small" id="showFresh">แสดงเลย</button></div>
 <section class="panel round-selector" aria-labelledby="rh"><h2 id="rh">รอบสั่งซื้อ</h2>
-<label class="f" for="round">เลือกรอบ</label><select id="round"></select> <button type="button" class="secondary small" id="newRound">+ สร้างรอบใหม่</button>
-<details id="roundDetails" class="section-details"><summary>ยอดและการจัดการรอบ</summary><div id="roundBox"></div>
+<label class="f" for="round">เลือกรอบ</label><select id="round"></select>
+<div id="nextStep" class="next-step" aria-live="polite" hidden></div>
+<details id="roundDetails" class="section-details"><summary>ยอดและตั้งค่ารอบ</summary><div id="roundBox"></div><p class="mt"><button type="button" class="secondary small" id="newRound">สร้างรอบเอง (รับที่งาน)</button></p>
 <fieldset id="rollingBox" class="mt"><legend>รอบอัตโนมัติ</legend><p id="rollingHint">กำลังโหลด…</p><label><input type="checkbox" id="rolling" disabled> เปิดรอบใหม่ให้เองทุกสัปดาห์</label>
 <ul class="muted" id="rollingRules"><li>ปิดรับทุกวันอาทิตย์ 23:59 (เวลาไทย)</li><li>ถ้ายังไม่มีใครสั่ง ระบบจะยืดรอบเดิมไปอาทิตย์หน้า ไม่เปิดรอบใหม่</li><li>ถ้ามีคนสั่งแล้ว พอปิดรับ ระบบเปิดรอบถัดไปให้ทันที ชื่อรอบนับต่อจากรอบก่อน</li><li>ค่าส่งกับเวลาโอนใช้เท่ารอบก่อน</li><li>ถ้ารอบไหนให้รับของที่งานกิจกรรม ให้สร้างเองที่ปุ่ม + สร้างรอบใหม่</li></ul></fieldset></details></section>
 <section class="panel mt2" aria-labelledby="oh"><h2 id="oh">รายการออเดอร์</h2>

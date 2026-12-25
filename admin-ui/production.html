@@ -3,10 +3,9 @@
 <main id="main" class="production-page"><h1>รับของ</h1>
 <nav id="workflowBar" class="workflow-bar noprint" aria-label="ขั้นงานหลังโรงงานส่งของ"></nav>
 <p class="muted"><span id="live" role="status" aria-live="polite">กำลังโหลด…</span></p>
-<section class="flow-guide" aria-label="ขั้นตอนการทำงาน"><p>โรงงานแจ้งผลิตเสร็จแล้ว นับของที่ได้จริงแล้วบันทึกรับ</p><a href="/admin/shipping/?queue=ready&includeTest=0">ไปหน้าส่งพัสดุ</a></section>
 <div id="notice" class="notice" role="status" hidden></div><div id="fresh" class="notice" hidden>มีการเปลี่ยนแปลงใหม่ <button type="button" class="secondary small" id="showFresh">แสดงเลย</button></div>
-<section class="panel noprint receive-count" id="receive" aria-labelledby="rh"><h2 id="rh">รับของตามที่นับได้ (ทุกรอบ)</h2>
-<p class="muted">นับแยกรุ่น แขน และไซส์ แล้วใส่จำนวน ระบบแบ่งให้รอบเก่าและออเดอร์ที่สั่งก่อน</p>
+<section class="panel noprint receive-count" id="receive" aria-labelledby="rh"><h2 id="rh">รับของตามที่นับได้</h2>
+<p class="muted">นับแยกรุ่น แขน ไซส์ แล้วใส่จำนวน ระบบแบ่งให้ออเดอร์ที่สั่งก่อน</p>
 <p id="receiveTotal" class="receive-total" role="status"></p>
 <div id="receiveGroups" class="receive-groups"></div>
 <div id="receiveError" class="notice err" role="alert" hidden></div>
@@ -16,7 +15,7 @@
 <section class="panel mt2 noprint" aria-labelledby="fh"><h2 id="fh">เลือกรอบ</h2>
 <div class="row"><label for="round" class="f lab">รอบ</label><select id="round" class="auto"></select></div><details class="section-details"><summary>ตัวเลือกและส่งออก</summary><div class="row"><input type="checkbox" id="test" hidden>
 <button type="button" id="csv" class="secondary">ส่งออก CSV</button><button type="button" id="print" class="secondary">พิมพ์</button></div></details></section>
-<section class="panel mt2 noprint" aria-labelledby="bh"><h2 id="bh">สถานะสินค้าและรับของ</h2><p class="muted" id="batchHint"></p><div class="acts" id="batch"></div><div class="stats production-progress" id="stats"></div><div id="lotChoices" class="lot-choices"></div><div id="deliveryNext" class="row"></div></section>
+<details class="panel mt2 noprint ov-fold" id="byRound"><summary id="bh">สถานะแยกรอบ</summary><p class="muted" id="batchHint"></p><div class="acts" id="batch"></div><div class="stats production-progress" id="stats"></div><div id="lotChoices" class="lot-choices"></div><div id="deliveryNext" class="row"></div></details>
 <section class="panel mt2" aria-labelledby="th2"><h2 id="th2">ยอดสั่งผลิต <span id="title" class="muted"></span></h2>
 <p class="muted small-note">ยอดผลิตนับเฉพาะชำระแล้วและจ่ายหน้างาน รอโอนยังไม่นับ</p>
 <label class="inline done-toggle noprint" id="doneToggle" hidden><input type="checkbox" id="showDone"> แสดงรายการที่รับครบแล้ว <span id="doneCount"></span></label><div id="mobileItems" class="mobile-production noprint"></div><p class="table-help noprint">แสดงรายการและปุ่มทำงานแยกแต่ละรุ่น/ไซส์บนมือถือ</p><div class="tablewrap production-table" tabindex="0" role="region" aria-label="รายละเอียดสินค้าแยกรุ่นและไซส์"><table id="tbl"><caption class="sr">สรุปยอดผลิตตามรอบ Collection รุ่น แขน ไซส์ และสถานะการชำระเงิน</caption>

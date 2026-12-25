@@ -123,7 +123,7 @@ function renderFlow(d, scope) {
   if (done.length) {
     const line = el("p", "factory-done");
     line.append(document.createTextNode("รับครบแล้ว รอแพ็ก " + done.length + " รอบ · " + number.format(done.reduce((n, r) => n + r.received, 0)) + " ตัว "),
-      link("ไปเตรียมแพ็ก", "/admin/packing/"));
+      link("ไปแพ็ก", "/admin/packing/"));
     parts.push(line);
   }
   $("factoryLots").replaceChildren(...parts);

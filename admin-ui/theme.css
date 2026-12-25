@@ -380,3 +380,27 @@ button.pick-size[aria-pressed=true]{background:#20211f!important;color:#fff!impo
 .open-round-pieces{font-size:15px;margin:0 0 12px}
 .open-round .btn{display:inline-flex;align-items:center;min-height:44px}
 .no-work{font-size:15px;color:#5b5b52;margin:8px 0 0;line-height:1.8}.no-work a{color:#20211f;text-decoration:underline;text-underline-offset:3px}
+/* หลังบ้านแบบเรียบ (แมน เลือกแบบ 2, 25 ธ.ค. 2026): the round's next job, one main button */
+.next-step{margin:16px 0 8px;padding:16px;background:#fff;border:1px solid var(--line);border-radius:16px;display:grid;gap:8px}
+.next-step .next-head{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
+.next-step h2{margin:0;font-size:20px}
+.next-step .next-state{font-size:15px;color:#245c36}
+.next-step p{margin:0}
+.next-step .next-main{width:100%;min-height:48px;border-radius:999px;font-size:16px;font-weight:700}
+.next-step .next-main[hidden]{display:none}
+.next-step .next-note{text-align:center;font-size:14px}
+.next-step .next-note:empty{display:none}
+.ov-fold>summary{list-style:none;display:flex;align-items:center;justify-content:space-between;min-height:52px;font-weight:700;font-size:18px;cursor:pointer}
+.ov-fold>summary::-webkit-details-marker{display:none}
+.ov-fold>summary::after{content:"";width:14px;height:14px;flex:none;background:linear-gradient(currentColor,currentColor) center/14px 2px no-repeat,linear-gradient(currentColor,currentColor) center/2px 14px no-repeat;transition:transform .2s}
+.ov-fold[open]>summary::after{transform:rotate(45deg)}
+.ov-fold>summary:focus-visible{outline:2px solid var(--earth);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){.ov-fold>summary::after{transition:none}}
+.packing-page .pk-print{min-height:48px;padding:0 24px;border-radius:999px;font-weight:700}
+.packing-page .pk-opt{margin-top:4px}
+@media (max-width:600px){.packing-page .print-row{display:grid;gap:6px}.packing-page .pk-print{width:100%}}
+/* ส่งของ = ส่งพัสดุ + นัดรับ (one bottom tab, two ways out) */
+.ship-switch{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;padding:4px;margin:8px 0 12px;background:#fff;border:1px solid var(--line);border-radius:12px;max-width:420px}
+.ship-switch a{display:flex;align-items:center;justify-content:center;min-height:44px;border-radius:8px;font-weight:700;color:var(--ink);text-decoration:none}
+.ship-switch a[aria-current=page]{background:var(--ink);color:#fff}
+.ship-switch a:focus-visible{outline:2px solid var(--earth);outline-offset:2px}

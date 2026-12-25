@@ -107,7 +107,7 @@ test("workflow routes: owner only, writes need same origin, packing page served"
   assert.equal(cross.status, 403);
   const page = await call(worker, env, ctx, "/admin/packing/");
   assert.equal(page.status, 200); const html = await page.text();
-  assert.match(html, /เตรียมแพ็ก/); assert.match(html, /aria-current="page"/);
+  assert.match(html, /<h1>แพ็ก<\/h1>/); assert.match(html, /aria-current="page"/);
   const pick = await call(worker, env, ctx, "/admin/pickup/");
   assert.equal(pick.status, 200); const pickHtml = await pick.text();
   assert.match(pickHtml, /<h1>นัดรับ<\/h1>/); assert.match(pickHtml, /pickup-app\.mjs/);
