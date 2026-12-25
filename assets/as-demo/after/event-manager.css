@@ -243,3 +243,17 @@ p.f{display:block;margin:12px 0 4px;font-weight:700}
 @media (prefers-reduced-motion:reduce){.em-pl{transition:none}}
 .em-ready-list li{grid-template-columns:minmax(0,1fr) auto auto}
 .em-ready-list li>button.em-fix{grid-column:auto;justify-self:end;min-height:44px}
+/* Duplicate under the title, places that will show (25 Dec 2026 mockup) */
+.em-dup-row{display:flex;flex-direction:column;gap:6px;margin:4px 0 12px}
+.em-dup-row[hidden]{display:none}
+.em-dup{width:100%;min-height:48px;border-radius:999px}
+.em-dup-row .small-note{margin:0}
+.em-near{margin:12px 0;padding:14px 16px;background:#fff;border:1px solid #deded7;border-radius:12px}
+.em-near[hidden]{display:none}
+.em-near h3{margin:0 0 4px;font-size:18px}
+.em-near-list{list-style:none;margin:8px 0;padding:0}
+.em-near-row{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding:10px 0;border-bottom:1px solid #eceae3}
+.em-near-row:last-child{border-bottom:0}
+.em-near-text{display:flex;flex-direction:column;gap:2px;min-width:0}
+.em-near-row .em-badge{margin:0;flex:none}
+.em-badge.on{background:#e4efe6;color:#245c36;border-color:transparent}

@@ -7,13 +7,19 @@
   var nope = function () { return res({ ok: false, error: "DEMO", message: "หน้าตัวอย่าง: ไม่ได้บันทึกจริง" }, 400); };
   var EV = null;
   var places = { ok: true, places: [
-    { id: "demo-food", kind: "food", name: "ร้านอาหารตัวอย่าง", district: "อำเภอตัวอย่าง", status: "open", checked: "2026-12-20", point: [19.9, 99.8] },
-    { id: "demo-cafe", kind: "cafe", name: "ร้านกาแฟตัวอย่าง", district: "อำเภอตัวอย่าง", status: "open", checked: "2026-12-20", point: [19.91, 99.81], norx: true },
-    { id: "demo-stay", kind: "stay", name: "ที่พักตัวอย่าง", district: "อำเภอตัวอย่าง", status: "open", checked: "2026-12-20", point: [19.92, 99.82] } ] };
+    { id: "demo-food", kind: "food", name: "ร้านอาหารตัวอย่าง", district: "อำเภอตัวอย่าง", status: "open", checked: "2026-12-20", point: "19.902000, 99.802000" },
+    { id: "demo-cafe", kind: "cafe", name: "ร้านกาแฟตัวอย่าง", district: "อำเภอตัวอย่าง", status: "open", checked: "2026-12-20", point: "19.910000, 99.810000", norx: true },
+    { id: "demo-stay", kind: "stay", name: "ที่พักตัวอย่าง", district: "อำเภอตัวอย่าง", status: "open", checked: "2026-12-20", point: "19.930000, 99.830000" } ] };
   window.fetch = function (u, o) {
     var url = new URL(typeof u === "string" ? u : u.url, location.href), p = url.pathname, m = (o && o.method) || "GET", key = p + url.search;
     if (p.indexOf("/api/") !== 0) return real(u, o);
     if (p === "/api/events/places") return Promise.resolve(res(places));
+    if (p === "/api/admin/places/read" && m === "POST") {
+      var lk = String(JSON.parse(o.body || "{}").link || "");
+      if (!/^https:\/\/\S+$/.test(lk)) return Promise.resolve(res({ ok: false, error: "USER_ERROR", message: "วางลิงก์ Google Maps ของร้าน (ขึ้นต้นด้วย https://)" }, 400));
+      return Promise.resolve(res({ ok: true, point: "19.903000, 99.803000", name: "ร้านตัวอย่างจากลิงก์", nearest: { title: "ตัวอย่าง Group Run 12K", km: 0.5 } }));
+    }
+    if (p === "/api/admin/places/add" && m === "POST") { var ab = JSON.parse(o.body || "{}"); return Promise.resolve(res({ ok: true, place: { id: "a-demo", kind: ab.kind, name: (ab.name || "ร้านตัวอย่างจากลิงก์") + " (หน้าตัวอย่าง ไม่ได้บันทึกจริง)" } })); }
     return load().then(function (rec) {
       if (p.indexOf("/api/admin/event-manager") === 0) {
         if (!EV) EV = JSON.parse(rec["/api/admin/event-manager"].body).events;

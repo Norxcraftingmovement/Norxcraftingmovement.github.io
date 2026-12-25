@@ -29,3 +29,31 @@
 .pl-how>summary{list-style:none;display:flex;align-items:center;min-height:52px;font-weight:700;cursor:pointer}
 .pl-how>summary::-webkit-details-marker{display:none}
 .pl-how>summary:focus-visible{outline:2px solid var(--earth);outline-offset:2px}
+/* Add place (25 Dec 2026) */
+.pl-add{display:flex;width:100%;min-height:48px;margin:0 0 20px;border-radius:999px;font-size:16px}
+.pl-actions{display:flex;flex-wrap:wrap;gap:8px}
+.pl-del{color:#a3271d;border-color:#d9a59f}
+.pa-main{max-width:560px}
+.pa-back{display:inline-flex;align-items:center;min-height:44px;font-weight:700}
+.pa-main h1{margin:0 0 16px}
+.pa-field{display:flex;flex-direction:column;gap:6px;margin-bottom:16px}
+.pa-field label,.pa-lbl{font-weight:700}
+.pa-field input{min-height:46px;font-size:16px}
+.pa-hint{margin:0;font-size:14px;color:#62635c}
+.pa-read{display:flex;flex-direction:column;gap:10px;padding:16px;margin-bottom:16px;background:#fff;border:1px solid #deded7;border-radius:16px}
+.pa-read[hidden]{display:none}
+.pa-ok{align-self:flex-start;display:inline-flex;align-items:center;min-height:26px;padding:0 10px;border-radius:999px;background:#e4efe6;color:#245c36;font-size:14px;font-weight:700}
+.pa-kinds{display:flex;gap:8px;margin:6px 0 16px}
+.pa-kinds button{flex:1;min-height:48px;border-radius:12px;background:#fff;color:#20211f;border:1px solid #bdbab0}
+.pa-kinds button[aria-pressed=true]{background:#20211f;color:#fff;border:2px solid #20211f}
+.pa-more{border-top:1px solid #deded7;margin-bottom:16px}
+.pa-more>summary{list-style:none;display:flex;align-items:center;justify-content:space-between;min-height:52px;font-weight:700;cursor:pointer}
+.pa-more>summary::-webkit-details-marker{display:none}
+.pa-more>summary::after{content:"";width:14px;height:14px;flex:none;background:linear-gradient(currentColor,currentColor) center/14px 2px no-repeat,linear-gradient(currentColor,currentColor) center/2px 14px no-repeat;transition:transform .2s}
+.pa-more[open]>summary::after{transform:rotate(45deg)}
+.pa-tick{display:flex;align-items:center;gap:10px;min-height:44px;font-weight:700}
+.pa-tick input{width:22px;height:22px;min-height:0}
+#pa-save{display:flex;width:100%;min-height:48px;border-radius:999px;font-size:16px}
+.pa-done{display:flex;flex-direction:column;gap:10px}
+.pa-done[hidden]{display:none}
+@media (prefers-reduced-motion:reduce){.pa-more>summary::after{transition:none}}
