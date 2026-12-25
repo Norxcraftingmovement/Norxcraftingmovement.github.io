@@ -2,7 +2,7 @@
 // Why: link previews, Google and slow phones read the first HTML before events-live.mjs runs (18 Dec 2026: "/" still said MOVE KIDS 13 Dec).
 // How: the Worker takes the static page and writes the back-office event into it with the same words and layout as events-live.mjs
 // (shared module events/event-view.mjs). If anything is missing or the database can't be read, the static page goes out unchanged.
-import { longDate, cta, homeRows, safeUrl, card, homeWinner, titleFit, pastRow, PAST_SHOWN, PAST_LEAD, pastMoreText, isOther, otherCard, clubCard, CLUBS_SHOWN, NONE_TEXT, UNAVAILABLE_TEXT } from "../events/event-view.mjs";
+import { longDate, cta, homeRows, safeUrl, card, homeWinner, titleFit, pastRow, PAST_SHOWN, PAST_LEAD, pastMoreText, isOther, otherCard, clubCard, CLUBS_SHOWN, NONE_TEXT, UNAVAILABLE_TEXT, OTHERS_NONE_TEXT } from "../events/event-view.mjs";
 import { publicList, publicPast, publicCommunity } from "./event-catalog.mjs";
 import { renderCommunity } from "./event-community.mjs";
 import { OTHERS_DEMO, wantsOthersDemo } from "./others-demo.mjs";
@@ -235,7 +235,10 @@ export function markUnavailable(html) {
   let s = html;
   s = s.replace(/(<p class="fn-none-t"[^>]*>)([^<]*)(<\/p>)/, (m, a, t, b) => (t.trim() === NONE_TEXT ? a + UNAVAILABLE_TEXT + b : m));
   s = s.replace(/(<div class="ev-none"[^>]*><p>)([^<]*)(<\/p>)/, (m, a, t, b) => (t.trim() === NONE_TEXT ? a + UNAVAILABLE_TEXT + b : m));
-  s = s.replace(/<section id="(next|upcoming)"/g, '<section id="$1" data-events="unavailable"');
+  // Run Clubs (25 Dec 2026, P0-02 for #others): the section always shows, so its "no club runs" line says the list could
+  // not be loaded instead. The homepage club strip stays hidden (it claims nothing when it is not there).
+  s = s.replace(/(<p class="others-none"[^>]*>)([^<]*)(<\/p>)/, (m, a, t, b) => (t.trim() === OTHERS_NONE_TEXT ? a + UNAVAILABLE_TEXT + b : m));
+  s = s.replace(/<section id="(next|upcoming|others)"/g, '<section id="$1" data-events="unavailable"');
   return s;
 }
 function page(out, asset, cache = "public, max-age=60") {

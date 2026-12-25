@@ -105,3 +105,40 @@ for (const path of ["/", "/events/"]) {
     const v = read(d, path); assert.equal(v.noneText, NONE); assert.deepEqual(v.stale, []);
   });
 }
+
+// P0-02 for Run Clubs (25 Dec 2026): Events #others always shows; the homepage #clubs strip shows only with cards.
+const OTHERS_NONE = "ตอนนี้ยังไม่มีนัดวิ่งจากรันคลับในเชียงราย";
+const CLUB = ["synthetic-club-run", { type: "other", title: "Synthetic Club Run", organizer: "Fixture Club", sourceUrl: "https://www.facebook.com/example/posts/1",
+  date: "2030-01-12", startTime: "06:30", distanceKm: "5", place: "Fixture club meeting" }];
+function readClubs(d, id) {
+  const sec = d.getElementById(id), none = sec.querySelector(".others-none");
+  return { shown: visible(sec), none: none && visible(none) ? none.textContent.trim() : null,
+    cards: [...sec.querySelectorAll(id === "others" ? "article.event.other" : ".clubs-list > *")].filter(visible).length,
+    stale: [...sec.querySelectorAll(".ev-stale")].filter(visible).map((s) => s.textContent.trim()), state: sec.getAttribute("data-events") };
+}
+test("/events/ Run Clubs: SSR answered empty, refresh 503: says it could not load, not that there are no club runs", async () => {
+  const { d } = await browse("/events/", await ssr("/events/", { EVENTS_DB: db() }), r503);
+  const v = readClubs(d, "others"); assert.equal(v.shown, true); assert.equal(v.none, UNAVAILABLE); assert.equal(v.state, "unavailable");
+});
+test("/events/ Run Clubs: no D1 binding, refresh 503: unavailable, not empty", async () => {
+  const { d } = await browse("/events/", await ssr("/events/", {}), r503);
+  const v = readClubs(d, "others"); assert.equal(v.none, UNAVAILABLE); assert.equal(v.cards, 0);
+});
+test("/events/ Run Clubs: SSR has a club run, refresh 503 or junk: card kept with the note, no 'no club runs' line", async () => {
+  for (const answer of [r503, ok("{}")]) {
+    const { d } = await browse("/events/", await ssr("/events/", { EVENTS_DB: db([CLUB]) }), answer);
+    const v = readClubs(d, "others"); assert.equal(v.cards, 1); assert.equal(v.none, null); assert.deepEqual(v.stale, [STALE]);
+  }
+});
+test("/events/ Run Clubs recovery: SSR unavailable, refresh 200 empty: normal line, no marks; 200 with a club run: one card", async () => {
+  let { d } = await browse("/events/", await ssr("/events/", {}), ok(await apiBody({ EVENTS_DB: db() })));
+  let v = readClubs(d, "others"); assert.equal(v.none, OTHERS_NONE); assert.equal(v.state, null); assert.deepEqual(v.stale, []);
+  ({ d } = await browse("/events/", await ssr("/events/", {}), ok(await apiBody({ EVENTS_DB: db([CLUB]) }))));
+  v = readClubs(d, "others"); assert.equal(v.cards, 1); assert.equal(v.none, null); assert.equal(v.state, null);
+});
+test("/ club strip: SSR has a club run, refresh 503: strip kept with the note; SSR unavailable: strip stays hidden", async () => {
+  let { d } = await browse("/", await ssr("/", { EVENTS_DB: db([CLUB]) }), r503);
+  let v = readClubs(d, "clubs"); assert.equal(v.shown, true); assert.ok(v.cards >= 1); assert.deepEqual(v.stale, [STALE]);
+  ({ d } = await browse("/", await ssr("/", {}), r503));
+  v = readClubs(d, "clubs"); assert.equal(v.shown, false);
+});

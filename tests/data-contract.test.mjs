@@ -9,7 +9,7 @@ import { readFileSync, readdirSync } from "node:fs";
 import worker from "../src/events-worker.mjs";
 import * as cat from "../src/event-catalog.mjs";
 import { livePageFetch } from "../src/home-next-run.mjs";
-import { NONE_TEXT, UNAVAILABLE_TEXT } from "../events/event-view.mjs";
+import { NONE_TEXT, UNAVAILABLE_TEXT, OTHERS_NONE_TEXT } from "../events/event-view.mjs";
 
 const PROD = "https://norxcraftingmovement.com";
 const NOW = Date.parse("2027-01-01T08:00:00+07:00");
@@ -206,4 +206,48 @@ test("P0-02 SSR: good answers for comparison (empty: normal no-run box; one run:
     assert.equal(one.state, null, path); assert.equal(one.box, null, path); assert.equal(one.runs.length, 1, path);
     assert.match(html, /href="\/events\/qa-road-5k\/"/, path); assert.match(html, /ทดสอบนัดวิ่ง 5 กม\./, path);
   }
+});
+
+// P0-02 for Run Clubs (ChatGPT handover 25 Dec 2026, แมน picked the small round): Events #others always shows (24 Dec),
+// so its "no club runs" line may only show after a good answer. The homepage club strip shows only with cards.
+const club = (o = {}) => content({ type: "other", title: "ทดสอบวิ่งคลับ 5K", organizer: "กลุ่มสมมติ", sourceUrl: "https://www.facebook.com/example/posts/1",
+  date: "2026-12-26", startTime: "06:30", distanceKm: "5", place: "จุดนัดคลับสมมติ", ...o });
+function othersView(html) {
+  const sec = sectionOf(html, "others"), head = tag(sec, /<section id="others"[^>]*>/), noneTag = tag(sec, /<p class="others-none"[^>]*>/);
+  return { shown: !hasHidden(head), state: (head.match(/data-events="([^"]*)"/) || [])[1] || null,
+    none: hasHidden(noneTag) ? null : (sec.match(/<p class="others-none"[^>]*>([^<]*)<\/p>/) || [])[1], cards: (sec.match(/<article class="event other"/g) || []).length };
+}
+
+test("P0-02 Run Clubs SSR: list unreadable, the section says it could not load, never that there are no club runs", async () => {
+  for (const [name, env] of Object.entries(UNREADABLE)) {
+    const v = othersView(await (await livePageFetch(new Request(PROD + "/events/"), { ASSETS, ...env() }, AFTER_MK)).text());
+    assert.equal(v.shown, true, name); assert.equal(v.state, "unavailable", name);
+    assert.equal(v.none, UNAVAILABLE_TEXT, name); assert.notEqual(v.none, OTHERS_NONE_TEXT, name); assert.equal(v.cards, 0, name);
+  }
+  // Homepage strip: nothing shown, so nothing claimed.
+  for (const [name, env] of Object.entries(UNREADABLE)) {
+    const home = await (await livePageFetch(new Request(PROD + "/"), { ASSETS, ...env() }, AFTER_MK)).text();
+    assert.ok(hasHidden(tag(sectionOf(home, "clubs"), /<section id="clubs"[^>]*>/)), name);
+  }
+});
+
+test("P0-02 Run Clubs SSR: good answers (none: the normal line; one club run: its card, line hidden)", async () => {
+  const empty = othersView(await (await livePageFetch(new Request(PROD + "/events/"), { ASSETS, EVENTS_DB: setup().db }, AFTER_MK)).text());
+  assert.equal(empty.state, null); assert.equal(empty.none, OTHERS_NONE_TEXT); assert.equal(empty.cards, 0);
+  const { s, db } = setup(); add(s, "qa-club-5k", club());
+  const html = await (await livePageFetch(new Request(PROD + "/events/"), { ASSETS, EVENTS_DB: db }, AFTER_MK)).text();
+  const one = othersView(html);
+  assert.equal(one.state, null); assert.equal(one.none, null); assert.ok(one.cards >= 1); assert.match(sectionOf(html, "others"), /ทดสอบวิ่งคลับ 5K/);
+});
+
+test("P0-02 Run Clubs browser: a failed refresh marks club cards or says the list could not load; a good one puts the line back", async () => {
+  const js = readFileSync(new URL("../events/events-live.mjs", import.meta.url), "utf8");
+  const failed = js.slice(js.indexOf("function refreshFailed()"), js.indexOf('if (show !== "none")'));
+  assert.match(failed, /getElementById\("others"\)/); assert.match(failed, /unavailable\(others, "\.others-none", OTHERS_NONE_TEXT\)/);
+  assert.match(failed, /getElementById\("clubs"\)/);
+  const back = js.slice(js.indexOf("function answered()"), js.indexOf("function unavailable("));
+  assert.match(back, /\.others-none.*UNAVAILABLE_TEXT\) p\.textContent = OTHERS_NONE_TEXT/s);
+  const { STALE_TEXT } = await import("../events/event-view.mjs");
+  for (const t of [OTHERS_NONE_TEXT, UNAVAILABLE_TEXT, STALE_TEXT]) { assert.doesNotMatch(t, /จัด/); assert.doesNotMatch(t, /[→←↗↓]/); }
+  assert.match(readFileSync(new URL("../events/index.html", import.meta.url), "utf8"), new RegExp('<p class="others-none">' + OTHERS_NONE_TEXT + "</p>"));
 });

@@ -88,6 +88,9 @@ export const NONE_TEXT = "ตอนนี้ NORX ยังไม่มีนั
 export const UNAVAILABLE_TEXT = "ตอนนี้โหลดรายการนัดวิ่งไม่ได้ ลองรีเฟรชหน้านี้อีกครั้ง";
 // Shown above runs that are still on the page when the browser refresh failed, so they don't pass for the current list.
 export const STALE_TEXT = "ข้อมูลที่แสดงอาจไม่เป็นปัจจุบัน ลองรีเฟรชอีกครั้ง";
+// Events page #others (Local Run Clubs) always shows (24 Dec 2026); its own "no club runs" line, which only a good answer
+// may show (P0-02 for Run Clubs, 25 Dec 2026). When the list could not be read it says UNAVAILABLE_TEXT instead.
+export const OTHERS_NONE_TEXT = "ตอนนี้ยังไม่มีนัดวิ่งจากรันคลับในเชียงราย";
 export const isOther = (ev) => ev?.content?.type === "other";
 export const UNKNOWN = "ไม่ระบุในประกาศ";
 const otherTime = (c) => (c.startTime ? c.startTime + (c.endTime ? "–" + c.endTime : "") + " น." : "");
