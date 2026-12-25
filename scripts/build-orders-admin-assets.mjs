@@ -13,21 +13,25 @@ const types = { ".html": "text/html; charset=utf-8", ".css": "text/css; charset=
 // 18 Dec 2026 (แมน): the old homepage editor (/admin/website/) is out of the menu until it matches the live site; the page itself stays.
 // Entry: [page file or null, href, label, group heading shown before it ("-" = separator line)].
 export const MENU = [["overview.html", "/admin/", "ภาพรวม"],
-  ["orders.html", "/admin/orders/", "ออเดอร์", "ออเดอร์และจัดส่ง"], ["production.html", "/admin/production/", "รับของ"], ["packing.html", "/admin/packing/", "แพ็ก"],
-  ["shipping.html", "/admin/shipping/", "จัดส่ง"], ["products.html", "/admin/products/", "จัดการสินค้า"],
-  ["event-manager.html", "/admin/event-manager/", "กิจกรรม", "เว็บและกิจกรรม"], [null, "/admin/checkin/", "เช็กอิน"], ["places.html", "/admin/places/", "คลังที่กินที่พัก"], [null, "/admin/media/", "คลังรูปและสื่อ"], ["stats.html", "/admin/stats/", "สถิติเข้าเว็บ"],
+  ["orders.html", "/admin/orders/", "ออเดอร์", "เสื้อ"], ["production.html", "/admin/production/", "รับของ"], ["packing.html", "/admin/packing/", "แพ็ก"],
+  ["shipping.html", "/admin/shipping/", "ส่งพัสดุ"], ["pickup.html", "/admin/pickup/", "นัดรับ"], ["products.html", "/admin/products/", "สินค้า"],
+  ["event-manager.html", "/admin/event-manager/", "นัดวิ่ง", "นัดวิ่งและเว็บ"], [null, "/admin/checkin/", "เช็กอิน"], ["places.html", "/admin/places/", "ที่กินที่พัก"], [null, "/admin/media/", "รูป"], ["stats.html", "/admin/stats/", "สถิติเข้าเว็บ"],
   ["settings.html", "/admin/settings/", "ตั้งค่า", "-"]];
+// 25 Dec 2026 (แมน เลือกแบบ 2): one word per thing everywhere (นัดวิ่ง, ที่กินที่พัก, ส่งพัสดุ, สินค้า), and นัดรับ is in the menu.
 // Phone bottom bar: the five daily shirt-work pages, same words as the menu.
+// The last tab "ส่งของ" covers both ways out: parcels (shipping) and hand-over (pickup); both pages show it as current.
 export const DAILY = ["overview.html", "orders.html", "production.html", "packing.html", "shipping.html"];
+const SHIP_TAB = ["shipping.html", "pickup.html"];
 // Batch 4 (แมน 23 Dec 2026): on the meetup pages the bottom bar holds meetup work instead of shirt work.
 export const EVENT_PAGES = ["event-manager.html", "places.html", "stats.html"];
-export const EVENT_DAILY = [["overview.html", "/admin/", "ภาพรวม"], ["event-manager.html", "/admin/event-manager/", "กิจกรรม"], [null, "/admin/checkin/", "เช็กอิน"], ["places.html", "/admin/places/", "ที่กินที่พัก"]];
+export const EVENT_DAILY = [["overview.html", "/admin/", "ภาพรวม"], ["event-manager.html", "/admin/event-manager/", "นัดวิ่ง"], [null, "/admin/checkin/", "เช็กอิน"], ["places.html", "/admin/places/", "ที่กินที่พัก"]];
 const isCurrent = (f, page) => f === page || (page === "product-content.html" && f === "products.html");
 const nav = (page) => {
   const links = MENU.map(([f, href, label, group]) => (group === "-" ? '<hr class="nav-sep">' : group ? '<p class="nav-group">' + group + "</p>" : "") + `<a href="${href}"${isCurrent(f, page) ? ' aria-current="page"' : ""}>${label}</a>`).join("");
   const label = MENU.find(([f]) => isCurrent(f, page))?.[2] || "เมนู";
-  const ev = EVENT_PAGES.includes(page), items = ev ? EVENT_DAILY : MENU.filter(([f]) => DAILY.includes(f));
-  const daily = '<nav class="daily-nav' + (ev ? ' ev' : '') + '" aria-label="' + (ev ? 'งานนัดบนมือถือ' : 'งานเสื้อบนมือถือ') + '">' + items.map(([f, href, label]) => '<a href="' + href + '"' + (f === page ? ' aria-current="page"' : '') + '>' + label + '</a>').join('') + '</nav>';
+  const ev = EVENT_PAGES.includes(page), items = ev ? EVENT_DAILY : MENU.filter(([f]) => DAILY.includes(f)).map((m) => m[0] === "shipping.html" ? [m[0], m[1], "ส่งของ"] : m);
+  const here = (f) => f === page || (f === "shipping.html" && SHIP_TAB.includes(page));
+  const daily = '<nav class="daily-nav' + (ev ? ' ev' : '') + '" aria-label="' + (ev ? 'งานนัดบนมือถือ' : 'งานเสื้อบนมือถือ') + '">' + items.map(([f, href, label]) => '<a href="' + href + '"' + (here(f) ? ' aria-current="page"' : '') + '>' + label + '</a>').join('') + '</nav>';
   return '<header class="admin-shell"><a class="admin-brand" href="/admin/">NORX<span>ADMIN CONSOLE</span></a><nav class="main desktop-nav" aria-label="เมนูหลัก">' + links + '</nav><details class="mobile-nav"><summary><b>เมนู</b><span aria-label="หน้าปัจจุบัน">' + label + '</span></summary><nav class="main" aria-label="เมนูหลักบนมือถือ">' + links + '</nav></details></header>' + daily;
 };
 export function generate() {
