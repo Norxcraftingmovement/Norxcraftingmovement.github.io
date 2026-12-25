@@ -141,3 +141,8 @@
 .ci-more-row{display:grid;gap:10px;padding-bottom:12px}
 .ci-page .ci-more-btn{min-height:48px;border:1.5px solid #20211f;background:#fff;color:#20211f;border-radius:999px;font-weight:700;font-size:16px}
 @media (prefers-reduced-motion:reduce){.ci-more>summary::after{transition:none}}
+/* Confirm bar: "ติ๊กไว้ 1 คน" stays on one line (flex column split each word onto its own line) */
+.ci-bar-text{display:block}
+.ci-bar-text small{display:block}
+/* Keep the last row (อื่น ๆ) above the confirm bar */
+body:has(#ci-bar:not([hidden])) main{padding-bottom:120px}
