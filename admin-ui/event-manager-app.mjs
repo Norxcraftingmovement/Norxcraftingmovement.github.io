@@ -22,8 +22,8 @@ const WORD = (p) => (p ? { reg: "ลงชื่อ", open: "เปิดลง�
 function applyType() {
   const o = typeNow() === "other";
   $("other-box").hidden = !o;
-  for (const f of document.querySelectorAll("#form > fieldset")) if (f !== $("other-box") && f !== $("form").firstElementChild) f.hidden = o;
-  for (const id of ["poster-box", "cover-box"]) $(id).hidden = o;
+  for (const f of document.querySelectorAll("#form > fieldset, #form > details")) if (f !== $("other-box") && f !== $("form").firstElementChild) f.hidden = o;
+  for (const id of ["poster-box", "cover-box", "more-pics"]) $(id).hidden = o;
   $("subtitle").hidden = o; document.querySelector("label[for=subtitle]").hidden = o;
   $("meetTime-wrap").hidden = o; $("endTime-wrap").hidden = !o; $("kind-unknown").hidden = !o;
   $("startTime-label").textContent = o ? "เวลาเริ่ม" : "ออกวิ่ง";
@@ -32,9 +32,13 @@ function applyType() {
   if (o) { $("type-note").textContent = "การ์ดขึ้นในส่วน Local Run Clubs ของหน้า Events ปุ่มพาไปที่โพสต์ของคลับ ไม่ขึ้นหน้าแรก"; return; }
   const p = typeNow() === "practice", w = WORD(p);
   for (const id of ["fee-wrap", "feeNote-wrap", "partner-wrap"]) $(id).hidden = p;
-  $("reg-legend").textContent = "3. การ" + w.reg;
+  $("reg-legend").textContent = "การ" + w.reg;
+  const sum = (id) => document.querySelector("#" + id + " > summary > span");
+  sum("more-reg").firstChild.textContent = "การ" + w.reg + " ";
   $("cutoff-label").firstChild.textContent = w.close + "เมื่อ ";
-  $("partner-legend").textContent = p ? "6. แฮชแท็ก" : "6. ผู้ร่วมจัด";
+  $("partner-legend").textContent = p ? "แฮชแท็ก" : "ผู้ร่วมจัด";
+  sum("more-partner").firstChild.textContent = p ? "แฮชแท็ก " : "ผู้ร่วมจัดและแฮชแท็ก ";
+  sum("more-partner").lastElementChild.textContent = p ? "" : "ของแจกตอนเช็กอิน";
   $("type-note").textContent = p ? "หน้านัดมีฟอร์มลงชื่อสั้น: ชื่อ เบอร์โทร ผู้ติดต่อฉุกเฉิน และติ๊กรับทราบว่าดูแลตัวเอง ไม่มีค่าสมัคร"
     : "หน้านัดมีฟอร์มสมัครเต็ม: อายุ ประสบการณ์ ผู้ติดต่อฉุกเฉิน และข้อตกลง 2 ข้อ";
   $("reg-word").textContent = w.reg; $("open").textContent = w.open; $("close").textContent = w.close;
@@ -93,7 +97,7 @@ function moveKidsOffer() {
 }
 const groupHead = (text) => { const li = el("li", "em-group"); li.append(el("h3", "", text)); return li; };
 function renderList() {
-  $("count").textContent = events.length ? "มี " + events.length + " กิจกรรม" : "ยังไม่มีกิจกรรม กด \"สร้างกิจกรรมใหม่\" เพื่อเริ่ม";
+  $("count").textContent = events.length ? "มี " + events.length + " นัด" : "ยังไม่มีนัด กด \"สร้างนัดใหม่\" เพื่อเริ่ม";
   const offer = events.some(isMoveKids) ? [] : [groupHead("Past"), moveKidsOffer()];
   if (!events.length) { $("list").replaceChildren(...offer); return; }
   const byDate = (a, b) => String(a.content.date).localeCompare(String(b.content.date)) || a.id - b.id;
@@ -154,8 +158,9 @@ function open(ev, type = "event", from = null, keepStatus = false) {
   $("h-edit").textContent = ev ? ev.content.title : from ? "ทำซ้ำ: " + from.content.title : type === "practice" ? "Group Run ใหม่" : type === "other" ? "Community Run ใหม่" : "Event ใหม่";
   $("state").textContent = ev ? "แก้ไขล่าสุด " + new Date(ev.updatedAt).toLocaleString("th-TH", { dateStyle: "medium", timeStyle: "short" })
     : from ? "คัดลอกจากนัด " + shortDate(from.content.date) + " แล้ว เลือกวันที่ใหม่ แล้วกดบันทึก รูป คนลงชื่อ และเรื่องเล่าหลังนัดไม่ได้คัดลอกมา"
-    : "กรอกแล้วกดบันทึก กิจกรรมจะยังไม่ขึ้นเว็บ";
+    : "กรอกแล้วกดบันทึก นัดจะยังไม่ขึ้นเว็บ";
   $("dup").hidden = !ev || isOther(ev.content) || isMoveKids(ev);
+  if (!ev) $("unpublish").hidden = $("archive").hidden = true;
   const locked = ev && (ev.status !== "draft" || ev.registrations > 0);
   $("slug").disabled = !!locked;
   $("slug-note").textContent = locked ? "ลิงก์นี้ใช้แล้ว เปลี่ยนไม่ได้" : "ตั้งให้อัตโนมัติจากวันที่ แก้ได้จนกว่าจะแสดงบนเว็บ";
@@ -179,6 +184,11 @@ function open(ev, type = "event", from = null, keepStatus = false) {
     $("publish").hidden = ev.status === "published" || readyShown(ev); $("unpublish").hidden = ev.status !== "published"; $("archive").hidden = ev.status === "archived";
     $("open").hidden = ended || ev.registrationOpen || ev.status !== "published"; $("close").hidden = ended || !ev.registrationOpen;
   }
+  const ended = !!ev && isPastDay(ev.content.date);
+  $("badge").hidden = !ev;
+  if (ev) { $("badge").textContent = ev.status === "archived" ? "เก็บแล้ว" : ended ? "จบแล้ว" : ev.status === "published" ? "บนเว็บ" : "ร่าง · ยังไม่ขึ้นเว็บ"; $("badge").className = "em-badge " + (ev.status === "archived" || ended ? "ended" : ev.status); }
+  $("other-box2").hidden = ["dup", "unpublish", "archive"].every((id) => $(id).hidden);
+  $("pics-sub").textContent = ev?.hasPoster ? "มีโปสเตอร์แล้ว" : "โปสเตอร์ รูปหน้าแรก";
   posterUi(ev);
   readyUi(ev);
   foldUi(ev);
@@ -213,17 +223,17 @@ function readyUi(ev) {
   $("ready-list").replaceChildren(...items.map(([name, ok, field, must]) => {
     const li = el("li", ok ? "ok" : must ? "need" : "soft");
     li.append(el("span", "em-ready-name", name), el("strong", "", ok ? "ครบ" : must ? "ยังขาด" : "ยังไม่มี"));
-    if (!ok && field === "poster" && posterReady) { const l = el("label", "btn secondary small", "เลือกรูป"); l.htmlFor = "poster-file"; li.append(l); }
-    else if (!ok && field) { const b = el("button", "secondary small", "ไปกรอก"); b.type = "button"; b.onclick = () => { $(field).focus(); $(field).scrollIntoView({ block: "center" }); }; li.append(b); }
+    if (!ok && field === "poster" && posterReady) { const b = el("button", "em-fix", "เลือกรูป"); b.type = "button"; b.onclick = () => { reveal($("poster-file")); $("poster-file").click(); }; li.append(b); }
+    else if (!ok && field) { const b = el("button", "em-fix", "กรอก"); b.type = "button"; b.onclick = () => { reveal($(field)).focus(); $(field).scrollIntoView({ block: "center" }); }; li.append(b); }
     return li;
   }));
   const blocked = items.some(([, ok, , must]) => must && !ok), soft = items.some(([, ok, , must]) => !must && !ok);
-  $("go-live").textContent = "ขึ้นเว็บและ" + w.open; $("go-quiet").textContent = "ขึ้นเว็บ ยังไม่" + w.open;
-  $("go-live").disabled = $("go-quiet").disabled = blocked;
+  $("go-open-word").textContent = w.open + "พร้อมขึ้นเว็บ";
+  $("go-live").disabled = blocked;
   $("ready-note").textContent = blocked ? "ใส่ข้อที่ยังขาดแล้วกดบันทึก ปุ่มขึ้นเว็บจะกดได้" : soft ? "ข้อที่ยังไม่มีข้ามได้ แต่หน้านัดจะดูไม่ครบ" : "ครบแล้ว กดขึ้นเว็บได้เลย";
 }
-$("go-live").onclick = () => setStatus({ status: "published", registrationOpen: true }, "ขึ้นเว็บและ" + WORD(isPractice(current?.content)).open + "แล้ว");
-$("go-quiet").onclick = () => setStatus({ status: "published" }, "แสดงบนเว็บแล้ว (ยังไม่" + WORD(isPractice(current?.content)).open + ")");
+// One button (แมน เลือกแบบ 2, 25 Dec 2026); the tick decides whether sign-ups open with it. It starts ticked.
+$("go-live").onclick = () => { const w = WORD(isPractice(current?.content)); setStatus($("go-open").checked ? { status: "published", registrationOpen: true } : { status: "published" }, $("go-open").checked ? "ขึ้นเว็บและ" + w.open + "แล้ว" : "ขึ้นเว็บแล้ว (ยังไม่" + w.open + ")"); };
 // Phone back button / swipe: the meetup form is one step, so going back shows the list instead of leaving the page.
 let inHist = false;
 function pushEdit() { if (inHist) return; try { history.pushState({ ...(history.state || {}), emEdit: 1 }, ""); inHist = true; } catch {} }
@@ -241,7 +251,7 @@ const IMAGES = {
 function imageUi(kind, ev) {
   const k = IMAGES[kind], img = $(kind), file = $(kind + "-file");
   file.disabled = !ev || !posterReady;
-  $(kind + "-note").textContent = !ev ? "บันทึกกิจกรรมก่อน แล้วค่อยใส่" + k.name : !posterReady ? "ยังไม่ได้เชื่อมพื้นที่เก็บรูป ใส่" + k.name + "ได้หลังติดตั้ง" : k.hint;
+  $(kind + "-note").textContent = !ev ? "บันทึกนัดก่อน แล้วค่อยใส่" + k.name : !posterReady ? "ยังไม่ได้เชื่อมพื้นที่เก็บรูป ใส่" + k.name + "ได้หลังติดตั้ง" : k.hint;
   img.hidden = !ev?.[k.has];
   if (ev?.[k.has]) img.src = BASE + "/" + ev.id + "/" + kind + "?v=" + encodeURIComponent(ev.updatedAt);
 }
@@ -258,6 +268,7 @@ async function regs(ev) {
     const { registrations } = await api(BASE + "/" + ev.id + "/registrations");
     const p = isPractice(ev.content), w = WORD(p);
     $("regs-count").textContent = registrations.length ? registrations.length + " คน" : w.none;
+    $("regs-sub").textContent = registrations.length + " คน";
     // A practice run asks fewer things, so its table has fewer columns.
     const cols = p ? [w.ref, "ชื่อ", "ใช้รูปได้"] : REG_COLS;
     $("regs-head").replaceChildren(...cols.map((t) => el("th", "", t)));
@@ -293,7 +304,7 @@ $("add-nearby").onclick = () => { if ($("nearby").children.length < 12) { const 
 $("add-row").onclick = () => { if ($("schedule").children.length < 20) { $("schedule").append(row()); dirty = true; } };
 $("form").addEventListener("input", () => { dirty = true; });
 $("form").addEventListener("change", () => { dirty = true; });
-// "สร้างกิจกรรมใหม่" asks first: event or practice run. The choice can still be changed in the form.
+// "สร้างนัดใหม่" asks first: event or practice run. The choice can still be changed in the form.
 $("new").onclick = () => { if (!mayLeave()) return; dirty = false; afterDirty = false; $("type-pick").hidden = false; $("editor").hidden = true; $("main").classList.remove("editing"); $("type-pick").querySelector("button").focus(); };
 for (const b of document.querySelectorAll(".em-pick-btn")) b.onclick = () => open(null, b.dataset.type);
 $("pick-cancel").onclick = () => { $("type-pick").hidden = true; };
@@ -303,14 +314,14 @@ $("back").onclick = () => { if (inHist && history.state?.emEdit) { history.back(
 $("form").addEventListener("submit", async (e) => {
   e.preventDefault();
   const b = $("save"); $("save-status").classList.remove("err");
-  const need = [["title", "ชื่อกิจกรรม"], ["date", "วันที่"], ...(typeNow() === "other" ? [["o-sourceUrl", "ลิงก์โพสต์ของคลับ"], ["o-organizer", "ชื่อคลับ"]] : [])];
+  const need = [["title", "ชื่อนัด"], ["date", "วันที่"], ...(typeNow() === "other" ? [["o-sourceUrl", "ลิงก์โพสต์ของคลับ"], ["o-organizer", "ชื่อคลับ"]] : [])];
   for (const [id, label] of need) if (!$(id).value.trim()) { saveError("กรุณากรอก " + label); return; }
   b.disabled = true; $("save-status").textContent = "กำลังบันทึก…";
   try {
     const body = read();
     const d = current ? await api(BASE + "/" + current.id, { method: "PUT", body }) : await api(BASE, { method: "POST", body });
     $("save-status").textContent = "";
-    const done = current ? "บันทึกแล้ว" : "สร้างกิจกรรมแล้ว (ยังไม่ขึ้นเว็บ)";
+    const done = current ? "บันทึกแล้ว" : "สร้างนัดแล้ว (ยังไม่ขึ้นเว็บ)";
     msg(done);
     await load(d.event.id, true);
     $("save-status").textContent = done; // next to the button, where a phone user is looking
@@ -321,12 +332,14 @@ $("form").addEventListener("submit", async (e) => {
 const FIELD_WORDS = [["ลิงก์โพสต์ของคลับ", "o-sourceUrl"], ["ลิงก์เพจของคลับ", "o-organizerUrl"], ["ชื่อคลับ", "o-organizer"], ["เวลาจบ", "o-endTime"], ["เวลาเริ่ม", "startTime"],
   ["วิธีเข้าร่วม", "o-joinHow"], ["ทางเลือกได้", "kind-unknown"], ["ปิดรับสมัคร", "cutoff"], ["ชื่อลิงก์", "slug"], ["เวลาในกำหนดการ", "schedule"], ["รายการในกำหนดการ", "schedule"], ["เวลาออกวิ่ง", "startTime"], ["เวลานัด", "meetTime"],
   ["ลิงก์แผนที่", "mapUrl"], ["พิกัดจุดนัด", "meetPoint"], ["ข้อความเรื่องที่กินที่พัก", "nearbyNote"], ["ที่กินที่พัก", "nearby"], ["แหล่งข้อมูล", "nearby"], ["วันที่ตรวจ", "nearby"], ["ลิงก์ห้องพูดคุย", "chatUrl"], ["สิ่งที่ต้องเตรียม", "bring"], ["คำโปรย", "subtitle"], ["ผู้ร่วมจัด", "partner"], ["จำนวนรับ", "capacity"], ["รับกี่คน", "capacity"]];
+// Optional parts of the form sit in closed <details>; open the one that holds a field before moving to it.
+const reveal = (f) => { const d = f?.closest("details"); if (d) d.open = true; return f; };
 function saveError(text) {
   $("save-status").textContent = text; $("save-status").classList.add("err"); msg(text, true);
   let id = FIELD_WORDS.find(([w]) => text.includes(w))?.[1];
   if (!id) for (const l of document.querySelectorAll("#form label.f[for]")) { const name = l.firstChild.textContent.trim(); if (name && text.includes(name)) { id = l.getAttribute("for"); break; } }
   const f = id === "schedule" || id === "nearby" ? $(id).querySelector("input") : id && $(id);
-  if (f && !f.disabled) f.focus();
+  if (f && !f.disabled) reveal(f).focus();
 }
 async function setStatus(body, done) {
   if (!current) return;
@@ -336,7 +349,7 @@ async function setStatus(body, done) {
 }
 $("publish").onclick = () => setStatus({ status: "published" }, isOther(current?.content) ? "แสดงบนเว็บแล้ว ในส่วน Local Run Clubs" : "แสดงบนเว็บแล้ว (ยัง" + (isPractice(current?.content) ? "ไม่เปิดลงชื่อ)" : "ไม่เปิดรับสมัคร)"));
 $("unpublish").onclick = () => setStatus({ status: "draft" }, "ซ่อนจากเว็บแล้ว และ" + WORD(isPractice(current?.content)).close + "แล้ว");
-$("archive").onclick = () => { if (confirm("เก็บกิจกรรมนี้เข้าคลัง? หน้าเว็บของกิจกรรมจะหายไป")) setStatus({ status: "archived" }, "เก็บเข้าคลังแล้ว"); };
+$("archive").onclick = () => { if (confirm("เก็บนัดนี้เข้าคลัง? หน้าเว็บของนัดจะหายไป")) setStatus({ status: "archived" }, "เก็บเข้าคลังแล้ว"); };
 $("open").onclick = () => setStatus({ registrationOpen: true }, WORD(isPractice(current?.content)).open + "แล้ว");
 $("close").onclick = () => setStatus({ registrationOpen: false }, WORD(isPractice(current?.content)).close + "แล้ว");
 
@@ -386,12 +399,12 @@ function defaultTags(c) {
 const foldOpen = new Set();
 function foldUi(ev) {
   const past = !!ev && !isOther(ev.content) && startOf(ev.content) <= Date.now();
-  if (past) $("form").before($("after-box"), $("fold-box")); else $("cover-box").after($("after-box"));
+  if (past) $("form").before($("after-box"), $("fold-box")); else $("more-pics").after($("after-box"));
   $("fold-box").hidden = !past;
   const shut = past && !foldOpen.has(ev.id);
   $("editor").classList.toggle("em-folded", shut);
   $("fold").setAttribute("aria-expanded", String(!shut));
-  $("fold").textContent = shut ? "แก้ข้อมูลนัด ข้อ 1 ถึง 8" : "พับข้อมูลนัดเก็บ";
+  $("fold").textContent = shut ? "แก้ข้อมูลนัด" : "พับข้อมูลนัดเก็บ";
   $("after-legend").textContent = (past ? "" : "9. ") + "หลังจบนัด · ขึ้นหน้า Community";
 }
 $("fold").onclick = () => {
