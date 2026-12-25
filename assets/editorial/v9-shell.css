@@ -116,3 +116,4 @@ html body .hdr .hnav a[aria-current]{border-bottom-color:transparent}
 /* [Claude] header-blend end */
 /* [Claude] Home Screen app back button (v9-header.js) */
 .hdr .in .app-back{flex:0 0 auto;padding:0 14px}.hdr .in .app-back+.logo{margin-right:auto}
+@media (max-width:399px){.hdr .in:has(.app-back){gap:8px;padding-inline:14px}.hdr .in:has(.app-back) .hr{gap:6px}.hdr .in:has(.app-back) .hb{padding:0 10px;font-size:13px}}
