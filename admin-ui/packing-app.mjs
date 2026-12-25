@@ -58,7 +58,7 @@ function card(o) {
     cb.onchange = async () => {
       const s = ticks.get(); cb.checked ? s.add(id) : s.delete(id); ticks.save(s);
       // Last piece ticked on an order with everything in hand: save it as packed.
-      if (!packedReady || !o.ready || !boxes.every((b) => b.checked)) return;
+      if (!packedReady || !o.ready || !boxes.every((b) => b.checked)) { if (c.querySelector(".pk-done-row")) draw(); return; }
       try { await setPacked([o.orderNo], true); showUndo((o.recipient || o.customer) + " แพ็กแล้ว", [o.orderNo]); draw(); await redrawBar(); }
       catch (e) { notice($("notice"), e.userMessage || "บันทึกแพ็กแล้วไม่ได้", true); }
     };
@@ -67,6 +67,12 @@ function card(o) {
     li.append(cb, lab); ul.append(li);
   });
   c.append(ul);
+  // Every piece ticked but not saved as packed (after ยกเลิก, or ticked before the switch was ready): one tap to save it.
+  if (packedReady && o.ready && boxes.length && boxes.every((b) => b.checked)) {
+    const b = el("button", "secondary small", "แพ็กแล้ว"); b.type = "button"; b.setAttribute("aria-label", "บันทึกแพ็กแล้ว " + o.orderNo);
+    b.onclick = async () => { b.disabled = true; try { await setPacked([o.orderNo], true); showUndo((o.recipient || o.customer) + " แพ็กแล้ว", [o.orderNo]); draw(); await redrawBar(); } catch (e) { notice($("notice"), e.userMessage || "บันทึกแพ็กแล้วไม่ได้", true); b.disabled = false; } };
+    const row = el("div", "pk-done-row"); row.append(b); c.append(row);
+  }
   return c;
 }
 

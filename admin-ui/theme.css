@@ -420,3 +420,6 @@ button.receive-full[aria-pressed=true]{background:#20211f!important;color:#fff!i
 .receive-save-row{position:sticky;bottom:0;padding:10px 0;background:linear-gradient(transparent,#f6f3ec 30%)}
 .receive-save-row button{min-height:48px;width:100%;max-width:360px}
 @media (max-width:600px){.receive-row{grid-template-columns:1fr auto 72px;grid-template-areas:"size full num" "wait wait wait";row-gap:2px}.receive-row input{width:72px}.receive-row .receive-wait{font-size:13px}}
+.pk-undo[hidden],.pk-sheet[hidden],#packedBox[hidden]{display:none!important}
+.receive-save-row{position:static;background:none;padding:8px 0 0}
+.pk-done-row{display:flex;justify-content:flex-end;margin-top:8px}.pk-done-row button{min-height:44px}
