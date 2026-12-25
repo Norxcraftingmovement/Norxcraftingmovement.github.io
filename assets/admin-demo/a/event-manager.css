@@ -1,0 +1,259 @@
+/* Event manager (round 1). Own file so the shared style.css stays with the admin-menu work.
+   Phone first: one column, big tap targets, list and editor shown one at a time under 860px. */
+/* Width and left margin come from the shared admin layout (sidebar); only add room at the bottom. */
+.em-main{padding-bottom:80px}
+.em-top{display:flex;flex-wrap:wrap;gap:16px;align-items:flex-end;justify-content:space-between;margin-bottom:20px}
+.em-top h1{margin:0}.em-top p{margin:4px 0 0;max-width:60ch}
+.em-layout{display:grid;grid-template-columns:minmax(240px,320px) minmax(0,1fr);gap:20px;align-items:start}
+.em-list{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.em-list button{width:100%;display:grid;gap:2px;text-align:left;justify-items:start;background:#fff;color:var(--ink);border:1px solid var(--line);padding:12px;min-height:56px}
+.em-list button:hover:not(:disabled){background:#f6f4ef;border-color:#a4a69a}
+.em-list button[aria-current=true]{border-color:var(--ink);box-shadow:inset 3px 0 var(--accent)}
+.em-list .em-meta{font-weight:400;font-size:14px;color:var(--muted)}
+.em-tag{display:inline-block;font-size:12px;font-weight:700;border-radius:4px;padding:0 6px;margin-right:6px;border:1px solid #a4a69a;background:#fff}
+.em-tag.published{background:#e3f1e5;border-color:#7fa886}.em-tag.open{background:#fbe8dd;border-color:#d79b7b}.em-tag.archived{background:#eee;color:#555}
+
+/* The shared sheet styles every fieldset as a row of small checkboxes; this form needs full-width fields. */
+.em-editor fieldset{border:0;border-top:1px solid var(--line);margin:20px 0 0;padding:12px 0 0;min-width:0}
+.em-editor fieldset label.f{display:block;margin:12px 0 4px}
+.em-editor fieldset input:not([type=radio]):not([type=checkbox]),.em-editor fieldset textarea{width:100%;min-height:48px}
+.em-editor fieldset textarea{min-height:110px}
+.em-editor legend{font-weight:700;font-size:1.05rem;padding:0 8px 0 0}
+.em-edit-head{display:flex;gap:12px;justify-content:space-between;align-items:flex-start}
+.em-edit-head h2{margin:0;overflow-wrap:anywhere}
+.em-back{display:none}
+.em-view{min-height:44px}
+.opt{font-weight:400;font-size:13px;color:var(--muted)}
+p.f{display:block;margin:12px 0 4px;font-weight:700}
+.em-radio{display:flex;gap:8px}
+.em-editor .em-radio label{flex:1;margin:0;display:flex;gap:10px;align-items:center;justify-content:center;min-height:48px;border:1px solid #a4a69a;border-radius:6px;background:#fff;font-weight:700;cursor:pointer}
+.em-editor .em-radio label:has(input:checked){border-color:var(--ink);background:#f2efe7;box-shadow:inset 0 0 0 1px var(--ink)}
+.em-radio input{width:20px;height:20px;min-height:0;margin:0;accent-color:var(--ink)}
+.em-row2,.em-row3{display:grid;gap:0 12px;grid-template-columns:repeat(2,minmax(0,1fr))}.em-row3{grid-template-columns:2fr 1fr 1fr}
+.em-slug{display:flex;align-items:center;gap:4px}.em-slug span{color:var(--muted);flex:0 0 auto}.em-slug input{min-width:0}
+.em-schedule{list-style:none;margin:0 0 8px;padding:0;display:grid;gap:8px}
+.em-schedule li{display:grid;grid-template-columns:120px minmax(0,1fr) auto;gap:8px;align-items:center}
+.em-save{position:sticky;bottom:0;z-index:5;background:var(--paper);padding:12px 0;margin-top:20px;border-top:1px solid var(--line);display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.em-live{background:#f6f4ef;border-radius:8px;padding:12px;margin-top:12px;display:grid;gap:12px}
+.em-live-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.em-live-row span{min-width:72px;color:var(--muted)}.em-live-row strong{min-width:120px}
+.em-poster img{display:block;max-width:280px;width:100%;border-radius:6px;border:1px solid var(--line);margin:8px 0}
+.em-file{cursor:pointer;min-height:48px}
+.em-regs{margin-top:24px;border-top:1px solid var(--line);padding-top:12px}.em-regs table{width:100%;min-width:0;border-collapse:collapse;font-size:14px}.em-regs th,.em-regs td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line)}
+/* Shared buttons and links set their own display, which beats the hidden attribute. */
+.em-page [hidden]{display:none!important}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+@media (max-width:860px){
+  .em-main{padding:20px 16px 96px}
+  .em-top{margin-bottom:12px}
+  .em-top>button{width:100%;min-height:52px}
+  .em-layout{grid-template-columns:1fr;gap:12px}
+  /* One screen at a time: the list, or the event being edited. */
+  .em-main.editing .em-list-panel,.em-main.editing .em-top{display:none}
+  .em-back{display:inline-flex;margin:-4px 0 12px;padding-left:4px}
+  .em-editor.panel{padding:16px}
+  .em-edit-head{flex-direction:column;gap:8px}
+  .em-view{width:100%}
+  .em-live-row{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .em-live-row span,.em-live-row strong{min-width:0}
+  .em-live-row strong{text-align:right}
+  .em-live-row button{grid-column:1/-1;width:100%;min-height:48px}
+  .em-save{margin-left:-16px;margin-right:-16px;padding:12px 16px calc(12px + env(safe-area-inset-bottom));box-shadow:0 -6px 12px #1a1a1814}
+  .em-save button{flex:1 1 100%;min-height:52px;font-size:17px}
+  .em-save span:empty{display:none}
+  .em-poster img{max-width:none}
+  .em-file{width:100%}
+  /* Sign-up list as cards: one person per block, label before each value. */
+  .em-regs thead{display:none}
+  .em-regs table,.em-regs tbody,.em-regs tr,.em-regs td{display:block}
+  .em-regs tr{border:1px solid var(--line);border-radius:6px;padding:8px 12px;margin-bottom:8px;background:#fff}
+  .em-regs td{border:0;padding:2px 0;display:flex;justify-content:space-between;gap:12px}
+  .em-regs td::before{content:attr(data-label);color:var(--muted)}
+  .em-regs td:nth-child(2){font-weight:700;font-size:16px}
+}
+@media (max-width:520px){
+  .em-row3{grid-template-columns:1fr 1fr}.em-row3>div:first-child{grid-column:1/-1}
+  .em-row2{grid-template-columns:1fr}
+  .em-schedule li{grid-template-columns:minmax(0,1fr) auto;padding:8px;border:1px solid var(--line);border-radius:6px;background:#fff}
+  .em-schedule li input[type=text],.em-schedule li input:not([type]){grid-column:1/-1;grid-row:2}
+}
+@media (prefers-reduced-motion:no-preference){.em-editor .em-radio label{transition:background .15s,border-color .15s}}
+/* Phones: the admin's bottom bar (five shirt-work pages, fixed, about 61px high) shows at 820px and below.
+   Keep the save bar sitting just above it instead of under it. */
+@media (max-width:820px){.em-save{bottom:calc(61px + env(safe-area-inset-bottom));padding-bottom:12px}.em-main{padding-bottom:calc(170px + env(safe-area-inset-bottom))!important}}
+
+/* UI check 16 Dec 2026 */
+/* The poster picker is a label styled as a button; show a focus ring when the hidden file input has keyboard focus. */
+.em-poster:has(input[type=file]:focus-visible) .em-file{outline:2px solid var(--ink);outline-offset:2px}
+.em-editor .em-radio label:hover{border-color:var(--ink)}
+.em-editor .em-radio label:has(input:focus-visible){outline:2px solid var(--ink);outline-offset:2px}
+/* Long event names wrap instead of running off the screen. */
+.em-list button strong,.em-list button span{overflow-wrap:anywhere;min-width:0}
+/* Error next to the save button, where a phone user is looking. */
+#save-status.err{color:#a3261b;font-weight:700}
+/* Phones: when a field gets focus, scroll it clear of the sticky save bar and the bottom menu. */
+@media (max-width:820px){html:has(body.em-page){scroll-padding-bottom:calc(150px + env(safe-area-inset-bottom))}}
+
+#cover{aspect-ratio:4/5;object-fit:cover;max-width:224px}
+
+/* 18 Dec 2026, from แมน's iPhone screenshots: date and time boxes ran past the right edge and the schedule
+   time box sat under the delete button (iOS gives these inputs a fixed minimum width). Things to bring as ticks. */
+.em-row2>div,.em-row3>div,.em-schedule li>*{min-width:0}
+#form input[type=date],#form input[type=time],#form input[type=datetime-local]{display:block;width:100%;min-width:0;max-width:100%;box-sizing:border-box;-webkit-appearance:none;appearance:none}
+#form input::-webkit-date-and-time-value{text-align:left}
+.em-bring{border:0;margin:0;padding:0;min-width:0}
+.em-checks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:4px 0 12px}
+.em-check{display:flex;align-items:center;gap:10px;min-height:44px;padding:8px 12px;border:1px solid var(--line);border-radius:6px;background:#fff;font-size:15px;line-height:1.3;cursor:pointer}
+.em-check input{width:20px;height:20px;margin:0;flex:none;accent-color:#161512}
+.em-check:has(input:checked){border-color:#161512;background:#f1eee8}
+@media (max-width:360px){.em-checks{grid-template-columns:1fr}}
+
+/* Pick event or practice run before the form opens (แมน, 18 Dec 2026). */
+.em-pick{margin-bottom:20px}
+.em-pick h2{margin-top:0}
+.em-pick-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin-bottom:12px}
+.em-pick-btn{display:flex;flex-direction:column;align-items:flex-start;gap:6px;text-align:left;min-height:96px;padding:16px;border:1px solid #a4a69a;border-radius:8px;background:#fff;color:var(--ink);cursor:pointer}
+.em-pick-btn strong{font-size:18px}
+.em-pick-btn span{font-weight:400;font-size:14px;line-height:1.5;color:#555}
+.em-pick-btn:hover,.em-pick-btn:focus-visible{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
+.em-tag.practice{background:#e6eef7;border-color:#8aa3c2}
+/* Food and places to stay near the meet point (แมน, 18 Dec 2026): one block per place. */
+.em-nearby{list-style:none;margin:8px 0;padding:0;display:grid;gap:10px}
+.em-nearby li{display:grid;grid-template-columns:140px minmax(0,1fr) minmax(0,1fr);gap:8px;padding:10px;border:1px solid var(--line);border-radius:6px;background:#fff}
+.em-nearby li>*{min-width:0}
+.em-nearby li input[type=url]{grid-column:1/3}
+.em-nearby li button{justify-self:end}
+@media (max-width:700px){.em-nearby li{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.em-nearby li input[aria-label="ชื่อ"],.em-nearby li input[aria-label="หมายเหตุ"],.em-nearby li input[type=url]{grid-column:1/-1}}
+.em-editor .em-radio{flex-wrap:wrap}.em-editor .em-radio label{white-space:nowrap;min-width:max-content;padding:0 12px}
+/* แมน 22 Dec 2026: list in two groups, upcoming first; an ended meetup has the grey "จบแล้ว" tag. */
+.em-list .em-group h3{margin:12px 0 0;font-size:16px}
+.em-list .em-group:first-child h3{margin-top:4px}
+.em-list .em-group-none p{margin:0;font-size:14px}
+.em-tag.ended{background:#eeeeea;border-color:#a4a69a;color:#444}
+/* The shared button rule centres content; with a short name the card's lines drifted to the middle. Keep them on the left. */
+.em-list button{justify-content:start}
+/* 9. หลังจบนัด (round 3, แมน 22 Dec 2026): Community card photos, story and links. Phone first, 44px+ tap targets, no arrows. */
+.em-after-state{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;margin:12px 0;padding:12px;border:1px solid var(--line);border-radius:8px;background:#fbfaf6}
+.em-after-state>.muted{flex:1 0 100%;font-size:14px}
+.em-after-state.on{background:#e3f1e5;border-color:#7fa886}
+.em-after-state.on>.muted{color:#245d37}
+.em-after-act{display:flex;flex-wrap:wrap;gap:8px;flex:1 0 100%}
+.em-after-act:has(> :not([hidden])){margin-top:4px}
+.em-after-act .btn,.em-after-act button{min-height:44px;flex:0 1 auto}
+.em-photos{list-style:none;margin:8px 0;padding:0;display:grid;gap:0}
+.em-photos li{display:grid;grid-template-columns:72px minmax(0,1fr);gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
+.em-photos img{width:72px;height:90px;object-fit:cover;border-radius:4px;background:#e9e7e0;display:block}
+.em-photo-info{display:grid;gap:6px;min-width:0}
+.em-photo-no{font-size:13px;font-weight:700}
+.em-editor .em-photo-info input{min-height:44px;font-size:15px}
+.em-photo-act{display:flex;gap:6px;flex-wrap:wrap}
+.em-photo-act button{flex:0 1 auto;min-height:44px}
+.em-photos-none{margin:4px 0 8px}
+.em-after:has(#after-file:focus-visible) #after-pick{outline:2px solid var(--ink);outline-offset:2px}
+.em-after-save{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+.em-after-save button{min-height:48px;flex:1 1 180px}
+.em-after-save button:disabled{opacity:1;background:#e9e7e0;border-color:#c9c7bd;color:#62635c;cursor:not-allowed}
+#after-save-status.err{color:var(--danger,#8c2f23);font-weight:700}
+@media (min-width:861px){.em-photos li{grid-template-columns:96px minmax(0,1fr)}.em-photos img{width:96px;height:120px}}
+/* Phones keep the tap "hover" on whatever button ends up under the finger after a photo moves: no tint there. */
+@media (hover:none){.em-photos button.secondary:hover:not(:disabled){background:var(--paper);border-color:#a7a397}.em-photos button.danger-text:hover:not(:disabled){background:var(--paper);border-color:#cda59e}}
+/* Finished meetups: details 1 to 8 folded under one button, section 9 first. */
+.em-fold-box{margin:16px 0;padding:12px;border:1px dashed #a7a397;border-radius:8px;background:#fbfaf6}
+.em-fold-box p{margin:0 0 8px}
+.em-fold-box button{width:100%;min-height:48px}
+.em-folded #form,.em-folded #more-pics,.em-folded #more-pics-x{display:none}
+/* Card preview (section 9): full screen on phones, a large panel on computers. */
+.em-after-preview{width:100%;min-height:48px;margin-top:16px}
+.em-preview{padding:0;border:0;width:min(1280px,96vw);max-width:none;height:92dvh;max-height:none;background:#f3eee5;overflow:hidden}
+.em-preview[open]{display:flex;flex-direction:column}
+.em-preview::backdrop{background:#000a}
+.em-preview-bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 16px;padding:12px 16px;background:var(--paper,#fff);border-bottom:1px solid #c6c8bc}
+.em-preview-bar h2{margin:0;font-size:18px}.em-preview-bar p{margin:2px 0 0;font-size:14px}
+.em-preview-act{display:flex;gap:8px}.em-preview-act button{min-height:44px}
+.em-preview-act button[aria-pressed],.em-preview-act button[aria-pressed]:hover:not(:disabled){background:var(--paper,#fff);color:var(--ink,#1c1d1b);border:1px solid #a7a397;box-shadow:none}
+.em-preview-act button[aria-pressed=true],.em-preview-act button[aria-pressed=true]:hover:not(:disabled){background:#e7e1d6;border:2px solid #20201e}
+.em-preview-view{flex:1;overflow:auto;background:#ded8cf;padding:12px}
+.em-preview-view iframe{display:block;width:390px;max-width:100%;height:100%;min-height:420px;margin:auto;border:0;background:#1c1d1b}
+.em-preview-view.desk{padding:0;overflow:hidden}
+.em-preview-view.desk iframe{width:1200px;max-width:none;margin:0;transform-origin:0 0}
+@media (max-width:660px){.em-preview{width:100vw;height:100dvh;margin:0;border-radius:0}.em-preview-view{padding:0}.em-preview-act{width:100%}.em-preview-act button{flex:1}}
+
+/* MOVE KIDS offer in the list (22 Dec 2026): a plain note with one button, under the past meetups. */
+.em-list .em-legacy{border:1px dashed #b9b1a3;padding:12px;margin-top:8px}
+.em-list .em-legacy p{margin:0 0 10px;font-size:14px;line-height:1.6}
+.em-list .em-legacy button{display:flex;justify-content:center;align-items:center;text-align:center;font-weight:700;min-height:48px;background:#20201e;color:#fff;border-color:#20201e}
+.em-list .em-legacy button:hover:not(:disabled){background:#000;border-color:#000}
+@media (hover:none){.em-list .em-legacy button:hover:not(:disabled){background:#20201e;border-color:#20201e}}
+/* [Claude] Brand Voice V1.0 (22 Dec 2026): a club's Community Run gets its own tag colour, apart from NORX Group Runs */
+.em-tag.club{background:#f3ecd9;border-color:#b9a36a}
+
+/* Batch 4 (แมน 23 Dec 2026): "พร้อมขึ้นเว็บไหม" box at the top of a meetup that isn't on the website yet. */
+.em-ready{margin-top:12px;padding:14px;border:2px solid var(--ink);border-radius:8px;background:#fff;display:grid;gap:10px}
+.em-ready h3{margin:0;font-size:18px}
+.em-ready-list{list-style:none;margin:0;padding:0;display:grid}
+.em-ready-list li{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:4px 12px;padding:8px 0;border-bottom:1px solid var(--line)}
+.em-ready-list li:last-child{border-bottom:0}
+.em-ready-list strong{font-size:15px}
+.em-ready-list li.ok strong{color:#2f6b3a}
+.em-ready-list li.need strong{color:#a3261b}
+.em-ready-list li.soft strong{color:var(--muted)}
+.em-ready-list li>button,.em-ready-list li>label{grid-column:1/-1;justify-self:start;min-height:44px;width:auto}
+.em-ready #go-live{min-height:52px;font-size:17px;width:100%}
+.em-ready #go-quiet{min-height:44px;width:100%}
+.em-ready button:disabled{opacity:.45;cursor:not-allowed}
+/* "ทำซ้ำนัดนี้": the new date is the one box that must change. */
+#form input.em-need{border:2px solid #E4572E;background:#fff7f3}
+/* Typing on a phone: the bottom bar steps away. The save bar stays where it is, so a tap on "บันทึก" that ends the
+   typing (and brings the bottom bar back) still lands on the button. */
+@media (max-width:820px){
+  body.em-page:has(#form :is(input,textarea,select):focus) .daily-nav{visibility:hidden}
+}
+.em-ready-list label.btn{background:#fff;color:var(--ink);border:1px solid #a7a397}
+/* Phones: "ทำซ้ำนัดนี้" and "ดูร่าง" (or "ดูหน้าเว็บ") sit side by side, so the ready box starts higher up. */
+@media (max-width:860px){
+  .em-edit-head{display:grid;grid-template-columns:repeat(auto-fit,minmax(112px,1fr));gap:8px}
+  .em-edit-head>div{grid-column:1/-1}
+}
+/* หลังบ้านแบบเรียบ (แมน เลือกแบบ 2, 25 ธ.ค. 2026): one main button per screen, optional parts folded, rare actions under อื่น ๆ */
+.em-badge{display:inline-flex;align-items:center;min-height:26px;padding:0 10px;border-radius:999px;font-size:14px;font-weight:700;margin-bottom:6px;background:#fff;color:#4d4e48;border:1px solid #bdbab0}
+.em-badge.published{background:#e4efe6;color:#245c36;border-color:transparent}.em-badge.ended{background:#ecebe5;color:#4d4e48;border-color:transparent}
+.em-edit-head{display:block}
+.em-ready{display:grid;gap:12px}
+.em-ready #go-live{width:100%;min-height:48px}
+.em-center{text-align:center}
+.em-fix{min-height:44px;padding:0 4px;border:0;background:none;color:var(--earth);font-weight:700;text-decoration:underline;text-underline-offset:4px}
+.em-fix:hover{color:#8a3a19}
+.em-links{display:flex;flex-direction:column;align-items:center;gap:0;margin-top:4px}
+.em-link{display:inline-flex;align-items:center;min-height:44px;font-weight:700;color:var(--ink);text-underline-offset:4px}
+.em-live .em-link{justify-self:center}
+.em-more{border-top:1px solid var(--line);margin-top:8px}
+.em-more>summary{list-style:none;display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:56px;cursor:pointer;font-weight:700;font-size:17px}
+.em-more>summary::-webkit-details-marker{display:none}
+.em-more>summary:focus-visible{outline:2px solid var(--earth);outline-offset:2px}
+.em-sub{font-weight:400;font-size:15px;color:var(--muted)}
+.em-pl{flex:none;transition:transform .2s cubic-bezier(.2,.8,.2,1)}
+.em-more[open]>summary .em-pl{transform:rotate(45deg)}
+.em-more>fieldset,.em-more fieldset:first-of-type{border-top:0;margin-top:0;padding-top:0}
+.em-more-in{border-top:0;margin-top:4px}
+.em-other{margin-top:24px}
+.em-other-row{display:grid;gap:10px;padding:4px 0 12px}
+.em-other-row button{width:100%;min-height:48px}
+.em-other-row button[hidden]{display:none}
+#after-show{width:100%;min-height:48px;margin-top:16px}
+@media (prefers-reduced-motion:reduce){.em-pl{transition:none}}
+.em-ready-list li{grid-template-columns:minmax(0,1fr) auto auto}
+.em-ready-list li>button.em-fix{grid-column:auto;justify-self:end;min-height:44px}
+/* Duplicate under the title, places that will show (25 Dec 2026 mockup) */
+.em-dup-row{display:flex;flex-direction:column;gap:6px;margin:4px 0 12px}
+.em-dup-row[hidden]{display:none}
+.em-dup{width:100%;min-height:48px;border-radius:999px}
+.em-dup-row .small-note{margin:0}
+.em-near{margin:12px 0;padding:14px 16px;background:#fff;border:1px solid #deded7;border-radius:12px}
+.em-near[hidden]{display:none}
+.em-near h3{margin:0 0 4px;font-size:18px}
+.em-near-list{list-style:none;margin:8px 0;padding:0}
+.em-near-row{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding:10px 0;border-bottom:1px solid #eceae3}
+.em-near-row:last-child{border-bottom:0}
+.em-near-text{display:flex;flex-direction:column;gap:2px;min-width:0}
+.em-near-row .em-badge{margin:0;flex:none}
+.em-badge.on{background:#e4efe6;color:#245c36;border-color:transparent}

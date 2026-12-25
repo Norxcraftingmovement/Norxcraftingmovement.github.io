@@ -1,0 +1,143 @@
+<!doctype html><html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>NORX | นัดวิ่ง</title><link rel="stylesheet" href="/assets/admin-demo/a/style.css?v=menu-1218c"><link rel="stylesheet" href="/assets/admin-demo/a/event-manager.css"><link rel="stylesheet" href="/assets/admin-demo/a/theme.css"></head>
+<body data-demo="1" class="em-page" data-site="https://norxcraftingmovement.com"><a class="skip" href="#main">ข้ามไปเนื้อหา</a><header class="admin-shell"><a class="admin-brand" href="/assets/admin-demo/overview/">NORX<span>ADMIN CONSOLE</span></a><nav class="main desktop-nav" aria-label="เมนูหลัก"><a href="/assets/admin-demo/overview/">ภาพรวม</a><p class="nav-group">เสื้อ</p><a href="/assets/admin-demo/orders/">ออเดอร์</a><a href="/assets/admin-demo/production/">รับของ</a><a href="/assets/admin-demo/packing/">แพ็ก</a><a href="/assets/admin-demo/shipping/">ส่งพัสดุ</a><a href="/assets/admin-demo/pickup/">นัดรับ</a><a href="/assets/admin-demo/products/">สินค้า</a><p class="nav-group">นัดวิ่งและเว็บ</p><a href="/assets/admin-demo/event-manager/" aria-current="page">นัดวิ่ง</a><a href="/assets/admin-demo/checkin/">เช็กอิน</a><a href="/assets/admin-demo/places/">ที่กินที่พัก</a><a href="/assets/admin-demo/media/">รูป</a><a href="/assets/admin-demo/stats/">สถิติเข้าเว็บ</a><hr class="nav-sep"><a href="/assets/admin-demo/settings/">ตั้งค่า</a></nav><details class="mobile-nav"><summary><b>เมนู</b><span aria-label="หน้าปัจจุบัน">นัดวิ่ง</span></summary><nav class="main" aria-label="เมนูหลักบนมือถือ"><a href="/assets/admin-demo/overview/">ภาพรวม</a><p class="nav-group">เสื้อ</p><a href="/assets/admin-demo/orders/">ออเดอร์</a><a href="/assets/admin-demo/production/">รับของ</a><a href="/assets/admin-demo/packing/">แพ็ก</a><a href="/assets/admin-demo/shipping/">ส่งพัสดุ</a><a href="/assets/admin-demo/pickup/">นัดรับ</a><a href="/assets/admin-demo/products/">สินค้า</a><p class="nav-group">นัดวิ่งและเว็บ</p><a href="/assets/admin-demo/event-manager/" aria-current="page">นัดวิ่ง</a><a href="/assets/admin-demo/checkin/">เช็กอิน</a><a href="/assets/admin-demo/places/">ที่กินที่พัก</a><a href="/assets/admin-demo/media/">รูป</a><a href="/assets/admin-demo/stats/">สถิติเข้าเว็บ</a><hr class="nav-sep"><a href="/assets/admin-demo/settings/">ตั้งค่า</a></nav></details></header><nav class="daily-nav ev" aria-label="งานนัดบนมือถือ"><a href="/assets/admin-demo/overview/">ภาพรวม</a><a href="/assets/admin-demo/event-manager/" aria-current="page">นัดวิ่ง</a><a href="/assets/admin-demo/checkin/">เช็กอิน</a><a href="/assets/admin-demo/places/">ที่กินที่พัก</a></nav>
+<main id="main" class="em-main">
+<div class="em-top"><h1>นัดวิ่ง</h1><button type="button" id="new">สร้างนัดใหม่</button></div>
+<div id="notice" class="notice" role="status" aria-live="polite" hidden></div>
+<section class="panel em-pick" id="type-pick" aria-labelledby="h-pick" hidden><h2 id="h-pick">สร้างนัดแบบไหน</h2>
+  <div class="em-pick-row">
+    <button type="button" class="em-pick-btn" data-type="event"><strong>Event</strong><span>ฟอร์มสมัครเต็ม: อายุ ประสบการณ์ ข้อตกลง มีค่าสมัครและผู้ร่วมจัดได้</span></button>
+    <button type="button" class="em-pick-btn" data-type="practice"><strong>Group Run</strong><span>ลงชื่อสั้น: ชื่อ เบอร์โทร ผู้ติดต่อฉุกเฉิน ไม่มีค่าสมัคร</span></button>
+    <button type="button" class="em-pick-btn" data-type="other"><strong>Community Run</strong><span>นัดวิ่งของรันคลับหรือคอมมูนิตี้ในเชียงราย ใส่ข้อมูลจากโพสต์ของคลับ ไม่มีหน้าลงชื่อบนเว็บ NORX</span></button>
+  </div>
+  <button type="button" class="secondary small" id="pick-cancel">ยกเลิก</button>
+</section>
+<div class="em-layout">
+<section class="panel em-list-panel" aria-labelledby="h-list"><h2 id="h-list" class="sr">นัดทั้งหมด</h2><p id="count" class="muted" role="status">กำลังโหลด…</p><ul id="list" class="em-list"></ul></section>
+<section class="panel em-editor" aria-labelledby="h-edit" id="editor" hidden><button type="button" class="secondary small em-back" id="back">นัดทั้งหมด</button>
+<div class="em-edit-head"><span id="badge" class="em-badge" hidden></span><h2 id="h-edit">นัดใหม่</h2><p id="state" class="muted"></p></div>
+<div class="em-dup-row" id="dup-row" hidden><button type="button" class="secondary em-dup" id="dup">ทำซ้ำนัดนี้</button><p class="muted small-note">ใช้จุดนัด เส้นทาง แผนที่ และร้านเดิม เปลี่ยนแค่วันที่</p></div>
+<section id="ready" class="em-ready" aria-labelledby="ready-h" hidden><h3 id="ready-h">ก่อนขึ้นเว็บ</h3>
+  <ul id="ready-list" class="em-ready-list"></ul>
+  <label class="em-check" id="go-open-wrap"><input type="checkbox" id="go-open" checked> <span id="go-open-word">เปิดลงชื่อพร้อมขึ้นเว็บ</span></label>
+  <button type="button" id="go-live" aria-describedby="ready-note">ขึ้นเว็บ</button>
+  <p id="ready-note" class="muted small-note em-center"></p>
+</section>
+<div class="em-links"><a id="view" class="em-link" target="_blank" rel="noopener" hidden>ดูหน้าเว็บ</a><p id="view-note" class="muted small-note" hidden>หน้าร่างเปิดได้เฉพาะคนที่ล็อกอินหลังบ้าน</p></div>
+<section id="near-preview" class="em-near" aria-labelledby="near-h" hidden><h3 id="near-h">ร้านที่จะขึ้นหน้านัด</h3><p class="muted small-note">ร้านในคลังที่อยู่ไม่เกิน 15 กม. จากจุดนัด ร้านที่ NORX แนะนำขึ้นก่อน แล้วเรียงตามระยะ</p><ul id="near-list" class="em-near-list"></ul><p id="near-empty" class="muted small-note" hidden>ยังไม่มีร้านในคลังที่อยู่ไม่เกิน 15 กม. จากจุดนัดนี้</p><a class="em-link" href="/admin/places/add/">เพิ่มร้านแถวนี้</a></section>
+<div id="live" class="em-live" hidden>
+  <div class="em-live-row"><span>บนเว็บ</span><strong id="live-status"></strong><button type="button" class="secondary small" id="publish">แสดงบนเว็บ</button></div>
+  <div class="em-live-row"><span id="reg-word">รับสมัคร</span><strong id="reg-status"></strong><button type="button" class="small" id="open">เปิดรับสมัคร</button><button type="button" class="secondary small" id="close">ปิดรับสมัคร</button></div>
+  <a id="checkin" class="em-link" hidden>เปิดหน้าเช็กอิน</a>
+</div>
+
+<div class="em-fold-box" id="fold-box" hidden><button type="button" class="secondary" id="fold" aria-controls="form" aria-expanded="false">แก้ข้อมูลนัด</button></div>
+<form id="form" novalidate autocomplete="off">
+<fieldset><legend>ข้อมูลนัด</legend>
+  <p class="f">แบบของนัด</p><div class="em-radio" role="radiogroup" aria-label="แบบของนัด"><label><input type="radio" name="type" value="event" checked> Event</label><label><input type="radio" name="type" value="practice"> Group Run</label><label><input type="radio" name="type" value="other"> Community Run</label></div>
+  <p class="muted small-note" id="type-note"></p>
+  <label class="f" for="title">ชื่อนัด</label><input id="title" maxlength="120" required placeholder="เช่น NORX Trail Morning">
+  <label class="f" for="subtitle">คำโปรยสั้น ๆ <span class="opt">ไม่บังคับ</span></label><input id="subtitle" maxlength="160" placeholder="เช่น วิ่งเทรลเช้าวันอาทิตย์ ชวนเพื่อนมาด้วย">
+  <p class="f">ประเภทวิ่ง</p><div class="em-radio" role="radiogroup" aria-label="ประเภทวิ่ง"><label><input type="radio" name="kind" value="trail" checked> เทรล</label><label><input type="radio" name="kind" value="road"> ถนน</label><label id="kind-unknown" hidden><input type="radio" name="kind" value=""> ไม่ระบุ</label></div>
+  <div class="em-row3"><div><label class="f" for="date">วันที่</label><input id="date" type="date" required></div><div id="meetTime-wrap"><label class="f" for="meetTime">เวลานัด</label><input id="meetTime" type="time"></div><div><label class="f" for="startTime" id="startTime-label">ออกวิ่ง</label><input id="startTime" type="time"></div><div id="endTime-wrap" hidden><label class="f" for="o-endTime">ถึง <span class="opt">ถ้ามี</span></label><input id="o-endTime" type="time"></div></div>
+  <label class="f" for="slug">ชื่อลิงก์ของหน้า (อังกฤษ ตัวเลข ขีด)</label><div class="em-slug"><span>/events/</span><input id="slug" maxlength="60" pattern="[a-z0-9-]{3,60}" autocomplete="off" placeholder="trail-2027-01-10"><span>/</span></div>
+  <p class="muted small-note" id="slug-note">ตั้งให้เองจากวันที่</p>
+</fieldset>
+<fieldset id="other-box" hidden><legend>ข้อมูลจากโพสต์ของคลับ</legend>
+  <p class="muted small-note">ใส่เฉพาะที่โพสต์บอก ช่องไหนโพสต์ไม่ได้บอก เว้นว่างไว้ หน้าเว็บจะขึ้นว่า "ไม่ระบุในประกาศ" วันตรวจลงให้เองทุกครั้งที่กดบันทึก</p>
+  <label class="f" for="o-sourceUrl">ลิงก์โพสต์ของคลับ (Facebook หรือ Instagram)</label><input id="o-sourceUrl" type="url" maxlength="500" placeholder="https://www.facebook.com/…">
+  <label class="f" for="o-organizer">ชื่อคลับ</label><input id="o-organizer" maxlength="80" placeholder="ชื่อรันคลับหรือคอมมูนิตี้ ตามที่ใช้ในโพสต์">
+  <label class="f" for="o-organizerUrl">ลิงก์เพจของคลับ <span class="opt">ถ้ามี</span></label><input id="o-organizerUrl" type="url" maxlength="500" placeholder="https://www.facebook.com/…">
+  <div class="em-row2"><div><label class="f" for="o-distanceKm">ระยะ (กม.)</label><input id="o-distanceKm" inputmode="decimal" placeholder="5"></div><div><label class="f" for="o-fee">ค่าสมัคร (บาท)</label><input id="o-fee" inputmode="numeric" placeholder="ไม่บอก = เว้นว่าง"></div></div>
+  <label class="f" for="o-place">จุดนัด</label><input id="o-place" maxlength="160" placeholder="ตามที่โพสต์เขียน">
+  <label class="f" for="o-area">อำเภอ / จังหวัด <span class="opt">ถ้าโพสต์บอก</span></label><input id="o-area" maxlength="80">
+  <label class="f" for="o-joinHow">วิธีเข้าร่วม</label><input id="o-joinHow" maxlength="200" placeholder="เช่น ลงทะเบียนผ่าน QR ในโปสเตอร์ รับ 30 คน">
+  <label class="f" for="o-note">หมายเหตุ <span class="opt">ไม่บังคับ</span></label><input id="o-note" maxlength="200" placeholder="เช่น อยู่ในงานกาแฟดอยตุง">
+</fieldset>
+<fieldset><legend>เส้นทางและจุดนัด</legend>
+  <div class="em-row2"><div><label class="f" for="distanceKm">ระยะทาง (กม.)</label><input id="distanceKm" inputmode="decimal" placeholder="10"></div><div><label class="f" for="elevationM">ขึ้นเขาสะสม (ม.) <span class="opt">ไม่บังคับ</span></label><input id="elevationM" inputmode="numeric" placeholder="350"></div></div>
+  <label class="f" for="route">เส้นทาง</label><input id="route" maxlength="200" placeholder="เช่น ลูปสันดอย ทางดินผสมถนนคอนกรีต">
+  <label class="f" for="place">จุดนัด</label><input id="place" maxlength="160" placeholder="เช่น ลานจอดรถหน้าวัด">
+  <label class="f" for="area">อำเภอ / จังหวัด</label><input id="area" maxlength="80" placeholder="เช่น เทิง เชียงราย">
+  <label class="f" for="mapUrl">ลิงก์แผนที่ <span class="opt">ไม่บังคับ</span></label><input id="mapUrl" type="url" maxlength="500" placeholder="https://maps.app.goo.gl/…">
+  <label class="f" for="meetPoint">พิกัดจุดนัด <span class="opt">ไม่บังคับ</span></label><input id="meetPoint" maxlength="600" placeholder="19.897816, 99.619293 หรือลิงก์ Google Maps" aria-describedby="meetPoint-hint"><p id="meetPoint-hint" class="muted small-note">วางลิงก์ Google Maps หรือตัวเลขพิกัด ใช้วัดระยะที่กินที่พัก</p>
+</fieldset>
+<details class="em-more" id="more-reg"><summary><span>การลงชื่อ <span class="em-sub">รับกี่คน ปิดเมื่อไหร่ เหมาะกับใคร</span></span><svg class="em-pl" width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 4v12M4 10h12" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></summary><fieldset><legend id="reg-legend" class="sr">การสมัคร</legend>
+  <div class="em-row2"><div id="fee-wrap"><label class="f" for="fee">ค่าสมัคร (บาท)</label><input id="fee" inputmode="numeric" placeholder="0 = ฟรี"></div><div><label class="f" for="capacity">รับกี่คน <span class="opt">ไม่บังคับ</span></label><input id="capacity" inputmode="numeric" placeholder="เว้นว่าง = ไม่จำกัด"></div></div>
+  <div id="feeNote-wrap"><label class="f" for="feeNote">หมายเหตุค่าสมัคร <span class="opt">ไม่บังคับ</span></label><input id="feeNote" maxlength="160" placeholder="เช่น จ่ายหน้างาน"></div>
+  <label class="f" for="cutoff" id="cutoff-label">ปิดรับสมัครเมื่อ <span class="opt">ไม่บังคับ</span></label><input id="cutoff" type="datetime-local">
+  <p class="muted small-note">ถ้าเว้นว่าง ปิดรับเองตอนเวลาออกวิ่ง</p>
+  <label class="f" for="fit">เหมาะกับใคร</label><input id="fit" maxlength="200" placeholder="เช่น มือใหม่วิ่งเทรล เดินสลับวิ่งได้">
+</fieldset></details>
+<details class="em-more" id="more-detail"><summary><span>หน้านัด <span class="em-sub">เล่าเรื่อง กำหนดการ ของที่ต้องเตรียม ห้องแชท</span></span><svg class="em-pl" width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 4v12M4 10h12" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></summary><fieldset><legend class="sr">รายละเอียด</legend>
+  <label class="f" for="description">เล่าเรื่องนัด <span class="opt">ไม่บังคับ</span></label><textarea id="description" rows="4" maxlength="3000" aria-describedby="description-hint"></textarea><p id="description-hint" class="muted small-note">1 ถึง 3 บรรทัดพอ วันเวลาและจุดนัดขึ้นให้เองแล้ว</p>
+  <p class="f" id="schedule-label">กำหนดการเพิ่มเติม <span class="opt">ไม่บังคับ</span></p><p id="schedule-hint" class="muted small-note">ใส่เฉพาะช่วงอื่น เช่น 11:00 จบนัด</p><ol id="schedule" class="em-schedule" aria-labelledby="schedule-label" aria-describedby="schedule-hint"></ol><button type="button" class="secondary small" id="add-row">เพิ่มแถว</button>
+  <fieldset class="em-bring"><legend class="f">สิ่งที่ต้องเตรียม <span class="opt">ไม่บังคับ</span></legend><div id="bring-items" class="em-checks"></div><label class="f" for="bring">อื่น ๆ <span class="opt">ไม่บังคับ</span></label><textarea id="bring" rows="2" maxlength="600" placeholder="เช่น น้ำอย่างน้อย 500 ml"></textarea></fieldset>
+  <label class="f" for="chatUrl">ลิงก์ห้องพูดคุย <span class="opt">ไม่บังคับ</span></label><input id="chatUrl" type="url" maxlength="500" placeholder="https://m.me/ch/…" aria-describedby="chatUrl-hint"><p id="chatUrl-hint" class="muted small-note">หน้านัดจะมีปุ่ม เข้าห้องพูดคุย</p>
+</fieldset></details>
+<details class="em-more" id="more-near"><summary><span>Local Guide <span class="em-sub">ที่กินที่พักใกล้จุดนัด</span></span><svg class="em-pl" width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 4v12M4 10h12" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></summary><fieldset><legend class="sr">Local Guide</legend>
+  <p class="muted small-note">เรียงใกล้จุดนัดก่อน</p>
+  <label class="f" for="nearbyNote">ข้อความของแมน <span class="opt">ไม่บังคับ</span></label><textarea id="nearbyNote" rows="2" maxlength="600" placeholder="เช่น ค้างคืนที่ลานกางเต็นท์จุดนัดได้ เอาเต็นท์มาเอง"></textarea>
+  <ol id="nearby" class="em-nearby"></ol>
+  <button type="button" class="secondary small" id="add-nearby">เพิ่มที่กินที่พัก</button>
+</fieldset></details>
+<details class="em-more" id="more-partner"><summary><span>Partner และแฮชแท็ก <span class="em-sub">ของแจกตอนเช็กอิน</span></span><svg class="em-pl" width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 4v12M4 10h12" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></summary><fieldset><legend id="partner-legend" class="sr">ผู้ร่วมจัด</legend>
+  <div id="partner-wrap"><label class="f" for="partner">Partner / สปอนเซอร์ <span class="opt">ไม่บังคับ</span></label><input id="partner" maxlength="80">
+  
+  <label class="f" for="gift">ของแจกตอนเช็กอิน <span class="opt">ไม่บังคับ</span></label><input id="gift" maxlength="40" placeholder="เช่น คูปอง หรือ แชมพูตัวอย่าง" aria-describedby="gift-hint">
+  <p id="gift-hint" class="muted small-note">หน้าเช็กอินจะมีช่องติ๊กว่าใครรับแล้ว</p></div>
+  <label class="f" for="hashtag">แฮชแท็ก <span class="opt">ไม่บังคับ</span></label><input id="hashtag" maxlength="60" placeholder="NORXRUN">
+</fieldset></details>
+<div class="em-save"><button type="submit" id="save">บันทึก</button><span id="save-status" class="muted" role="status"></span></div>
+</form>
+
+<details class="em-more" id="more-pics"><summary><span>รูป <span class="em-sub" id="pics-sub">โปสเตอร์ รูปหน้าแรก</span></span><svg class="em-pl" width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 4v12M4 10h12" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></summary><fieldset class="em-poster" id="poster-box"><legend>โปสเตอร์</legend>
+  <p class="muted small-note" id="poster-note">บันทึกนัดก่อน แล้วค่อยใส่โปสเตอร์</p>
+  <img id="poster" alt="โปสเตอร์นัด" hidden>
+  <label class="btn secondary em-file" for="poster-file">เลือกรูปโปสเตอร์</label><input id="poster-file" type="file" accept="image/jpeg,image/png,image/webp" class="sr" disabled>
+  <span id="poster-status" class="muted" role="status"></span>
+</fieldset>
+<fieldset class="em-poster" id="cover-box"><legend>รูปหน้าแรก <span class="opt">ไม่ใส่ก็ได้</span></legend>
+  <p class="muted small-note" id="cover-note">บันทึกนัดก่อน แล้วค่อยใส่รูปหน้าแรก</p>
+  <img id="cover" alt="รูปหน้าแรกของนัด" hidden>
+  <label class="btn secondary em-file" for="cover-file">เลือกรูปหน้าแรก</label><input id="cover-file" type="file" accept="image/jpeg,image/png,image/webp" class="sr" disabled>
+  <span id="cover-status" class="muted" role="status"></span>
+</fieldset></details>
+
+<fieldset class="em-after" id="after-box" hidden><legend id="after-legend">รูปและเรื่องเล่า</legend>
+  <p class="muted small-note">ขึ้นหน้า Community ใต้ Our Runs</p>
+  <p class="muted small-note" id="after-wait" hidden></p>
+  <div id="after-fields">
+  <div class="em-after-state" id="after-state"><span class="muted">หน้า Community</span><strong id="after-status">ยังไม่ขึ้น</strong>
+    <span class="em-after-act"><a id="after-view" class="btn secondary small" target="_blank" rel="noopener" hidden>ดูการ์ดบนเว็บ</a><button type="button" class="secondary small danger-text" id="after-hide" hidden>ซ่อนจาก Community</button></span></div>
+  <p class="f">รูปวันนัด <span class="opt" id="after-count">ได้ถึง 10 รูป</span></p>
+  <p class="muted small-note">เลือกหลายรูปพร้อมกันได้ รูปที่ 1 ขึ้นก่อน</p>
+  <ul class="em-photos" id="after-photos"></ul>
+  <p class="muted em-photos-none" id="after-none">ยังไม่มีรูป</p>
+  <label class="btn secondary em-file" for="after-file" id="after-pick">เลือกรูป</label><input id="after-file" type="file" accept="image/jpeg,image/png,image/webp" multiple class="sr">
+  <span id="after-upload" class="muted" role="status"></span>
+  <label class="f" for="after-story">เรื่องเล่าหลังจบนัด</label>
+  <textarea id="after-story" maxlength="1200" placeholder="เล่าสั้น ๆ ว่าวันนั้นเป็นยังไง"></textarea>
+  <details class="em-more em-more-in"><summary><span>ป้าย อัลบั้ม เครดิต <span class="em-sub">ไม่บังคับ</span></span><svg class="em-pl" width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 4v12M4 10h12" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></summary><label class="f" for="after-tags">ป้ายบนการ์ด <span class="opt">ไม่บังคับ</span></label>
+  <input id="after-tags" maxlength="250" aria-describedby="after-tags-hint">
+  <p id="after-tags-hint" class="muted small-note">ระบบเติมจากข้อมูลนัดให้ก่อน คั่นด้วยจุลภาค ได้ถึง 6 ป้าย</p>
+  <label class="f" for="after-fb">ลิงก์อัลบั้ม Facebook <span class="opt">ไม่บังคับ</span></label>
+  <input id="after-fb" type="url" maxlength="500" inputmode="url" placeholder="https://www.facebook.com/...">
+  <label class="f" for="after-credit">เครดิตช่างภาพ <span class="opt">ไม่บังคับ</span></label>
+  <input id="after-credit" maxlength="120" placeholder="เช่น ชื่อทีมหรือชื่อช่างภาพ">
+  </details><button type="button" id="after-show" aria-describedby="after-need">ขึ้นหน้า Community</button>
+  <p class="muted small-note em-center" id="after-need" hidden>ใส่รูป 1 รูปกับเรื่องเล่า แล้วกดได้</p>
+  <div class="em-after-save"><button type="button" class="secondary" id="after-save">บันทึกไว้ก่อน</button><button type="button" class="secondary em-after-preview" id="after-preview-btn">ดูตัวอย่างการ์ด</button></div>
+  <p id="after-save-status" class="muted" role="status"></p>
+  </div>
+</fieldset>
+
+<dialog id="after-preview" class="em-preview" aria-labelledby="after-preview-h">
+  <div class="em-preview-bar"><div><h2 id="after-preview-h">ตัวอย่างการ์ดบนหน้า Community</h2><p class="muted" id="after-preview-note"></p></div>
+  <div class="em-preview-act"><button type="button" class="secondary small" id="pv-phone" aria-pressed="true">มือถือ</button><button type="button" class="secondary small" id="pv-desk" aria-pressed="false">คอม</button><button type="button" class="small" id="pv-close">ปิด</button></div></div>
+  <div class="em-preview-view" id="pv-view"><iframe id="pv-frame" title="ตัวอย่างการ์ดบนหน้า Community"></iframe></div>
+</dialog>
+<details class="em-more em-regs" id="regs-box" hidden><summary><span><span id="h-regs">คนลงชื่อ</span> <span class="em-sub" id="regs-sub"></span></span><svg class="em-pl" width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 4v12M4 10h12" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></summary><p id="regs-count" class="muted"></p><div class="tablewrap"><table><thead><tr id="regs-head"><th>หมายเลขการสมัคร</th><th>ชื่อ</th><th>ชื่อเล่น</th><th>อายุ</th><th>ประสบการณ์</th><th>ใช้รูปได้</th></tr></thead><tbody id="regs"></tbody></table></div></details>
+<details class="em-more em-other" id="other-box2" hidden><summary><span>อื่น ๆ</span><svg class="em-pl" width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 4v12M4 10h12" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></summary><div class="em-other-row"><button type="button" class="secondary" id="unpublish" hidden>ซ่อนจากเว็บ</button><button type="button" class="secondary danger-text" id="archive" hidden>เก็บเข้าคลัง</button></div></details>
+</section>
+</div>
+</main><script type="module" src="/assets/admin-demo/a/event-manager-app.mjs"></script><p style="position:fixed;left:8px;bottom:8px;z-index:99;background:#fdf0c9;border:1px solid #d9a92b;padding:4px 8px;border-radius:8px;font-size:12px;margin:0">หน้าทดลอง ไม่มีข้อมูลจริง</p></body></html>
