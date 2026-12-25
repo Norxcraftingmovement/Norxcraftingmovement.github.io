@@ -1,6 +1,8 @@
 // Receive by count: the shop's bundles are split only by model and sleeve, sometimes across lots and sizes. The owner sorts
 // by size, counts, and types one number per model + fit + sleeve + size. The page fills the oldest lot and the earliest
-// order first, shows what that does (orders now complete, orders still short, pieces left over) and saves only after review.
+// order first, shows what that does (orders now complete, orders still short, pieces left over) as each size is counted.
+// 25 Dec 2026 (แมน: "ทำให้จบใน loop เดียว"): one tap "ครบ N" per size when the count matches, a number only when it doesn't,
+// the summary updates as she taps, one save button.
 import { $, api, el, notice } from "./common.mjs";
 const SL = { short: "แขนสั้น", long: "แขนยาว" };
 const SIZE_ORDER = ["XS", "S", "M", "L", "XL", "2XL", "XXL", "3XL", "XXXL", "4XL", "5XL"];
@@ -21,8 +23,8 @@ export async function loadReceivePool(withTest, onSaved) {
   }
   groups = [...byKey.values()].sort((a, b) => a.product.localeCompare(b.product, "th") || a.fitName.localeCompare(b.fitName, "th") || a.sleeve.localeCompare(b.sleeve) || sizeRank(a.size) - sizeRank(b.size));
   plan = null; $("receivePreview").replaceChildren(); $("receiveSave").hidden = true; notice($("receiveError"), "");
+  if ($("receiveCheck")) $("receiveCheck").hidden = true; // the summary now updates by itself
   $("receiveTotal").textContent = pool.length ? "รอรับทั้งหมด " + groups.reduce((n, g) => n + g.waiting, 0) + " ตัว จาก " + new Set(pool.map((l) => l.round)).size + " รอบ" : "ไม่มีของรอรับจากโรงงาน";
-  $("receiveCheck").hidden = !pool.length;
   box.replaceChildren();
   let heading = "";
   for (const g of groups) {
@@ -31,12 +33,15 @@ export async function loadReceivePool(withTest, onSaved) {
     const row = el("div", "receive-row"), id = "rc-" + groups.indexOf(g), label = el("label", "", "ไซส์ " + g.size);
     label.htmlFor = id;
     const input = el("input"); Object.assign(input, { id, type: "number", min: 0, step: 1, inputMode: "numeric", placeholder: "0" }); input.dataset.key = g.key;
-    input.oninput = () => { plan = null; $("receiveSave").hidden = true; $("receivePreview").replaceChildren(); };
+    const full = el("button", "secondary receive-full", "ครบ " + g.waiting); full.type = "button"; full.setAttribute("aria-pressed", "false");
+    full.setAttribute("aria-label", "ไซส์ " + g.size + " นับได้ครบ " + g.waiting + " ตัว");
+    const sync = () => { full.setAttribute("aria-pressed", String(+input.value === g.waiting)); preview(); };
+    full.onclick = () => { input.value = +input.value === g.waiting ? "" : String(g.waiting); sync(); };
+    input.oninput = sync;
     const lots = [...g.lots].map(([lot, n]) => lot + " " + n).join(" · ");
-    row.append(label, el("span", "muted receive-wait", "รอรับ " + g.waiting + " ตัว" + (g.lots.size > 1 ? " (" + lots + ")" : "")), input);
+    row.append(label, el("span", "muted receive-wait", "รอรับ " + g.waiting + " ตัว" + (g.lots.size > 1 ? " (" + lots + ")" : "")), full, input);
     box.append(row);
   }
-  $("receiveCheck").onclick = () => preview();
   $("receiveSave").onclick = () => save(onSaved);
 }
 
@@ -49,7 +54,7 @@ function preview() {
     if (n > 0) extras.push(g.product + " " + g.fitName + " " + SL[g.sleeve] + " " + g.size + ": เกิน " + n + " ตัว");
   }
   const out = $("receivePreview"); out.replaceChildren(); notice($("receiveError"), "");
-  if (!add.size) { notice($("receiveError"), "ใส่จำนวนที่นับได้อย่างน้อยหนึ่งไซส์", true); return; }
+  if (!add.size) { plan = null; $("receiveSave").hidden = true; return; }
   const orders = new Map();
   for (const line of pool) {
     if (!orders.has(line.orderNo)) orders.set(line.orderNo, { round: line.roundName || line.round, delivery: line.delivery, short: [], got: 0 });
@@ -60,13 +65,12 @@ function preview() {
   const pieces = [...add.values()].reduce((a, b) => a + b, 0);
   out.append(el("p", "receive-summary", "จะบันทึกรับ " + pieces + " ตัว · ออเดอร์ครบพร้อมแพ็ก " + complete.length + " · ยังไม่ครบ " + partial.length));
   const list = (title, rows) => { if (!rows.length) return; const d = el("div", "receive-list"); d.append(el("h4", "", title)); const ul = el("ul"); for (const r of rows) ul.append(el("li", "", r)); d.append(ul); out.append(d); };
-  const via = { ship: "จัดส่ง", city: "นัดรับในเมือง", event: "รับที่งาน" };
+  const via = { ship: "ส่งพัสดุ", city: "นัดรับในเมือง", event: "รับที่งาน" };
   list("ครบแล้ว ไปแพ็กได้", complete.map(([no, o]) => no + " · " + o.round + " · " + (via[o.delivery] ?? o.delivery)));
   list("ยังไม่ครบ (บันทึกส่วนที่ได้ไว้ก่อน)", partial.map(([no, o]) => no + " · " + o.short.join(", ")));
   list("ของเกินจากที่รอรับ (ไม่บันทึก ตรวจกับโรงงานอีกครั้ง)", extras);
   plan = [...add].map(([id, n]) => ({ id, expected: pool.find((l) => l.id === id).received, add: n }));
-  $("receiveSave").hidden = false; $("receiveSave").textContent = "ยืนยันรับของ " + pieces + " ตัว";
-  out.scrollIntoView({ block: "nearest" });
+  $("receiveSave").hidden = false; $("receiveSave").textContent = "บันทึกรับของ " + pieces + " ตัว";
 }
 
 async function save(onSaved) {

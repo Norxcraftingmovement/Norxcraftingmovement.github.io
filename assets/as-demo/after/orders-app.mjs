@@ -30,7 +30,7 @@ const inStep = (o, key = step) => (key === "open" ? stepOf(o) !== "done" : stepO
 function stepTag(o) {
   const st = stepOf(o);
   if (o.status === "ยกเลิก" || o.fulfillmentStatus === "cancelled") return ["ยกเลิกแล้ว", "cancel"];
-  if (st === "done") return [o.delivery === "ship" ? "จัดส่งแล้ว" : "ลูกค้ารับแล้ว", "paid"];
+  if (st === "done") return [o.delivery === "ship" ? "ส่งแล้ว" : "ลูกค้ารับแล้ว", "paid"];
   if (st === "pay") return [o.paymentStatus === "slip_received" ? "รอตรวจสลิป" : "รอโอน", "pending"];
   if (st === "ready") return [o.fulfillmentStatus === "ready_ship" ? "รอส่งพัสดุ" : "รอนัดรับ", o.status === "จ่ายหน้างาน" ? "later" : "paid"];
   if (st === "making") return ["กำลังผลิต", "paid"];
@@ -131,7 +131,7 @@ function draw(notifs, lat, ready = lastR) {
     if (o.payment?.legacyPayee && o.status === "รอโอน") g.append(el("span", "tag", "QR บัญชีเดิม"));
     // Glance line: who, how they receive it, how much and how many pieces; the item list and phone open on tap.
     const pieces = o.items.reduce((n, i) => n + i.qty, 0);
-    g.append(el("br"), document.createTextNode(o.name + " · " + ({ city: "นัดรับในเมือง", event: "รับที่งาน", ship: "จัดส่ง" }[o.delivery])), el("br"),
+    g.append(el("br"), document.createTextNode(o.name + " · " + ({ city: "นัดรับในเมือง", event: "รับที่งาน", ship: "ส่งพัสดุ" }[o.delivery])), el("br"),
       el("b", "", baht(o.total) + (o.shipping ? " (รวมส่ง " + baht(o.shipping) + ")" : "") + " · " + pieces + " ตัว"));
     if (o.sizeEdits?.length) g.append(el("span", "tag size-edited", "แก้ไซส์แล้ว"));
     // Each line on its own row with its own "เปลี่ยนไซต์" button (24 Dec 2026), only while the round has not gone to the factory.

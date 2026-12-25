@@ -60,8 +60,12 @@ async function loadOrders() {
     // The unfiltered list shows every shipping order (labels can be prepared early); the tag keeps unpaid / not-yet-received ones from being mistaken for "ready to ship".
     if (o.paymentStatus !== "confirmed") t.append(el("span", "tag", "ยังไม่ชำระ")); else if (["received", "in_production", "qc"].includes(o.fulfillmentStatus)) t.append(el("span", "tag", "รอรับของจากโรงงาน"));
     // Shipping state at a glance: an order with a number but no "ส่งแล้ว" save is still waiting (it stays in the ready queue).
-    if (o.shippedAt) t.append(el("span", "tag ship-done", "จัดส่งแล้ว " + thDate(o.shippedAt)));
-    else if (readyForBatch(o)) t.append(el("span", "tag ship-wait", o.trackingNo ? "มีเลขแล้ว · ยังไม่บันทึกส่ง" : "รอส่ง"));
+    if (o.shippedAt) t.append(el("span", "tag ship-done", "ส่งแล้ว " + thDate(o.shippedAt)));
+    else if (readyForBatch(o)) {
+      // Packed (25 Dec 2026): a box not yet packed can still be sent; the tag only says where it stands.
+      if ("packedAt" in o) t.append(el("span", o.packedAt ? "tag ship-done" : "tag ship-wait", o.packedAt ? "แพ็กแล้ว" : "รอแพ็ก"));
+      t.append(el("span", "tag ship-wait", o.trackingNo ? "มีเลขแล้ว · ยังไม่บันทึกส่ง" : "รอส่ง"));
+    }
     const mates = boxMates(o); if (mates.length) t.append(el("span", "tag", "รวมกล่องได้กับ " + mates.map((m) => m.orderNo).join(", ")));
     lab.append(t, el("br"), document.createTextNode(o.recipient), el("br"), el("small", "muted", [o.provider, o.trackingNo].filter(Boolean).join(" ") || "ยังไม่มีเลขพัสดุ"));
     li.append(cb, lab); ul.append(li);

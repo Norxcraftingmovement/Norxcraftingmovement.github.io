@@ -38,6 +38,7 @@ function draw() {
     const card = el("article", "pack-card pickup-card"), title = el("h3", "", o.id);
     title.append(el("span", "tag", o.delivery === "event" ? "รับที่งาน" : "นัดรับในเมือง"));
     if (o.isTest) title.append(el("span", "tag", "ทดสอบ"));
+    if ("packedAt" in o) title.append(el("span", o.packedAt ? "tag ship-done" : "tag ship-wait", o.packedAt ? "แพ็กแล้ว" : "รอแพ็ก")); // 25 Dec 2026
     card.append(title, el("p", "pack-who", o.name + " · " + o.roundId));
     if (collect(o)) card.append(el("p", "pack-pay", "เก็บเงินตอนลูกค้ารับ " + baht(o.total)));
     const pieces = o.items.reduce((n, i) => n + i.qty, 0);

@@ -5,7 +5,7 @@
   var load = function () { if (REC) return Promise.resolve(REC); return real("./recorded.json", { cache: "no-store" }).then(function (r) { return r.json(); }).then(function (d) { REC = d; return d; }); };
   var res = function (d, s) { return new Response(typeof d === "string" ? d : JSON.stringify(d), { status: s || 200, headers: { "Content-Type": "application/json" } }); };
   var nope = function () { return res({ ok: false, error: "DEMO", message: "หน้าตัวอย่าง: ไม่ได้บันทึกจริง" }, 400); };
-  var EV = null;
+  var EV = null, PK = null;
   var places = { ok: true, places: [
     { id: "demo-food", kind: "food", name: "ร้านอาหารตัวอย่าง", district: "อำเภอตัวอย่าง", status: "open", checked: "2026-12-20", point: "19.902000, 99.802000" },
     { id: "demo-cafe", kind: "cafe", name: "ร้านกาแฟตัวอย่าง", district: "อำเภอตัวอย่าง", status: "open", checked: "2026-12-20", point: "19.910000, 99.810000", norx: true },
@@ -35,6 +35,18 @@
         }
         if (ev && parts.length === 1 && m === "PUT") { var c = JSON.parse(o.body || "{}"); ev.content = Object.assign({ after: ev.content.after }, c.content || {}); ev.updatedAt = new Date().toISOString(); return res({ ok: true, event: ev }); }
         return nope();
+      }
+      // Packing keeps a small in-page state so ticking, "แพ็กครบตามใบ" and ยกเลิก can be tried. Nothing is saved.
+      if (p === "/api/admin/packing" || p === "/api/admin/packing/packed" || p === "/api/admin/workflow/counts") {
+        if (!PK) { var pk0 = Object.keys(rec).filter(function (k) { return k.split("?")[0] === "/api/admin/packing"; })[0]; PK = pk0 ? JSON.parse(rec[pk0].body) : { ok: true, orders: [], packedReady: true }; }
+        if (p === "/api/admin/packing/packed" && m === "POST") {
+          var pb = JSON.parse(o.body || "{}"), n = 0;
+          PK.orders.forEach(function (x) { if (pb.orderNos.indexOf(x.orderNo) >= 0 && x.ready && x.packed !== pb.packed) { x.packed = pb.packed; n++; } });
+          return res({ ok: true, changed: n });
+        }
+        if (p === "/api/admin/packing") return res(PK);
+        var ck = Object.keys(rec).filter(function (k) { return k.split("?")[0] === p; })[0], cnt = ck ? JSON.parse(rec[ck].body) : { ok: true };
+        cnt.pack = PK.orders.filter(function (x) { return !x.packed; }).length; return res(cnt);
       }
       if (m !== "GET") return nope();
       if (rec[key]) return res(rec[key].body, rec[key].status);

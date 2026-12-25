@@ -46,11 +46,12 @@ function eventRow(e, today) {
 }
 
 export function renderEvents(box, events, today = dayKey()) {
-  const list = upcoming(events, today).slice(0, 3), ul = el("ul", "next-events");
+  // 25 Dec 2026: the overview shows NORX runs only; other clubs' Community Runs stay on the runs page.
+  const list = upcoming(events, today).filter((e) => e.content?.type !== "other").slice(0, 3), ul = el("ul", "next-events");
   if (list.length) ul.append(...list.map((e) => eventRow(e, today)));
   else ul.append(el("li", "next-empty", "ยังไม่มีนัดที่กำลังจะมา"));
   const go = el("a", "dashboard-action", list.length ? "ดูนัดทั้งหมด" : "สร้างนัดใหม่");
-  go.href = "/admin/event-manager/";
+  go.href = list.length ? "/admin/event-manager/" : "/admin/event-manager/?new=1"; // "สร้างนัดใหม่" opens the new-run choice
   box.replaceChildren(ul, go);
 }
 
