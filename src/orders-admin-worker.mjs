@@ -126,6 +126,10 @@ const routes = [
     return api.json({ ok: true, ...(await svc.receiveCounted(env, a, { lines: b.lines, includeTest: b.includeTest === true })) });
   }],
   ["GET", /^\/api\/admin\/packing$/, "api", async (r, env) => api.json({ ok: true, ...(await svc.packingList(env, { includeTest: new URL(r.url).searchParams.get("includeTest") === "1" })) })],
+  ["POST", /^\/api\/admin\/packing\/packed$/, "write", async (r, env, a) => {
+    const b = await r.json().catch(() => null); if (!b) return api.json({ ok: false, error: "BAD_REQUEST" }, 400);
+    return api.json({ ok: true, ...(await svc.setPacked(env, a, { orderNos: b.orderNos, packed: b.packed })) });
+  }],
   ["GET", /^\/api\/admin\/workflow\/counts$/, "api", async (r, env) => api.json({ ok: true, ...(await svc.workflowCounts(env, { includeTest: new URL(r.url).searchParams.get("includeTest") === "1" })) })],
   ["GET", /^\/api\/admin\/production\/summary$/, "api", async (r, env) => { const q = new URL(r.url).searchParams; return api.json({ ok: true, ...(await svc.productionSummary(env, { round: q.get("round") || "", includeTest: q.get("includeTest") === "1" })) }); }],
   ["GET", /^\/api\/admin\/production\/summary\.csv$/, "api", async (r, env) => { const q = new URL(r.url).searchParams; const csv = svc.productionCsv(await svc.productionSummary(env, { round: q.get("round") || "", includeTest: q.get("includeTest") === "1" })); return csvResponse(csv, "NORX-production-" + (q.get("round") || "all") + ".csv"); }],

@@ -1,6 +1,6 @@
 // Admin API handlers for Sender Settings and shipping labels. Called only after owner verification
 // and the environment guard (see orders-admin-worker.mjs). Printing never changes order status.
-import { READY_TO_SHIP } from "./orders-service.mjs";
+import { READY_TO_SHIP, hasPacked } from "./orders-service.mjs";
 import { UserError } from "./orders-core.mjs";
 const headers = { "Cache-Control": "no-store", "X-Robots-Tag": "noindex, nofollow", "X-Content-Type-Options": "nosniff", "Referrer-Policy": "no-referrer" };
 export const json = (data, status = 200) => Response.json(data, { status, headers });
@@ -61,8 +61,9 @@ export async function labelOrders(url, env) {
   if (q) { where.push("(o.order_no LIKE ? ESCAPE '\\' OR a.recipient LIKE ? ESCAPE '\\')"); args.push(like(q), like(q)); }
   if (printed === "0") where.push("COALESCE(s.label_printed_count,0)=0");
   if (printed === "1") where.push("COALESCE(s.label_printed_count,0)>0");
+  const packedCol = (await hasPacked(env.ORDERS_DB)) ? "o.packed_at AS packedAt, " : ""; // only once migration 0004 is in
   const { results } = await env.ORDERS_DB.prepare(
-    `SELECT o.id, o.order_no AS orderNo, o.is_test AS isTest, o.payment_status AS paymentStatus, o.fulfillment_status AS fulfillmentStatus, a.recipient,
+    `SELECT ${packedCol}o.id, o.order_no AS orderNo, o.is_test AS isTest, o.payment_status AS paymentStatus, o.fulfillment_status AS fulfillmentStatus, a.recipient,
             COALESCE(s.label_printed_count,0) AS printedCount, s.provider, s.tracking_no AS trackingNo, s.shipped_at AS shippedAt,
             a.phone || '|' || a.postal_code AS recipientKey
      FROM orders o JOIN shipping_addresses a ON a.order_id=o.id LEFT JOIN shipments s ON s.order_id=o.id

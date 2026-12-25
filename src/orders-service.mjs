@@ -197,6 +197,7 @@ export async function listOrders(env, { round, status, q, queue, includeTest = t
     items: items.filter((i) => i.order_id === o.id).map((i) => ({ itemId: i.id, product: i.slug, name: i.product_name, fit: i.fit, sleeve: i.sleeve, size: i.size, qty: i.qty,
       sizes: sizeEditable(o, i) ? sizesBy.get(i.product_id) ?? [] : [] })),
     sizeEdits: edits.get(o.order_no) ?? [],
+    ...(o.packed_at !== undefined ? { packedAt: o.packed_at } : {}), // only once migration 0004 is in
     payment: reqs.has(o.id) ? { provider: reqs.get(o.id).provider, requestStatus: reqs.get(o.id).status, payeeName: reqs.get(o.id).payee_name, payeeMasked: reqs.get(o.id).payee_id_masked,
       // the QR this customer holds was issued for an account that is no longer the configured one: reconcile against that account's statement
       legacyPayee: !!ppSettings && (reqs.get(o.id).payee_name !== ppSettings.payeeName || reqs.get(o.id).payee_id_masked !== maskPromptPayId(ppSettings.idType, ppSettings.promptpayId)) } : null,
@@ -571,12 +572,33 @@ export async function receiveCounted(env, actor, { lines, includeTest = false, n
   return { pieces, ready: result[1].meta.changes };
 }
 
+// ---- Packed (25 Dec 2026): orders.packed_at, added by migration 0004 which the owner applies by hand. Until then the
+// packing page works as before and says the packed switch is not ready; nothing else changes. ----
+const packedSeen = new WeakMap();
+export async function hasPacked(db) {
+  if (packedSeen.get(db) === true) return true;
+  try { await db.prepare("SELECT packed_at FROM orders LIMIT 0").all(); packedSeen.set(db, true); return true; } catch { return false; }
+}
+// Mark orders packed (or back to waiting). Only orders with goods in hand that are not yet shipped or handed over.
+export async function setPacked(env, actor, { orderNos, packed, now = Date.now() }) {
+  if (!Array.isArray(orderNos) || !orderNos.length || orderNos.length > 100 || orderNos.some((n) => typeof n !== "string" || !/^(NORX|TEST)-[A-Za-z0-9-]{1,60}$/.test(n)) || typeof packed !== "boolean")
+    throw new UserError("เลือกออเดอร์ที่จะบันทึก (สูงสุด 100)");
+  const db = env.ORDERS_DB;
+  if (!(await hasPacked(db))) throw new UserError("ยังไม่ได้เพิ่มช่องแพ็กแล้วในฐานข้อมูลออเดอร์");
+  const at = iso(now), list = J([...new Set(orderNos)]);
+  const r = await db.prepare(`UPDATE orders AS o SET packed_at=?2, updated_at=?3 WHERE o.order_no IN (SELECT value FROM json_each(?1))
+      AND (${RECEIPT_ORDER}) AND o.fulfillment_status IN ('ready_ship','ready_pickup') AND (o.packed_at IS NULL) = ?4`).bind(list, packed ? at : null, at, packed ? 1 : 0).run();
+  await audit(env, actor, packed ? "order.packed" : "order.unpacked", "packing", null, { orders: JSON.parse(list), changed: r.meta.changes });
+  return { changed: r.meta.changes };
+}
+
 // ---- Packing list: orders with goods in hand, not yet shipped or handed over ----
 export async function packingList(env, { includeTest = false } = {}) {
-  const db = env.ORDERS_DB;
+  const db = env.ORDERS_DB, packedCol = (await hasPacked(db)) ? "o.packed_at" : "NULL";
   const orders = await rowsOf(db.prepare(`SELECT o.id, o.order_no AS orderNo, r.code AS round, o.customer_name AS customer, o.delivery,
       o.payment_status AS paymentStatus, o.fulfillment_status AS fulfillmentStatus, o.total_baht AS total, o.is_test AS isTest,
-      a.recipient, a.phone || '|' || a.postal_code AS recipientKey, COALESCE(s.label_printed_count,0) AS printedCount, s.tracking_no AS trackingNo
+      a.recipient, a.phone || '|' || a.postal_code AS recipientKey, COALESCE(s.label_printed_count,0) AS printedCount, s.tracking_no AS trackingNo,
+      ${packedCol} AS packedAt
     FROM orders o JOIN rounds r ON r.id=o.round_id LEFT JOIN shipping_addresses a ON a.order_id=o.id LEFT JOIN shipments s ON s.order_id=o.id
     WHERE (${RECEIPT_ORDER}) AND (?1=1 OR o.is_test=0)
       AND EXISTS (SELECT 1 FROM order_items i WHERE i.order_id=o.id AND (i.received_qty>0 OR i.production_status='received'))
@@ -589,18 +611,19 @@ export async function packingList(env, { includeTest = false } = {}) {
   return { orders: orders.map(({ id, ...o }) => {
     const list = byOrder.get(id) ?? [];
     const missing = list.reduce((n, it) => n + it.qty - it.received, 0);
-    return { ...o, recipientKey: o.delivery === "ship" ? o.recipientKey : null, items: list, missing, ready: missing === 0 };
-  }) };
+    return { ...o, recipientKey: o.delivery === "ship" ? o.recipientKey : null, items: list, missing, ready: missing === 0, packed: !!o.packedAt };
+  }), packedReady: packedCol !== "NULL" };
 }
 
 // ---- Counts for the step bar shown on the daily pages (receive → pack → ship / pick-up) ----
 export async function workflowCounts(env, { includeTest = false } = {}) {
   const db = env.ORDERS_DB, t = includeTest ? 1 : 0, one = (sql) => db.prepare(sql).bind(t).first();
+  const notPacked = (await hasPacked(db)) ? " AND o.packed_at IS NULL" : ""; // the pack step counts only boxes still to pack
   const [receive, pack, ship, pickup] = await Promise.all([
     one(`SELECT COALESCE(SUM(i.qty-i.received_qty),0) n FROM order_items i JOIN orders o ON o.id=i.order_id JOIN rounds r ON r.id=o.round_id
       WHERE r.status='sent' AND (${RECEIPT_ORDER}) AND i.production_status IN ('batched','produced') AND (?1=1 OR o.is_test=0)`),
     one(`SELECT COUNT(*) n FROM orders o LEFT JOIN shipments s ON s.order_id=o.id WHERE (?1=1 OR o.is_test=0)
-      AND ((${READY_TO_SHIP}) OR (${READY_TO_PICK_UP}))`),
+      AND ((${READY_TO_SHIP}) OR (${READY_TO_PICK_UP}))${notPacked}`),
     one(`SELECT COUNT(*) n FROM orders o JOIN shipping_addresses a ON a.order_id=o.id LEFT JOIN shipments s ON s.order_id=o.id WHERE (?1=1 OR o.is_test=0) AND ${READY_TO_SHIP}`),
     one(`SELECT COUNT(*) n FROM orders o WHERE (?1=1 OR o.is_test=0) AND ${READY_TO_PICK_UP}`),
   ]);
