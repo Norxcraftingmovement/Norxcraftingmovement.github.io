@@ -92,11 +92,15 @@ export async function refresh(d, { draft = false, f = fetch } = {}) {
   if (!a || !a.ok || a.type === "opaqueredirect") return "not-owner";
   let cur = null; try { cur = (await a.json()).v; } catch { return "not-owner"; }
   if (cur === v) return "fresh";
+  // The draft preview only fills in a missing picture. Once a picture exists, the public page keeps it current,
+  // so previewing a run that is over never swaps its photo for the poster (Codex review on #111).
+  if (draft && cur) return "kept";
   const [, pic] = await Promise.all([loadFonts(), loadImage(d.picture)]);
+  if (d.picture && !pic) return "picture-failed"; // try again on the next visit, rather than save a picture without it
   const blob = await new Promise((ok) => drawLinkCard(d, pic).toBlob(ok, "image/jpeg", 0.86));
   if (!blob) return "draw-failed";
   const r = await f("/admin/events/share-image/" + d.slug, { method: "PUT", credentials: "same-origin", redirect: "manual",
-    headers: { "Content-Type": "image/jpeg", "X-Share-V": v }, body: blob }).catch(() => null);
+    headers: { "Content-Type": "image/jpeg", "X-Share-V": v, "X-Share-Photo": d.photo || "" }, body: blob }).catch(() => null);
   return r && r.ok ? "saved" : "save-failed";
 }
 
