@@ -91,7 +91,7 @@ function drawSheet() {
   $("sheetDone").onclick = async () => {
     const picked = [...ul.querySelectorAll("input:checked")].map((i) => i.value); if (!picked.length) return;
     $("sheetDone").disabled = true;
-    try { await setPacked(picked, true); showUndo("แพ็กแล้ว " + picked.length + " ออเดอร์", picked); sheetStore.save(null); draw(); // the sheet is done; unfinished ones stay in รอแพ็ก await redrawBar(); }
+    try { await setPacked(picked, true); showUndo("แพ็กแล้ว " + picked.length + " ออเดอร์", picked); sheetStore.save(null); draw(); await redrawBar(); } // the sheet is done; unfinished ones stay in รอแพ็ก
     catch (e) { notice($("notice"), e.userMessage || "บันทึกแพ็กแล้วไม่ได้", true); $("sheetDone").disabled = false; }
   };
   $("sheetClose").onclick = () => { sheetStore.save(null); box.hidden = true; };
