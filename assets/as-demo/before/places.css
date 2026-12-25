@@ -1,0 +1,25 @@
+/* /admin/places/ (18 Dec 2026). Phone first: one column of cards, two columns from 860px. */
+.pl-main{padding-bottom:80px}
+.pl-top h1{margin:0}.pl-top p{margin:4px 0 20px;max-width:62ch}
+.pl-head{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:baseline;justify-content:space-between}
+.pl-head h2{margin:0}
+.pl-filters{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 4px}
+.pl-filter{min-height:40px;padding:8px 14px;border:1px solid var(--ink);background:#fff;color:var(--ink);font-weight:700}
+.pl-filter[aria-pressed=true]{background:var(--ink);color:#fff}
+.pl-list{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:10px}
+@media (min-width:860px){.pl-list{grid-template-columns:1fr 1fr}}
+.pl-card{background:#fff;border:1px solid var(--line);padding:14px}
+.pl-card h4{margin:6px 0 2px;font-size:18px}
+.pl-group{margin-top:20px}.pl-group-head{margin:0;font-size:18px;padding-bottom:6px;border-bottom:2px solid var(--ink)}
+.pl-group-head span{font-size:14px;font-weight:400}
+.pl-card p{margin:4px 0 0;font-size:15px}
+.pl-card-top{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.pl-kind{font-size:13px;color:var(--muted)}
+.pl-badge{display:inline-block;font-size:12px;font-weight:700;border-radius:4px;padding:1px 7px;border:1px solid #a4a69a;background:#fff}
+.pl-badge.open{background:#e3f1e5;border-color:#7fa886}.pl-badge.unsure{background:#fbf1d9;border-color:#d1b46a}
+.pl-badge.closed{background:#f6dede;border-color:#c98a8a}.pl-badge.hidden{background:#eee;color:#555}
+.pl-badge.pick{background:var(--ink);color:#fff;border-color:var(--ink)}
+.pl-src{font-size:13px;color:var(--muted)}.pl-src a{color:inherit}
+.pl-actions{margin-top:10px}.pl-actions button{min-height:44px}
+.pl-empty{margin:14px 0 0;padding:14px;background:#f6f4ef;border:1px dashed var(--line)}
+.pl-how ul{margin:8px 0 0;padding-left:20px}.pl-how li{margin:6px 0}

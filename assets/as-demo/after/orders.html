@@ -1,0 +1,42 @@
+<!doctype html><html lang="th"><head><meta name="robots" content="noindex"><script src="./mock.js"></script><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>NORX | ออเดอร์</title><link rel="stylesheet" href="./style.css?v=menu-1218c"><link rel="stylesheet" href="./theme.css"></head>
+<body class="orders-surface"><a class="skip" href="#main">ข้ามไปเนื้อหา</a>
+<header class="admin-shell"><a class="admin-brand" href="overview.html">NORX<span>ADMIN CONSOLE</span></a><nav class="main desktop-nav" aria-label="เมนูหลัก"><a href="overview.html">ภาพรวม</a><p class="nav-group">เสื้อ</p><a href="orders.html" aria-current="page">ออเดอร์</a><a href="production.html">รับของ</a><a href="packing.html">แพ็ก</a><a href="shipping.html">ส่งพัสดุ</a><a href="pickup.html">นัดรับ</a><a href="#">สินค้า</a><p class="nav-group">นัดวิ่งและเว็บ</p><a href="event-manager.html">นัดวิ่ง</a><a href="checkin.html">เช็กอิน</a><a href="places.html">ที่กินที่พัก</a><a href="#">รูป</a><a href="#">สถิติเข้าเว็บ</a><hr class="nav-sep"><a href="#">ตั้งค่า</a></nav><details class="mobile-nav"><summary><b>เมนู</b><span aria-label="หน้าปัจจุบัน">ออเดอร์</span></summary><nav class="main" aria-label="เมนูหลักบนมือถือ"><a href="overview.html">ภาพรวม</a><p class="nav-group">เสื้อ</p><a href="orders.html" aria-current="page">ออเดอร์</a><a href="production.html">รับของ</a><a href="packing.html">แพ็ก</a><a href="shipping.html">ส่งพัสดุ</a><a href="pickup.html">นัดรับ</a><a href="#">สินค้า</a><p class="nav-group">นัดวิ่งและเว็บ</p><a href="event-manager.html">นัดวิ่ง</a><a href="checkin.html">เช็กอิน</a><a href="places.html">ที่กินที่พัก</a><a href="#">รูป</a><a href="#">สถิติเข้าเว็บ</a><hr class="nav-sep"><a href="#">ตั้งค่า</a></nav></details></header><nav class="daily-nav" aria-label="งานเสื้อบนมือถือ"><a href="overview.html">ภาพรวม</a><a href="orders.html" aria-current="page">ออเดอร์</a><a href="production.html">รับของ</a><a href="packing.html">แพ็ก</a><a href="shipping.html">ส่งของ</a></nav>
+<main id="main" class="orders-page"><h1>ออเดอร์</h1>
+<p class="muted"><span id="live" role="status" aria-live="polite">กำลังโหลด…</span> <button type="button" class="secondary small" id="refresh">รีเฟรช</button></p>
+<div id="notice" class="notice" role="status" hidden></div>
+<div id="fresh" class="notice" hidden>มีการเปลี่ยนแปลงใหม่ <button type="button" class="secondary small" id="showFresh">แสดงเลย</button></div>
+<section class="panel round-selector" aria-labelledby="rh"><h2 id="rh">รอบสั่งซื้อ</h2>
+<label class="f" for="round">เลือกรอบ</label><select id="round"></select>
+<div id="nextStep" class="next-step" aria-live="polite" hidden></div>
+<details id="roundDetails" class="section-details"><summary>ยอดและตั้งค่ารอบ</summary><div id="roundBox"></div><p class="mt"><button type="button" class="secondary small" id="newRound">สร้างรอบเอง (รับที่งาน)</button></p>
+<fieldset id="rollingBox" class="mt"><legend>รอบอัตโนมัติ</legend><p id="rollingHint">กำลังโหลด…</p><label><input type="checkbox" id="rolling" disabled> เปิดรอบใหม่ให้เองทุกสัปดาห์</label>
+<ul class="muted" id="rollingRules"><li>ปิดรับทุกวันอาทิตย์ 23:59 (เวลาไทย)</li><li>ถ้ายังไม่มีใครสั่ง ระบบจะยืดรอบเดิมไปอาทิตย์หน้า ไม่เปิดรอบใหม่</li><li>ถ้ามีคนสั่งแล้ว พอปิดรับ ระบบเปิดรอบถัดไปให้ทันที ชื่อรอบนับต่อจากรอบก่อน</li><li>ค่าส่งกับเวลาโอนใช้เท่ารอบก่อน</li><li>ถ้ารอบไหนให้รับของที่งานกิจกรรม ให้สร้างเองที่ปุ่ม + สร้างรอบใหม่</li></ul></fieldset></details></section>
+<section class="panel mt2" aria-labelledby="oh"><h2 id="oh">รายการออเดอร์</h2>
+<div class="row"><input id="q" type="search" placeholder="ค้นหาเลขออเดอร์ ชื่อ หรือเบอร์" aria-label="ค้นหา"><select id="status" class="auto" aria-label="กรองสถานะ"><option value="">ทุกสถานะ</option><option>รอโอน</option><option>ชำระแล้ว</option><option>จ่ายหน้างาน</option><option value="ส่งร้านแล้ว">ส่งโรงงานแล้ว</option><option value="ส่งมอบแล้ว">ลูกค้ารับแล้ว</option><option>ยกเลิก</option></select></div>
+<div class="row step-tabs" id="stepTabs" role="group" aria-label="ขั้นงานของออเดอร์"></div>
+<p id="reviewQueue" hidden><span id="reviewQueueText"></span> · <a href="orders.html">ดูออเดอร์ทั้งหมด</a></p>
+<div class="row mt"><button type="button" class="secondary" id="csv">ส่งออก CSV</button></div><ul class="list" id="orders" aria-label="ออเดอร์"></ul></section>
+<details class="panel mt2 section-details" id="notificationDetails"><summary id="notificationSummary">การแจ้งเตือนออเดอร์</summary><p class="muted" id="nsum"></p><p class="muted" id="ready"></p><ul class="list" id="notifs" aria-label="รายการแจ้งเตือน"></ul></details>
+<details class="panel mt2 section-details"><summary>ข้อมูลความเร็วระบบ</summary><p class="muted" id="lat">—</p></details>
+</main>
+<dialog id="dlg" aria-labelledby="dlgT"><form method="dialog" id="dlgForm" novalidate><h2 id="dlgT"></h2><p id="dlgP"></p><div id="dlgIn" hidden><label class="f" for="dlgInput" id="dlgL"></label><input id="dlgInput" inputmode="numeric" autocomplete="off"></div><div id="dlgIn2" hidden><label class="f" for="dlgInput2" id="dlgL2"></label><input id="dlgInput2" autocomplete="off" maxlength="40"></div><div id="dlgErr" class="notice err" hidden></div>
+<div class="row"><button type="submit" id="dlgOk">ยืนยัน</button><button type="button" class="secondary" id="dlgNo">ยกเลิก</button></div></form></dialog>
+<dialog id="roundDlg" aria-labelledby="roundH"><form id="roundForm" novalidate><h2 id="roundH"></h2><p class="muted" id="roundHint"></p>
+<label class="f" for="rName">ชื่อรอบ</label><input id="rName" maxlength="60" autocomplete="off">
+<label class="f" for="rOpen">เปิดรับ (เวลาไทย)</label><input id="rOpen" type="datetime-local">
+<label class="f" for="rClose">ปิดรับ (เวลาไทย)</label><input id="rClose" type="datetime-local">
+<label class="f" for="rDue">โอนเงินภายใน (เวลาไทย)</label><input id="rDue" type="datetime-local">
+<fieldset><legend>วิธีรับสินค้า</legend><span id="rDeliveries"></span></fieldset>
+<div id="rEventWrap" hidden><label class="f" for="rEvent">ชื่อกิจกรรม (ลูกค้าจะเห็นเป็น "รับที่งาน …")</label><input id="rEvent" maxlength="120" autocomplete="off" placeholder="เช่น ชื่องานวิ่งหรืองานตลาด"></div>
+<label class="f" for="rShip">ค่าส่งลูกค้า (บาท ต่อออเดอร์)</label><input id="rShip" inputmode="numeric" autocomplete="off">
+<label class="f" for="rSup">ค่าส่งจากโรงงาน (บาท)</label><input id="rSup" inputmode="numeric" autocomplete="off">
+<label class="f" for="rReady">ข้อความวันที่สินค้าพร้อม (ไม่บังคับ)</label><input id="rReady" maxlength="120" autocomplete="off">
+<fieldset id="rOpenNowL"><label><input type="checkbox" id="rOpenNow"> เปิดและปิดรับเองตามเวลาที่ตั้ง (ถ้าไม่ติ๊ก ต้องกด "เปิดรับ" เอง)</label></fieldset>
+<div id="rErr" class="notice err" hidden></div>
+<div class="row"><button type="submit" id="rSave">บันทึก</button><button type="button" class="secondary" id="rCancel">ยกเลิก</button></div></form></dialog>
+<dialog id="sizeDlg" aria-labelledby="sizeT"><form id="sizeForm" novalidate><h2 id="sizeT"></h2><p id="sizeP"></p>
+<fieldset><legend>ไซต์ใหม่</legend><div id="sizeChoices" class="row size-choices"></div></fieldset>
+<div id="sizeQtyWrap" hidden><label class="f" for="sizeQty">เปลี่ยนกี่ตัว</label><select id="sizeQty"></select></div>
+<p class="muted">ราคาเท่าเดิม ยอดส่งโรงงาน ใบแพ็ก และหน้าติดตามของลูกค้าจะใช้ไซต์ใหม่</p><div id="sizeErr" class="notice err" hidden></div>
+<div class="row"><button type="submit" id="sizeOk" disabled>เลือกไซต์ใหม่ก่อน</button><button type="button" class="secondary" id="sizeNo">ยกเลิก</button></div></form></dialog>
+<script type="module" src="./orders-app.mjs?v=size-1224"></script></body></html>
