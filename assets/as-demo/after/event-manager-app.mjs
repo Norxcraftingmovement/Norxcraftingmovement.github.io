@@ -85,7 +85,7 @@ const MOVE_KIDS = "move-kids-2026";
 const isMoveKids = (ev) => ev?.slug === MOVE_KIDS;
 function moveKidsOffer() {
   const li = el("li", "em-legacy"), b = el("button", "secondary", "เพิ่ม MOVE KIDS");
-  li.append(el("p", "", "MOVE KIDS (13 ธ.ค. 2026) ทำก่อนมีหน้านี้ เลยยังไม่อยู่ในรายการ กดเพิ่มเพื่อใส่รูปและเรื่องเล่าหลังจบนัด หน้า MOVE KIDS เดิมและรายชื่อ 55 คนอยู่เหมือนเดิม"), b);
+  li.append(el("p", "", "MOVE KIDS (13 ธ.ค. 2026) ยังไม่อยู่ในรายการนี้"), b);
   b.type = "button";
   b.onclick = async () => {
     if (!mayLeave()) return;
@@ -164,7 +164,7 @@ function open(ev, type = "event", from = null, keepStatus = false) {
   const locked = ev && (ev.status !== "draft" || ev.registrations > 0);
   $("slug").disabled = !!locked;
   $("slug-note").textContent = locked ? "ลิงก์นี้ใช้แล้ว เปลี่ยนไม่ได้" : "ตั้งให้อัตโนมัติจากวันที่ แก้ได้จนกว่าจะแสดงบนเว็บ";
-  $("live").hidden = !ev;
+  $("live").hidden = !ev || readyShown(ev); // a draft shows its state in the badge and the box above
   const other = isOther(ev?.content);
   // Draft preview (แมน, "ทำเลย" 22 Dec 2026): a meetup that isn't on the website yet opens its page as a preview in the
   // admin area, in this same window, so "กลับไปแก้" on that page brings the owner straight back here (home-screen app too).
@@ -405,7 +405,7 @@ function foldUi(ev) {
   $("editor").classList.toggle("em-folded", shut);
   $("fold").setAttribute("aria-expanded", String(!shut));
   $("fold").textContent = shut ? "แก้ข้อมูลนัด" : "พับข้อมูลนัดเก็บ";
-  $("after-legend").textContent = (past ? "" : "9. ") + "หลังจบนัด · ขึ้นหน้า Community";
+  $("after-legend").textContent = "รูปและเรื่องเล่า";
 }
 $("fold").onclick = () => {
   if (!current) return;

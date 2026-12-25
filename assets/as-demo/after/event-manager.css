@@ -241,3 +241,5 @@ p.f{display:block;margin:12px 0 4px;font-weight:700}
 .em-other-row button[hidden]{display:none}
 #after-show{width:100%;min-height:48px;margin-top:16px}
 @media (prefers-reduced-motion:reduce){.em-pl{transition:none}}
+.em-ready-list li{grid-template-columns:minmax(0,1fr) auto auto}
+.em-ready-list li>button.em-fix{grid-column:auto;justify-self:end;min-height:44px}
