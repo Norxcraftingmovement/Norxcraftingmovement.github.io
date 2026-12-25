@@ -4,7 +4,7 @@ import { api, el } from "./common.mjs";
 import { store } from "./autorefresh.mjs";
 const STEPS = [
   ["receive", "รับของ", "/admin/production/#receive", "ตัว"],
-  ["pack", "เตรียมแพ็ก", "/admin/packing/", "ออเดอร์"],
+  ["pack", "แพ็ก", "/admin/packing/", "ออเดอร์"],
   ["ship", "ส่งพัสดุ", "/admin/shipping/", "กล่อง"],
   ["pickup", "นัดรับ", "/admin/pickup/", "ออเดอร์"],
 ];

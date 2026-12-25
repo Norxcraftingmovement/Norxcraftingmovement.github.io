@@ -90,7 +90,7 @@ function draw(notifs, lat, ready = lastR) {
   }
   const r = rounds.find((x) => x.id === current), box = $("roundBox"); box.replaceChildren();
   const detailsKey = current + ":" + (r?.phase || "all");
-  if (roundDetailsKey !== detailsKey) { $("roundDetails").open = Boolean(r && r.phase === "closed"); roundDetailsKey = detailsKey; }
+  if (roundDetailsKey !== detailsKey) { $("roundDetails").open = false; roundDetailsKey = detailsKey; }
   if (r) {
     const s = r.summary, st = el("div", "stats");
     for (const [k, v] of [["ออเดอร์", s.orders], ["ชำระแล้ว", s.paidOrders], ["รอโอน", s.pendingOrders + " (" + baht(s.pendingAmount) + ")"], ["จ่ายหน้างาน", s.laterOrders + " (ค้าง " + baht(s.laterAmount) + ")"], ["ยอดรับแล้ว", baht(s.revenue)], ["ต้องผลิต (ตัว)", s.pieces]]) { const d = el("div", "stat", k); d.append(el("b", "", String(v))); st.append(d); }
@@ -99,12 +99,11 @@ function draw(notifs, lat, ready = lastR) {
     const add = (t, f, alt = true) => { const b = el("button", alt ? "secondary" : "", t); b.type = "button"; b.onclick = f; acts.append(b); };
     if (r.state === "draft" || r.state === "closed") if (r.phase !== "closed" || r.state === "closed") add("เปิดรับ", () => roundOp(r, "open", "เปิดรับรอบนี้?"));
     if (r.state === "open" && r.phase === "accepting") add("ปิดรับตอนนี้", () => roundOp(r, "close", "ปิดรับรอบนี้ตอนนี้?"));
-    if (r.phase === "closed" && s.pendingOrders) add("ยกเลิกออเดอร์ที่ไม่โอน (" + s.pendingOrders + ")", () => roundOp(r, "cancel-unpaid", "ยกเลิกออเดอร์รอโอน " + s.pendingOrders + " รายการ?", { expected: s.pendingOrders }));
-    if (r.phase === "closed" && s.pieces) add("ส่งยอดให้โรงงาน (" + s.pieces + " ตัว)", () => roundOp(r, "send-to-shop", "ส่งยอด " + s.pieces + " ตัวให้โรงงาน? หลังจากนี้แก้สถานะรอโอน ชำระแล้ว หรือยกเลิก ไม่ได้", { expectedPieces: s.pieces }), false);
-    if (s.pieces) { add("คัดลอกข้อความส่งโรงงาน", async () => { try { await navigator.clipboard.writeText(r.shopText); notice($("notice"), "คัดลอกแล้ว"); } catch { notice($("notice"), "คัดลอกไม่ได้ เลือกข้อความด้านล่างเอง", true); } }); }
     if (r.state !== "sent") add("แก้ไขรอบนี้", () => openRoundDialog(r));
     box.append(acts); if (s.pieces) box.append(el("pre", "shop", r.shopText));
   }
+  // "ทุกรอบ" shows the card for the round that has work: the one open now, else a closed one not yet sent to the factory.
+  nextStep(r || rounds.find((x) => x.phase === "accepting") || rounds.find((x) => x.phase === "closed" && x.state !== "sent"));
   const q = $("q").value.trim().toLowerCase(), f = $("status").value, ul = $("orders"); ul.replaceChildren();
   const base = orders.filter((o) => (!f || o.status === f) && (!q || (o.id + " " + o.name + " " + o.phone).toLowerCase().includes(q)));
   // Tabs apply to the full list only; a search or a dashboard queue looks across every step.
@@ -224,6 +223,40 @@ async function move(o, to) {
   } else if (!(await ask({ title: btnLabel(o, to) + " " + o.id + "?", text: "จาก " + statusWord(o.status) + " เป็น " + statusWord(to) }))) return;
   try { await api("/api/admin/orders/" + encodeURIComponent(o.id) + "/status", { method: "POST", body: { from: o.status, to, amount, ...(askExtra ? { bankTxnRef: askExtra } : {}) } }); await load(); } catch (e) { notice($("notice"), msg(e), true); await load({ quiet: true }); }
   finally { askPending = false; }
+}
+
+// หลังบ้านแบบเรียบ (แมน เลือกแบบ 2, 25 Dec 2026): one card with the round's next job and one main button. Closing a round
+// ("ปิดยอดรอบ") is the same three acts as before, in order: cancel the orders that never paid, send the totals to the
+// factory, copy the message for the factory. Each still asks before it changes anything.
+function nextStep(r) {
+  const box = $("nextStep"); box.replaceChildren();
+  if (!r) { box.hidden = true; return; }
+  const s = r.summary, review = orders.filter((o) => o.roundId === r.id && stepOf(o) === "pay").length;
+  const head = el("div", "next-head"), title = el("h2", "", r.name || r.id), state = el("strong", "next-state", TH_PHASE[r.phase] || "");
+  head.append(title, state);
+  const line = el("p", "muted", s.orders + " ออเดอร์ · " + s.pieces + " ตัว");
+  const main = el("button", "next-main"); main.type = "button";
+  const note = el("p", "muted next-note");
+  box.append(head, line);
+  if (r.state === "sent") {
+    main.textContent = "คัดลอกข้อความส่งโรงงาน"; main.onclick = async () => { try { await navigator.clipboard.writeText(r.shopText); notice($("notice"), "คัดลอกแล้ว"); } catch { $("roundDetails").open = true; notice($("notice"), "คัดลอกไม่ได้ เปิด ยอดและตั้งค่ารอบ แล้วเลือกข้อความเอง", true); } };
+    note.textContent = "ส่งยอดแล้ว ของมาแล้วไปที่หน้ารับของ";
+  } else if (r.phase === "closed" && s.pendingOrders) {
+    main.textContent = "ปิดยอดรอบ: ยกเลิกออเดอร์ที่ไม่โอน (" + s.pendingOrders + ")";
+    main.onclick = () => roundOp(r, "cancel-unpaid", "ยกเลิกออเดอร์รอโอน " + s.pendingOrders + " รายการ?", { expected: s.pendingOrders });
+    note.textContent = "ขั้นที่ 1 จาก 2 · ถ้ามีคนโอนแล้วแต่ยังไม่ได้ตรวจ ให้ตรวจยอดโอนก่อน";
+  } else if (r.phase === "closed" && s.pieces) {
+    main.textContent = "ปิดยอดรอบ: ส่งยอดให้โรงงาน (" + s.pieces + " ตัว)"; main.onclick = () => roundOp(r, "send-to-shop", "ส่งยอด " + s.pieces + " ตัวให้โรงงาน? หลังจากนี้แก้สถานะรอโอน ชำระแล้ว หรือยกเลิก ไม่ได้", { expectedPieces: s.pieces });
+    note.textContent = "ขั้นที่ 2 จาก 2 · ส่งแล้วแก้ไซส์หรือยกเลิกในระบบไม่ได้";
+  } else if (review) {
+    main.textContent = "ตรวจยอดโอน " + review + " รายการ";
+    main.onclick = () => { step = "pay"; const u = new URL(location.href); u.searchParams.set("step", step); history.replaceState(null, "", u); draw(lastN, lastL); $("orders").scrollIntoView({ block: "start" }); };
+    note.textContent = r.phase === "closed" ? "" : "พอปิดรับ ปุ่มนี้จะเปลี่ยนเป็น ปิดยอดรอบ";
+  } else {
+    main.hidden = true;
+    note.textContent = r.phase === "closed" ? "รอบนี้ยังไม่มีเสื้อที่ชำระแล้ว" : "ยังไม่มีอะไรต้องทำ";
+  }
+  box.append(main, note); box.hidden = false;
 }
 async function roundOp(r, op, text, body = {}) {
   if (!(await ask({ title: r.name, text }))) return;

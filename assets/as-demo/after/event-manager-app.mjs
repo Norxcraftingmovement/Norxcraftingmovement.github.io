@@ -421,6 +421,7 @@ for (const kind of Object.keys(IMAGES)) $(kind + "-file").addEventListener("chan
 });
 // "กลับไปแก้" on the draft preview opens this page with ?id=<meetup>, which opens that meetup straight away.
 load(Number(new URLSearchParams(location.search).get("id")) || undefined);
+if (new URLSearchParams(location.search).get("new") === "1") { history.replaceState(null, "", location.pathname); $("new").click(); } // from the overview's "สร้างนัดใหม่"
 
 // ---------- 9. หลังจบนัด: photos, story and links for the Community page (round 3, แมน "สร้างตามแบบนี้" 22 Dec 2026) ----------
 // Photos upload at once (each one needs a file); order, captions, removals and the text are kept here until a save.

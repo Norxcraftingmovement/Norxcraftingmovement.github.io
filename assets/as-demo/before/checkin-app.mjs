@@ -463,7 +463,7 @@ if ($("ci-off-btn")) { $("ci-off-btn").onclick = prepareOffline; $("ci-off-clear
 // No meetup picked yet: list the ones that can be checked in, nearest date first among those still to come.
 async function picker() {
   for (const sel of [".ci-count", ".ci-search", ".ci-filter", ".ci-foot"]) document.querySelector(sel).hidden = true;
-  $("ci-print").hidden = true; $("ci-walkin").hidden = true;
+  $("ci-print").hidden = true; $("ci-walkin").hidden = true; $("ci-more").hidden = true;
   $("ci-event").textContent = "เช็กอิน · เลือกนัด"; $("ci-sync").textContent = "";
   const list = $("ci-list"); list.setAttribute("aria-label", "นัดที่เช็กอินได้");
   let res = null;

@@ -57,7 +57,7 @@ function renderList() {
     const li = el("li"), button = el("button", "product-select" + (current?.id === p.id ? " selected" : "")); button.type = "button"; button.disabled = busy;
     button.append(el("strong", "", p.name), el("span", "badge", statusText[p.status]), el("small", "muted", p.slug + " · " + (p.collectionName || "ไม่ระบุ Collection")), el("span", "product-open", p.editable ? "แก้ไขฉบับร่าง" : "ดูข้อมูล"));
     button.setAttribute("aria-pressed", String(current?.id === p.id));
-    button.onclick = async () => { if (!busy && await leave()) { selectProduct(p); $("editorHeading").scrollIntoView({ block: "start" }); } };
+    button.onclick = async () => { if (!busy && await leave()) { selectProduct(p); $("editorPanel").hidden = false; $("editorHeading").scrollIntoView({ block: "start" }); } };
     li.append(button); if(p.status !== "archived") { const contentLink=el("a", "product-content-link", "แก้เนื้อหาหน้าเว็บ"); contentLink.href="#"+p.id+"/content/"; li.append(contentLink); } list.append(li);
   }
   if (!shown.length) list.append(el("li", "muted", products.length ? "ไม่พบสินค้าที่ตรงกับตัวกรอง" : "ยังไม่มีสินค้า เริ่มจากสร้างฉบับร่างใหม่"));
@@ -66,7 +66,9 @@ async function load(selectId = current?.id) {
   const result = await api("/api/admin/products"); products = result.products; collections = result.collections; mediaReady = result.mediaReady;
   $("mediaState").textContent = mediaReady ? "รูปปกเก็บเป็นส่วนตัวพร้อมฉบับร่าง ยังไม่แสดงบนเว็บลูกค้า" : "ยังไม่ได้เชื่อมพื้นที่เก็บรูปสินค้า · เตรียมข้อมูลและพรีวิวแบบไม่มีรูปได้";
   $("productCollection").replaceChildren(...[["", "ไม่ระบุ Collection"], ...collections.map(c => [String(c.id), c.name + (c.status === "archived" ? " (เก็บไว้)" : "")])].map(([value, label]) => { const o = el("option", "", label); o.value = value; return o; }));
-  ready = true; selectProduct(products.find(p => p.id === selectId) || null);
+  ready = true; const pick = products.find(p => p.id === selectId) || null; selectProduct(pick);
+  // 25 Dec 2026: the editor stays closed until a product is picked or "สร้างฉบับร่างใหม่" is pressed.
+  if (pick) $("editorPanel").hidden = false;
 }
 $("productForm").addEventListener("input", () => { reviewed = ""; dirty = true; controls(); $("editState").textContent = "มีการแก้ไขที่ยังไม่บันทึก"; preview(); });
 $("productFit").addEventListener("change", () => { $("productFitName").value = $("productFit").value === "regular" ? "ทรงปกติ" : "ทรง Boxy"; dirty = true; reviewed = ""; controls(); preview(); });
@@ -93,7 +95,7 @@ $("productForm").onsubmit = async event => {
   } catch (error) { notice($("productError"), message(error), true); }
   finally { busy = false; controls(); renderList(); }
 };
-$("newDraft").onclick = async () => { if (!busy && await leave()) { selectProduct(null); $("productName").focus(); } };
+$("newDraft").onclick = async () => { if (!busy && await leave()) { selectProduct(null); $("editorPanel").hidden = false; $("productName").focus(); } };
 $("reloadProducts").onclick = async () => { if (busy || !(await leave())) return; busy = true; controls(); try { await load(); notice($("notice"), "โหลดข้อมูลล่าสุดแล้ว"); } catch (error) { notice($("notice"), message(error), true); } finally { busy = false; controls(); renderList(); } };
 $("productSearch").oninput = renderList; $("productStatus").onchange = renderList;
 function showCover() { $("coverThumb").hidden = !coverUrl; $("removeCover").hidden = !coverUrl; if (coverUrl) $("coverThumb").src = coverUrl; else $("coverThumb").removeAttribute("src"); }

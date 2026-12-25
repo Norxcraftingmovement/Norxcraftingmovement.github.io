@@ -31,7 +31,7 @@ function draw() {
   host.replaceChildren();
   if (!list.length) {
     host.append(el("p", "muted", orders.length ? "ไม่มีออเดอร์ในวิธีรับนี้" : "ไม่มีออเดอร์รอลูกค้ารับ"));
-    const a = el("a", "btn secondary", "ไปหน้าเตรียมแพ็ก"); a.href = "/admin/packing/"; host.append(a);
+    const a = el("a", "btn secondary", "ไปหน้าแพ็ก"); a.href = "/admin/packing/"; host.append(a);
     return;
   }
   for (const o of list) {

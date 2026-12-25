@@ -130,3 +130,19 @@
 .ci-page .ci-off-btn:hover:not(:disabled){background:#1a1a18}
 .ci-page .ci-w-save:hover:not(:disabled){background:#3e7a2a}
 .ci-page .ci-confirm:hover:not(:disabled){background:#f3c55a}
+
+/* หลังบ้านแบบเรียบ (25 ธ.ค. 2026): พิมพ์ moved out of the top bar into อื่น ๆ under the list */
+.ci-more{margin:0 8px 120px;border-top:1px solid #d8d5cc}
+.ci-more>summary{list-style:none;display:flex;align-items:center;min-height:52px;font-weight:700;cursor:pointer;color:#20211f}
+.ci-more>summary::-webkit-details-marker{display:none}
+.ci-more>summary::after{content:"";margin-left:auto;width:12px;height:12px;background:linear-gradient(#20211f,#20211f) center/12px 2px no-repeat,linear-gradient(#20211f,#20211f) center/2px 12px no-repeat;transition:transform .2s}
+.ci-more[open]>summary::after{transform:rotate(45deg)}
+.ci-more>summary:focus-visible{outline:2px solid #aa461f;outline-offset:2px}
+.ci-more-row{display:grid;gap:10px;padding-bottom:12px}
+.ci-page .ci-more-btn{min-height:48px;border:1.5px solid #20211f;background:#fff;color:#20211f;border-radius:999px;font-weight:700;font-size:16px}
+@media (prefers-reduced-motion:reduce){.ci-more>summary::after{transition:none}}
+/* Confirm bar: "ติ๊กไว้ 1 คน" stays on one line (flex column split each word onto its own line) */
+.ci-bar-text{display:block}
+.ci-bar-text small{display:block}
+/* Keep the last row (อื่น ๆ) above the confirm bar */
+body:has(#ci-bar:not([hidden])) main{padding-bottom:120px}

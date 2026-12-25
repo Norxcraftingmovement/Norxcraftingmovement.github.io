@@ -133,7 +133,7 @@ function draw(notifs, lat, ready = lastR) {
     const pieces = o.items.reduce((n, i) => n + i.qty, 0);
     g.append(el("br"), document.createTextNode(o.name + " · " + ({ city: "นัดรับในเมือง", event: "รับที่งาน", ship: "จัดส่ง" }[o.delivery])), el("br"),
       el("b", "", baht(o.total) + (o.shipping ? " (รวมส่ง " + baht(o.shipping) + ")" : "") + " · " + pieces + " ตัว"));
-    if (o.sizeEdits?.length) g.append(el("span", "tag size-edited", "แก้ไซต์แล้ว"));
+    if (o.sizeEdits?.length) g.append(el("span", "tag size-edited", "แก้ไซส์แล้ว"));
     // Each line on its own row with its own "เปลี่ยนไซต์" button (24 Dec 2026), only while the round has not gone to the factory.
     const more = el("details", "order-items"), lines = el("ul", "item-lines");
     for (const i of o.items) {
@@ -143,7 +143,7 @@ function draw(notifs, lat, ready = lastR) {
       lines.append(li2);
     }
     more.append(el("summary", "", "ดูรายการสินค้าและเบอร์โทร"), lines);
-    for (const e of o.sizeEdits || []) more.append(el("p", "size-history", "แก้ไซต์ " + e.from + " เป็น " + e.to + " (" + e.qty + " ตัว) · " + thTime(Date.parse(e.at))));
+    for (const e of o.sizeEdits || []) more.append(el("p", "size-history", "แก้ไซส์ " + e.from + " เป็น " + e.to + " (" + e.qty + " ตัว) · " + thTime(Date.parse(e.at))));
     more.append(el("small", "", "โทร " + o.phone));
     more.ontoggle = () => { if (more.open) openItems.add(o.id); else openItems.delete(o.id); };
     if (openItems.has(o.id)) more.open = true;
@@ -336,7 +336,7 @@ $("refresh").onclick = () => load(); $("showFresh").onclick = () => load();
 $("round").onchange = async () => { current = $("round").value; await load(); };
 $("q").oninput = () => draw(lastN, lastL); $("status").onchange = () => draw(lastN, lastL);
 $("csv").onclick = () => { location.href = "/api/admin/orders/export.csv?" + new URLSearchParams({ round: current, status: $("status").value }); };
-if (!filteredQueue && filters.get("status")) $("status").value = filters.get("status");
+if (!filteredQueue && filters.get("status")) { $("status").value = filters.get("status"); $("moreFilter").open = true; }
 if (filters.get("round")) current = filters.get("round");
 // A dashboard follow-up link must reveal the queue inside its disclosure.
 const revealNotificationQueue = () => { if (location.hash === "#notifs") $("notificationDetails").open = true; };
@@ -345,7 +345,7 @@ revealNotificationQueue();
 if (filteredQueue) {
   $("reviewQueue").hidden = false;
   $("reviewQueueText").textContent = { review: "เฉพาะออเดอร์ที่ส่งสลิปแล้ว", unpaid: "ออเดอร์ที่ยังไม่ได้ตรวจยอดโอน", pickup: "เฉพาะออเดอร์ที่ของครบและรอลูกค้ามารับ" }[queue];
-  $("status").hidden = true;
+  $("moreFilter").hidden = true;
   $("csv").hidden = true;
 }
 refresher = startAutoRefresh({ pulse: () => api("/api/admin/pulse"), reload: load, interacting, onPending: (v) => { $("fresh").hidden = !v; }, onError: () => { $("live").textContent = "เชื่อมต่อไม่ได้ จะลองใหม่อัตโนมัติ"; } });

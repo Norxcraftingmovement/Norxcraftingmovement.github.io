@@ -49,7 +49,7 @@ export function renderEvents(box, events, today = dayKey()) {
   const list = upcoming(events, today).slice(0, 3), ul = el("ul", "next-events");
   if (list.length) ul.append(...list.map((e) => eventRow(e, today)));
   else ul.append(el("li", "next-empty", "ยังไม่มีนัดที่กำลังจะมา"));
-  const go = el("a", "dashboard-action", list.length ? "จัดการกิจกรรม" : "สร้างกิจกรรมใหม่");
+  const go = el("a", "dashboard-action", list.length ? "ดูนัดทั้งหมด" : "สร้างนัดใหม่");
   go.href = "/admin/event-manager/";
   box.replaceChildren(ul, go);
 }
@@ -75,7 +75,7 @@ export async function loadExtras() {
   const ev = document.getElementById("nextEvents"), wk = document.getElementById("weekNumbers");
   const fail = (box, text) => box.replaceChildren(el("p", "muted", text));
   await Promise.all([
-    api("/api/admin/event-manager").then((d) => renderEvents(ev, d.events)).catch(() => fail(ev, "โหลดกิจกรรมไม่ได้ตอนนี้ ลองกดรีเฟรช")),
+    api("/api/admin/event-manager").then((d) => renderEvents(ev, d.events)).catch(() => fail(ev, "โหลดนัดไม่ได้ตอนนี้ ลองกดรีเฟรช")),
     api("/api/admin/stats?days=7").then((s) => renderWeek(wk, s)).catch(() => fail(wk, "โหลดตัวเลขไม่ได้ตอนนี้ ลองกดรีเฟรช")),
   ]);
 }

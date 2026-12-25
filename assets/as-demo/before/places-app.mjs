@@ -9,7 +9,8 @@ const host = (u) => { try { return new URL(u).hostname.replace(/^www\./, ""); } 
 let places = [], hiddenIds = new Set(), ready = true, filter = "", district = "";
 const KIND_ORDER = { stay: 0, food: 1, cafe: 2 };
 const NO_DISTRICT = "ยังไม่ระบุอำเภอ";
-const districtOf = (p) => (p.district ? "อ." + p.district : NO_DISTRICT);
+const ADDED = "เพิ่มเองจากหลังบ้าน";
+const districtOf = (p) => (p.district ? "อ." + p.district : p.added ? ADDED : NO_DISTRICT);
 // What the meetup page sees: hidden here wins over the status in the library.
 const shownStatus = (p) => (hiddenIds.has(p.id) || p.status === "hidden" ? "hidden" : p.status);
 
@@ -21,6 +22,9 @@ async function load() {
   } catch { places = []; notice($("notice"), "ยังอ่านคลังจากหน้าเว็บไม่ได้", true); }
   try { const d = await api("/api/admin/places/hidden"); ready = d.ready; hiddenIds = new Set(d.hidden.map((h) => h.id)); }
   catch (e) { notice($("notice"), errText(e), true); }
+  // Places he added (table 0011): shown here even before the site's list carries them.
+  try { const d = await api("/api/admin/places/added"); const have = new Set(places.map((p) => p.id)); places.push(...d.places.filter((p) => !have.has(p.id))); }
+  catch { /* the site's list may still carry them */ }
   if (!ready) notice($("notice"), "ปุ่มซ่อนยังใช้ไม่ได้ รอตั้งตารางซ่อนร้าน (0010) ใน Cloudflare", false);
   render();
 }
@@ -44,7 +48,7 @@ function render() {
     (k) => (k ? STATUS[k] : "ทุกสถานะ"), (k) => counts[k] || 0, (k) => { filter = k; render(); });
   $("filters").hidden = !places.length;
   const byStatus = places.filter((p) => !filter || shownStatus(p) === filter);
-  const names = [...new Set(places.map(districtOf))].sort((a, b) => (a === NO_DISTRICT) - (b === NO_DISTRICT) || a.localeCompare(b, "th"));
+  const names = [...new Set(places.map(districtOf))].sort((a, b) => (b === ADDED) - (a === ADDED) || (a === NO_DISTRICT) - (b === NO_DISTRICT) || a.localeCompare(b, "th"));
   if (district && !names.includes(district)) district = "";
   chips($("districts"), ["", ...names], district, (k) => k || "ทุกอำเภอ",
     (k) => byStatus.filter((p) => !k || districtOf(p) === k).length, (k) => { district = k; render(); });
@@ -69,10 +73,11 @@ function card(p) {
   top.append(el("span", "pl-badge " + st, STATUS[st] || st), el("span", "pl-kind", KIND[p.kind] || p.kind));
   if (p.norx) top.append(el("span", "pl-badge pick", "NORX แนะนำ"));
   li.append(top, el("h4", "", p.name));
-  const meta = [p.area, p.checked && "ตรวจ " + shortDate(p.checked)].filter(Boolean).join(" · ");
+  const meta = [p.area, p.checked && (p.added ? "เพิ่มเมื่อ " : "ตรวจ ") + shortDate(p.checked)].filter(Boolean).join(" · ");
   if (meta) li.append(el("p", "muted", meta));
   if (p.why) li.append(el("p", "", p.why));
   if (p.norx && p.norxNote) li.append(el("p", "", "NORX: " + p.norxNote));
+  if (!p.norx && p.note) li.append(el("p", "", p.note));
   const src = el("p", "pl-src");
   (p.sources || []).forEach((u, i) => { if (i) src.append(" · "); const a = el("a", "", host(u)); a.href = u; a.target = "_blank"; a.rel = "noopener noreferrer"; src.append(a); });
   if ((p.sources || []).length) li.append(src);
@@ -90,6 +95,20 @@ function card(p) {
       } catch (e) { notice($("notice"), errText(e), true); b.disabled = false; }
     };
     li.append(el("div", "pl-actions")); li.lastChild.append(b);
+  }
+  if (p.added) {
+    const del = el("button", "secondary small pl-del", "ลบร้านนี้");
+    del.type = "button";
+    del.onclick = async () => {
+      if (!confirm("ลบ " + p.name + " ออกจากคลัง? ร้านจะหายจากทุกหน้านัด")) return;
+      del.disabled = true;
+      try {
+        await api("/api/admin/places/remove", { method: "POST", body: { id: p.id } });
+        places = places.filter((x) => x.id !== p.id); hiddenIds.delete(p.id);
+        notice($("notice"), "ลบ " + p.name + " ออกจากคลังแล้ว"); render();
+      } catch (e) { notice($("notice"), errText(e), true); del.disabled = false; }
+    };
+    (li.querySelector(".pl-actions") || li.appendChild(el("div", "pl-actions"))).append(del);
   }
   return li;
 }

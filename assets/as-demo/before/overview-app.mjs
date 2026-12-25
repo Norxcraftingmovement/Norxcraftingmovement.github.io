@@ -123,7 +123,7 @@ function renderFlow(d, scope) {
   if (done.length) {
     const line = el("p", "factory-done");
     line.append(document.createTextNode("รับครบแล้ว รอแพ็ก " + done.length + " รอบ · " + number.format(done.reduce((n, r) => n + r.received, 0)) + " ตัว "),
-      link("ไปเตรียมแพ็ก", "/admin/packing/"));
+      link("ไปแพ็ก", "/admin/packing/"));
     parts.push(line);
   }
   $("factoryLots").replaceChildren(...parts);
@@ -148,7 +148,7 @@ function renderDashboard(d, includeTest) {
       ? queueCard("ตรวจยอดโอน", paymentReview, "รายการ", "ลูกค้าส่งสลิปแล้ว", reviewUrl, "ไปตรวจยอดโอน")
       : queueCard("รอโอน", pending, "รายการ", "ยังไม่ได้ส่งสลิป", unpaidUrl, "ดูออเดอร์รอโอน"),
     queueCard("ส่งยอดให้โรงงาน", pieces, "ตัว", pieces ? "จาก " + number.format(production.length) + " รอบที่ปิดรับ" : "ยังไม่มียอดรอส่ง", productionUrl || (pieces ? "#rounds" : ""), productionUrl ? "ดูยอดแยกไซส์" : "เลือกรอบ"),
-    queueCard("เตรียมจัดส่ง", readyToShip, "พัสดุ", readyToShip ? "ของครบ พร้อมแพ็กส่ง" : "ยังไม่มีพัสดุพร้อมส่ง", shipmentUrl, "ไปหน้าส่งพัสดุ"),
+    queueCard("ส่งพัสดุ", readyToShip, "พัสดุ", readyToShip ? "ของครบ พร้อมแพ็กส่ง" : "ยังไม่มีพัสดุพร้อมส่ง", shipmentUrl, "ไปหน้าส่งพัสดุ"),
     queueCard("รอลูกค้ามารับ", readyToPickUp, "ออเดอร์", "นัดรับในเมืองหรือรับที่งาน", "/admin/pickup/?" + new URLSearchParams({ ...scope }), "ไปหน้านัดรับ"),
   ];
   const busyCards = cards.filter(c => c.dataset.hasWork === "true");
