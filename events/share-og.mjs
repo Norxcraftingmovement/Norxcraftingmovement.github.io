@@ -9,7 +9,7 @@
 import { fitLines, titleLead } from "./share-card.mjs";
 
 export const OG = [1200, 630];
-export const LAYOUT = "og-1"; // change when the drawing changes, so saved pictures are drawn again
+export const LAYOUT = "og-2"; // change when the drawing or what is saved with it changes, so saved pictures are drawn again (og-2: photo source kept)
 const INK = "#161512", PAPER = "#EEEAE1", MUTED = "#CFC9BC", PANEL = "#2a2925";
 const HEAD = '"NORX Arimo", "NORX Thai", sans-serif', THAI = '"NORX Thai", "NORX Arimo", sans-serif';
 const PIC_W = 504; // 4:5 poster or photo, full height
