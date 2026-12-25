@@ -1,0 +1,4 @@
+<!doctype html><html lang="th"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>TEST ONLY: phone widths</title>
+<style>body{margin:0;padding:12px;font:14px system-ui;background:#ddd}.row{display:flex;gap:16px;flex-wrap:wrap;align-items:flex-start}figure{margin:0}iframe{border:1px solid #999;background:#fff;height:640px}figcaption{font-size:12px;margin:4px 0}</style>
+<p>TEST ONLY · phone widths 320 / 390 · <span id="u"></span></p><div class="row" id="r"></div>
+<script>const p=new URLSearchParams(location.search).get('p')||'/events/?app=1';document.getElementById('u').textContent=p;for(const w of [320,390]){const f=document.createElement('figure');f.innerHTML='<figcaption>'+w+'px</figcaption>';const i=document.createElement('iframe');i.width=w;i.src=p;f.appendChild(i);document.getElementById('r').appendChild(f);}</script></html>
