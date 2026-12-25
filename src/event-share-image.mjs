@@ -1,0 +1,74 @@
+// [Claude] Link picture for each NORX meetup page (แมน, 25 Dec 2026: "ระบบทำรูปให้เอง", on the mockup
+// "ลิงก์หน้านัด NORX ตอนแชร์และตอนค้นเจอ"). Chats, Facebook and Google show a landscape picture when a link is pasted.
+// The meetup's poster is portrait, so they cut off its title. The owner's browser draws a 1200x630 picture from the
+// page's facts (/events/share-og.mjs) and saves it here. Free: R2 bucket the events already use, no new service,
+// no database change.
+//
+//   GET/HEAD /media/events/e/<slug>/share        public: the saved picture of a meetup on the website. With none saved
+//                                                yet, a redirect to the poster (the old behaviour). X-Share-V says which
+//                                                facts the picture was drawn from, so a page can tell if it is old.
+//   GET      /admin/events/share-image/<slug>    owner only (norx-admin-access, behind the admin sign-in): {v}
+//   PUT      /admin/events/share-image/<slug>    owner only: saves a JPEG (header X-Share-V)
+import { isOther } from "./event-catalog.mjs";
+
+const PROD = "https://norxcraftingmovement.com";
+const PUBLIC = /^\/media\/events\/e\/([a-z0-9](?:[a-z0-9-]{1,58}[a-z0-9]))\/share$/; // same slug rule as event-catalog
+const ADMIN = /^\/admin\/events\/share-image\/([a-z0-9](?:[a-z0-9-]{1,58}[a-z0-9]))$/;
+const V = /^[a-f0-9]{64}$/;
+export const MAX_BYTES = 1_500_000;
+export const shareKey = (slug) => "events/share/" + slug + ".jpg";
+const json = (data, status = 200) => Response.json(data, { status, headers: { "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff", "X-Robots-Tag": "noindex, nofollow" } });
+
+async function eventRow(db, slug) {
+  const r = await db.prepare("SELECT status, poster_key, content FROM events WHERE slug=?1").bind(slug).first();
+  if (!r) return null;
+  let content = {};
+  try { content = JSON.parse(r.content || "{}"); } catch { /* treated as no content */ }
+  return { status: r.status, hasPoster: !!r.poster_key, content };
+}
+
+/** Public picture route, for the website Worker. Returns null for any other path. */
+export async function shareMediaFetch(request, env) {
+  const url = new URL(request.url), m = PUBLIC.exec(url.pathname);
+  if (!m) return null;
+  if (request.method !== "GET" && request.method !== "HEAD") return json({ error: "METHOD" }, 405);
+  if (!env.EVENTS_DB || !env.MEDIA_BUCKET) return json({ error: "NOT_FOUND" }, 404);
+  try {
+    const ev = await eventRow(env.EVENTS_DB, m[1]);
+    if (!ev || ev.status !== "published" || isOther(ev.content)) return json({ error: "NOT_FOUND" }, 404);
+    const object = await (request.method === "HEAD" ? env.MEDIA_BUCKET.head(shareKey(m[1])) : env.MEDIA_BUCKET.get(shareKey(m[1])));
+    if (!object) {
+      if (!ev.hasPoster) return json({ error: "NOT_FOUND" }, 404);
+      return new Response(null, { status: 302, headers: { Location: "/media/events/e/" + m[1] + "/poster", "Cache-Control": "public, max-age=300" } });
+    }
+    return new Response(request.method === "HEAD" ? null : object.body, { headers: {
+      "Content-Type": "image/jpeg", "Content-Length": String(object.size), "Cache-Control": "public, max-age=300",
+      "X-Share-V": object.customMetadata?.v || "", "X-Content-Type-Options": "nosniff" } });
+  } catch { return json({ error: "UNAVAILABLE" }, 503); }
+}
+
+/** Owner route, for norx-admin-access. The caller has already checked the owner's sign-in. */
+export async function shareAdminFetch(request, env) {
+  const url = new URL(request.url), m = ADMIN.exec(url.pathname);
+  if (!m) return null;
+  if (!env.EVENTS_DB || !env.MEDIA_BUCKET) return json({ error: "UNAVAILABLE" }, 503);
+  const slug = m[1];
+  try {
+    if (request.method === "GET") {
+      const object = await env.MEDIA_BUCKET.head(shareKey(slug));
+      return json({ v: object?.customMetadata?.v || null });
+    }
+    if (request.method !== "PUT") return json({ error: "METHOD" }, 405);
+    if (request.headers.get("Origin") !== PROD) return json({ error: "ORIGIN" }, 403);
+    const v = request.headers.get("X-Share-V") || "";
+    if (!V.test(v) || request.headers.get("Content-Type") !== "image/jpeg") return json({ error: "BAD_REQUEST" }, 400);
+    if (Number(request.headers.get("Content-Length") || 0) > MAX_BYTES) return json({ error: "TOO_LARGE" }, 413);
+    const ev = await eventRow(env.EVENTS_DB, slug);
+    if (!ev || isOther(ev.content)) return json({ error: "NOT_FOUND" }, 404);
+    const body = new Uint8Array(await request.arrayBuffer());
+    if (body.length > MAX_BYTES) return json({ error: "TOO_LARGE" }, 413);
+    if (body.length < 4 || body[0] !== 0xff || body[1] !== 0xd8 || body[2] !== 0xff) return json({ error: "NOT_JPEG" }, 400);
+    await env.MEDIA_BUCKET.put(shareKey(slug), body, { httpMetadata: { contentType: "image/jpeg" }, customMetadata: { v } });
+    return json({ ok: true, v });
+  } catch { return json({ error: "UNAVAILABLE" }, 503); }
+}

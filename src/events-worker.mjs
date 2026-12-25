@@ -6,6 +6,7 @@ import { clickFetch } from "./site-clicks.mjs";
 import { eventPublicFetch } from "./event-public.mjs";
 import { livePageFetch } from "./home-next-run.mjs";
 import { draftDemoFetch } from "./event-draft.mjs";
+import { shareMediaFetch } from "./event-share-image.mjs";
 const route = "/api/events/move-kids-2026/registration";
 const qaRoute = "/api/events/move-kids-2026/qa";
 const qaOrigin = "https://feature-move-kids-qa-norx-crafting-movement.norx-craftingmovement.workers.dev";
@@ -162,6 +163,8 @@ export default {
     if (click) return click;
     const live = await livePageFetch(request, env); // "/", "/events/" and "/community/": first HTML shows the current run, past runs and the cards from /admin
     if (live) return live;
+    const shareImage = await shareMediaFetch(request, env); // link picture of a meetup page (25 Dec 2026)
+    if (shareImage) return shareImage;
     const central = await eventPublicFetch(request, env); // event system round 1 (central events table)
     if (central) return central;
     const url = new URL(request.url);

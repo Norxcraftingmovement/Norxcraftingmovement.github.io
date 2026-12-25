@@ -180,6 +180,40 @@ export function shareCard(ev, origin = "https://norxcraftingmovement.com") {
     bring: [...(c.bringItems || []).map((k) => BRING_LABEL.get(k)).filter(Boolean), ...String(c.bring || "").split(/\n+/).map((t) => t.trim()).filter(Boolean)].slice(0, 12),
   };
 }
+// Link picture and words for chats, Facebook and Google (แมน, 25 Dec 2026, "ระบบทำรูปให้เอง" on the mockup
+// "ลิงก์หน้านัด NORX ตอนแชร์และตอนค้นเจอ"). The page's own words are built from the meetup's facts only: the subtitle
+// is left out because it is often tied to a day ("อาทิตย์นี้ชวนไป…") and reads wrong after the run.
+export function metaDesc(ev) {
+  const c = ev.content, P = typeOf(c) === "practice", past = ev.past === true;
+  const kind = (P ? "Group Run" : "Event") + " " + (c.kind === "trail" ? "เทรล" : "ถนน");
+  const route = [c.distanceKm ? "ประมาณ " + c.distanceKm + " กม." : "", c.elevationM ? "ขึ้นเขาสะสม +" + c.elevationM + " ม." : ""].filter(Boolean).join(" ");
+  if (past) {
+    const n = (ev.card?.photos || []).length;
+    return ["Past Run", [kind, route].filter(Boolean).join(" ") + " เมื่อวัน" + longDate(c.date) + (c.area ? " ที่" + c.area : ""),
+      n ? "ดูรูปจากวันนั้น " + n + " รูป และเรื่องเล่าจากทีม NORX" : ""].filter(Boolean).join(" · ");
+  }
+  const when = [longDate(c.date), c.meetTime ? "นัดพบ " + c.meetTime + " น." : c.startTime ? "ออกวิ่ง " + c.startTime + " น." : ""].filter(Boolean).join(" ");
+  const cta = ev.registration?.open ? (P ? "ลงชื่อได้ที่หน้านี้" : "ค่าสมัคร " + feeText(c) + " สมัครได้ที่หน้านี้") : "";
+  return [[kind, route].filter(Boolean).join(" "), when, [c.place, c.area].filter(Boolean).join(" "), cta].filter(Boolean).join(" · ");
+}
+// Facts for /events/share-og.mjs, which draws the 1200x630 link picture in the owner's browser and saves it.
+// After the run the picture is the first photo from that day; before, the poster; with neither, the distance in big type.
+export function ogCard(ev, opts = {}) {
+  const c = ev.content, P = typeOf(c) === "practice", past = ev.past === true && !opts.draft;
+  const photo = past ? (ev.card?.photos || [])[0] : null;
+  return {
+    slug: ev.slug, title: c.title, past, photos: past ? (ev.card?.photos || []).length : 0,
+    label: past ? "Past Run · " + shortDate(c.date) : c.partner ? "NORX × " + c.partner : "NORX · " + (P ? "Group Run · " : "") + (c.kind === "trail" ? "Trail" : "Road"),
+    date: (DAYS[parts(c.date).wd] + " " + shortDate(c.date)),
+    line: past ? [c.area, (c.kind === "trail" ? "Trail" : "Road") + (c.distanceKm ? " " + c.distanceKm + "K" : "")].filter(Boolean).join(" · ")
+      : [c.meetTime ? "นัดพบ " + c.meetTime : c.startTime ? "ออกวิ่ง " + c.startTime : "", c.area].filter(Boolean).join(" · "),
+    km: c.distanceKm || null, elev: c.elevationM || null, kind: c.kind === "trail" ? "Trail" : "Road",
+    picture: photo ? photo.url : ev.poster || "",
+    // Changes when the poster file changes (its address stays the same), so the saved picture is drawn again.
+    pic: photo ? photo.url : ev.posterKey ? fnv(ev.posterKey) : "",
+  };
+}
+const fnv = (t) => { let h = 0x811c9dc5; for (const ch of String(t)) { h ^= ch.codePointAt(0); h = Math.imul(h, 0x01000193) >>> 0; } return h.toString(16); };
 // A meetup whose day has ended, Thai time (ev.past, same rule as the Events list): the page keeps the details,
 // the map and the chat room, says the meetup is over, and points to the next one. No sign-up form, no "wait for sign-ups"
 // words, and the sign-up count is not shown, because names written down are not the people who came (แมน, 21 Dec 2026).
@@ -259,7 +293,7 @@ export function renderEventPage(ev, origin = "https://norxcraftingmovement.com",
   const c = ev.content, url = origin + ev.url, title = c.title + (c.partner ? " | NORX × " + c.partner : " | NORX");
   const type = typeOf(c), P = type === "practice", W = WORDS[type], past = ev.past === true, draft = opts.draft === true;
   const story = past && !draft && !!ev.card && (ev.card.photos || []).length > 0;
-  const desc = [c.subtitle, P ? "Group Run" : "", longDate(c.date), c.area, routeText(c), P ? "" : "ค่าสมัคร " + feeText(c)].filter(Boolean).join(" · ");
+  const desc = metaDesc(ev), share = origin + "/media/events/e/" + ev.slug + "/share";
   const ld = { "@context": "https://schema.org", "@type": "SportsEvent", name: c.title, description: desc, startDate: ev.startsAt,
     eventStatus: "https://schema.org/EventScheduled", eventAttendanceMode: "https://schema.org/OfflineEventAttendanceMode", isAccessibleForFree: !c.fee,
     location: { "@type": "Place", name: c.place || c.area || "เชียงราย", address: { "@type": "PostalAddress", addressRegion: c.area || "เชียงราย", addressCountry: "TH" }, ...(c.mapUrl ? { hasMap: c.mapUrl } : {}) },
@@ -351,9 +385,15 @@ ${P ? practiceForm(c) : `          <p class="form-intro">ช่องที่�
   <meta name="color-scheme" content="light">
   <title>${esc(title)}</title>
   <meta name="description" content="${esc(desc)}">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="NORX : Crafting Movement">
+  <meta property="og:locale" content="th_TH">
+  <meta property="og:url" content="${esc(url)}">
   <meta property="og:title" content="${esc(title)}">
   <meta property="og:description" content="${esc(desc)}">
-  ${ev.poster ? `<meta property="og:image" content="${esc(origin + ev.poster)}">` : ""}
+  ${draft ? "" : `<meta property="og:image" content="${esc(share)}">
+  <meta property="og:image:alt" content="${esc(c.title + " · " + longDate(c.date))}">
+  <meta name="twitter:card" content="summary_large_image">`}
   ${draft ? `<meta name="robots" content="noindex, nofollow">\n  <style>${DRAFT_CSS}</style>` : `<link rel="canonical" href="${esc(url)}">`}
   <link rel="stylesheet" href="/events/events.css">
   <link rel="stylesheet" href="/events/event-page.css">
@@ -403,6 +443,8 @@ ${P ? practiceForm(c) : `          <p class="form-intro">ช่องที่�
   <footer class="ft"><div class="in"><div class="grid"><div><p class="lab">NORX : Crafting Movement</p><p class="root">Rooted in<br>Chiang Rai.</p><div class="cbox"><p style="font-size:16px;font-weight:700;line-height:1.5">สอบถามเรื่องไซส์ การสั่งซื้อ หรือกิจกรรมวิ่ง</p><a href="${PAGE_FB}" target="_blank" rel="noopener noreferrer">ทักแชทเพจ NORX</a></div></div><nav class="fnav" aria-label="ลิงก์ท้ายหน้า"><div><p class="h"><a href="/#shop" data-internal>Shop</a></p><ul><li><a href="/home-terrain/" data-internal>Home Terrain</a></li><li><a href="/woven-stride/" data-internal>Woven Stride</a></li><li><a href="/help/" data-internal>วิธีสั่งซื้อ</a></li></ul></div><div><p class="h"><a href="/events/" data-internal>Events</a></p><ul><li><a href="/events/#upcoming" data-internal>Upcoming Runs</a></li><li><a href="/events/#others" data-internal>Run Clubs</a></li><li><a href="/events/#past" data-internal>Past Runs</a></li></ul></div><div><p class="h"><a href="/community/" data-internal>Community</a></p><ul><li><a href="/community/#hosted" data-internal>Our Runs</a></li><li><a href="/community/#on-the-trail" data-internal>On the Trail</a></li><li><a href="/community/#behind-the-run" data-internal>Behind the Run</a></li></ul></div><div><p class="h"><a href="/story/" data-internal>About</a></p><ul><li><a href="/story/" data-internal>Our Story</a></li></ul></div><div class="ffollow"><p class="h">Follow</p><p class="fsoc"><a href="${PAGE_FB}" target="_blank" rel="noopener noreferrer" aria-label="NORX บน Facebook"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><path fill="currentColor" d="M14 6h3V2h-3c-2.8 0-4.5 1.8-4.5 4.6V9H7v4h2.5v9h4v-9h3l.5-4h-3.5V7c0-.6.4-1 1-1z"/></svg></a><a href="https://www.instagram.com/norx.craftingmovement/" target="_blank" rel="noopener noreferrer" aria-label="NORX บน Instagram"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1.2" fill="currentColor" stroke="none"/></svg></a><a href="https://www.tiktok.com/@norx.craftingmovement" target="_blank" rel="noopener noreferrer" aria-label="NORX บน TikTok"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><path fill="currentColor" d="M16 2c.3 2.6 1.9 4.4 4.5 4.6v3.5c-1.7 0-3.2-.5-4.5-1.4v6.6A6.3 6.3 0 1 1 9.7 9v3.6a2.8 2.8 0 1 0 2.6 2.8V2z"/></svg></a></p></div></nav></div><div class="fbot"><img decoding="async" src="/assets/editorial/logo-white.png" alt="NORX Crafting Movement" width="120" height="40"><p>Road · Trail · Community</p></div></div></footer>
   ${past || draft ? "" : `<script type="module" src="/events/event-register.mjs"></script>`}
   ${draft ? "" : `<script type="module" src="/events/share-card.mjs"></script>`}
+  <script type="application/json" id="og-card-data">${JSON.stringify(ogCard(ev, { draft })).replace(/</g, "\\u003c")}</script>
+  <script type="module" src="/events/share-og.mjs"></script>
 <script>window.NORX_API="/api/orders";window.NORX_PAGE={"root":"/"};</script><script src="/shop.js?v=5"></script><script src="/assets/editorial/v9-menu.js" defer></script></body>
 </html>
 `;
