@@ -339,3 +339,32 @@ test("a Community Run from a local club takes no sign-ups and has no NORX page",
   assert.notEqual(r.status, 201); assert.equal(s.prepare("SELECT COUNT(*) n FROM event_registrations").get().n, 0);
   assert.notEqual((await req(env, PROD + "/events/club-run/")).status, 200, "no NORX detail page for a club run");
 });
+
+test("places แมน adds in /admin/places/add/ (table 0011) show on the places list and on meetup pages within 15 km", async () => {
+  const { addedPlaces } = await import("../src/event-public.mjs");
+  const { s, env, db } = setup();
+  await make(db, { slug: "near-run", meetPoint: "19.900000, 99.620000" });
+  s.exec(`INSERT INTO places_added (id,kind,name,point,map_url,note,norx,added_at,added_by) VALUES
+    ('a-near','food','ร้านเพิ่มเองใกล้','19.910000, 99.630000','https://maps.app.goo.gl/abc','เปิด 6 โมง',0,'2026-12-25T03:00:00Z','tester'),
+    ('a-pick','cafe','กาแฟเพิ่มเองแนะนำ','19.905000, 99.625000','https://maps.app.goo.gl/def','กาแฟดี',1,'2026-12-25T03:00:00Z','tester'),
+    ('a-far','food','ร้านเพิ่มเองไกลมาก','18.700000, 98.900000','https://maps.app.goo.gl/ghi','',0,'2026-12-25T03:00:00Z','tester')`);
+  const list = await addedPlaces(db);
+  assert.equal(list.length, 3);
+  assert.equal(list[0].status, "open");
+  assert.deepEqual(list[0].sources, ["https://maps.app.goo.gl/abc"]);
+  const pick = list.find((p) => p.id === "a-pick");
+  assert.equal(pick.norx, true); assert.equal(pick.norxNote, "กาแฟดี"); assert.equal(pick.note, "");
+  const body = await (await req(env, PROD + "/api/events/places")).json();
+  assert.equal(body.places.length, PLACES.length + 3);
+  assert.ok(body.places.some((p) => p.id === "a-near" && p.added && !p.hidden));
+  const html = await (await req(env, PROD + "/events/near-run/")).text();
+  assert.match(html, /ร้านเพิ่มเองใกล้/);
+  assert.match(html, /เปิด 6 โมง/, "his note shows on the card");
+  assert.match(html, /กาแฟเพิ่มเองแนะนำ/);
+  assert.doesNotMatch(html, /ร้านเพิ่มเองไกลมาก/, "farther than 15 km stays off");
+  s.exec("INSERT INTO place_hidden (place_id, hidden_at, hidden_by) VALUES ('a-near', '2026-12-25T04:00:00Z', 'tester')");
+  assert.doesNotMatch(await (await req(env, PROD + "/events/near-run/")).text(), /ร้านเพิ่มเองใกล้/, "the hide switch works on added places too");
+  const old = setup({ core: false });
+  assert.deepEqual(await addedPlaces(old.db), [], "before migration 0011 there are none");
+  assert.deepEqual(await addedPlaces(null), []);
+});
