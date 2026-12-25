@@ -366,3 +366,9 @@ body.overview-page .overview .more-panel h2::before { display: none; }
 .next-event-checkin:focus-visible { outline: 3px solid #e5531a; outline-offset: 2px; }
 @media (max-width: 600px) { .next-event-checkin { grid-column: 1; } .next-event { grid-template-columns: 1fr; gap: 6px; } .next-event-when { grid-auto-flow: column; justify-content: start; align-items: baseline; gap: 10px; } }
 @media print { body.overview-page .overview .norx-more { display: none; } }
+/* Disclosure boxes: a plus that turns into a cross, no triangle (NORX UI uses no arrow marks) */
+.section-details>summary{list-style:none;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.section-details>summary::-webkit-details-marker{display:none}
+.section-details>summary::after{content:"";width:14px;height:14px;flex:none;background:linear-gradient(currentColor,currentColor) center/14px 2px no-repeat,linear-gradient(currentColor,currentColor) center/2px 14px no-repeat;transition:transform .2s}
+.section-details[open]>summary::after{transform:rotate(45deg)}
+@media (prefers-reduced-motion:reduce){.section-details>summary::after{transition:none}}
