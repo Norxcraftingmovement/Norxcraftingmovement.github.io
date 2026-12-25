@@ -1,0 +1,45 @@
+<!doctype html><html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>NORX | ส่งพัสดุ</title><link rel="stylesheet" href="/assets/admin-demo/a/style.css?v=menu-1218c"><link rel="stylesheet" href="/assets/admin-demo/a/theme.css"></head>
+<body data-demo="1" class="shipping-surface"><a class="skip" href="#main">ข้ามไปเนื้อหา</a>
+<header class="admin-shell"><a class="admin-brand" href="/assets/admin-demo/overview/">NORX<span>ADMIN CONSOLE</span></a><nav class="main desktop-nav" aria-label="เมนูหลัก"><a href="/assets/admin-demo/overview/">ภาพรวม</a><p class="nav-group">เสื้อ</p><a href="/assets/admin-demo/orders/">ออเดอร์</a><a href="/assets/admin-demo/production/">รับของ</a><a href="/assets/admin-demo/packing/">แพ็ก</a><a href="/assets/admin-demo/shipping/" aria-current="page">ส่งพัสดุ</a><a href="/assets/admin-demo/pickup/">นัดรับ</a><a href="/assets/admin-demo/products/">สินค้า</a><p class="nav-group">นัดวิ่งและเว็บ</p><a href="/assets/admin-demo/event-manager/">นัดวิ่ง</a><a href="/assets/admin-demo/checkin/">เช็กอิน</a><a href="/assets/admin-demo/places/">ที่กินที่พัก</a><a href="/assets/admin-demo/media/">รูป</a><a href="/assets/admin-demo/stats/">สถิติเข้าเว็บ</a><hr class="nav-sep"><a href="/assets/admin-demo/settings/">ตั้งค่า</a></nav><details class="mobile-nav"><summary><b>เมนู</b><span aria-label="หน้าปัจจุบัน">ส่งพัสดุ</span></summary><nav class="main" aria-label="เมนูหลักบนมือถือ"><a href="/assets/admin-demo/overview/">ภาพรวม</a><p class="nav-group">เสื้อ</p><a href="/assets/admin-demo/orders/">ออเดอร์</a><a href="/assets/admin-demo/production/">รับของ</a><a href="/assets/admin-demo/packing/">แพ็ก</a><a href="/assets/admin-demo/shipping/" aria-current="page">ส่งพัสดุ</a><a href="/assets/admin-demo/pickup/">นัดรับ</a><a href="/assets/admin-demo/products/">สินค้า</a><p class="nav-group">นัดวิ่งและเว็บ</p><a href="/assets/admin-demo/event-manager/">นัดวิ่ง</a><a href="/assets/admin-demo/checkin/">เช็กอิน</a><a href="/assets/admin-demo/places/">ที่กินที่พัก</a><a href="/assets/admin-demo/media/">รูป</a><a href="/assets/admin-demo/stats/">สถิติเข้าเว็บ</a><hr class="nav-sep"><a href="/assets/admin-demo/settings/">ตั้งค่า</a></nav></details></header><nav class="daily-nav" aria-label="งานเสื้อบนมือถือ"><a href="/assets/admin-demo/overview/">ภาพรวม</a><a href="/assets/admin-demo/orders/">ออเดอร์</a><a href="/assets/admin-demo/production/">รับของ</a><a href="/assets/admin-demo/packing/">แพ็ก</a><a href="/assets/admin-demo/shipping/" aria-current="page">ส่งของ</a></nav>
+<main id="main" class="shipping-page"><h1>ส่งพัสดุ</h1>
+<nav id="workflowBar" class="workflow-bar" aria-label="ขั้นงานหลังโรงงานส่งของ"></nav><p class="muted">พิมพ์ใบปะหน้าแล้ว สถานะยัง<b>ไม่เปลี่ยน</b>เป็นจัดส่งแล้ว</p>
+<div id="notice" class="notice" role="status" hidden></div>
+<div class="grid shipping-workspace">
+<section class="panel" aria-labelledby="oh"><h2 id="oh">ออเดอร์จัดส่ง</h2>
+<div class="ship-tabs" id="shipTabs" role="group" aria-label="ขั้นการจัดส่ง"></div>
+<p id="tabHint" class="muted shipping-hint" role="status"></p>
+<div class="row"><input id="q" type="search" placeholder="ค้นหาเลขออเดอร์หรือชื่อผู้รับ" aria-label="ค้นหา"></div>
+<div class="row mt"><button type="button" class="secondary" id="all">เลือกทั้งหมดในรายการ</button><button type="button" class="secondary" id="none">ล้างที่เลือก</button><span id="count" class="muted" role="status"></span><button type="button" id="reviewSelected" hidden>ตรวจใบปะหน้าที่เลือก</button></div>
+<ul class="list" id="list" aria-label="รายการออเดอร์"></ul></section>
+<section class="panel" aria-labelledby="ph"><h2 id="ph" tabindex="-1">ตรวจและพิมพ์ใบปะหน้า</h2><p id="selectionHint" class="muted shipping-hint" role="status">เลือกออเดอร์เพื่อดูตัวอย่างใบปะหน้า</p>
+<fieldset><legend>ขนาดกระดาษ</legend><label><input type="radio" name="fmt" value="A5" checked> A5 แนวตั้ง 2 ใบ (ตัดหรือพับครึ่ง)</label><label><input type="radio" name="fmt" value="A6"> A6 (105×148 มม.) ใบเดียวต่อหน้า</label><label><input type="radio" name="fmt" value="A4"> A4 วาง A6 สูงสุด 4 ใบ</label></fieldset>
+<div id="slotRowA5" hidden><label class="f" for="slotA5">เริ่มที่ใบ (ใช้กระดาษที่พิมพ์ไปครึ่งเดียวแล้ว)</label><select id="slotA5"><option value="0">ใบบน</option><option value="1">ใบล่าง</option></select></div>
+<div id="slotRow" hidden><label class="f" for="slot">เริ่มวางที่ช่อง (ใช้กระดาษที่เคยพิมพ์ไปบางช่องแล้ว)</label><select id="slot"><option value="0">ช่อง 1 (บนซ้าย)</option><option value="1">ช่อง 2 (บนขวา)</option><option value="2">ช่อง 3 (ล่างซ้าย)</option><option value="3">ช่อง 4 (ล่างขวา)</option></select></div>
+<div id="warn" class="notice err" role="alert" hidden></div>
+<canvas id="preview" width="10" height="10" aria-label="ตัวอย่างใบปะหน้า"></canvas>
+<div class="row shipping-print-actions"><button type="button" id="print" disabled>พิมพ์</button><button type="button" class="secondary" id="edit" disabled>แก้ที่อยู่</button></div><details class="section-details shipping-downloads"><summary>ดาวน์โหลดไฟล์ใบปะหน้า</summary><div class="row"><button type="button" class="secondary" id="pdf" disabled>ส่งออก PDF</button><button type="button" class="secondary" id="png" disabled>ส่งออก PNG 300 PPI</button></div></details><section class="shipping-record" aria-labelledby="shipmentHeading"><h3 id="shipmentHeading">ส่งของแล้ว</h3><p class="muted shipping-hint">ได้เลขพัสดุแล้ว เลือกออเดอร์ที่ส่ง แล้วกดปุ่มนี้เพื่อใส่เลข กล่องที่รวมกันใช้เลขเดียวกันได้</p><div class="row"><button type="button" id="shipBatch" disabled>บันทึกจัดส่ง</button><button type="button" class="secondary" id="ship" disabled>แก้เลขพัสดุ</button></div></section>
+<div id="afterPrint" class="notice" hidden>พิมพ์เรียบร้อยหรือไม่? <button type="button" class="secondary" id="markPrinted">บันทึกว่าพิมพ์แล้ว</button> <button type="button" class="secondary" id="dismissPrint">ไม่ต้องบันทึก</button></div>
+</section></div></main>
+<dialog id="addrDlg" aria-labelledby="addrH"><form method="dialog" id="addrForm" novalidate><h2 id="addrH">แก้ที่อยู่จัดส่ง</h2><p class="muted" id="addrOrder"></p>
+<label class="f" for="aName">ชื่อผู้รับ</label><input id="aName" maxlength="100"><label class="f" for="aPhone">เบอร์โทร</label><input id="aPhone" inputmode="tel" maxlength="20">
+<label class="f" for="aAddr">ที่อยู่ (ต้องมีรหัสไปรษณีย์ 5 หลัก)</label><textarea id="aAddr" maxlength="500"></textarea><div id="aErr" class="notice err" hidden></div>
+<div class="row"><button type="submit" id="aSave" value="save">บันทึกและแก้ในใบปะหน้า</button><button type="button" class="secondary" id="aCancel">ยกเลิก</button></div></form></dialog>
+<dialog id="shipDlg" aria-labelledby="shipH"><form method="dialog" id="shipForm" novalidate><h2 id="shipH">แก้เลขพัสดุ</h2><p class="muted" id="shipOrder"></p>
+<datalist id="carrierList"><option value="Flash Express"><option value="ไปรษณีย์ไทย"></datalist>
+<label class="f" for="sProv">บริษัทขนส่ง</label><input id="sProv" maxlength="40" list="carrierList" autocomplete="off"><label class="f" for="sTrack">เลขพัสดุ</label><input id="sTrack" maxlength="40" autocapitalize="characters">
+<p class="muted">ใช้แก้เลขที่พิมพ์ผิด ปุ่มนี้<b>ไม่</b>บันทึกว่าส่งแล้ว ถ้าเพิ่งส่งของ ให้กด “บันทึกจัดส่ง” แทน</p><p id="shipNotYet" class="notice" hidden>ออเดอร์นี้ยังไม่ได้บันทึกจัดส่ง ถ้าส่งของแล้ว ให้กด “บันทึกจัดส่ง”</p><div id="sErr" class="notice err" hidden></div>
+<div class="row"><button type="submit" value="save">บันทึก</button><button type="button" class="secondary" id="sCancel">ยกเลิก</button></div></form></dialog>
+<div id="printArea" aria-hidden="true"></div>
+<dialog id="batchDialog" aria-labelledby="batchTitle"><form id="batchForm">
+<h2 id="batchTitle">บันทึกจัดส่ง</h2>
+<p class="muted">ใส่เลขพัสดุแล้วกดยืนยัน ออเดอร์จะเป็นจัดส่งแล้ว กล่องที่รวมกันใส่เลขแถวเดียว ระบบเติมแถวที่เหลือให้</p>
+<label class="f" for="batchCarrier">บริษัทขนส่งของชุดนี้</label><input id="batchCarrier" required maxlength="40" list="carrierList" autocomplete="off">
+<label class="f" for="batchDate">วันที่ส่ง</label><input id="batchDate" required type="date">
+<label class="f" for="batchPaste">วางเลขออเดอร์กับเลขพัสดุจากตาราง (ไม่บังคับ)</label>
+<textarea id="batchPaste" placeholder="NORX-XXXXXXXX&#9;TRACK-123"></textarea>
+<button type="button" class="secondary" id="applyTracking">จับคู่เลขพัสดุ</button>
+<div class="tablewrap"><table><thead><tr><th>ออเดอร์</th><th>ผู้รับ</th><th>เลขพัสดุ</th></tr></thead><tbody id="batchRows"></tbody></table></div>
+<div id="batchError" class="notice err" hidden></div>
+<div class="row"><button type="submit" id="batchSave">ยืนยันจัดส่ง</button><button type="button" class="secondary" id="batchClose">ปิด</button></div>
+</form></dialog>
+<script type="module" src="/assets/admin-demo/a/shipping-app.mjs?v=words-1-1211"></script><p style="position:fixed;left:8px;bottom:8px;z-index:99;background:#fdf0c9;border:1px solid #d9a92b;padding:4px 8px;border-radius:8px;font-size:12px;margin:0">หน้าทดลอง ไม่มีข้อมูลจริง</p></body></html>

@@ -1,0 +1,59 @@
+/* /admin/places/ (18 Dec 2026). Phone first: one column of cards, two columns from 860px. */
+.pl-main{padding-bottom:80px}
+.pl-top h1{margin:0}.pl-top p{margin:4px 0 20px;max-width:62ch}
+.pl-head{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:baseline;justify-content:space-between}
+.pl-head h2{margin:0}
+.pl-filters{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 4px}
+.pl-filter{min-height:40px;padding:8px 14px;border:1px solid var(--ink);background:#fff;color:var(--ink);font-weight:700}
+.pl-filter[aria-pressed=true]{background:var(--ink);color:#fff}
+.pl-list{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:10px}
+@media (min-width:860px){.pl-list{grid-template-columns:1fr 1fr}}
+.pl-card{background:#fff;border:1px solid var(--line);padding:14px}
+.pl-card h4{margin:6px 0 2px;font-size:18px}
+.pl-group{margin-top:20px}.pl-group-head{margin:0;font-size:18px;padding-bottom:6px;border-bottom:2px solid var(--ink)}
+.pl-group-head span{font-size:14px;font-weight:400}
+.pl-card p{margin:4px 0 0;font-size:15px}
+.pl-card-top{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.pl-kind{font-size:13px;color:var(--muted)}
+.pl-badge{display:inline-block;font-size:12px;font-weight:700;border-radius:4px;padding:1px 7px;border:1px solid #a4a69a;background:#fff}
+.pl-badge.open{background:#e3f1e5;border-color:#7fa886}.pl-badge.unsure{background:#fbf1d9;border-color:#d1b46a}
+.pl-badge.closed{background:#f6dede;border-color:#c98a8a}.pl-badge.hidden{background:#eee;color:#555}
+.pl-badge.pick{background:var(--ink);color:#fff;border-color:var(--ink)}
+.pl-src{font-size:13px;color:var(--muted)}.pl-src a{color:inherit}
+.pl-actions{margin-top:10px}.pl-actions button{min-height:44px}
+.pl-empty{margin:14px 0 0;padding:14px;background:#f6f4ef;border:1px dashed var(--line)}
+.pl-how ul{margin:8px 0 0;padding-left:20px}.pl-how li{margin:6px 0}
+
+/* หลังบ้านแบบเรียบ (25 ธ.ค. 2026): how-to folded */
+.pl-how{margin-top:16px;border-top:1px solid var(--line)}
+.pl-how>summary{list-style:none;display:flex;align-items:center;min-height:52px;font-weight:700;cursor:pointer}
+.pl-how>summary::-webkit-details-marker{display:none}
+.pl-how>summary:focus-visible{outline:2px solid var(--earth);outline-offset:2px}
+/* Add place (25 Dec 2026) */
+.pl-add{display:flex;width:100%;min-height:48px;margin:0 0 20px;border-radius:999px;font-size:16px}
+.pl-actions{display:flex;flex-wrap:wrap;gap:8px}
+.pl-del{color:#a3271d;border-color:#d9a59f}
+.pa-main{max-width:560px}
+.pa-back{display:inline-flex;align-items:center;min-height:44px;font-weight:700}
+.pa-main h1{margin:0 0 16px}
+.pa-field{display:flex;flex-direction:column;gap:6px;margin-bottom:16px}
+.pa-field label,.pa-lbl{font-weight:700}
+.pa-field input{min-height:46px;font-size:16px}
+.pa-hint{margin:0;font-size:14px;color:#62635c}
+.pa-read{display:flex;flex-direction:column;gap:10px;padding:16px;margin-bottom:16px;background:#fff;border:1px solid #deded7;border-radius:16px}
+.pa-read[hidden]{display:none}
+.pa-ok{align-self:flex-start;display:inline-flex;align-items:center;min-height:26px;padding:0 10px;border-radius:999px;background:#e4efe6;color:#245c36;font-size:14px;font-weight:700}
+.pa-kinds{display:flex;gap:8px;margin:6px 0 16px}
+.pa-kinds button{flex:1;min-height:48px;border-radius:12px;background:#fff;color:#20211f;border:1px solid #bdbab0}
+.pa-kinds button[aria-pressed=true]{background:#20211f;color:#fff;border:2px solid #20211f}
+.pa-more{border-top:1px solid #deded7;margin-bottom:16px}
+.pa-more>summary{list-style:none;display:flex;align-items:center;justify-content:space-between;min-height:52px;font-weight:700;cursor:pointer}
+.pa-more>summary::-webkit-details-marker{display:none}
+.pa-more>summary::after{content:"";width:14px;height:14px;flex:none;background:linear-gradient(currentColor,currentColor) center/14px 2px no-repeat,linear-gradient(currentColor,currentColor) center/2px 14px no-repeat;transition:transform .2s}
+.pa-more[open]>summary::after{transform:rotate(45deg)}
+.pa-tick{display:flex;align-items:center;gap:10px;min-height:44px;font-weight:700}
+.pa-tick input{width:22px;height:22px;min-height:0}
+#pa-save{display:flex;width:100%;min-height:48px;border-radius:999px;font-size:16px}
+.pa-done{display:flex;flex-direction:column;gap:10px}
+.pa-done[hidden]{display:none}
+@media (prefers-reduced-motion:reduce){.pa-more>summary::after{transition:none}}
