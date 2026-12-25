@@ -5,6 +5,7 @@
 import * as cat from "./event-catalog.mjs";
 import { renderEventPage } from "./event-page.mjs";
 import { PLACES } from "./places-library.mjs";
+import { addedPlaces } from "./event-public.mjs";
 
 export const DRAFT_PATH = /^\/admin\/events\/preview\/(\d{1,12}|demo)\/?$/;
 const PROD = "https://norxcraftingmovement.com";
@@ -30,7 +31,9 @@ export async function draftPreviewFetch(request, env, now = Date.now()) {
   if (!ev) return text("ไม่พบนัดนี้", 404);
   if (cat.isOther(ev.content)) return text("Community Run ไม่มีหน้าของ NORX ดูโพสต์ของคลับแทน", 404);
   const off = await hidden(env.EVENTS_DB);
-  return page(ev, PROD, PLACES.filter((p) => !off.has(p.id)), request.method);
+  // Same places as the public page: the library plus the ones แมน added (table 0011), hidden ones left out.
+  const added = await addedPlaces(env.EVENTS_DB);
+  return page(ev, PROD, [...PLACES, ...added].filter((p) => !off.has(p.id)), request.method);
 }
 
 // Sample for preview sites (workers.dev / localhost) only. Facts are made up and say so; no database is read.

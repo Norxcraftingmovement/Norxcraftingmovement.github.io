@@ -118,3 +118,17 @@ test("batch 4: no time entered means no made-up closing time on the page", async
   const timed = renderEventPage({ ...base, content: { type: "practice", title: "ทดสอบ", kind: "trail", date: "2027-01-17", startTime: "06:00", schedule: [], bringItems: [], nearby: [] } });
   assert.match(timed, /ปิดลงชื่อ 17 ม\.ค\. 2027 06:00 น\./);
 });
+
+test("draft page shows the places แมน added (table 0011), not hidden ones, same as the public page", async () => {
+  const db = setup();
+  const ev = await cat.adminCreate(db, "t", { slug: "draft-guide", content: content({ meetPoint: "19.900000, 99.800000" }) }, NOW);
+  const add = (id, name) => db.prepare("INSERT INTO places_added (id,kind,name,point,map_url,note,norx,added_at,added_by) VALUES (?,?,?,?,?,?,?,?,?)")
+    .bind(id, "food", name, "19.902000, 99.802000", "https://maps.app.goo.gl/x1", "", 0, "2026-12-25T04:00:00Z", "t").run();
+  await add("a-near1", "ร้านสมมติที่เพิ่มเอง");
+  await add("a-near2", "ร้านสมมติที่ซ่อนไว้");
+  await db.prepare("INSERT INTO place_hidden (place_id, hidden_at, hidden_by) VALUES (?,?,?)").bind("a-near2", "2026-12-25T04:00:00Z", "t").run();
+  const env = { EVENTS_DB: db, MEDIA_ADMIN_ENABLED: "1", MEDIA_ACCESS_AUD: "aud", MEDIA_ADMIN_EMAIL_HASH: await hash(owner) };
+  const html = await (await access.fetch(new Request(PROD + "/admin/events/preview/" + ev.id + "/"), env, ctx())).text();
+  assert.match(html, /ร้านสมมติที่เพิ่มเอง/);
+  assert.ok(!html.includes("ร้านสมมติที่ซ่อนไว้"));
+});
