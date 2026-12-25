@@ -82,3 +82,38 @@ export async function resolvePoint(v, fetchImpl = fetch) {
   }
   return "";
 }
+
+/** The place's own name from a Google Maps place link (/maps/place/<name>/...), "" when the link has none. */
+export function placeNameFromUrl(s) {
+  let u;
+  try { u = new URL(String(s ?? "").trim()); } catch { return ""; }
+  const parts = u.pathname.split("/");
+  const i = parts.indexOf("place");
+  if (i < 0 || !parts[i + 1]) return "";
+  let n;
+  try { n = decodeURIComponent(parts[i + 1].replace(/\+/g, " ")); } catch { return ""; }
+  n = n.replace(/\s+/g, " ").trim();
+  if (!n || /^-?\d{1,2}(?:\.\d+)?\s*,\s*-?\d{1,3}(?:\.\d+)?$/.test(n) || n.length > 80) return "";
+  return n;
+}
+/** A Google Maps link (short or long) -> { point, name }: the place's pin and, when the link carries it, its name.
+ *  Same rules as resolvePoint: Google hosts only, at most 3 redirects, no page is read. */
+export async function resolveMapLink(v, fetchImpl = fetch) {
+  const direct = pointFromText(v);
+  let u;
+  try { u = new URL(String(v ?? "").trim()); } catch { return { point: direct, name: "" }; }
+  let name = placeNameFromUrl(u.toString());
+  if (direct) return { point: direct, name };
+  for (let hop = 0; hop < 3 && isMapLink(u); hop++) {
+    let res;
+    try { res = await fetchImpl(u.toString(), { redirect: "manual", headers: { "user-agent": "Mozilla/5.0 (compatible; NORX admin)" } }); } catch { break; }
+    const loc = res.headers.get("location");
+    if (!loc) break;
+    try { u = new URL(loc, u); } catch { break; }
+    if (!isMapLink(u)) break;
+    name = placeNameFromUrl(u.toString()) || name;
+    const p = pointFromText(u.toString());
+    if (p) return { point: p, name };
+  }
+  return { point: "", name };
+}

@@ -1,18 +1,19 @@
 <!doctype html><html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>NORX | ที่กินที่พัก</title><link rel="stylesheet" href="/admin/assets/style.css?v=menu-1218a"><link rel="stylesheet" href="/admin/assets/places.css"></head>
 <body class="pl-page" data-site="https://norxcraftingmovement.com"><a class="skip" href="#main">ข้ามไปเนื้อหา</a><!--NAV-->
 <main id="main" class="pl-main">
-<div class="pl-top"><h1>ที่กินที่พัก</h1><p class="muted">ร้านที่อยู่ใกล้จุดนัด ขึ้นหน้านัดเอง กดซ่อนได้ทันที</p></div>
+<div class="pl-top"><h1>ที่กินที่พัก</h1><p class="muted">ร้านขึ้นเองในทุกนัดที่อยู่ไม่เกิน 15 กม.</p></div>
+<a class="btn pl-add" href="/admin/places/add/">เพิ่มร้าน</a>
 <div id="notice" class="notice" role="status" aria-live="polite" hidden></div>
 <section class="panel" aria-labelledby="h-list">
   <div class="pl-head"><h2 id="h-list" class="sr">ร้านทั้งหมด</h2><p id="count" class="muted" role="status">กำลังโหลด…</p></div>
   <div class="pl-filters" role="group" aria-label="เลือกสถานะ" id="filters"></div>
   <div class="pl-filters" role="group" aria-label="เลือกอำเภอ" id="districts" hidden></div>
   <div id="list" class="pl-groups"></div>
-  <p id="empty" class="pl-empty" hidden>คลังยังว่าง ร้านชุดแรกรอบดอยปางขอนจะเข้าคลังหลังแมนดูรายการและพิมพ์ ขึ้นเว็บ</p>
+  <p id="empty" class="pl-empty" hidden>คลังยังว่าง กด เพิ่มร้าน เพื่อใส่ร้านแรก</p>
 </section>
 <details class="pl-how" id="how"><summary>วิธีเพิ่มหรือแก้ร้าน</summary><ul>
-    <li>ส่งพิกัดจุดนัดให้ Claude ในแชท Claude หาร้านจากหน้าเว็บสาธารณะมาให้ดูก่อนทุกครั้ง แล้วร้านเข้าคลังเมื่อแมนพิมพ์ ขึ้นเว็บ</li>
-    <li>ร้านที่ขึ้นหน้านัดต้องสถานะเปิดอยู่ และพบในแหล่งสาธารณะอย่างน้อย 2 แหล่ง หรือ NORX แนะนำเอง</li>
+    <li>กด เพิ่มร้าน วางลิงก์ Google Maps ของร้าน เลือกประเภท แล้วบันทึก ร้านขึ้นหน้านัดที่อยู่ใกล้ทันที</li>
+    <li>ร้านที่เพิ่มเอง ลบได้จากหน้านี้ ร้านชุดเดิมที่ตรวจจากหน้าเว็บสาธารณะ ให้ Claude แก้ให้</li>
     <li>ปุ่มซ่อนมีผลกับทุกหน้านัดทันที ไม่ต้องรอขึ้นเว็บ</li>
   </ul></details>
 </main>

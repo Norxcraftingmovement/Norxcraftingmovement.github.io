@@ -206,3 +206,36 @@ test("9. หลังจบนัด: the editor page has the section, with no a
   for (const a of ["→", "←", "↗", "↓"]) assert.ok(!box.includes(a));
   assert.match(box, /<label class="f" for="after-story">/);
 });
+
+test("add a place by its Google Maps link (/admin/places/add/, table 0011): read, add, list, remove", async () => {
+  const { env: E, ctx } = await env();
+  await call(worker, E, ctx, "/api/admin/event-manager", { method: "POST", body: { slug: "near-2027-01-10", content: content({ meetPoint: "19.900000, 99.620000" }) } });
+  const link = "https://www.google.com/maps/place/" + encodeURIComponent("ร้านทดสอบ หลังวิ่ง") + "/@19.9,99.6,17z/data=!3m1!4b1!4m6!3m5!1s0x0:0x0!8m2!3d19.905!4d99.625";
+  let r = await call(worker, E, ctx, "/api/admin/places/read", { method: "POST", body: { link } });
+  let d = await r.json(); assert.equal(r.status, 200, JSON.stringify(d));
+  assert.equal(d.point, "19.905000, 99.625000"); assert.equal(d.name, "ร้านทดสอบ หลังวิ่ง");
+  assert.ok(d.nearest && d.nearest.km < 1, "the nearest NORX meet point is named");
+  for (const bad of [{ link: "not a link" }, { link: "https://example.com/x" }]) {
+    r = await call(worker, E, ctx, "/api/admin/places/read", { method: "POST", body: bad }); assert.equal(r.status, 400);
+  }
+  r = await call(worker, E, ctx, "/api/admin/places/add", { method: "POST", body: { link, kind: "bar" } }); assert.equal(r.status, 400, "kind must be one of three");
+  r = await call(worker, E, ctx, "/api/admin/places/add", { method: "POST", body: { link, kind: "food", name: "", note: "เปิด 6 โมง", norx: true } });
+  d = await r.json(); assert.equal(r.status, 200, JSON.stringify(d));
+  assert.match(d.place.id, /^a-/); assert.equal(d.place.name, "ร้านทดสอบ หลังวิ่ง", "an empty name takes the link's");
+  r = await call(worker, E, ctx, "/api/admin/places/add", { method: "POST", body: { link, kind: "food" } });
+  assert.equal(r.status, 400); assert.match((await r.json()).message, /อยู่ในคลังแล้ว/);
+  d = await (await call(worker, E, ctx, "/api/admin/places/added")).json();
+  assert.equal(d.ready, true); assert.equal(d.places.length, 1);
+  const p = d.places[0]; assert.equal(p.added, true); assert.equal(p.norx, true); assert.equal(p.norxNote, "เปิด 6 โมง"); assert.deepEqual(p.sources, [link]);
+  r = await call(worker, E, ctx, "/api/admin/places/remove", { method: "POST", body: { id: "shop-a" } }); assert.equal(r.status, 400, "the checked library is not removed here");
+  r = await call(worker, E, ctx, "/api/admin/places/remove", { method: "POST", body: { id: p.id } }); assert.equal(r.status, 200);
+  d = await (await call(worker, E, ctx, "/api/admin/places/added")).json(); assert.equal(d.places.length, 0);
+  r = await call(worker, E, ctx, "/admin/places/add/");
+  const html = await r.text(); assert.equal(r.status, 200); assert.match(html, /<h1>เพิ่มร้าน<\/h1>/); assert.doesNotMatch(html, /[→←↗↓]/);
+  assert.match(html, /href="\/admin\/places\/"[^>]*aria-current="page"|aria-current="page"[^>]*>ที่กินที่พัก/, "places tab is current");
+  const old = await env();
+  old.events.exec("DROP TABLE places_added");
+  d = await (await call(worker, old.env, old.ctx, "/api/admin/places/added")).json(); assert.equal(d.ready, false);
+  r = await call(worker, old.env, old.ctx, "/api/admin/places/add", { method: "POST", body: { link, kind: "food" } });
+  assert.equal(r.status, 400); assert.match((await r.json()).message, /0011/);
+});

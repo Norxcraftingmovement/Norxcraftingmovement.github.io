@@ -15,6 +15,7 @@
 <section class="panel em-list-panel" aria-labelledby="h-list"><h2 id="h-list" class="sr">นัดทั้งหมด</h2><p id="count" class="muted" role="status">กำลังโหลด…</p><ul id="list" class="em-list"></ul></section>
 <section class="panel em-editor" aria-labelledby="h-edit" id="editor" hidden><button type="button" class="secondary small em-back" id="back">นัดทั้งหมด</button>
 <div class="em-edit-head"><span id="badge" class="em-badge" hidden></span><h2 id="h-edit">นัดใหม่</h2><p id="state" class="muted"></p></div>
+<div class="em-dup-row" id="dup-row" hidden><button type="button" class="secondary em-dup" id="dup">ทำซ้ำนัดนี้</button><p class="muted small-note">ใช้จุดนัด เส้นทาง แผนที่ และร้านเดิม เปลี่ยนแค่วันที่</p></div>
 <section id="ready" class="em-ready" aria-labelledby="ready-h" hidden><h3 id="ready-h">ก่อนขึ้นเว็บ</h3>
   <ul id="ready-list" class="em-ready-list"></ul>
   <label class="em-check" id="go-open-wrap"><input type="checkbox" id="go-open" checked> <span id="go-open-word">เปิดลงชื่อพร้อมขึ้นเว็บ</span></label>
@@ -22,6 +23,7 @@
   <p id="ready-note" class="muted small-note em-center"></p>
 </section>
 <div class="em-links"><a id="view" class="em-link" target="_blank" rel="noopener" hidden>ดูหน้าเว็บ</a><p id="view-note" class="muted small-note" hidden>หน้าร่างเปิดได้เฉพาะคนที่ล็อกอินหลังบ้าน</p></div>
+<section id="near-preview" class="em-near" aria-labelledby="near-h" hidden><h3 id="near-h">ร้านที่จะขึ้นหน้านัด</h3><p class="muted small-note">ร้านในคลังที่อยู่ไม่เกิน 15 กม. จากจุดนัด ร้านที่ NORX แนะนำขึ้นก่อน แล้วเรียงตามระยะ</p><ul id="near-list" class="em-near-list"></ul><p id="near-empty" class="muted small-note" hidden>ยังไม่มีร้านในคลังที่อยู่ไม่เกิน 15 กม. จากจุดนัดนี้</p><a class="em-link" href="/admin/places/add/">เพิ่มร้านแถวนี้</a></section>
 <div id="live" class="em-live" hidden>
   <div class="em-live-row"><span>บนเว็บ</span><strong id="live-status"></strong><button type="button" class="secondary small" id="publish">แสดงบนเว็บ</button></div>
   <div class="em-live-row"><span id="reg-word">รับสมัคร</span><strong id="reg-status"></strong><button type="button" class="small" id="open">เปิดรับสมัคร</button><button type="button" class="secondary small" id="close">ปิดรับสมัคร</button></div>
@@ -67,7 +69,7 @@
   <label class="f" for="fit">เหมาะกับใคร</label><input id="fit" maxlength="200" placeholder="เช่น มือใหม่วิ่งเทรล เดินสลับวิ่งได้">
 </fieldset></details>
 <details class="em-more" id="more-detail"><summary><span>หน้านัด <span class="em-sub">เล่าเรื่อง กำหนดการ ของที่ต้องเตรียม ห้องแชท</span></span><svg class="em-pl" width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 4v12M4 10h12" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></summary><fieldset><legend class="sr">รายละเอียด</legend>
-  <label class="f" for="description">เล่าเรื่องกิจกรรม <span class="opt">ไม่บังคับ</span></label><textarea id="description" rows="4" maxlength="3000" aria-describedby="description-hint"></textarea><p id="description-hint" class="muted small-note">1 ถึง 3 บรรทัดพอ วันเวลาและจุดนัดขึ้นให้เองแล้ว</p>
+  <label class="f" for="description">เล่าเรื่องนัด <span class="opt">ไม่บังคับ</span></label><textarea id="description" rows="4" maxlength="3000" aria-describedby="description-hint"></textarea><p id="description-hint" class="muted small-note">1 ถึง 3 บรรทัดพอ วันเวลาและจุดนัดขึ้นให้เองแล้ว</p>
   <p class="f" id="schedule-label">กำหนดการเพิ่มเติม <span class="opt">ไม่บังคับ</span></p><p id="schedule-hint" class="muted small-note">ใส่เฉพาะช่วงอื่น เช่น 11:00 จบนัด</p><ol id="schedule" class="em-schedule" aria-labelledby="schedule-label" aria-describedby="schedule-hint"></ol><button type="button" class="secondary small" id="add-row">เพิ่มแถว</button>
   <fieldset class="em-bring"><legend class="f">สิ่งที่ต้องเตรียม <span class="opt">ไม่บังคับ</span></legend><div id="bring-items" class="em-checks"></div><label class="f" for="bring">อื่น ๆ <span class="opt">ไม่บังคับ</span></label><textarea id="bring" rows="2" maxlength="600" placeholder="เช่น น้ำอย่างน้อย 500 ml"></textarea></fieldset>
   <label class="f" for="chatUrl">ลิงก์ห้องพูดคุย <span class="opt">ไม่บังคับ</span></label><input id="chatUrl" type="url" maxlength="500" placeholder="https://m.me/ch/…" aria-describedby="chatUrl-hint"><p id="chatUrl-hint" class="muted small-note">หน้านัดจะมีปุ่ม เข้าห้องพูดคุย</p>
@@ -78,8 +80,8 @@
   <ol id="nearby" class="em-nearby"></ol>
   <button type="button" class="secondary small" id="add-nearby">เพิ่มที่กินที่พัก</button>
 </fieldset></details>
-<details class="em-more" id="more-partner"><summary><span>ผู้ร่วมจัดและแฮชแท็ก <span class="em-sub">ของแจกตอนเช็กอิน</span></span><svg class="em-pl" width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 4v12M4 10h12" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></summary><fieldset><legend id="partner-legend" class="sr">ผู้ร่วมจัด</legend>
-  <div id="partner-wrap"><label class="f" for="partner">ผู้ร่วมจัด / สปอนเซอร์ <span class="opt">ไม่บังคับ</span></label><input id="partner" maxlength="80">
+<details class="em-more" id="more-partner"><summary><span>Partner และแฮชแท็ก <span class="em-sub">ของแจกตอนเช็กอิน</span></span><svg class="em-pl" width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 4v12M4 10h12" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></summary><fieldset><legend id="partner-legend" class="sr">ผู้ร่วมจัด</legend>
+  <div id="partner-wrap"><label class="f" for="partner">Partner / สปอนเซอร์ <span class="opt">ไม่บังคับ</span></label><input id="partner" maxlength="80">
   
   <label class="f" for="gift">ของแจกตอนเช็กอิน <span class="opt">ไม่บังคับ</span></label><input id="gift" maxlength="40" placeholder="เช่น คูปอง หรือ แชมพูตัวอย่าง" aria-describedby="gift-hint">
   <p id="gift-hint" class="muted small-note">หน้าเช็กอินจะมีช่องติ๊กว่าใครรับแล้ว</p></div>
@@ -89,14 +91,14 @@
 </form>
 
 <details class="em-more" id="more-pics"><summary><span>รูป <span class="em-sub" id="pics-sub">โปสเตอร์ รูปหน้าแรก</span></span><svg class="em-pl" width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 4v12M4 10h12" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></summary><fieldset class="em-poster" id="poster-box"><legend>โปสเตอร์</legend>
-  <p class="muted small-note" id="poster-note">บันทึกกิจกรรมก่อน แล้วค่อยใส่โปสเตอร์</p>
-  <img id="poster" alt="โปสเตอร์กิจกรรม" hidden>
+  <p class="muted small-note" id="poster-note">บันทึกนัดก่อน แล้วค่อยใส่โปสเตอร์</p>
+  <img id="poster" alt="โปสเตอร์นัด" hidden>
   <label class="btn secondary em-file" for="poster-file">เลือกรูปโปสเตอร์</label><input id="poster-file" type="file" accept="image/jpeg,image/png,image/webp" class="sr" disabled>
   <span id="poster-status" class="muted" role="status"></span>
 </fieldset>
 <fieldset class="em-poster" id="cover-box"><legend>รูปหน้าแรก <span class="opt">ไม่ใส่ก็ได้</span></legend>
-  <p class="muted small-note" id="cover-note">บันทึกกิจกรรมก่อน แล้วค่อยใส่รูปหน้าแรก</p>
-  <img id="cover" alt="รูปหน้าแรกของกิจกรรม" hidden>
+  <p class="muted small-note" id="cover-note">บันทึกนัดก่อน แล้วค่อยใส่รูปหน้าแรก</p>
+  <img id="cover" alt="รูปหน้าแรกของนัด" hidden>
   <label class="btn secondary em-file" for="cover-file">เลือกรูปหน้าแรก</label><input id="cover-file" type="file" accept="image/jpeg,image/png,image/webp" class="sr" disabled>
   <span id="cover-status" class="muted" role="status"></span>
 </fieldset></details>
@@ -135,7 +137,7 @@
   <div class="em-preview-view" id="pv-view"><iframe id="pv-frame" title="ตัวอย่างการ์ดบนหน้า Community"></iframe></div>
 </dialog>
 <details class="em-more em-regs" id="regs-box" hidden><summary><span><span id="h-regs">คนลงชื่อ</span> <span class="em-sub" id="regs-sub"></span></span><svg class="em-pl" width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 4v12M4 10h12" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></summary><p id="regs-count" class="muted"></p><div class="tablewrap"><table><thead><tr id="regs-head"><th>หมายเลขการสมัคร</th><th>ชื่อ</th><th>ชื่อเล่น</th><th>อายุ</th><th>ประสบการณ์</th><th>ใช้รูปได้</th></tr></thead><tbody id="regs"></tbody></table></div></details>
-<details class="em-more em-other" id="other-box2" hidden><summary><span>อื่น ๆ</span><svg class="em-pl" width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 4v12M4 10h12" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></summary><div class="em-other-row"><button type="button" class="secondary" id="dup" hidden>ทำซ้ำนัดนี้</button><button type="button" class="secondary" id="unpublish" hidden>ซ่อนจากเว็บ</button><button type="button" class="secondary danger-text" id="archive" hidden>เก็บเข้าคลัง</button></div></details>
+<details class="em-more em-other" id="other-box2" hidden><summary><span>อื่น ๆ</span><svg class="em-pl" width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 4v12M4 10h12" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></summary><div class="em-other-row"><button type="button" class="secondary" id="unpublish" hidden>ซ่อนจากเว็บ</button><button type="button" class="secondary danger-text" id="archive" hidden>เก็บเข้าคลัง</button></div></details>
 </section>
 </div>
 </main><script type="module" src="/admin/assets/event-manager-app.mjs"></script></body></html>

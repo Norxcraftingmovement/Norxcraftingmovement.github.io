@@ -36,8 +36,8 @@ function applyType() {
   const sum = (id) => document.querySelector("#" + id + " > summary > span");
   sum("more-reg").firstChild.textContent = "การ" + w.reg + " ";
   $("cutoff-label").firstChild.textContent = w.close + "เมื่อ ";
-  $("partner-legend").textContent = p ? "แฮชแท็ก" : "ผู้ร่วมจัด";
-  sum("more-partner").firstChild.textContent = p ? "แฮชแท็ก " : "ผู้ร่วมจัดและแฮชแท็ก ";
+  $("partner-legend").textContent = p ? "แฮชแท็ก" : "Partner";
+  sum("more-partner").firstChild.textContent = p ? "แฮชแท็ก " : "Partner และแฮชแท็ก ";
   sum("more-partner").lastElementChild.textContent = p ? "" : "ของแจกตอนเช็กอิน";
   $("type-note").textContent = p ? "หน้านัดมีฟอร์มลงชื่อสั้น: ชื่อ เบอร์โทร ผู้ติดต่อฉุกเฉิน และติ๊กรับทราบว่าดูแลตัวเอง ไม่มีค่าสมัคร"
     : "หน้านัดมีฟอร์มสมัครเต็ม: อายุ ประสบการณ์ ผู้ติดต่อฉุกเฉิน และข้อตกลง 2 ข้อ";
@@ -148,6 +148,42 @@ function fill(ev, type = "event", copy = null) {
   slugTouched = !!ev;
   dirty = false;
 }
+// Places that will show on this meetup's page (แมน, 25 Dec 2026 mockup): same rule as the website's Local Guide:
+// his own rows, then open, not hidden library places within 15 km, NORX picks first, then nearest, 4 to eat and 4 to stay.
+const NEAR_KM = 15, NEAR_PER = 4, KIND_TXT = Object.fromEntries(NEARBY);
+let library = null;
+const latLng = (p) => { const m = /^(-?[\d.]+), (-?[\d.]+)$/.exec(p || ""); return m ? [Number(m[1]), Number(m[2])] : null; };
+const kmBetween = (a, b) => { const r = (d) => (d * Math.PI) / 180, dLat = r(b[0] - a[0]), dLng = r(b[1] - a[1]);
+  return 2 * 6371 * Math.asin(Math.sqrt(Math.sin(dLat / 2) ** 2 + Math.cos(r(a[0])) * Math.cos(r(b[0])) * Math.sin(dLng / 2) ** 2)); };
+async function loadLibrary() {
+  if (library) return library;
+  let list = [], hidden = new Set();
+  try { const r = await fetch("/api/events/places", { cache: "no-store" }); if (r.ok) list = (await r.json()).places || []; } catch {}
+  try { const d = await api("/api/admin/places/added"); const have = new Set(list.map((p) => p.id)); list.push(...d.places.filter((p) => !have.has(p.id))); } catch {}
+  try { hidden = new Set((await api("/api/admin/places/hidden")).hidden.map((h) => h.id)); } catch {}
+  return (library = list.filter((p) => p.status === "open" && !p.hidden && !hidden.has(p.id)));
+}
+async function renderNear(c) {
+  const box = $("near-preview"), meet = latLng(c?.meetPoint);
+  if (!meet || isOther(c)) { box.hidden = true; return; }
+  const lib = await loadLibrary();
+  const own = (c.nearby || []).filter((n) => n.name).map((n) => ({ ...n, own: true }));
+  const names = new Set(own.map((n) => n.name.trim().toLowerCase()));
+  const rows = [...own, ...lib.filter((p) => p.name && !names.has(p.name.trim().toLowerCase()))]
+    .map((n) => { const at = latLng(n.point); return { ...n, km: at ? kmBetween(meet, at) : null }; })
+    .filter((r) => r.own || (r.km !== null && r.km <= NEAR_KM))
+    .sort((a, b) => (b.own || b.norx ? 1 : 0) - (a.own || a.norx ? 1 : 0) || (a.km ?? Infinity) - (b.km ?? Infinity));
+  const count = { stay: 0, eat: 0 };
+  const shown = rows.filter((r) => ++count[r.kind === "stay" ? "stay" : "eat"] <= NEAR_PER);
+  $("near-list").replaceChildren(...shown.map((r) => {
+    const li = el("li", "em-near-row"), t = el("span", "em-near-text");
+    t.append(el("strong", "", r.name), el("span", "muted", [KIND_TXT[r.kind] || "", r.km !== null ? (r.km < 10 ? r.km.toFixed(1) : Math.round(r.km)) + " กม." : "", r.own ? "ใส่เองในนัดนี้" : "", r.norx ? "NORX แนะนำ" : ""].filter(Boolean).join(" · ")));
+    li.append(t, el("span", "em-badge on", "ขึ้น"));
+    return li;
+  }));
+  $("near-empty").hidden = shown.length > 0;
+  box.hidden = false;
+}
 function open(ev, type = "event", from = null, keepStatus = false) {
   current = ev || null;
   $("type-pick").hidden = true;
@@ -159,7 +195,8 @@ function open(ev, type = "event", from = null, keepStatus = false) {
   $("state").textContent = ev ? "แก้ไขล่าสุด " + new Date(ev.updatedAt).toLocaleString("th-TH", { dateStyle: "medium", timeStyle: "short" })
     : from ? "คัดลอกจากนัด " + shortDate(from.content.date) + " แล้ว เลือกวันที่ใหม่ แล้วกดบันทึก รูป คนลงชื่อ และเรื่องเล่าหลังนัดไม่ได้คัดลอกมา"
     : "กรอกแล้วกดบันทึก นัดจะยังไม่ขึ้นเว็บ";
-  $("dup").hidden = !ev || isOther(ev.content) || isMoveKids(ev);
+  $("dup-row").hidden = !ev || isOther(ev.content) || isMoveKids(ev);
+  $("near-preview").hidden = true; renderNear(ev ? ev.content : from ? from.content : null);
   if (!ev) $("unpublish").hidden = $("archive").hidden = true;
   const locked = ev && (ev.status !== "draft" || ev.registrations > 0);
   $("slug").disabled = !!locked;
@@ -187,7 +224,7 @@ function open(ev, type = "event", from = null, keepStatus = false) {
   const ended = !!ev && isPastDay(ev.content.date);
   $("badge").hidden = !ev;
   if (ev) { $("badge").textContent = ev.status === "archived" ? "เก็บแล้ว" : ended ? "จบแล้ว" : ev.status === "published" ? "บนเว็บ" : "ร่าง · ยังไม่ขึ้นเว็บ"; $("badge").className = "em-badge " + (ev.status === "archived" || ended ? "ended" : ev.status); }
-  $("other-box2").hidden = ["dup", "unpublish", "archive"].every((id) => $(id).hidden);
+  $("other-box2").hidden = ["unpublish", "archive"].every((id) => $(id).hidden);
   $("pics-sub").textContent = ev?.hasPoster ? "มีโปสเตอร์แล้ว" : "โปสเตอร์ รูปหน้าแรก";
   posterUi(ev);
   readyUi(ev);

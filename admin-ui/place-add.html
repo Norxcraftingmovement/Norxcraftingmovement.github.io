@@ -1,0 +1,37 @@
+<!doctype html><html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>NORX | เพิ่มร้าน</title><link rel="stylesheet" href="/admin/assets/style.css?v=menu-1218a"><link rel="stylesheet" href="/admin/assets/places.css?v=add-1225"></head>
+<body class="pl-page"><a class="skip" href="#main">ข้ามไปเนื้อหา</a><!--NAV-->
+<main id="main" class="pl-main pa-main">
+<a class="pa-back" href="/admin/places/">ที่กินที่พัก</a>
+<h1>เพิ่มร้าน</h1>
+<div id="notice" class="notice" role="status" aria-live="polite" hidden></div>
+<form id="pa-form" novalidate>
+  <div class="pa-field"><label for="pa-link">ลิงก์ Google Maps ของร้าน</label>
+    <input id="pa-link" type="url" inputmode="url" autocomplete="off" maxlength="500" placeholder="https://maps.app.goo.gl/…">
+    <p class="pa-hint">ในแอป Google Maps เปิดร้าน กดแชร์ แล้วคัดลอกลิงก์มาวาง</p></div>
+  <section id="pa-read" class="pa-read" aria-live="polite" hidden>
+    <span class="pa-ok">อ่านลิงก์ได้</span>
+    <div class="pa-field" style="margin:0"><label for="pa-name">ชื่อร้าน</label><input id="pa-name" type="text" maxlength="80" autocomplete="off">
+      <p class="pa-hint" id="pa-name-hint">ดึงจากลิงก์ ถ้าไม่ตรงแก้ได้</p></div>
+    <p class="pa-hint" id="pa-near"></p>
+  </section>
+  <p class="pa-lbl" id="pa-kind-l">ประเภท</p>
+  <div class="pa-kinds" role="group" aria-labelledby="pa-kind-l" id="pa-kinds">
+    <button type="button" data-kind="food" aria-pressed="true">ร้านอาหาร</button>
+    <button type="button" data-kind="cafe" aria-pressed="false">กาแฟ</button>
+    <button type="button" data-kind="stay" aria-pressed="false">ที่พัก</button>
+  </div>
+  <details class="pa-more"><summary>หมายเหตุ และ NORX แนะนำ <span class="muted" style="font-weight:400">&nbsp;ไม่บังคับ</span></summary>
+    <div class="pa-field"><label for="pa-note">หมายเหตุ</label><input id="pa-note" type="text" maxlength="160" placeholder="เช่น เปิด 6 โมง เหมาะกินหลังวิ่ง"></div>
+    <label class="pa-tick"><input id="pa-norx" type="checkbox"> NORX แนะนำ</label>
+  </details>
+  <button type="submit" id="pa-save" disabled>บันทึกร้าน</button>
+  <p class="pa-hint" id="pa-save-hint" style="text-align:center;margin-top:8px">วางลิงก์ก่อน แล้วปุ่มบันทึกจะกดได้</p>
+</form>
+<section id="pa-done" class="pa-done" hidden>
+  <p id="pa-done-text" style="margin:0;font-weight:700"></p>
+  <button type="button" id="pa-again">เพิ่มร้านอีก</button>
+  <a class="btn secondary" href="/admin/places/">กลับไปที่กินที่พัก</a>
+</section>
+</main>
+<script type="module" src="/admin/assets/place-add-app.mjs?v=add-1225"></script>
+</body></html>
