@@ -109,7 +109,7 @@ function draw() {
   for (const o of list) host.append(card(o));
   const done = packed(), pl = $("packedList"); pl.replaceChildren();
   $("packedBox").hidden = !packedReady;
-  $("packedH").textContent = "แพ็กแล้ว " + done.length + " · รอส่งพัสดุหรือนัดรับ";
+  $("packedH").textContent = "แพ็กแล้ว " + done.length;
   if (!done.length) pl.append(el("li", "muted", "ยังไม่มี"));
   for (const o of done) {
     const li = el("li"), b = el("button", "secondary small", "ยกเลิก"); b.type = "button";
