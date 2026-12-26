@@ -430,11 +430,15 @@ export async function publicSubmit(db, body, now = Date.now()) {
     distanceKm: body.distanceKm === "" ? null : body.distanceKm, place: body.place, area: body.area || "" };
   const content = cleanContent(raw);
   if (Date.parse(showUntil(content)) <= now) bad("วันที่ของนัดผ่านไปแล้ว");
-  if (await pendingSubmissions(db) >= SUBMIT_PENDING_MAX) bad("ตอนนี้มีนัดรอตรวจเยอะ ลองส่งใหม่พรุ่งนี้ หรือทักแชทเพจ NORX");
   content.submission = { contact, at: isoNow(now) };
   const t = isoNow(now), slug = "sent-" + content.date + "-" + crypto.randomUUID().slice(0, 6);
+  // One statement counts the waiting sent-in drafts and inserts only below the cap, so two sends at the same moment can't
+  // both pass a count of 29 (Codex QA P2, 26 Dec 2026). No row back = the queue is full.
   const r = await db.prepare(`INSERT INTO events(slug,status,registration_open,starts_at,content,capacity,created_at,updated_at,updated_by)
-    VALUES (?1,'draft',0,?2,?3,NULL,?4,?4,'public-form') RETURNING id`).bind(slug, startsAt(content), JSON.stringify(content), t).first();
+    SELECT ?1,'draft',0,?2,?3,NULL,?4,?4,'public-form'
+    WHERE (SELECT COUNT(*) FROM events WHERE status='draft' AND json_extract(content,'$.submission') IS NOT NULL) < ?5 RETURNING id`)
+    .bind(slug, startsAt(content), JSON.stringify(content), t, SUBMIT_PENDING_MAX).first();
+  if (!r) bad("ตอนนี้มีนัดรอตรวจเยอะ ลองส่งใหม่พรุ่งนี้ หรือทักแชทเพจ NORX");
   return { id: r.id, slug };
 }
 

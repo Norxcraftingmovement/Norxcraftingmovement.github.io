@@ -173,4 +173,6 @@ body.v9-skin .sr-send[disabled]{opacity:.6;cursor:wait}
 body.v9-skin .sr-done{margin:24px 0 0;max-width:560px;border-left:4px solid #2f6b3a;background:#fff;padding:14px 16px;border-radius:6px}
 body.v9-skin .sr-done b{display:block;font-size:17px}
 body.v9-skin .sr-done p{margin:4px 0 0;line-height:1.6}
+/* a hidden form or done box stays hidden: the grid/display rules above must not show it again (Codex QA P1, 26 Dec 2026) */
+body.v9-skin .sr-form[hidden],body.v9-skin .sr-done[hidden],body.v9-skin .send-run[hidden]{display:none}
 body.v9-skin .sr-again{margin-top:12px;min-height:46px;width:100%;border:1px solid #161512;border-radius:999px;background:transparent;font:inherit;font-weight:700;cursor:pointer}

@@ -34,7 +34,8 @@ const FORM = `<form class="sr-form" id="sr-form" novalidate>
 </form>
 <div class="sr-done" id="sr-done" tabindex="-1" hidden><b>ได้รับนัดแล้ว</b><p>ทีม NORX จะตรวจข้อมูลก่อนแสดงบนเว็บ ถ้ามีคำถามจะติดต่อกลับตามช่องทางที่ให้ไว้</p><button type="button" class="sr-again" id="sr-again">ส่งอีกนัด</button></div>`;
 
-let siteKey = null, botToken = "";
+// sent: a run went in (201). Sending again needs "ส่งอีกนัด" first, so one tap never makes two drafts (Codex QA P1, 26 Dec 2026).
+let siteKey = null, botToken = "", sending = false, sent = false;
 
 /** A big phone photo is drawn smaller in the browser, so it fits the 4 MB limit and sends quickly. */
 async function shrink(file) {
@@ -62,6 +63,7 @@ function err(msg, focus) { const e = $("sr-err"); e.textContent = msg; e.hidden 
 
 async function send(ev) {
   ev.preventDefault();
+  if (sending || sent) return;
   const miss = FIELDS.filter(([id]) => !$(id).value.trim());
   for (const [id] of FIELDS) $(id).closest(".sr-f").classList.toggle("bad", miss.some(([m]) => m === id));
   const link = $("sr-link").value.trim(), badLink = link && !/^https:\/\//i.test(link);
@@ -73,7 +75,7 @@ async function send(ev) {
   if (siteKey && !botToken) msgs.push("รอให้ช่องตรวจกันสแปมขึ้นเครื่องหมายถูกก่อน");
   if (msgs.length) return err(msgs.join(" · "), miss.length ? $(miss[0][0]) : badLink ? $("sr-link") : $("sr-agree"));
   $("sr-err").hidden = true;
-  const btn = $("sr-send"); btn.disabled = true; btn.textContent = "กำลังส่ง…";
+  const btn = $("sr-send"); btn.disabled = true; btn.textContent = "กำลังส่ง…"; sending = true;
   try {
     let poster = null;
     try { poster = await shrink($("sr-poster").files[0]); } catch { return err("อ่านรูปโปสเตอร์ไม่ได้ ลองเลือกรูปอื่น หรือส่งโดยไม่มีโปสเตอร์", $("sr-poster")); }
@@ -84,21 +86,22 @@ async function send(ev) {
     let r, out = {};
     try { r = await fetch(API, { method: "POST", body: fd, credentials: "same-origin" }); out = await r.json().catch(() => ({})); }
     catch { return err("ส่งไม่สำเร็จ เช็กอินเทอร์เน็ตแล้วลองใหม่ ข้อมูลที่กรอกยังอยู่ครบ"); }
-    if (r.status === 201) { $("sr-form").hidden = true; $("sr-done").hidden = false; $("sr-done").focus(); return; }
+    if (r.status === 201) { sent = true; $("sr-form").hidden = true; $("sr-done").hidden = false; $("sr-done").focus(); return; }
     if (out.error === "PREVIEW") return err("หน้านี้เป็นหน้าทดลอง ส่งนัดได้จากเว็บ norxcraftingmovement.com");
     err(out.message || "ส่งไม่สำเร็จ ลองใหม่อีกครั้ง ข้อมูลที่กรอกยังอยู่ครบ");
     if (siteKey && window.turnstile) { botToken = ""; try { window.turnstile.reset(); } catch { /* the box resets itself on expiry */ } }
-  } finally { btn.disabled = false; btn.textContent = "ส่งนัดให้ทีม NORX ตรวจ"; }
+  } finally { sending = false; if (!sent) { btn.disabled = false; btn.textContent = "ส่งนัดให้ทีม NORX ตรวจ"; } }
 }
 
 export async function openForm() {
   const box = $("sr-box"); if (!box) return;
+  sent = false; sending = false;
   $("send-run").hidden = true;
   box.innerHTML = FORM;
   $("sr-form").addEventListener("submit", send);
   for (const [id] of FIELDS) $(id).addEventListener("input", () => $(id).closest(".sr-f").classList.remove("bad"));
   $("sr-poster").addEventListener("change", () => { const f = $("sr-poster").files[0]; $("sr-poster-note").textContent = f ? f.name : "ถ้ามี รูป JPG PNG หรือ WebP"; });
-  $("sr-again").addEventListener("click", () => { $("sr-form").reset(); for (const [id] of FIELDS) $(id).closest(".sr-f").classList.remove("bad"); $("sr-poster-note").textContent = "ถ้ามี รูป JPG PNG หรือ WebP"; $("sr-done").hidden = true; $("sr-form").hidden = false; $("sr-h").focus(); if (siteKey && window.turnstile) { botToken = ""; try { window.turnstile.reset(); } catch { /* ok */ } } });
+  $("sr-again").addEventListener("click", () => { sent = false; $("sr-send").disabled = false; $("sr-send").textContent = "ส่งนัดให้ทีม NORX ตรวจ"; $("sr-form").reset(); for (const [id] of FIELDS) $(id).closest(".sr-f").classList.remove("bad"); $("sr-poster-note").textContent = "ถ้ามี รูป JPG PNG หรือ WebP"; $("sr-done").hidden = true; $("sr-form").hidden = false; $("sr-h").focus(); if (siteKey && window.turnstile) { botToken = ""; try { window.turnstile.reset(); } catch { /* ok */ } } });
   $("sr-h").focus();
   try { const c = await (await fetch(API, { credentials: "same-origin" })).json(); siteKey = c.turnstileSiteKey || null; loadBot(siteKey); } catch { /* the server still checks */ }
 }

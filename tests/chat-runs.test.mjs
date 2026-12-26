@@ -140,6 +140,36 @@ test("run page: a database that can't be read answers 503 with plain words, not 
   assert.equal(r.status, 503); assert.equal(r.headers.get("Retry-After"), "60");
   const html = await r.text();
   assert.match(html, /เปิดหน้านัดนี้ไม่ได้ชั่วคราว/); assert.match(html, /href="\/events\/"/); assert.doesNotMatch(html, /not found/);
+  // Codex QA P3 (26 Dec 2026): no events table and no database binding can't say "no such run" either: 503 with the same headers.
   const none = { EVENTS_DB: { prepare: () => { throw new Error("no such table: events"); } }, ASSETS: env.ASSETS };
-  assert.equal((await worker.fetch(new Request(PROD + "/events/some-run/"), none)).status, 404, "no table yet: still the normal 404");
+  const noBind = { ASSETS: env.ASSETS };
+  for (const e of [none, noBind]) {
+    const x = await worker.fetch(new Request(PROD + "/events/some-run/"), e);
+    assert.equal(x.status, 503); assert.equal(x.headers.get("Retry-After"), "60");
+    assert.match(x.headers.get("Cache-Control"), /no-store/); assert.match(await x.text(), /<meta name="robots" content="noindex">/);
+  }
+  // A database that answers and has no such run: still the normal 404.
+  const t = setup();
+  assert.equal((await worker.fetch(new Request(PROD + "/events/no-such-run/"), t.env)).status, 404);
+});
+
+test("submit: two sends at the same moment can't push the waiting queue past 30 (Codex QA P2)", async () => {
+  const t = setup();
+  for (let i = 0; i < cat.SUBMIT_PENDING_MAX - 1; i++) await cat.publicSubmit(t.db, sent(), NOW);
+  const both = await Promise.allSettled([cat.publicSubmit(t.db, sent(), NOW), cat.publicSubmit(t.db, sent(), NOW)]);
+  assert.equal(both.filter((x) => x.status === "fulfilled").length, 1, "only one of the two gets in");
+  assert.match(String(both.find((x) => x.status === "rejected").reason.message), /รอตรวจเยอะ/);
+  assert.equal(t.raw.prepare("SELECT COUNT(*) AS n FROM events").get().n, cat.SUBMIT_PENDING_MAX);
+  // A published or archived sent-in run no longer counts as waiting.
+  t.raw.exec("UPDATE events SET status='archived' WHERE id=(SELECT MIN(id) FROM events)");
+  await cat.publicSubmit(t.db, sent(), NOW);
+  assert.equal(t.raw.prepare("SELECT COUNT(*) AS n FROM events WHERE status='draft'").get().n, cat.SUBMIT_PENDING_MAX);
+});
+
+test("submit form: once a run is sent, the form is hidden for real and can't send again until ส่งอีกนัด (Codex QA P1)", () => {
+  const css = readFileSync(new URL("../assets/editorial/v9-events.css", import.meta.url), "utf8");
+  assert.match(css, /\.sr-form\[hidden\][^{]*\{display:none\}/);
+  const js = readFileSync(new URL("../events/submit-run.mjs", import.meta.url), "utf8");
+  assert.match(js, /if \(sending \|\| sent\) return;/); assert.match(js, /status === 201\) \{ sent = true;/);
+  assert.match(js, /"sr-again"\)\.addEventListener\("click", \(\) => \{ sent = false;/);
 });

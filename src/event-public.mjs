@@ -103,7 +103,10 @@ export async function eventPublicFetch(request, env, now = Date.now()) {
     if (asset.status !== 404) return asset;
     let ev = null;
     // The database could not be read: say so with a 503 (search engines come back later), not the "page not found" page.
-    try { ev = env.EVENTS_DB && (await cat.publicGet(env.EVENTS_DB, m[1], now)); } catch (e) { if (!noTable(e)) return pageUnavailable(request); }
+    // Codex QA P3 (26 Dec 2026): a missing database binding or a missing events table is "can't read" too, so also 503.
+    // Only a database that answers and has no such run gives the 404 page.
+    if (!env.EVENTS_DB) return pageUnavailable(request);
+    try { ev = await cat.publicGet(env.EVENTS_DB, m[1], now); } catch { return pageUnavailable(request); }
     if (!ev || cat.isOther(ev.content)) return asset; // another group's run has no NORX page: its card links to the organiser's post
     if (!p.endsWith("/")) return Response.redirect(url.origin + p + "/" + url.search, 301);
     let hidden = new Set(), added = [];
