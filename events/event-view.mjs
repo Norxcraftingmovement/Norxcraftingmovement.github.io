@@ -167,16 +167,30 @@ export function clubStory(ev, origin = "https://norxcraftingmovement.com") {
  * At most CLUBS_SHOWN runs, soonest first, only facts from the club's post (no "จัดโดย", no NORX sign-up button, Brand Voice 5-6).
  * A light card, so it never reads as a NORX run. The Worker writes it into the first HTML; events-live.mjs refreshes it. */
 export const CLUBS_SHOWN = 2;
+/** Homepage reading order (Codex QA round 1, P3-01). With no NORX run and club runs on, and only after a good answer
+ *  (no data-events mark), the club strip comes before the quiet "no NORX run" line, in the page itself and not only on
+ *  screen, so Tab follows what people see. Any other state puts #next first again. Works on the page (doc) in the browser. */
+export function clubsFirst(nextClass, nextMarked, clubsShown) {
+  return /(^|\s)is-empty(\s|$)/.test(nextClass || "") && !nextMarked && !!clubsShown;
+}
+export function pairOrder(doc) {
+  const n = doc.getElementById("next"), c = doc.getElementById("clubs");
+  if (!n || !c || n.parentNode !== c.parentNode) return;
+  const want = clubsFirst(n.className, n.hasAttribute("data-events"), !c.hidden);
+  const isFirst = !!(n.compareDocumentPosition(c) & 2); // 2 = c comes before n
+  if (want && !isFirst) n.before(c); else if (!want && isFirst) c.before(n);
+}
 // [Claude] 26 Dec 2026 (แมน approved Mockup V1, Design System V1): the date stands big on the left with a thin line beside it;
 // time, distance and area on one line, the run's name, then the club's name with no "จัดโดย" (Brand Voice 5-6). The whole card
 // is one link to this run's card on the Events page; its last line looks like the black button ("ดูรายละเอียดนัดนี้").
 // A poster shows small under the date ("รักษารูปย่อโปสเตอร์").
 const shortMonths = ["ม.ค.", "ก.พ.", "มี.ค.", "เม.ย.", "พ.ค.", "มิ.ย.", "ก.ค.", "ส.ค.", "ก.ย.", "ต.ค.", "พ.ย.", "ธ.ค."];
-/** Date block parts for "2026-12-27": ["อาทิตย์", "27", "ธ.ค. 69"] (Thai short year, as in the approved mockup). */
+/** Date block parts for "2026-12-27": ["อาทิตย์", "27", "ธ.ค. 2026"]. แมน chose ค.ศ. for the whole site (26 Dec 2026), so the
+ *  mockup's "ธ.ค. 69" became the full Christian-era year (a 2-digit "26" would read like a day). */
 export function dateParts(d) {
   const [y, m, day] = String(d || "").split("-").map(Number);
   if (!y || !m || !day) return null;
-  return [DAYS[new Date(Date.UTC(y, m - 1, day)).getUTCDay()], String(day), shortMonths[m - 1] + " " + String((y + 543) % 100).padStart(2, "0")];
+  return [DAYS[new Date(Date.UTC(y, m - 1, day)).getUTCDay()], String(day), shortMonths[m - 1] + " " + y];
 }
 export const CLUB_CTA = "ดูรายละเอียดนัดนี้";
 /** Link text beside the "Local Run Clubs" heading on the homepage: how many club runs the Events page has. */
