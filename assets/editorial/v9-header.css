@@ -2,8 +2,10 @@
  * (see-through over the photo on the homepage). Scrolling down hides it so the page gets the whole screen; scrolling up
  * brings it back as a solid black bar. The bar never changes height ("ไม่เอาเตี้ยลง เอาฟิกขนาดเลย", 12 Dec 2026). */
 html.hfx-on{scroll-padding-top:var(--hdr-h,72px)}
-html body .hdr.hfx{position:fixed!important;top:0;left:0;right:0;z-index:40;background:none!important;transition:transform .28s cubic-bezier(.2,.7,.2,1)}
-html body .hdr.hfx.hfx-hide{transform:translateY(-100%)}
+html body .hdr.hfx{position:fixed!important;top:0;left:0;right:0;z-index:40;background:none!important;transform:translate3d(0,0,0);will-change:transform;-webkit-backface-visibility:hidden;backface-visibility:hidden;transition:transform .3s cubic-bezier(.2,.8,.2,1)}
+html body .hdr.hfx.hfx-hide{transform:translate3d(0,-100%,0)}
+/* coming back from hidden: already black, no fade over the page */
+html body .hdr.hfx.hfx-snap::before,html body .hdr.hfx.hfx-snap::after{transition:none}
 /* the page's own look at the top */
 html body .hdr.hfx::after{content:"";position:absolute;inset:0;z-index:-2;pointer-events:none;background-color:var(--hbgc,transparent);background-image:var(--hbgi,none);transition:opacity .2s linear}
 /* the solid black bar after scrolling up */
@@ -12,6 +14,8 @@ html body .hdr.hfx.hfx-solid::before{opacity:1}
 html body .hdr.hfx.hfx-solid::after{opacity:0}
 html body .hdr.hfx.hfx-solid .hnav a{color:#EEEAE1!important}
 html body .hdr.hfx.hfx-solid .hb{color:#EEEAE1!important;border-color:#EEEAE1!important;background:transparent!important}
+/* the cart link and the menu button are one pair: same font, weight, size and border (27 Dec 2026, แมน "ปุ่มไม่เข้ากัน") */
+html body .hdr .hb{font-family:"Noto Sans Thai",Arimo,Arial,sans-serif!important;font-size:14px!important;font-weight:700!important;line-height:1!important;letter-spacing:normal!important;-webkit-font-smoothing:antialiased;-webkit-appearance:none;appearance:none;box-sizing:border-box;border-width:1px!important}
 html body .hdr.hfx.hfx-solid .hb:hover{background:rgba(238,234,225,.14)!important}
 html body .hdr.hfx.hfx-solid .hb:active{background:rgba(238,234,225,.28)!important}
 html body .hdr.hfx.hfx-solid a:focus-visible,html body .hdr.hfx.hfx-solid button:focus-visible{outline-color:#EEEAE1!important}

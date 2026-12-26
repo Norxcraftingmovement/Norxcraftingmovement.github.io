@@ -325,7 +325,11 @@ html body .fl #clubs .club-name .cc-area{color:var(--orange-text);font-weight:70
 /* ---------- (02) Field Notes: framed cards, colour photo, numbers with what they mean ---------- */
 html body .fl #runs .head .ds-folio{margin-bottom:var(--s4)}
 html body .fl #runs .c2-en,html body .fl #how .c2-en{margin:0;font-family:var(--font-sans);font-weight:700;font-size:clamp(32px,9vw,64px);line-height:1.05;letter-spacing:-.035em;color:var(--ink)}
-html body .fl #runs .rc.c2{border:1.5px solid var(--ink);background:var(--paper)}
+html body .fl #runs .rail{align-items:stretch!important}
+html body .fl #runs .rail>[role=listitem]{display:flex}
+/* every card in the row has the same frame height (27 Dec 2026, แมน "กรอบไม่เท่ากัน") */
+html body .fl #runs .rc.c2{border:1.5px solid var(--ink);background:var(--paper);display:flex;flex-direction:column;height:100%;box-sizing:border-box}
+html body .fl #runs .rc.c2 .rc-stats{align-items:stretch}
 html body .fl #runs .rc.c2 .im{border-bottom:1.5px solid var(--ink)}
 html body .fl #runs .rc-stats{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);border-bottom:1.5px solid var(--ink)}
 html body .fl #runs .rc-stats .st{display:block;min-width:0;padding:10px 12px}
@@ -361,4 +365,30 @@ html body .fl #how .c2-more:hover{color:var(--orange-text)}
   html body .fl #how .st-n .n{font-size:56px}
   html body .fl #how .st-n .of{font-size:18px}
   html body .fl #how .c2-steps h3{margin-top:14px;font-size:18px}
+}
+
+/* ---------- V1.1 consistency pass (27 Dec 2026, แมน on iPhone: "ปุ่มไม่เข้ากัน กรอบไม่เท่ากัน หลายๆที่ หน้าอื่นๆอีก") ----------
+   Rule: a button is always a pill; a square frame is only ever a label (tags, status, countdown cells).
+   Buttons that sit together share one width; boxes that sit in one row share one size. */
+/* footer contact: the same on every page, no frame, the chat link is a pill */
+html body .ft .cbox{border:0!important;padding:0!important;margin-top:40px;max-width:30rem}
+html body .ft .cbox a{border-radius:999px!important;min-height:48px;padding:0 22px!important;justify-content:center!important;font-family:"Noto Sans Thai",Arimo,Arial,sans-serif;font-size:15px!important;font-weight:700}
+/* countdown cells on the home page: four equal boxes */
+html body .fl .cd-row{display:inline-grid!important;grid-template-columns:repeat(4,1fr);gap:4px}
+html body .fl .cd-unit{justify-content:center;white-space:nowrap}
+/* shirt pages: the two buttons under the photo are one width; Woven Stride's buttons are pills like every other page */
+html body[data-ds=product] .hero .hero-actions{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+html body.theme-paper .btn,html body.theme-paper .hero-actions .btn,html body.theme-paper .cart .btn{border-radius:999px!important}
+/* two buttons side by side (shirt pages, end of the story page): one width each; stacked full width on the narrowest phones */
+@media (max-width:780px){
+  html body .hero-actions,html body #close-h+div{display:grid!important;grid-template-columns:1fr 1fr;gap:10px!important}
+  html body .hero-actions>a,html body #close-h+div>a{width:100%;justify-content:center;text-align:center;padding-left:10px!important;padding-right:10px!important;box-sizing:border-box}
+  /* community run cards: every button in a card is full width, so a pair never shows two widths */
+  html body .community a.run-link{display:flex!important;width:100%;box-sizing:border-box}
+}
+@media (max-width:359.98px){html body .hero-actions,html body #close-h+div,html body[data-ds=product] .hero .hero-actions{grid-template-columns:1fr}}
+/* larger screens: buttons that sit together keep one width too */
+@media (min-width:780.02px){
+  html body .community a.run-link{min-width:300px;justify-content:center}
+  html body #close-h+div>a{min-width:220px;justify-content:center}
 }

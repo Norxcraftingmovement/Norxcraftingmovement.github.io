@@ -98,3 +98,10 @@ Runimate's share cards; no code, pictures or layouts were copied.
 - **Top bar**: at the top of a page it looks the way that page draws it; it hides while scrolling down and comes back as a
   solid black bar (`#161512`, white logo and links) when scrolling up. It stays while the menu is open or a link in it has keyboard
   focus. Same height everywhere. No glass or blur any more. Reduced motion: no slide.
+
+### V1.1 consistency pass (27 Dec 2026, from แมน's iPhone check)
+- A button is always a pill (footer chat link and Woven Stride buttons included). A square frame is only a label: tags, status, countdown cells.
+- Buttons that sit together share one width (shirt pages under the photo, end of the story page, community run cards). On phones below 360px wide a pair stacks full width.
+- Boxes in one row share one size (Field Notes cards, home countdown cells). The order form and its cart summary on shirt pages and the cart page are left unequal on purpose: the summary follows you down the page.
+- Top bar: hides after about 24px of scrolling down, comes back after about 16px up, already black (no fade over the page); ignores the bounce at either end of the page on iPhone.
+- Home sections are numbered in page order: (01) Local Run Clubs, (02) Preorder, (03) Field Notes.
