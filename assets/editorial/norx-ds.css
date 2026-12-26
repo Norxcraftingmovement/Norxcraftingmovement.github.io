@@ -392,3 +392,7 @@ html body.theme-paper .btn,html body.theme-paper .hero-actions .btn,html body.th
   html body .community a.run-link{min-width:300px;justify-content:center}
   html body #close-h+div>a{min-width:220px;justify-content:center}
 }
+/* club cards side by side: the "ดูรายละเอียดนัดนี้" buttons line up at the bottom of the row (27 Dec 2026) */
+html body .fl #clubs .clubs-list{align-items:stretch}
+html body .fl #clubs .club-card{grid-template-rows:1fr auto}
+html body .fl #clubs .cc-cta{align-self:end}

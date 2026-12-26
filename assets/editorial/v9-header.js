@@ -8,7 +8,7 @@ let sp=null;if(inFlow){sp=document.createElement('div');sp.className='hdr-space'
 const size=()=>{root.style.setProperty('--hdr-h',h.offsetHeight+'px');};
 size();h.classList.add('hfx');root.classList.add('hfx-on');
 if('ResizeObserver'in window)new ResizeObserver(size).observe(h);else addEventListener('resize',size);
-const menuBtn=h.querySelector('.mbtn'),TOP=4,HIDE=24,SHOW=16,FAST=0.6,WIN=120;let last=window.scrollY||0,run=0,t=false,snapT=0,trail=[];
+const menuBtn=h.querySelector('.mbtn'),TOP=4,HIDE=24,SHOW=48,FAST=1.5,WIN=120;let last=window.scrollY||0,run=0,t=false,snapT=0,trail=[];
 const keep=()=>(menuBtn&&menuBtn.getAttribute('aria-expanded')==='true')||h.contains(document.activeElement);
 // iPhone (27 Dec 2026, แมน): the bar comes back already black, small wobbles and the bounce at either end are ignored.
 // Like Facebook (27 Dec 2026, แมน "ตอนเลื่อนลง ขึ้น ช้าๆ หัวไม่มา ตอนเร็วๆมา"): a slow scroll up keeps the bar hidden,

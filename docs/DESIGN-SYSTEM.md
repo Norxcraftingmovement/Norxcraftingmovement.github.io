@@ -103,5 +103,6 @@ Runimate's share cards; no code, pictures or layouts were copied.
 - A button is always a pill (footer chat link and Woven Stride buttons included). A square frame is only a label: tags, status, countdown cells.
 - Buttons that sit together share one width (shirt pages under the photo, end of the story page, community run cards). On phones below 360px wide a pair stacks full width.
 - Boxes in one row share one size (Field Notes cards, home countdown cells). The order form and its cart summary on shirt pages and the cart page are left unequal on purpose: the summary follows you down the page.
-- Top bar: hides after about 24px of scrolling down. Like Facebook, it comes back only on a quick flick up (faster than about 0.6px per ms), never on a slow scroll up; at the top of the page it is always there. It comes back already black (no fade over the page) and ignores the bounce at either end of the page on iPhone.
+- Top bar: hides after about 24px of scrolling down. Like Facebook, it comes back only on a quick flick up (faster than about 1.5px per ms, over at least 48px), never on a slow scroll up; at the top of the page it is always there. It comes back already black (no fade over the page) and ignores the bounce at either end of the page on iPhone.
 - Home sections are numbered in page order: (01) Local Run Clubs, (02) Preorder, (03) Field Notes.
+- Club cards side by side (desktop): their buttons line up at the bottom of the row.
