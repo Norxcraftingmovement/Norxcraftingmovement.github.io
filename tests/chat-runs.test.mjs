@@ -173,3 +173,18 @@ test("submit form: once a run is sent, the form is hidden for real and can't sen
   assert.match(js, /if \(sending \|\| sent\) return;/); assert.match(js, /status === 201\) \{ sent = true;/);
   assert.match(js, /"sr-again"\)\.addEventListener\("click", \(\) => \{ sent = false;/);
 });
+
+test("submit form: Turnstile box waits for the check, resets its own widget after each send, test keys only on preview sites", () => {
+  const js = readFileSync(new URL("../events/submit-run.mjs", import.meta.url), "utf8");
+  assert.match(js, /appearance: "interaction-only"/);
+  assert.match(js, /size: \(\$\("sr-form"\) \|\| el\)\.clientWidth >= 300 \? "flexible" : "compact"/, "a 320px phone gets the small box, not a 300px one that sticks out");
+  for (const cb of ["callback", "expired-callback", "timeout-callback", "before-interactive-callback", "error-callback"]) assert.ok(js.includes(cb.includes("-") ? `"${cb}"` : `${cb}: (t)`), cb);
+  assert.match(js, /s\.onerror = \(\) => \{ botState = "error"; \}/, "a blocked script tells people to reload, not to wait forever");
+  assert.match(js, /window\.turnstile\.reset\(botWidget\)/, "reset names its own widget");
+  assert.doesNotMatch(js, /window\.turnstile\.reset\(\)/);
+  assert.match(js, /if \(siteKey && !botToken && !\(await waitBot\(\)\)\) return err\(BOT_MSG\[botState\] \|\| BOT_MSG\.wait\);/);
+  assert.match(js, /\/\\\.workers\\\.dev\$\/\.test\(location\.hostname\) \? BOT_TEST_KEYS/, "test keys only on *.workers.dev");
+  assert.doesNotMatch(js, /จัด/);
+  const css = readFileSync(new URL("../assets/editorial/v9-events.css", import.meta.url), "utf8");
+  assert.match(css, /#sr-bot\{max-width:100%;overflow:hidden\}/);
+});

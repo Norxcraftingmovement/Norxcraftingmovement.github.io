@@ -165,6 +165,9 @@ body.v9-skin .sr-f input,body.v9-skin .sr-f select{width:100%;min-height:46px;pa
 body.v9-skin .sr-f.bad input{border-color:#9b2c11;box-shadow:0 0 0 1px #9b2c11}
 body.v9-skin .sr-two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
 body.v9-skin .sr-hp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
+/* Cloudflare Turnstile box: takes no room until Cloudflare asks for a tick, and never wider than the form (26 Dec 2026) */
+body.v9-skin #sr-bot{max-width:100%;overflow:hidden}
+body.v9-skin #sr-bot:empty{display:none}
 body.v9-skin .sr-check{display:flex;gap:10px;align-items:flex-start;font-size:15px;line-height:1.45;cursor:pointer}
 body.v9-skin .sr-check input{width:20px;height:20px;margin-top:1px;accent-color:#161512;flex:none}
 body.v9-skin .sr-err{margin:0;color:#9b2c11;font-size:14px;font-weight:700;line-height:1.5}

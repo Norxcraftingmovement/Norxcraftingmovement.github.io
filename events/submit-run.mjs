@@ -35,7 +35,14 @@ const FORM = `<form class="sr-form" id="sr-form" novalidate>
 <div class="sr-done" id="sr-done" tabindex="-1" hidden><b>ได้รับนัดแล้ว</b><p>ทีม NORX จะตรวจข้อมูลก่อนแสดงบนเว็บ ถ้ามีคำถามจะติดต่อกลับตามช่องทางที่ให้ไว้</p><button type="button" class="sr-again" id="sr-again">ส่งอีกนัด</button></div>`;
 
 // sent: a run went in (201). Sending again needs "ส่งอีกนัด" first, so one tap never makes two drafts (Codex QA P1, 26 Dec 2026).
-let siteKey = null, botToken = "", sending = false, sent = false;
+// botState (Cloudflare Turnstile, on once the Worker has both keys): "wait" checking, "ready" token in hand, "tick" Cloudflare wants a tick,
+// "error" the check could not load or run. Most people never see the box (appearance interaction-only), like the cart's bot check.
+let siteKey = null, botToken = "", botState = "off", botWidget = null, sending = false, sent = false;
+const BOT_JS = "https://challenges.cloudflare.com/turnstile/v0/api.js?onload=norxSrBot&render=explicit";
+// Preview sites only (*.workers.dev): ?botcheck=pass | block | tick shows the real box with Cloudflare's public test keys.
+// A test key makes only test tokens, which the live site's secret refuses, so it can never send a real run.
+const BOT_TEST_KEYS = { pass: "1x00000000000000000000AA", block: "2x00000000000000000000AB", tick: "3x00000000000000000000FF" };
+const botTest = () => /\.workers\.dev$/.test(location.hostname) ? BOT_TEST_KEYS[new URLSearchParams(location.search).get("botcheck")] || null : null;
 
 /** A big phone photo is drawn smaller in the browser, so it fits the 4 MB limit and sends quickly. */
 async function shrink(file) {
@@ -55,9 +62,46 @@ async function shrink(file) {
 
 function loadBot(key) {
   const box = $("sr-bot"); if (!box || !key) return;
-  window.norxSrBot = () => window.turnstile && window.turnstile.render(box, { sitekey: key, callback: (t) => { botToken = t; }, "expired-callback": () => { botToken = ""; } });
-  const s = document.createElement("script"); s.src = "https://challenges.cloudflare.com/turnstile/v0/api.js?onload=norxSrBot&render=explicit"; s.async = true; document.head.append(s);
+  botState = "wait"; botToken = "";
+  const draw = () => {
+    const el = $("sr-bot"); if (!el || !window.turnstile) { botState = "error"; return; }
+    try {
+      // "flexible" needs 300px; on a narrow phone the form is thinner, so the small box is used there.
+      // (Measured on the form: the empty box itself is display:none until Cloudflare fills it.)
+      botWidget = window.turnstile.render(el, { sitekey: key, action: "submit_run", theme: "light", language: "th",
+        size: ($("sr-form") || el).clientWidth >= 300 ? "flexible" : "compact", appearance: "interaction-only",
+        callback: (t) => { botToken = t; botState = "ready"; },
+        "expired-callback": () => { botToken = ""; botState = "wait"; },
+        "timeout-callback": () => { botToken = ""; botState = "tick"; },
+        "before-interactive-callback": () => { botState = "tick"; },
+        "error-callback": () => { botToken = ""; botState = "error"; } });
+    } catch { botState = "error"; }
+  };
+  if (window.turnstile) return draw();
+  window.norxSrBot = draw;
+  if (document.querySelector('script[data-norx-sr-bot]')) return;
+  const s = document.createElement("script"); s.src = BOT_JS; s.async = true; s.dataset.norxSrBot = "1";
+  s.onerror = () => { botState = "error"; }; document.head.append(s);
 }
+
+/** A fresh check after each send: a Turnstile token works once only. */
+function resetBot() {
+  if (!siteKey) return;
+  botToken = ""; botState = "wait";
+  if (window.turnstile && botWidget !== null) { try { window.turnstile.reset(botWidget); } catch { botState = "error"; } }
+}
+
+/** Most checks finish in a second or two with nothing to tick, so a send waits for one (up to 10 s) instead of failing. */
+async function waitBot(ms = 10000) {
+  const end = Date.now() + ms;
+  while (!botToken && botState === "wait" && Date.now() < end) await new Promise((r) => setTimeout(r, 200));
+  return !!botToken;
+}
+
+const BOT_MSG = {
+  tick: "ติ๊กช่องยืนยันว่าเป็นคนด้านบนก่อน แล้วกดส่งอีกครั้ง",
+  error: "ระบบกันสแปมโหลดไม่ขึ้น รีเฟรชหน้านี้แล้วลองใหม่ ถ้ายังไม่ได้ ทักแชทเพจ NORX : Crafting Movement",
+  wait: "ยังตรวจว่าเป็นคนไม่เสร็จ รอสักครู่แล้วกดส่งอีกครั้ง ข้อมูลที่กรอกยังอยู่ครบ" };
 
 function err(msg, focus) { const e = $("sr-err"); e.textContent = msg; e.hidden = false; if (focus) focus.focus(); }
 
@@ -72,11 +116,11 @@ async function send(ev) {
   if (miss.length) msgs.push("กรอกช่องที่มี * ให้ครบ (" + miss.map(([, n]) => n).join(", ") + ")");
   if (badLink) msgs.push("ลิงก์โพสต์ต้องขึ้นต้นด้วย https://");
   if (!$("sr-agree").checked) msgs.push("ติ๊กยืนยันว่าเป็นนัดจริงก่อนส่ง");
-  if (siteKey && !botToken) msgs.push("รอให้ช่องตรวจกันสแปมขึ้นเครื่องหมายถูกก่อน");
   if (msgs.length) return err(msgs.join(" · "), miss.length ? $(miss[0][0]) : badLink ? $("sr-link") : $("sr-agree"));
   $("sr-err").hidden = true;
   const btn = $("sr-send"); btn.disabled = true; btn.textContent = "กำลังส่ง…"; sending = true;
   try {
+    if (siteKey && !botToken && !(await waitBot())) return err(BOT_MSG[botState] || BOT_MSG.wait);
     let poster = null;
     try { poster = await shrink($("sr-poster").files[0]); } catch { return err("อ่านรูปโปสเตอร์ไม่ได้ ลองเลือกรูปอื่น หรือส่งโดยไม่มีโปสเตอร์", $("sr-poster")); }
     const data = { title: $("sr-title").value.trim(), organizer: $("sr-org").value.trim(), date: $("sr-date").value, startTime: $("sr-time").value,
@@ -89,7 +133,7 @@ async function send(ev) {
     if (r.status === 201) { sent = true; $("sr-form").hidden = true; $("sr-done").hidden = false; $("sr-done").focus(); return; }
     if (out.error === "PREVIEW") return err("หน้านี้เป็นหน้าทดลอง ส่งนัดได้จากเว็บ norxcraftingmovement.com");
     err(out.message || "ส่งไม่สำเร็จ ลองใหม่อีกครั้ง ข้อมูลที่กรอกยังอยู่ครบ");
-    if (siteKey && window.turnstile) { botToken = ""; try { window.turnstile.reset(); } catch { /* the box resets itself on expiry */ } }
+    resetBot();
   } finally { sending = false; if (!sent) { btn.disabled = false; btn.textContent = "ส่งนัดให้ทีม NORX ตรวจ"; } }
 }
 
@@ -101,7 +145,9 @@ export async function openForm() {
   $("sr-form").addEventListener("submit", send);
   for (const [id] of FIELDS) $(id).addEventListener("input", () => $(id).closest(".sr-f").classList.remove("bad"));
   $("sr-poster").addEventListener("change", () => { const f = $("sr-poster").files[0]; $("sr-poster-note").textContent = f ? f.name : "ถ้ามี รูป JPG PNG หรือ WebP"; });
-  $("sr-again").addEventListener("click", () => { sent = false; $("sr-send").disabled = false; $("sr-send").textContent = "ส่งนัดให้ทีม NORX ตรวจ"; $("sr-form").reset(); for (const [id] of FIELDS) $(id).closest(".sr-f").classList.remove("bad"); $("sr-poster-note").textContent = "ถ้ามี รูป JPG PNG หรือ WebP"; $("sr-done").hidden = true; $("sr-form").hidden = false; $("sr-h").focus(); if (siteKey && window.turnstile) { botToken = ""; try { window.turnstile.reset(); } catch { /* ok */ } } });
+  $("sr-again").addEventListener("click", () => { sent = false; $("sr-send").disabled = false; $("sr-send").textContent = "ส่งนัดให้ทีม NORX ตรวจ"; $("sr-form").reset(); for (const [id] of FIELDS) $(id).closest(".sr-f").classList.remove("bad"); $("sr-poster-note").textContent = "ถ้ามี รูป JPG PNG หรือ WebP"; $("sr-done").hidden = true; $("sr-form").hidden = false; $("sr-h").focus(); resetBot(); });
   $("sr-h").focus();
-  try { const c = await (await fetch(API, { credentials: "same-origin" })).json(); siteKey = c.turnstileSiteKey || null; loadBot(siteKey); } catch { /* the server still checks */ }
+  try { const c = await (await fetch(API, { credentials: "same-origin" })).json(); siteKey = c.turnstileSiteKey || null; } catch { /* the server still checks */ }
+  siteKey = botTest() || siteKey;
+  loadBot(siteKey);
 }
