@@ -8,20 +8,23 @@ let sp=null;if(inFlow){sp=document.createElement('div');sp.className='hdr-space'
 const size=()=>{root.style.setProperty('--hdr-h',h.offsetHeight+'px');};
 size();h.classList.add('hfx');root.classList.add('hfx-on');
 if('ResizeObserver'in window)new ResizeObserver(size).observe(h);else addEventListener('resize',size);
-const menuBtn=h.querySelector('.mbtn'),TOP=4,HIDE=24,SHOW=16;let last=window.scrollY||0,run=0,t=false,snapT=0;
+const menuBtn=h.querySelector('.mbtn'),TOP=4,HIDE=24,SHOW=16,FAST=0.6,WIN=120;let last=window.scrollY||0,run=0,t=false,snapT=0,trail=[];
 const keep=()=>(menuBtn&&menuBtn.getAttribute('aria-expanded')==='true')||h.contains(document.activeElement);
-// iPhone (27 Dec 2026, แมน "ตอนเลื่อนจอ header ไม่สมูท"): the bar comes back already black, not fading in over the page,
-// small finger wobbles and the bounce at either end of the page are ignored, and the bar moves on its own layer.
+// iPhone (27 Dec 2026, แมน): the bar comes back already black, small wobbles and the bounce at either end are ignored.
+// Like Facebook (27 Dec 2026, แมน "ตอนเลื่อนลง ขึ้น ช้าๆ หัวไม่มา ตอนเร็วๆมา"): a slow scroll up keeps the bar hidden,
+// a quick flick up brings it back; at the top of the page it is always there.
 const show=(solid)=>{if(h.classList.contains('hfx-hide')&&solid){h.classList.add('hfx-snap');clearTimeout(snapT);snapT=setTimeout(()=>h.classList.remove('hfx-snap'),400);}
 h.classList.remove('hfx-hide');h.classList.toggle('hfx-solid',solid);};
-const set=()=>{t=false;const se=document.scrollingElement||root,y=window.scrollY||0,max=se.scrollHeight-window.innerHeight;
-if(y<=TOP){show(false);last=y;run=0;return;}
+const set=()=>{t=false;const se=document.scrollingElement||root,y=window.scrollY||0,max=se.scrollHeight-window.innerHeight,now=performance.now();
+if(y<=TOP){show(false);last=y;run=0;trail=[];return;}
 if(y>max+1){return;}
-if(keep()){show(true);last=y;run=0;return;}
+if(keep()){show(true);last=y;run=0;trail=[];return;}
 const dy=y-last;last=y;if(!dy)return;
-run=(run>0)===(dy>0)?run+dy:dy;
+if((run>0)!==(dy>0)){run=0;trail=[];}
+run+=dy;trail.push([now,y]);while(trail.length>2&&now-trail[0][0]>WIN)trail.shift();
+const dt=now-trail[0][0],speed=dt>0?(y-trail[0][1])/dt:dy;
 if(run>HIDE&&y>h.offsetHeight)h.classList.add('hfx-hide');
-else if(run<-SHOW)show(true);};
+else if(run<-SHOW&&speed<-FAST)show(true);};
 addEventListener('scroll',()=>{if(!t){t=true;requestAnimationFrame(set);}},{passive:true});
 h.addEventListener('focusin',()=>{if(window.scrollY>TOP)show(true);});
 if(window.scrollY>TOP)show(true);})();
