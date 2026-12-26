@@ -22,7 +22,7 @@ test.after(() => { for (const w of opened) w.close(); });
 const ITEM = { product: "drop03", fit: "boxy", sleeve: "short", size: "M", qty: 1 };
 
 // Load a page, put a cart in localStorage, then run shop.js (inline scripts first, as the browser does).
-async function open(path, file, items, posts = []) {
+async function open(path, file, items, posts = [], api = { down: false }) {
   const html = readFileSync(resolve(web, file), "utf8").replace(/<script src="[^"]*(bot-check|pay-panel|v9-|norx-overlay)[^"]*"[^>]*><\/script>/g, "").replace(/<script src="[^"]*shop\.js[^"]*"><\/script>/, "");
   const dom = new JSDOM(html, { url: PROD + path, runScripts: "dangerously", virtualConsole: new VirtualConsole(), pretendToBeVisual: true });
   const w = dom.window; opened.push(w);
@@ -30,6 +30,7 @@ async function open(path, file, items, posts = []) {
   w.fetch = async (url, opt) => {
     if (opt && opt.method === "POST") { posts.push(JSON.parse(opt.body)); const o = JSON.parse(opt.body).order;
       return { json: async () => ({ ok: true, id: "T-0001", name: o.name, items: o.items, total: o.expectedTotal, paymentDue: ROUND.paymentDue }) }; }
+    if (api.down) return { json: async () => ({ ok: false, error: "unavailable" }) };
     return { json: async () => JSON.parse(JSON.stringify(CONFIG)) };
   };
   w.HTMLElement.prototype.scrollIntoView = function () {};
@@ -86,4 +87,45 @@ test("shirt page bar: asks to pick a size while nothing is picked, then goes to 
   w.document.querySelector('button[aria-label="เพิ่ม แขนสั้น ไซส์ M"]').click();
   assert.equal(a.textContent, "ไปชำระเงิน"); assert.equal(a.getAttribute("href"), "../cart/");
   assert.equal(w.document.getElementById("mobileCount").textContent, "ตะกร้า 1 ตัว");
+});
+
+// Codex QA round 1 (P2-02, 26 Dec 2026): /__fx?orders=down showed the checkout steps and "ปิดรับพรีออเดอร์" next to the
+// load error. A list that can't be loaded is its own state: no steps, no form, a retry and a way back; the cart stays.
+const visible = (w, el) => !!el && shown(el) && w.getComputedStyle(el).display !== "none";
+for (const [label, items] of [["empty cart", []], ["cart with a shirt", [ITEM]]]) {
+  test("round list down (" + label + "): no checkout steps, a retry and a way back; the saved cart stays; a good retry recovers", async () => {
+    const api = { down: true };
+    const w = await open("/cart/", "cart/index.html", items, [], api);
+    const d = w.document, $ = (id) => d.getElementById(id);
+    assert.ok(d.body.classList.contains("shop-down"));
+    assert.doesNotMatch(d.querySelector("[data-open-badge]").textContent, /ปิดรับ/, "not called closed");
+    assert.match($("availability").textContent, /โหลดข้อมูลรอบพรีออเดอร์ไม่ได้/);
+    if (items.length) assert.match($("availability").textContent, /ยังอยู่ในตะกร้า/);
+    const retry = [...$("availability").querySelectorAll("button")].find((b) => b.textContent === "ลองอีกครั้ง");
+    const back = [...$("availability").querySelectorAll("a")].find((a) => a.textContent === "กลับหน้าร้าน");
+    assert.ok(retry && back, "retry and back to shop");
+    assert.equal(back.getAttribute("href"), "/#shop");
+    assert.equal($("mobileBar").hidden, true, "no checkout bar");
+    assert.equal($("orderFields").disabled, true);
+    assert.deepEqual(JSON.parse(w.localStorage.getItem("norx-cart-v2")).items, items, "saved cart untouched");
+    // the sheet hides the steps and the form while the list is down
+    const css = readFileSync(resolve(web, "assets/editorial/norx-ds.css"), "utf8");
+    assert.match(css, /body\.shop-down #order \.steps,body\.shop-down #orderForm,body\.shop-down #order \.order-layout,body\.shop-down #cartEmpty\{display:none!important\}/);
+    // recovery
+    api.down = false; retry.click();
+    await new Promise((r) => setTimeout(r, 30));
+    assert.equal(d.body.classList.contains("shop-down"), false, "state cleared after a good answer");
+    assert.equal($("availability").hidden, true);
+    if (items.length) { assert.equal($("subtotal").textContent, "490 บาท"); assert.equal($("mobileBar").hidden, false); assert.equal($("orderFields").disabled, false); }
+    else { assert.equal($("cartEmpty").hidden, false, "empty state after recovery"); assert.equal($("mobileBar").hidden, true); }
+  });
+}
+
+test("round list down on a shirt page: retry shown, not 'closed'; the bar stays hidden", async () => {
+  const w = await open("/home-terrain/", "home-terrain/index.html", [], [], { down: true });
+  const d = w.document, $ = (id) => d.getElementById(id);
+  assert.ok(d.body.classList.contains("shop-down"));
+  for (const b of d.querySelectorAll("[data-open-badge]")) assert.doesNotMatch(b.textContent, /ปิดรับ/);
+  assert.ok([...$("availability").querySelectorAll("button")].some((b) => b.textContent === "ลองอีกครั้ง"));
+  assert.equal($("mobileBar").hidden, true);
 });

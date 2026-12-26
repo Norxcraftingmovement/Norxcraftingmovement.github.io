@@ -70,3 +70,12 @@ wording (never "no run"). E/F stale snapshot and recovery: unchanged logic in `e
 - The older inline sheets (home ~53KB, shirt and cart pages) still carry their own colours (#d77145, #191919…) and `!important`
   rules. V1 overrides them from `norx-ds.css`; a clean-up round should fold them into the tokens and delete the dead rules.
 - พ.ศ./ค.ศ.: shop dates use พ.ศ. (2569), run dates use ค.ศ. (2026); the club card date block uses "69" as in the mockup. Needs one decision.
+
+## Round 2 notes (Codex QA, 26 Dec 2026)
+
+- Solid shop buttons turn orange only when they are not `.alt`; outline buttons keep their page's own colours (dark and light shirt themes).
+- Grey text on Paper uses Muted Dark `#524F49` (7.0:1). `#7A756B` (3.81:1) is not used for text.
+- Years: ค.ศ. everywhere on the public site (แมน, 26 Dec 2026). Club date block shows `ธ.ค. 2026`; shop dates use `th-TH-u-ca-gregory`.
+- Shop data that can't be loaded is its own state (`body.shop-down`): no checkout steps or form, a retry and a way back to the shop. It is never shown as "ปิดรับ".
+- Homepage: when NORX has no run and club runs are on, the club strip comes first in the HTML itself (SSR `pairOrderHtml`, browser `pairOrder`), so Tab order matches the screen. No positive tabindex.
+- Below 260px wide (200% zoom) the header only tightens its side spacing so the cart and menu buttons fit; height and look stay.

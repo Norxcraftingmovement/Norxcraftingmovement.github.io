@@ -92,3 +92,78 @@ test("Community: the gallery edge matches the 18px page edge on phones; the next
   assert.match(CSS, /body\[data-ds=community\] \.next-link\{display:inline-flex!important;align-items:center;min-height:var\(--tap\)/);
   assert.match(read("community/index.html"), /<body class="v9-skin" data-ds="community">/);
 });
+
+// ---------- Codex QA round 1 (26 Dec 2026, candidate 596c41a) ----------
+import { renderHome, pairOrderHtml, markUnavailable } from "../src/home-next-run.mjs";
+import { clubsFirst, pairOrder } from "../events/event-view.mjs";
+
+test("P2-01: outline (.alt) buttons keep their own colours; only solid buttons turn orange", () => {
+  const rule = CSS.split("\n").find((l) => l.includes("background:var(--orange);border-color:var(--orange);color:var(--ink)"));
+  assert.ok(rule, "orange solid rule present");
+  for (const sel of rule.slice(0, rule.indexOf("{")).split(",")) {
+    if (/\.btn/.test(sel)) assert.match(sel, /:not\(\.alt\)/, sel.trim());
+  }
+  assert.doesNotMatch(CSS, /\.btn\.alt\{[^}]*color:var\(--ink\)/);
+});
+
+test("P2-02: a round list that can't be loaded is not a closed round", () => {
+  const js = read("shop.js");
+  assert.match(js, /function unavailable\(\)\{document\.body\.classList\.add\('shop-down'\)/);
+  assert.match(js, /\.catch\(err=>\{unavailable\(\);/);
+  assert.doesNotMatch(js, /closed\('โหลดข้อมูลรอบพรีออเดอร์ไม่ได้/, "no 'closed' wording on a load error");
+  assert.match(js, /document\.body\.classList\.remove\('shop-down'\);start\(d\)/, "a retry that loads clears the state");
+  assert.match(CSS, /body\.shop-down #order \.steps,body\.shop-down #orderForm/);
+  for (const p of PAGES) assert.doesNotMatch(read(p), /shop\.js\?v=7/, p + " cache key bumped");
+});
+
+test("P2-03: Community grey text uses Muted Dark (#524F49, 7.0:1 on Paper), not #7A756B (3.81:1)", () => {
+  const css = read("assets/editorial/v9-community.css");
+  assert.doesNotMatch(css, /#7A756B/i);
+  assert.match(css, /\.community \.mono\{color:#524F49\}/);
+});
+
+const HOME = read("index.html");
+const club = (slug, date) => ({ slug, url: "https://www.facebook.com/x", showUntil: date + "T23:59:59+07:00", content: { type: "other", title: "วิ่งเช้า " + slug, organizer: "คลับสมมติ", date, startTime: "06:30", distanceKm: 5, place: "สวนสมมติ", area: "เชียงราย" } });
+const norx = { slug: "norx-run", url: "/events/norx-run/", poster: null, cover: null, startsAt: "2027-01-12T06:30:00+07:00", showUntil: "2027-01-12T23:59:59+07:00",
+  registration: { open: true, full: false, signedUp: 0 }, content: { type: "practice", title: "นัดซ้อมสมมติ", kind: "road", date: "2027-01-12", meetTime: "06:00", startTime: "06:30", distanceKm: 8, place: "จุดนัดสมมติ", area: "เชียงราย", fee: 0, mapUrl: "" } };
+const NOW = Date.parse("2027-01-05T09:00:00+07:00");
+const order = (h) => h.indexOf('<section id="clubs"') < h.indexOf('<section id="next"') ? "clubs" : "next";
+
+test("P3-01: homepage reading order matches the screen in every case (SSR)", () => {
+  assert.equal(order(renderHome(HOME, [club("a", "2027-01-10")], NOW, null)), "clubs", "B: no NORX run, club runs");
+  assert.equal(order(renderHome(HOME, [norx, club("a", "2027-01-10")], NOW, null)), "next", "A: NORX run and club runs");
+  assert.equal(order(renderHome(HOME, [], NOW, null)), "next", "C: nothing");
+  assert.equal(order(markUnavailable(renderHome(HOME, [], NOW, null))), "next", "D: list unreadable");
+  assert.equal(order(renderHome(HOME, [club("a", "2027-01-10")], NOW, "none")), "next", "?show=none");
+  const b = renderHome(HOME, [club("a", "2027-01-10")], NOW, null);
+  assert.equal(pairOrderHtml(b), b, "running it twice changes nothing");
+  assert.doesNotMatch(HOME, /tabindex="[1-9]/, "no positive tabindex");
+});
+
+test("P3-01: the browser helper uses the same rule (stale or unavailable lists keep Next Run first)", () => {
+  assert.equal(clubsFirst("fn sec is-empty", false, true), true);
+  assert.equal(clubsFirst("fn sec is-empty", true, true), false, "data-events mark");
+  assert.equal(clubsFirst("fn sec", false, true), false, "NORX run on");
+  assert.equal(clubsFirst("fn sec is-empty", false, false), false, "no club strip");
+  assert.equal(typeof pairOrder, "function");
+  assert.match(read("events/events-live.mjs"), /\npairOrder\(document\);\n/);
+});
+
+test("P3-02: the shirt bar also stays out of the way while the shirt photo is on screen", () => {
+  assert.match(read("shop.js"), /targets=\[document\.querySelector\('\.hero figure'\),document\.querySelector\('\.hero-actions'\),\$\('order'\)\]/);
+});
+
+test("P3-03: below 260px wide the header buttons fit; height and look stay", () => {
+  const m = CSS.match(/@media \(max-width:259\.98px\)\{([\s\S]*?)\n\}/);
+  assert.ok(m, "narrow header block");
+  assert.doesNotMatch(m[1], /height|min-height|background|backdrop|font-size/, "only spacing changes");
+});
+
+test("one year style: ค.ศ. on the club date block and in the shop's dates (แมน, 26 Dec 2026)", async () => {
+  const { dateParts } = await import("../events/event-view.mjs");
+  assert.deepEqual(dateParts("2026-12-27"), ["อาทิตย์", "27", "ธ.ค. 2026"]);
+  const js = read("shop.js");
+  assert.match(js, /toLocaleDateString\('th-TH-u-ca-gregory'/);
+  assert.doesNotMatch(js, /toLocaleDateString\('th-TH',/);
+  assert.equal(new Date("2026-12-27T16:59:00Z").toLocaleDateString("th-TH-u-ca-gregory", { timeZone: "Asia/Bangkok", day: "numeric", month: "short", year: "numeric" }), "27 ธ.ค. 2026");
+});
