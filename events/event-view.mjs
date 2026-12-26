@@ -134,7 +134,7 @@ export function otherCard(ev, h) {
 
 /* ---------- sharing a club's run (แมน, 26 Dec 2026, mockup "ลิงก์ส่งนัดวิ่งและแชร์นัดคลับ", layout A) ----------
  * A club run has no NORX page (Brand Voice 5). Its share link /events/c/<slug>/ is a small page that chats and Facebook
- * read for the title and the link picture, kept out of Google (noindex, not in the sitemap); a person who opens it goes to
+ * read for the title and the link picture, kept out of Google (robots tag on that page, not in the sitemap); a person who opens it goes to
  * the run's card on the Events page. */
 export const clubShareUrl = (slug) => "/events/c/" + slug + "/";
 export const clubAnchor = (slug) => "/events/#club-" + slug;
