@@ -30,3 +30,7 @@ h.addEventListener('focusin',()=>{if(window.scrollY>TOP)show(true);});
 if(window.scrollY>TOP)show(true);})();
 /* [Claude] load the click counter on every page that uses this header */
 (()=>{if(document.querySelector('script[src^="/assets/track.js"]'))return;const s=document.createElement('script');s.src='/assets/track.js?v=1';s.defer=true;document.head.appendChild(s);})();
+
+/* [Claude] 27 Dec 2026: the cart icon shows its count only when something is in the cart */
+(()=>{const a=document.querySelector('header.hdr a.hb:not(.mbtn)');if(!a)return;const n=a.querySelector('[data-cart-count]');if(!n)return;
+const set=()=>{const v=parseInt(n.textContent,10)||0;a.classList.toggle('is-empty',v<1);};set();new MutationObserver(set).observe(n,{childList:true,characterData:true,subtree:true});})();

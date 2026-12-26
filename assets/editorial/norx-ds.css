@@ -396,3 +396,23 @@ html body.theme-paper .btn,html body.theme-paper .hero-actions .btn,html body.th
 html body .fl #clubs .clubs-list{align-items:stretch}
 html body .fl #clubs .club-card{grid-template-rows:1fr auto}
 html body .fl #clubs .cc-cta{align-self:end}
+
+/* ---------- V1.2 square system + icon top bar (27 Dec 2026, แมน chose "เหลี่ยมดีกว่า" and menu "แบบ C ไอคอนขวา") ----------
+   Every corner is square. Only true circles stay round: social icons, numbered step dots, + and - quantity buttons, radio choices. */
+html body *:not(.fsoc a):not(.ds-n):not(.qty-btn):not(input[type=radio]):not(input[type=checkbox]){border-radius:0!important}
+/* labels you cannot press: flat fill, no outline, so they never look like a square button */
+html body :is(.run-facts li,.fl .cd-unit,p.ev-status){border:0!important;background:#E3DED3!important;color:#161512!important}
+/* top bar: logo left; on the right a bag icon with a count (only when something is in the cart) and, on phones, a menu icon.
+   The words stay in the page for screen readers and when icons cannot load. Bar height is unchanged. */
+html body .hdr a.hb:not(.mbtn),html body .hdr .mbtn{position:relative;width:44px;min-width:44px;height:44px;min-height:44px;padding:0!important;border:0!important;background:transparent!important;justify-content:center;font-size:0!important;line-height:0!important}
+html body .hdr a.hb:not(.mbtn)::before,html body .hdr .mbtn::before{content:"";display:block;width:24px;height:24px;background:currentColor;
+  -webkit-mask:var(--ic) center/24px 24px no-repeat;mask:var(--ic) center/24px 24px no-repeat}
+html body .hdr a.hb:not(.mbtn){--ic:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8'%3E%3Cpath d='M5 8h14l-1 12H6z'/%3E%3Cpath d='M9 8V6a3 3 0 0 1 6 0v2'/%3E%3C/svg%3E")}
+html body .hdr .mbtn{--ic:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8'%3E%3Cpath d='M4 7h16M4 12h16M4 17h16'/%3E%3C/svg%3E")}
+html body .hdr a.hb .cc{position:absolute;top:5px;right:2px;margin:0!important;font-size:0}
+html body .hdr a.hb .cc [data-cart-count]{display:block;min-width:18px;height:18px;padding:0 4px;background:#EB7947;color:#161512;font:700 11px/18px Arimo,Arial,sans-serif;text-align:center}
+html body .hdr a.hb.is-empty .cc{display:none}
+html body .hdr .hb:hover{background:rgba(238,234,225,.14)!important}
+html body .hdr .hb:active{background:rgba(238,234,225,.28)!important}
+html body .hdr .hr{gap:2px!important}
+html body .hdr.hfx.hfx-solid .hb{border:0!important}

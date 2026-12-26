@@ -106,3 +106,8 @@ Runimate's share cards; no code, pictures or layouts were copied.
 - Top bar: hides after about 24px of scrolling down. Like Facebook, it comes back only on a quick flick up (faster than about 1.5px per ms, over at least 48px), never on a slow scroll up; at the top of the page it is always there. It comes back already black (no fade over the page) and ignores the bounce at either end of the page on iPhone.
 - Home sections are numbered in page order: (01) Local Run Clubs, (02) Preorder, (03) Field Notes.
 - Club cards side by side (desktop): their buttons line up at the bottom of the row.
+
+### V1.2 square system + icon top bar (27 Dec 2026, แมน chose "เหลี่ยมดีกว่า" and menu "แบบ C ไอคอนขวา")
+- Every corner is square: buttons, cards, photos, panels, fields. Only true circles stay round: social icons, numbered step dots, + and - quantity buttons, radio choices. This replaces the pill rule of V1.1.
+- Labels you cannot press (run tags like 17K, "ปิดลงชื่อแล้ว" on Events, home countdown cells) are a flat stone fill with no outline, so they never read as a square button.
+- Top bar: logo left; right side is a bag icon with an orange count (shown only when the cart has something) and, on phones, a three-line menu icon. Desktop keeps its text links. The words "ตะกร้า" and "เมนู" stay in the page for screen readers; tap area 44px; bar height unchanged.
