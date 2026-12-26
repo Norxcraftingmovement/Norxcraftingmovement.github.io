@@ -24,17 +24,20 @@ for (const w of [320, 390]) {
   await fetch(B + "/__fx?set=clubs");
   // ---------- home ----------
   let p = await page(w, "/");
-  R(await vis(p, "#clubs .club-card .cc-cta"), `home@${w} first club card and its button in the first screen`);
+  // H3 (26 Dec 2026): the hero's Next Run line and its button are what the first screen offers now.
+  R(await vis(p, ".fh3 .h3-go"), `home@${w} Next Run button in the first screen`);
   R((await hit(p, "#clubs .club-card")) === "ok", `home@${w} club card tappable`);
-  R((await p.textContent("#clubs .clubs-all")).trim() === "ดูทั้ง 2 นัด", `home@${w} count link says 2`);
+  R((await p.textContent("#clubs .clubs-n")).trim() === "2 นัด", `home@${w} heading says 2 นัด`);
   R(!(await p.textContent("#clubs")).includes("จัดโดย"), `home@${w} no "จัดโดย"`);
   await p.click("#clubs .club-card"); await p.waitForURL(/\/events\/#club-fx-club-doitha/); R(true, `home@${w} tap card opens the run on Events`);
   await p.waitForTimeout(800); R(await p.evaluate(() => { const e = document.getElementById("club-fx-club-doitha"); return !!e && e.getBoundingClientRect().top < innerHeight; }), `events@${w} lands on the club card`);
   await p.goto(B + "/"); await p.waitForTimeout(600);
   await p.click("#clubs .clubs-all"); await p.waitForURL(/\/events\/#others/); R(true, `home@${w} count link opens Run Clubs`);
   await p.goto(B + "/"); await p.waitForTimeout(600);
-  for (const t of ["Shop", "Events", "Community", "About"]) R((await hit(p, `.fh .jump a:nth-child(${["Shop", "Events", "Community", "About"].indexOf(t) + 1})`)) === "ok", `home@${w} shortcut ${t} tappable`);
-  R(await p.evaluate(() => [...document.querySelectorAll(".fh .jump a")].every((a) => a.getBoundingClientRect().height >= 44)), `home@${w} shortcuts ≥44px tall`);
+  for (const t of ["Shop", "Events", "Community", "About"]) R((await hit(p, `.fh3 .jump a:nth-child(${["Shop", "Events", "Community", "About"].indexOf(t) + 1})`)) === "ok", `home@${w} shortcut ${t} tappable`);
+  R(await p.evaluate(() => [...document.querySelectorAll(".fh3 .jump a")].every((a) => a.getBoundingClientRect().height >= 44)), `home@${w} shortcuts ≥44px tall`);
+  // the top bar hides while scrolling down (26 Dec 2026, "H3 + แถบดำ"); scrolling up brings it back, as a person would
+  await p.mouse.wheel(0, -300); await p.waitForTimeout(400);
   await p.click(".mbtn"); await p.waitForTimeout(300); const open = await p.isVisible("#norx-menu");
   await p.keyboard.press("Escape"); await p.waitForTimeout(300);
   R(open && !(await p.isVisible("#norx-menu")) && (await p.evaluate(() => document.activeElement.classList.contains("mbtn"))), `home@${w} menu opens, Esc closes and returns focus`);

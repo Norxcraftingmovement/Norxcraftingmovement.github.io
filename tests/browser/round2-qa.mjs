@@ -67,7 +67,7 @@ await fetch(B + "/__fx?orders=open");
 for (const [fx, want] of [["clubs", "clubs"], ["norx", "next"]]) {
   await fetch(B + "/__fx?set=" + fx);
   const p = await page(390, "/");
-  await p.focus('.fh .jump a[href="/story/"]'); await p.keyboard.press("Tab");
+  await p.focus('.fh3 .jump a[href="/story/"]'); await p.keyboard.press("Tab");
   const got = await p.evaluate(() => { const a = document.activeElement; const s = a && a.closest("section"); return (s ? s.id : "?") + " " + (a.textContent || "").trim().slice(0, 30) + " y" + Math.round(a.getBoundingClientRect().top + scrollY); });
   const domFirst = await p.evaluate(() => document.getElementById("next").compareDocumentPosition(document.getElementById("clubs")) & 2 ? "clubs" : "next");
   R(got.startsWith(want + " ") && domFirst === want, `P3-01 home [${fx}] Tab after About goes to ${want} first`, got);

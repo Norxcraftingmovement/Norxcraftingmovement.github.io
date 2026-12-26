@@ -79,3 +79,22 @@ wording (never "no run"). E/F stale snapshot and recovery: unchanged logic in `e
 - Shop data that can't be loaded is its own state (`body.shop-down`): no checkout steps or form, a retry and a way back to the shop. It is never shown as "ปิดรับ".
 - Homepage: when NORX has no run and club runs are on, the club strip comes first in the HTML itself (SSR `pairOrderHtml`, browser `pairOrder`), so Tab order matches the screen. No positive tabindex.
 - Below 260px wide (200% zoom) the header only tightens its side spacing so the cart and menu buttons fit; height and look stay.
+
+## V1.1: C2 + H3 + top bar (26 Dec 2026)
+
+แมน liked C2 ("สวยเลย") and then chose "H3 + แถบดำ" in the canvas "NORX × แนวคิดจาก Runimate". Ideas only were borrowed from
+Runimate's share cards; no code, pictures or layouts were copied.
+
+- **Section header line** (`.ds-folio`): `(01)  LOCAL RUN CLUBS ........ NORX · 2026` in Cousine with a 1.5px ink rule. The year
+  follows Thailand's calendar. Used on the homepage for Local Run Clubs (01), Field Notes (02) and Preorder (03).
+  `.ds-folio.is-dark` is the paper version on a photo.
+- **One phrase in orange** (`.ac`): orange-text `#A6461F` on Paper; the bright `#EB7947` only on the dark hero photo.
+- **A number always says what it counts.** Club cards show "ระยะ 6 กม." and "เริ่ม 06:30 น."; Field Notes cards show the date
+  and the distance (or the climb, or where it was); the Local Run Clubs heading carries the count ("นัดวิ่ง 2 นัดจากคลับในเชียงราย").
+  Big numbers use **Anton** (`--font-num`, OFL, `assets/fonts/Anton-latin.woff2`, Latin only); units and labels stay in Noto Sans Thai.
+- **Hero H3**: the logo stays in the top bar only. The photo is in colour (same photo look as the rest of the site), with the
+  line "Find your pace, find your people." and a Next Run line + button "ดูนัดวิ่ง" taken from what the page shows (NORX's run first,
+  then the nearest club run); with no run the line is hidden. Big NORX lettering was removed from the hero.
+- **Top bar**: at the top of a page it looks the way that page draws it; it hides while scrolling down and comes back as a
+  solid black bar (`#161512`, white logo and links) when scrolling up. It stays while the menu is open or a link in it has keyboard
+  focus. Same height everywhere. No glass or blur any more. Reduced motion: no slide.

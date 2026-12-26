@@ -1,13 +1,19 @@
-/* [Claude] v9 header: blends into the page at the top, fades into a solid bar as soon as you scroll, and stays on top */
+/* [Claude] v9 header, 26 Dec 2026 (แมน chose "H3 + แถบดำ"): at the top of a page the bar looks the way that page draws it
+ * (see-through over the photo on the homepage). Scrolling down hides it so the page gets the whole screen; scrolling up
+ * brings it back as a solid black bar. The bar never changes height ("ไม่เอาเตี้ยลง เอาฟิกขนาดเลย", 12 Dec 2026). */
 html.hfx-on{scroll-padding-top:var(--hdr-h,72px)}
-html body .hdr.hfx{position:fixed!important;top:0;left:0;right:0;z-index:40}
-html body .hdr.hfx::before{content:"";position:absolute;inset:0 0 -26px 0;z-index:-1;pointer-events:none;
-  background:var(--hsolid,#161512);background:color-mix(in srgb,var(--hsolid,#161512) 38%,transparent);
-  -webkit-backdrop-filter:saturate(1.6) blur(22px);backdrop-filter:saturate(1.6) blur(22px);
-  -webkit-mask-image:linear-gradient(to bottom,#000 0,#000 calc(100% - 44px),rgba(0,0,0,.55) calc(100% - 22px),transparent 100%);mask-image:linear-gradient(to bottom,#000 0,#000 calc(100% - 44px),rgba(0,0,0,.55) calc(100% - 22px),transparent 100%);
-  opacity:var(--hp,0);transition:opacity .12s linear}
-html body .hdr.hfx .in{transition:padding .3s ease}
-html body .hdr.hfx{background:none!important}
-html body .hdr.hfx::after{content:"";position:absolute;inset:0;z-index:-2;pointer-events:none;background-color:var(--hbgc,transparent);background-image:var(--hbgi,none);opacity:calc(1 - var(--hp,0));transition:opacity .12s linear}
+html body .hdr.hfx{position:fixed!important;top:0;left:0;right:0;z-index:40;background:none!important;transition:transform .28s cubic-bezier(.2,.7,.2,1)}
+html body .hdr.hfx.hfx-hide{transform:translateY(-100%)}
+/* the page's own look at the top */
+html body .hdr.hfx::after{content:"";position:absolute;inset:0;z-index:-2;pointer-events:none;background-color:var(--hbgc,transparent);background-image:var(--hbgi,none);transition:opacity .2s linear}
+/* the solid black bar after scrolling up */
+html body .hdr.hfx::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:#161512;opacity:0;transition:opacity .2s linear}
+html body .hdr.hfx.hfx-solid::before{opacity:1}
+html body .hdr.hfx.hfx-solid::after{opacity:0}
+html body .hdr.hfx.hfx-solid .hnav a{color:#EEEAE1!important}
+html body .hdr.hfx.hfx-solid .hb{color:#EEEAE1!important;border-color:#EEEAE1!important;background:transparent!important}
+html body .hdr.hfx.hfx-solid .hb:hover{background:rgba(238,234,225,.14)!important}
+html body .hdr.hfx.hfx-solid .hb:active{background:rgba(238,234,225,.28)!important}
+html body .hdr.hfx.hfx-solid a:focus-visible,html body .hdr.hfx.hfx-solid button:focus-visible{outline-color:#EEEAE1!important}
 .hdr-space{display:block;height:var(--hdr-h,0px)}
-@media (prefers-reduced-motion:reduce){html body .hdr.hfx::before,html body .hdr.hfx::after{transition:none}}
+@media (prefers-reduced-motion:reduce){html body .hdr.hfx,html body .hdr.hfx::before,html body .hdr.hfx::after{transition:none}}

@@ -193,20 +193,31 @@ export function dateParts(d) {
   return [DAYS[new Date(Date.UTC(y, m - 1, day)).getUTCDay()], String(day), shortMonths[m - 1] + " " + y];
 }
 export const CLUB_CTA = "ดูรายละเอียดนัดนี้";
-/** Link text beside the "Local Run Clubs" heading on the homepage: how many club runs the Events page has. */
-export const clubsAllText = (n) => (n > 1 ? "ดูทั้ง " + n + " นัด" : "ดูนัดวิ่งทั้งหมด");
+/** Link text beside the "Local Run Clubs" heading on the homepage. The count now stands in the heading itself
+ *  ("นัดวิ่ง 3 นัดจากคลับในเชียงราย", C2, 26 Dec 2026), so the link reads the same whatever the number. */
+export const clubsAllText = () => "ดูนัดวิ่งทั้งหมด";
+/** The heading's number: "3 นัด" (C2: a number always stands with what it counts). */
+export const clubsCountText = (n) => (n > 0 ? n + " นัด" : "");
+// [Claude] 26 Dec 2026, C2 (แมน "สวยเลย", then "H3 + แถบดำ"): the date stands big on the left with a line beside it, then two
+// numbers that each say what they are ("ระยะ 6 กม." and "เริ่ม 06:30 น."), the run's name, and the club with the area in orange.
+// A number never stands alone. The whole card is one link; its last line looks like the black button. data-when gives the
+// homepage hero its "Next Run" line (day, date, start, distance, area) from the same facts.
 export function clubCard(ev, h) {
   const c = ev.content, parts = dateParts(c.date);
-  const line = [otherTime(c), c.distanceKm ? c.distanceKm + " กม." : "", c.area || c.place || ""].filter(Boolean).join(" · ");
+  const area = c.area || c.place || "";
   const poster = typeof ev.poster === "string" && /^\/media\/events\/e\/[a-z0-9-]+\/poster$/.test(ev.poster) ? ev.poster : null;
-  const date = parts ? h("span", { class: "cc-date ds-date" }, h("span", { class: "dow" }, parts[0]), h("span", { class: "num ds-date-num" }, parts[1]), h("span", { class: "mon" }, parts[2]),
-    poster ? h("img", { class: "club-thumb", src: poster, alt: "", width: "56", height: "70", loading: "lazy", decoding: "async" }) : null)
-    : h("span", { class: "cc-date ds-date" }, poster ? h("img", { class: "club-thumb", src: poster, alt: "", width: "56", height: "70", loading: "lazy", decoding: "async" }) : null);
-  return h("a", { class: "club-card" + (poster ? " has-poster" : ""), href: clubAnchor(ev.slug), "data-slug": ev.slug, "data-until": ev.showUntil },
+  const thumb = poster ? h("img", { class: "club-thumb", src: poster, alt: "", width: "56", height: "70", loading: "lazy", decoding: "async" }) : null;
+  const date = parts ? h("span", { class: "cc-date ds-date" }, h("span", { class: "dow" }, parts[0]), h("span", { class: "num ds-date-num" }, parts[1]), h("span", { class: "mon" }, parts[2]), thumb)
+    : h("span", { class: "cc-date ds-date" }, thumb);
+  const stat = (label, num, unit) => h("span", { class: "cc-stat" }, h("span", { class: "l" }, label), h("span", { class: "v" }, h("span", { class: "n" }, num), h("span", { class: "u" }, unit)));
+  const stats = [c.distanceKm ? stat("ระยะ", String(c.distanceKm), "กม.") : null, c.startTime ? stat("เริ่ม", c.startTime, "น.") : null].filter(Boolean);
+  const when = [parts ? parts[0] + " " + parts[1] + " " + parts[2].split(" ")[0] : "", c.startTime ? c.startTime + " น." : "", c.distanceKm ? c.distanceKm + " กม." : "", area].filter(Boolean).join(" · ");
+  const who = c.organizer || area ? h("span", { class: "club-name" }, c.organizer || "", c.organizer && area ? " · " : "", area ? h("span", { class: "cc-area" }, area) : null) : null;
+  return h("a", { class: "club-card" + (poster ? " has-poster" : ""), href: clubAnchor(ev.slug), "data-slug": ev.slug, "data-until": ev.showUntil, "data-when": when || null },
     date,
     h("span", { class: "cc-body" },
-      line ? h("span", { class: "club-when" }, line) : null,
+      stats.length ? h("span", { class: "cc-stats" }, ...stats) : null,
       h("h3", {}, c.title),
-      c.organizer ? h("span", { class: "club-name" }, c.organizer) : null),
+      who),
     h("span", { class: "cc-cta ds-btn is-block" }, CLUB_CTA));
 }
