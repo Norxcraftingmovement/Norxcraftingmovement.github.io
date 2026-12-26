@@ -42,6 +42,7 @@ Move the existing public website to Cloudflare without disrupting apparel preord
 - 2026-11-26 ~16:10 — Owner set Production branch to `feature/cloudflare-migration`. This commit triggers the first build from that branch.
 - 2026-11-26 16:13 — Build `4d0f301a` READY on workers.dev. QA: all pages byte-identical to GitHub Pages; Home Terrain lookbook FAILED (fetched `/drop03/lookbook.html` from the separate `drop03` repo, not in this build).
 - Fix (owner-approved: most reliable option): lookbook copied byte-for-byte into `home-terrain/lookbook.html` and the page now loads `lookbook.html` relative to `/home-terrain/`. Works on both GitHub Pages (after merge) and Cloudflare; no dependency on the `drop03` repo.
+- 2026-12-26 — Git integration of `norx-crafting-movement` was found disconnected (Settings > Builds showed "Connect"; last build 03:41 UTC for 46fd75c, none for the #114 merge 24227fe). Owner reconnected it at ~12:45 ICT with the settings above (repo, branch `feature/cloudflare-migration`, path `/`, build `node scripts/build-cloudflare.mjs`, deploy `npx wrangler deploy`, preview builds on, API token norx-workers-build). This docs-only commit starts the first build after reconnecting. Cause of the disconnect unknown.
 
 ## Official references
 - https://developers.cloudflare.com/workers/static-assets/
