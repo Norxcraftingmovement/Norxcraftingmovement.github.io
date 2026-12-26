@@ -236,7 +236,9 @@ document.addEventListener("click", (e) => {
   e.preventDefault(); openSend();
 });
 if (new URLSearchParams(location.search).get("send") === "1") {
-  history.replaceState(null, "", location.pathname + location.hash);
+  // Drop only "send": a preview's ?botcheck= must still be there when the form loads (26 Dec 2026).
+  const q = new URLSearchParams(location.search); q.delete("send");
+  history.replaceState(null, "", location.pathname + (q.size ? "?" + q : "") + location.hash);
   openSend();
 }
 
