@@ -17,6 +17,7 @@ import { OTHERS_DEMO, wantsOthersDemo } from "./others-demo.mjs";
 const PROD = "https://norxcraftingmovement.com";
 const json = (b, s = 200, extra = {}) => Response.json(b, { status: s, headers: { "Cache-Control": "no-store", ...extra } });
 const noTable = (e) => /no such table/i.test(String(e?.message));
+const unavailable = () => json({ error: "UNAVAILABLE" }, 503, { "Retry-After": "60" });
 const LIST = /^\/api\/events\/list$/, ONE = /^\/api\/events\/e\/([a-z0-9-]{3,60})$/, REG = /^\/api\/events\/e\/([a-z0-9-]{3,60})\/registration$/;
 const PLACES_API = /^\/api\/events\/places$/;
 const PHOTO = /^\/media\/events\/e\/([a-z0-9-]{3,60})\/p\/([a-f0-9]{32})$/;
@@ -51,17 +52,22 @@ export async function eventPublicFetch(request, env, now = Date.now()) {
   let m;
   if (LIST.test(p)) {
     if (request.method !== "GET" && request.method !== "HEAD") return json({ error: "METHOD" }, 405);
+    // Data Contract P0-02 (Phase 3 handover, 23 Dec 2026): only a database that answered may say "no runs" (200 with an
+    // empty list). No binding, no table or any other read error answers 503, so no page takes it for an empty calendar.
+    if (!env.EVENTS_DB) return unavailable();
     try {
-      const events = env.EVENTS_DB ? await cat.publicList(env.EVENTS_DB, now) : [];
+      const events = await cat.publicList(env.EVENTS_DB, now);
       if (wantsOthersDemo(url)) events.push(OTHERS_DEMO);
       return json({ events }, 200, { "Cache-Control": "public, max-age=60" });
     }
-    catch (e) { return noTable(e) ? json({ events: [] }) : json({ events: [], error: "UNAVAILABLE" }, 503); }
+    catch { return unavailable(); }
   }
   if ((m = ONE.exec(p))) {
     if (request.method !== "GET" && request.method !== "HEAD") return json({ error: "METHOD" }, 405);
-    try { const ev = env.EVENTS_DB && (await cat.publicGet(env.EVENTS_DB, m[1], now)); return ev ? json({ event: strip(ev) }) : json({ error: "NOT_FOUND" }, 404); }
-    catch (e) { return noTable(e) ? json({ error: "NOT_FOUND" }, 404) : json({ error: "UNAVAILABLE" }, 503); }
+    // Same contract for one event: 404 only when the database answered that it has no such published event.
+    if (!env.EVENTS_DB) return unavailable();
+    try { const ev = await cat.publicGet(env.EVENTS_DB, m[1], now); return ev ? json({ event: strip(ev) }) : json({ error: "NOT_FOUND" }, 404); }
+    catch { return unavailable(); }
   }
   if (PLACES_API.test(p)) {
     if (request.method !== "GET" && request.method !== "HEAD") return json({ error: "METHOD" }, 405);

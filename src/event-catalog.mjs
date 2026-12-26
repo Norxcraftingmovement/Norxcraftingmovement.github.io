@@ -323,10 +323,18 @@ const publicView = (r, now) => {
 };
 const withoutAfter = (c) => { if (!c || !("after" in c)) return c; const { after, ...rest } = c; return rest; };
 const PUBLIC_SQL = `SELECT e.*,(SELECT COUNT(*) FROM event_registrations r WHERE r.event_id=e.id) AS registrations FROM events e WHERE e.status='published'`;
-/** Published events whose day has not ended yet, soonest first. */
+/** Published events whose day has not ended yet, soonest first (Thai time), at most LIST_MAX.
+ *  Data Contract P0-01 (Phase 3 handover, 23 Dec 2026): the cap comes after ended events are taken out, so 50 or more
+ *  past meetups can never hide an upcoming one. The SQL only skips rows that started more than two days before today
+ *  (a run's day ends at 23:59 Thai time on its start date, see showUntil); showUntil stays the rule for what is upcoming. */
+export const LIST_MAX = 50;
+const ictDay = (t) => new Date(t + 7 * 3600e3).toISOString().slice(0, 10);
 export async function publicList(db, now = Date.now()) {
-  const { results } = await db.prepare(PUBLIC_SQL + " ORDER BY e.starts_at, e.id LIMIT 50").all();
-  return results.map(parse).filter((r) => Date.parse(showUntil(r.content)) > now).map((r) => publicView(r, now));
+  const { results } = await db.prepare(PUBLIC_SQL + " AND e.starts_at >= ?1 ORDER BY e.starts_at, e.id")
+    .bind(ictDay(now - 2 * 86400e3)).all();
+  const at = (r) => { const t = Date.parse(r.starts_at); return Number.isFinite(t) ? t : Infinity; };
+  return results.map(parse).filter((r) => Date.parse(showUntil(r.content)) > now)
+    .sort((a, b) => at(a) - at(b) || a.id - b.id).slice(0, LIST_MAX).map((r) => publicView(r, now));
 }
 /** "กิจกรรมที่ผ่านมา" on the Events page (แมน picked layout A, 22 Dec 2026): published NORX meetups whose day has ended,
  *  same rule as isPast, newest first, at most 50. Only what the list shows: no sign-up count, no contact links.

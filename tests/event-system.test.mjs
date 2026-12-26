@@ -40,9 +40,12 @@ const post = (env, base, slug, body) => req(env, base + "/api/events/e/" + slug 
 // The worker uses Date.now(); freeze it for these tests.
 const realNow = Date.now; test.before(() => { Date.now = () => NOW; }); test.after(() => { Date.now = realNow; });
 
-test("before migration 0006 the live site looks exactly as today", async () => {
+// Data Contract P0-02 (Phase 3 handover, 23 Dec 2026): without the events table the run list is unknown, not empty, so the
+// API answers 503 (it used to answer 200 with an empty list). Static pages still go out as they are.
+test("before migration 0006: the run list answers unavailable, static pages as today", async () => {
   const { env } = setup({ core: false });
-  assert.deepEqual(await (await req(env, PROD + "/api/events/list")).json(), { events: [] });
+  const list = await req(env, PROD + "/api/events/list");
+  assert.equal(list.status, 503); assert.deepEqual(await list.json(), { error: "UNAVAILABLE" });
   assert.equal((await req(env, PROD + "/events/trail-x/")).status, 404);
   assert.equal(await (await req(env, PROD + "/events/move-kids-2026/")).text(), "static page");
 });

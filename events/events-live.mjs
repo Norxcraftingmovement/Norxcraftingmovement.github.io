@@ -2,7 +2,7 @@
 // Hand-written cards stay as they are; events from the back office are added in front of them, soonest first.
 // The Worker (src/home-next-run.mjs) writes the same content into the first HTML; this script refreshes it.
 // If the list can't be read, the page stays as the first HTML. A good answer with no NORX run shows the "no next run" box.
-import { longDate, practice, cta, homeRows, safeUrl, card as cardWith, homeWinner, titleFit, isOther, otherCard, clubCard, CLUBS_SHOWN } from "./event-view.mjs";
+import { longDate, practice, cta, homeRows, safeUrl, card as cardWith, homeWinner, titleFit, isOther, otherCard, clubCard, CLUBS_SHOWN, NONE_TEXT, UNAVAILABLE_TEXT, STALE_TEXT, OTHERS_NONE_TEXT } from "./event-view.mjs";
 const h = (tag, attrs = {}, ...kids) => { const n = document.createElement(tag); for (const [k, v] of Object.entries(attrs)) if (v !== undefined && v !== null && v !== false) n.setAttribute(k, v); n.append(...kids.filter((k) => k !== null && k !== undefined && k !== "")); return n; };
 const show = new URLSearchParams(location.search).get("show");
 const API = (document.documentElement.dataset.eventsApi || "/api/events/list") + (new URLSearchParams(location.search).get("demo") === "others" ? "?demo=others" : "");
@@ -117,12 +117,59 @@ if (pastMore) pastMore.addEventListener("click", () => {
   if (link) link.focus({ preventScroll: true });
 });
 
+// Data Contract P0-02 (Phase 3 handover and stale-snapshot follow-up, 23 Dec 2026). Homepage #next and Events #upcoming
+// share one rule: only a good answer from the run list may say "no next run" or pass for the current list.
+// - A good answer (200 with a list) clears every mark below and puts the normal wording back (answered).
+// - A failed refresh (a 503, a network error, a 200 without a usable list) keeps what the page shows but never as current:
+//   an empty section says the list could not be loaded; runs still on the page get a visible note above them (refreshFailed).
+const STALE_STYLE = "margin:0 0 16px;padding:10px 14px;background:#EEEAE1;color:#161512;font-size:15px;line-height:1.5;border-radius:6px";
+function answered() {
+  for (const sec of document.querySelectorAll("[data-events]")) {
+    sec.removeAttribute("data-events");
+    for (const p of sec.querySelectorAll(".fn-none-t, .ev-none > p")) if (p.textContent.trim() === UNAVAILABLE_TEXT) p.textContent = NONE_TEXT;
+    for (const p of sec.querySelectorAll(".others-none")) if (p.textContent.trim() === UNAVAILABLE_TEXT) p.textContent = OTHERS_NONE_TEXT;
+    for (const note of sec.querySelectorAll(".ev-stale")) note.remove();
+  }
+}
+function unavailable(sec, sel, none = NONE_TEXT) {
+  sec.setAttribute("data-events", "unavailable");
+  for (const p of sec.querySelectorAll(sel)) if (p.textContent.trim() === none) p.textContent = UNAVAILABLE_TEXT;
+}
+function stale(sec, at, place) {
+  if (sec.getAttribute("data-events") !== "unavailable") sec.setAttribute("data-events", "stale");
+  if (sec.querySelector(".ev-stale")) return;
+  const note = h("p", { class: "ev-stale", role: "status", style: STALE_STYLE }, STALE_TEXT);
+  if (at && place === "before") at.before(note); else (at || sec).prepend(note);
+}
+function refreshFailed() {
+  const n = document.getElementById("next");
+  if (n) { if (n.classList.contains("is-empty")) unavailable(n, ".fn-none-t"); else stale(n, n.querySelector(".info"), "prepend"); }
+  const up = document.getElementById("upcoming");
+  if (up) {
+    const first = [...up.querySelectorAll(".event.next")].find((c) => !c.hidden);
+    if (first) stale(up, first, "before"); else unavailable(up, ".ev-none > p");
+  }
+  // Run Clubs (25 Dec 2026): club cards still on the page get the same note; with none, the "no club runs" line says the
+  // list could not be loaded. The homepage strip only shows with cards, so it only ever gets the note.
+  const others = document.getElementById("others");
+  if (others) {
+    const list = others.querySelector(".others-list");
+    if (list && list.children.length) stale(others, list, "before"); else unavailable(others, ".others-none", OTHERS_NONE_TEXT);
+  }
+  const clubs = document.getElementById("clubs");
+  if (clubs && !clubs.hidden) { const list = clubs.querySelector(".clubs-list"); if (list && list.children.length) stale(clubs, list, "before"); }
+}
+
 if (show !== "none") {
   try {
     const r = await fetch(API, { cache: "no-store" });
     // A failed refresh (e.g. a 503) keeps what the Worker already wrote; only a good answer may clear cards (Codex review on #97).
     if (!r.ok) throw new Error("events list " + r.status);
-    const { events = [] } = await r.json();
+    // A 200 without a usable list is not an empty calendar either.
+    const data = await r.json();
+    if (!data || !Array.isArray(data.events)) throw new Error("events list unusable");
+    const events = data.events;
+    answered();
     const all = events.filter((e) => Date.parse(e.showUntil) > Date.now());
     othersPage(all.filter(isOther));
     clubsStrip(all.filter(isOther));
@@ -134,5 +181,5 @@ if (show !== "none") {
     const win = n && homeWinner(list, Date.parse(n.dataset.until || ""), n.classList.contains("is-empty"), Date.now());
     if (win) homepage(win);
     else if (n && n.dataset.slug && !list.some((e) => e.slug === n.dataset.slug)) { if (list.length) homepage(list[0]); else homeGone(n); }
-  } catch { /* keep the static page */ }
+  } catch { refreshFailed(); /* keep what the page shows, marked as not current */ }
 }
