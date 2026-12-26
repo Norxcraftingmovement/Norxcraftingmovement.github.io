@@ -102,7 +102,7 @@ test("Community card: a link back to the meetup's own page, only for a NORX page
   assert.ok(!communityCard(base).includes("ดูรายละเอียด"));
 });
 
-test("Past Runs: no poster uses the first story photo, only while the card is on Community", async () => {
+test("Past Runs: the first story photo comes first, only while the card is on Community", async () => {
   const t = setup();
   const ev = await make(t, "no-poster");
   clock = AFTER;
@@ -118,5 +118,8 @@ test("Past Runs: no poster uses the first story photo, only while the card is on
   await cat.adminSetAfter(t.db, "a", ev.id, { story: "เรื่องเล่าสมมติ", shown: true }, AFTER);
   await cat.adminSetPoster(t.db, "a", ev.id, "poster-key", AFTER);
   [row] = await cat.publicPast(t.db, AFTER);
-  assert.equal(row.picture, "/media/events/e/no-poster/poster", "a poster still wins");
+  assert.equal(row.picture, "/media/events/e/no-poster/p/" + pid(1), "the photo from that day wins over the poster");
+  await cat.adminSetAfter(t.db, "a", ev.id, { story: "เรื่องเล่าสมมติ", shown: false }, AFTER);
+  [row] = await cat.publicPast(t.db, AFTER);
+  assert.equal(row.picture, "/media/events/e/no-poster/poster", "card hidden again: the poster");
 });

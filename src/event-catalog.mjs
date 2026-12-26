@@ -125,7 +125,10 @@ const httpsUrl = (v, max, label, required = false) => {
 function cleanOther(raw, c) {
   c.title = line(raw.title, 120, "ชื่อนัด", true);
   c.organizer = line(raw.organizer, 80, "ชื่อคลับ", true);
-  c.sourceUrl = httpsUrl(raw.sourceUrl, 500, "ลิงก์โพสต์ของคลับ", true);
+  // Where the facts come from (แมน approved the mockup 26 Dec 2026, "โอเคเลย"): "post" = the club's post, linked as before;
+  // "chat" = a run shared in a group chat, with no post to link. The card then says the details came through NORX.
+  c.source = raw.source === "chat" ? "chat" : "post";
+  c.sourceUrl = httpsUrl(raw.sourceUrl, 500, "ลิงก์โพสต์ของคลับ", c.source === "post");
   c.organizerUrl = httpsUrl(raw.organizerUrl, 500, "ลิงก์เพจของคลับ");
   c.kind = raw.kind === undefined || raw.kind === null ? "" : raw.kind;
   if (c.kind && !(c.kind in KINDS)) bad("ทางเลือกได้: ถนน เทรล หรือ ไม่ระบุ");
@@ -198,6 +201,8 @@ export async function adminUpdate(db, actor, id, body, now = Date.now()) {
   const content = stampChecked(cleanContent(body?.content), now), capacity = isOther(content) ? null : cleanCapacity(body?.capacity);
   // Photos, story and links after the meetup are saved from their own section (adminSetAfter); the main form keeps them.
   if (cur.content?.after) content.after = cur.content.after;
+  // A run sent in from the public form keeps who sent it and how to reach them (admin only; never public).
+  if (cur.content?.submission) content.submission = cur.content.submission;
   let slug = cur.slug;
   if (body?.slug !== undefined && body.slug !== cur.slug) {
     if (cur.status !== "draft" || cur.registrations) bad("เปลี่ยนชื่อลิงก์ได้เฉพาะตอนเป็นฉบับร่างและยังไม่มีคนสมัคร");
@@ -315,13 +320,15 @@ const publicView = (r, now) => {
   const c = r.content, full = r.capacity !== null && r.registrations >= r.capacity, past = isPast(c, now);
   const other = isOther(c);
   const open = !other && r.status === "published" && r.registration_open === 1 && !full && !past && Date.parse(closesAt(c)) > now;
-  return { slug: r.slug, url: other ? c.sourceUrl : "/events/" + r.slug + "/", poster: r.poster_key ? "/media/events/e/" + r.slug + "/poster" : null,
-    cover: r.cover_key ? "/media/events/e/" + r.slug + "/cover" : null, content: withoutAfter(c),
+  return { slug: r.slug, url: other ? c.sourceUrl || null : "/events/" + r.slug + "/", poster: r.poster_key ? "/media/events/e/" + r.slug + "/poster" : null,
+    cover: r.cover_key ? "/media/events/e/" + r.slug + "/cover" : null, content: publicContent(c),
     // story: the after-meetup card of this meetup is on the Community page (batch 1, แมน "เริ่มชุด 1" 23 Dec 2026), so pages can link to it.
     story: !other && communityReady(c, now),
     startsAt: r.starts_at, showUntil: showUntil(c), past, registration: { open, full, closesAt: closesAt(c), spotsLeft: r.capacity === null ? null : Math.max(0, r.capacity - r.registrations), signedUp: r.registrations ?? 0 } };
 };
 const withoutAfter = (c) => { if (!c || !("after" in c)) return c; const { after, ...rest } = c; return rest; };
+/** What the public may see of a meetup's content: no after-meetup section, and never who sent a run in or their contact. */
+const publicContent = (c) => { const rest = withoutAfter(c); if (!rest || !("submission" in rest)) return rest; const { submission, ...out } = rest; return out; };
 const PUBLIC_SQL = `SELECT e.*,(SELECT COUNT(*) FROM event_registrations r WHERE r.event_id=e.id) AS registrations FROM events e WHERE e.status='published'`;
 /** Published events whose day has not ended yet, soonest first (Thai time), at most LIST_MAX.
  *  Data Contract P0-01 (Phase 3 handover, 23 Dec 2026): the cap comes after ended events are taken out, so 50 or more
@@ -344,12 +351,13 @@ export async function publicPast(db, now = Date.now()) {
   return results.map(parse).filter((r) => r.content?.type !== "other" && isPast(r.content, now))
     .sort((a, b) => String(b.starts_at).localeCompare(String(a.starts_at)) || b.id - a.id).slice(0, 50)
     .map((r) => { const c = r.content, story = communityReady(c, now);
-      // No poster and no homepage picture: use the first photo of the story card, so แมน uploads a picture once
-      // (แมน "เพิ่มในชุด 1", 23 Dec 2026). Only while the card is on Community, since its photos are private otherwise.
+      // A run that is over shows the first photo from that day (แมน "คิวไว้แก้", 25 Dec 2026: the poster is the invitation,
+      // the photo is what happened; same rule as the run's link picture). Only while the card is on Community, since its
+      // photos are private otherwise. Without such a photo: the poster, then the homepage picture, then the gray box.
       const first = story ? afterOf(c).photos[0] : null;
       return { slug: r.slug, url: "/events/" + r.slug + "/",
-      picture: r.poster_key ? "/media/events/e/" + r.slug + "/poster" : r.cover_key ? "/media/events/e/" + r.slug + "/cover"
-        : first ? "/media/events/e/" + r.slug + "/p/" + first.id : null,
+      picture: first ? "/media/events/e/" + r.slug + "/p/" + first.id : r.poster_key ? "/media/events/e/" + r.slug + "/poster"
+        : r.cover_key ? "/media/events/e/" + r.slug + "/cover" : null,
       title: c.title, date: c.date, type: typeOf(c), kind: c.kind, distanceKm: c.distanceKm ?? null, area: c.area || "",
       story }; });
 }
@@ -392,6 +400,31 @@ export async function publicGet(db, slug, now = Date.now()) {
   // one page per meetup, so the meetup page shows its own photos and story). Hidden cards keep their photos private.
   const card = !isOther(row.content) && communityReady(row.content, now) ? storyCard(row.slug, row.content) : null;
   return { ...publicView(row, now), id: row.id, posterKey: row.poster_key, coverKey: row.cover_key, card };
+}
+
+// ---------- a run sent in from the public form ("ส่งนัดวิ่ง", แมน approved the mockup 26 Dec 2026) ----------
+// Anyone may send in a Chiang Rai run. It is saved as a Community Run draft: nothing shows on the website until แมน
+// publishes it in /admin/event-manager/. Who sent it and how to reach them stay in content.submission, which no public
+// view returns. No account, no new table. A cap on waiting drafts keeps a flood of sends from filling the database.
+export const SUBMIT_PENDING_MAX = 30;
+export const pendingSubmissions = async (db) => (await db.prepare(
+  "SELECT COUNT(*) AS n FROM events WHERE status='draft' AND json_extract(content,'$.submission') IS NOT NULL").first())?.n ?? 0;
+export async function publicSubmit(db, body, now = Date.now()) {
+  if (!body || typeof body !== "object" || Array.isArray(body)) bad("ข้อมูลนัดไม่ถูกต้อง");
+  const contact = line(body.contact, 120, "ช่องทางให้ทีม NORX ติดต่อกลับ", true);
+  if (!body.place || !String(body.place).trim()) bad("ใส่จุดนัดพบ");
+  if (!body.startTime) bad("ใส่เวลาเริ่ม");
+  const raw = { type: "other", source: body.sourceUrl ? "post" : "chat", title: body.title, organizer: body.organizer, sourceUrl: body.sourceUrl || "",
+    kind: body.kind === "trail" || body.kind === "road" ? body.kind : "", date: body.date, startTime: body.startTime,
+    distanceKm: body.distanceKm === "" ? null : body.distanceKm, place: body.place, area: body.area || "" };
+  const content = cleanContent(raw);
+  if (Date.parse(showUntil(content)) <= now) bad("วันที่ของนัดผ่านไปแล้ว");
+  if (await pendingSubmissions(db) >= SUBMIT_PENDING_MAX) bad("ตอนนี้มีนัดรอตรวจเยอะ ลองส่งใหม่พรุ่งนี้ หรือทักแชทเพจ NORX");
+  content.submission = { contact, at: isoNow(now) };
+  const t = isoNow(now), slug = "sent-" + content.date + "-" + crypto.randomUUID().slice(0, 6);
+  const r = await db.prepare(`INSERT INTO events(slug,status,registration_open,starts_at,content,capacity,created_at,updated_at,updated_by)
+    VALUES (?1,'draft',0,?2,?3,NULL,?4,?4,'public-form') RETURNING id`).bind(slug, startsAt(content), JSON.stringify(content), t).first();
+  return { id: r.id, slug };
 }
 
 // ---------- sign-up ----------

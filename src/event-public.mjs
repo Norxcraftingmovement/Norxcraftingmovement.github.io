@@ -24,7 +24,7 @@ const PHOTO = /^\/media\/events\/e\/([a-z0-9-]{3,60})\/p\/([a-f0-9]{32})$/;
 const POSTER = /^\/media\/events\/e\/([a-z0-9-]{3,60})\/(poster|cover)$/, PAGE = /^\/events\/([a-z0-9-]{3,60})\/?$/;
 
 /** Who may write sign-ups: the real site (with rate limiter), or localhost in explicit test mode. */
-function writeMode(url, env) {
+export function writeMode(url, env) {
   if (!env.EVENTS_DB) return null;
   if (url.origin === PROD && env.REGISTRATION_LIMITER) return "production";
   if (["localhost", "127.0.0.1", "[::1]"].includes(url.hostname) && env.EVENTS_TEST_MODE === "1") return "test";
@@ -102,7 +102,8 @@ export async function eventPublicFetch(request, env, now = Date.now()) {
     const asset = await env.ASSETS.fetch(request);
     if (asset.status !== 404) return asset;
     let ev = null;
-    try { ev = env.EVENTS_DB && (await cat.publicGet(env.EVENTS_DB, m[1], now)); } catch (e) { if (!noTable(e)) return asset; }
+    // The database could not be read: say so with a 503 (search engines come back later), not the "page not found" page.
+    try { ev = env.EVENTS_DB && (await cat.publicGet(env.EVENTS_DB, m[1], now)); } catch (e) { if (!noTable(e)) return pageUnavailable(request); }
     if (!ev || cat.isOther(ev.content)) return asset; // another group's run has no NORX page: its card links to the organiser's post
     if (!p.endsWith("/")) return Response.redirect(url.origin + p + "/" + url.search, 301);
     let hidden = new Set(), added = [];
@@ -124,6 +125,15 @@ export async function eventPublicFetch(request, env, now = Date.now()) {
   return null;
 }
 const strip = ({ id, posterKey, coverKey, card, ...ev }) => ev;
+/** A run page while the database can't be read (Phase 3 handover: 503, not 404). Plain words, a way on, no guesses. */
+export const pageUnavailable = (request) => new Response(request.method === "HEAD" ? null : `<!doctype html>
+<html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex">
+<title>เปิดหน้านัดไม่ได้ชั่วคราว | NORX</title><link rel="stylesheet" href="/events/events.css"></head>
+<body><main id="main" style="max-width:640px;margin:0 auto;padding:72px 20px"><p class="registration-eyebrow">NORX : CRAFTING MOVEMENT</p>
+<h1 style="font-size:32px;line-height:1.15;margin:8px 0 12px">เปิดหน้านัดนี้ไม่ได้ชั่วคราว</h1>
+<p>ระบบมีปัญหาชั่วคราว ลองเปิดใหม่อีกครั้งในอีกสักครู่</p>
+<p style="margin-top:20px"><a class="button" href="/events/">ดูนัดทั้งหมดที่หน้า Events</a></p></main></body></html>`,
+  { status: 503, headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store", "Retry-After": "60" } });
 
 async function registration(request, env, url, slug, now) {
   const mode = writeMode(url, env);
