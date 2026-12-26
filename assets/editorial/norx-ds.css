@@ -55,8 +55,8 @@ a,button{-webkit-tap-highlight-color:transparent;touch-action:manipulation}
 .ds-dark .ds-rule{border-top-color:#3a3833}
 
 /* The shop's solid buttons use the Design System orange (ink text 6.4:1). Pages with their own theme keep it. */
-html body .btn,html body .hero-actions .btn:not(.alt),html body .cart .btn,html body .btn.light,html body .mobile-summary a{background:var(--orange);border-color:var(--orange);color:var(--ink)}
-html body .btn.alt{background:transparent}
+/* Codex QA round 1 (P2-01): .alt (outline) buttons keep their own page colours; only solid ones turn orange. */
+html body .btn:not(.alt),html body .cart .btn:not(.alt),html body .mobile-summary a{background:var(--orange);border-color:var(--orange);color:var(--ink)}
 
 /* numbered steps (replaces ① ② ③, which Chromium draws as empty boxes with these fonts) */
 .ds-n{display:inline-flex;align-items:center;justify-content:center;width:1.5em;height:1.5em;margin-right:.35em;border:1px solid currentColor;border-radius:50%;
@@ -233,3 +233,20 @@ body[data-ds=help] h2{letter-spacing:normal}
 .detail-head h1{letter-spacing:normal}
 
 @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto!important}}
+
+/* ---------- shop list unreadable (Codex QA round 1, P2-02) ----------
+   The round could not be loaded: no checkout steps or form until it loads; a retry and a way back to the shop instead. */
+body.shop-down #order .steps,body.shop-down #orderForm,body.shop-down #order .order-layout,body.shop-down #cartEmpty{display:none!important}
+body.shop-down[data-ds=cart] #order .section-head{display:none!important}
+.shop-retry{display:flex;flex-wrap:wrap;gap:var(--s3);margin-top:var(--s4)}
+.shop-retry .btn{min-height:var(--btn-h)}
+#availability .shop-down-t{display:block;margin:0}
+
+/* ---------- narrow header at 200% zoom (Codex QA round 1, P3-03) ----------
+   Below 260px wide (a phone at 200% text zoom) the cart and menu buttons fit inside the screen. Same height, same look. */
+@media (max-width:259.98px){
+  html body .hdr .in{padding-inline:10px;gap:8px}
+  html body .hdr .hr{gap:6px}
+  html body .hdr .hb{padding:0 9px}
+  html body .hdr .hb .cc{margin-left:2px}
+}
