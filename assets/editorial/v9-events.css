@@ -176,3 +176,29 @@ body.v9-skin .sr-done p{margin:4px 0 0;line-height:1.6}
 /* a hidden form or done box stays hidden: the grid/display rules above must not show it again (Codex QA P1, 26 Dec 2026) */
 body.v9-skin .sr-form[hidden],body.v9-skin .sr-done[hidden],body.v9-skin .send-run[hidden]{display:none}
 body.v9-skin .sr-again{margin-top:12px;min-height:46px;width:100%;border:1px solid #161512;border-radius:999px;background:transparent;font:inherit;font-weight:700;cursor:pointer}
+/* [Claude] 26 Dec 2026 (แมน, mockup "ลิงก์ส่งนัดวิ่งและแชร์นัดคลับ"): "ส่งนัดวิ่ง" links in Local Run Clubs, and sharing a club run */
+body.v9-skin #others .others-send,body.v9-skin #others .others-none-send{margin:6px 0 0}
+body.v9-skin #others .send-jump{display:inline-flex;align-items:center;min-height:44px;font-size:15px;font-weight:700;color:#161512;text-decoration:underline;text-underline-offset:4px}
+body.v9-skin #others .send-jump:hover{color:#a9431d}
+body.v9-skin #others:has(.others-list:empty) .others-send{display:none}
+body.v9-skin #others .others-none[hidden]+.others-none-send,body.v9-skin #others[data-events="unavailable"] .others-none-send,body.v9-skin #others[data-events="unavailable"] .others-send{display:none}
+body.v9-skin .event.other{scroll-margin-top:96px}
+body.v9-skin .event.other .acts .oc-share{display:flex;justify-content:center;align-items:center;min-height:44px;padding:0 6px;border:0;background:none;font:inherit;font-size:14px;font-weight:700;color:#161512;text-decoration:underline;text-underline-offset:.25em;cursor:pointer}
+body.v9-skin .event.other .acts .oc-share:hover{color:#a9431d}
+body.v9-skin .event.other .acts .oc-share:focus-visible{outline:3px solid #a9431d;outline-offset:2px}
+body.v9-skin .club-share{border:0;padding:0;width:min(480px,100%);max-width:100%;margin:auto;background:#f2efe7;color:#161512;border-radius:12px}
+body.v9-skin .club-share::backdrop{background:rgba(22,21,18,.55)}
+body.v9-skin .club-share .cs-in{padding:18px}
+body.v9-skin .club-share .cs-top{display:flex;justify-content:space-between;align-items:center;gap:12px}
+body.v9-skin .club-share .cs-top h2{margin:0;font-size:20px;line-height:1.3;overflow-wrap:anywhere}
+body.v9-skin .club-share .cs-close{min-height:44px;padding:0 6px;border:0;background:none;font:inherit;font-weight:700;color:#161512;text-decoration:underline;text-underline-offset:4px;cursor:pointer}
+body.v9-skin .club-share .cs-name{margin:4px 0 0;font-size:14px;color:#4a4740;overflow-wrap:anywhere}
+body.v9-skin .club-share .cs-pick{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:14px}
+body.v9-skin .club-share .cs-pick button{min-height:64px;padding:8px;border:1px solid #161512;border-radius:12px;background:#fff;color:#161512;font:inherit;font-weight:700;cursor:pointer}
+body.v9-skin .club-share .cs-pick button:disabled{opacity:.55;cursor:default}
+body.v9-skin .club-share .cs-pick small{display:block;margin-top:2px;font-weight:400;font-size:12px;color:#4a4740}
+body.v9-skin .club-share .cs-pick button:focus-visible,body.v9-skin .club-share .cs-close:focus-visible,body.v9-skin .club-share .cs-save:focus-visible{outline:3px solid #161512;outline-offset:2px}
+body.v9-skin .club-share .cs-save{display:flex;justify-content:center;align-items:center;width:100%;min-height:48px;margin-top:10px;border:0;border-radius:999px;background:#161512;color:#eeeae1;font:inherit;font-weight:700;cursor:pointer}
+body.v9-skin .club-share .cs-save[hidden]{display:none}
+body.v9-skin .club-share .cs-status{margin:12px 0 0;min-height:1.5em;font-size:14px;font-weight:700;line-height:1.5;overflow-wrap:anywhere}
+@media (max-width:660px){body.v9-skin .club-share{margin:auto 0 0;width:100%;border-radius:12px 12px 0 0}}

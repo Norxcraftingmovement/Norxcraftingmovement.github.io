@@ -12,7 +12,7 @@ const PAGES = ["index.html", "events/index.html", "community/index.html", "story
 test("menu and footer: the same Events ways on every page, วิธีสั่งซื้อ everywhere (MOVE KIDS page left as it is)", () => {
   for (const p of PAGES) {
     const s = read(p), foot = s.slice(s.indexOf('<nav class="fnav"'));
-    assert.match(foot, /<a href="\/events\/#upcoming" data-internal>Upcoming Runs<\/a><\/li><li><a href="\/events\/#others" data-internal>Run Clubs<\/a><\/li><li><a href="\/events\/#past" data-internal>Past Runs<\/a><\/li><\/ul>/, p + " footer");
+    assert.match(foot, /<a href="\/events\/#upcoming" data-internal>Upcoming Runs<\/a><\/li><li><a href="\/events\/#others" data-internal>Run Clubs<\/a><\/li><li><a href="\/events\/#past" data-internal>Past Runs<\/a><\/li><li><a href="\/events\/\?send=1#send-run" data-internal>ส่งนัดวิ่ง<\/a><\/li><\/ul>/, p + " footer (ส่งนัดวิ่ง added 26 Dec 2026)");
     assert.match(foot, /<p class="h"><a href="\/events\/" data-internal>Events<\/a><\/p>/, p + " footer group name opens Events");
     const nav = foot.slice(0, foot.indexOf('<div class="ffollow">'));
     assert.ok(foot.indexOf('<div class="ffollow"><p class="h">Follow</p><p class="fsoc">') > 0 && foot.indexOf('<div class="ffollow">') < foot.indexOf("</nav>"), p + " socials sit in the link grid under Follow (แมน 25 Dec)");
