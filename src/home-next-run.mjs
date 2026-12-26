@@ -2,7 +2,7 @@
 // Why: link previews, Google and slow phones read the first HTML before events-live.mjs runs (18 Dec 2026: "/" still said MOVE KIDS 13 Dec).
 // How: the Worker takes the static page and writes the back-office event into it with the same words and layout as events-live.mjs
 // (shared module events/event-view.mjs). If anything is missing or the database can't be read, the static page goes out unchanged.
-import { longDate, cta, homeRows, safeUrl, card, homeWinner, titleFit, pastRow, PAST_SHOWN, PAST_LEAD, pastMoreText, isOther, otherCard, clubCard, CLUBS_SHOWN, NONE_TEXT, UNAVAILABLE_TEXT, OTHERS_NONE_TEXT } from "../events/event-view.mjs";
+import { longDate, cta, homeRows, safeUrl, card, homeWinner, titleFit, pastRow, PAST_SHOWN, PAST_LEAD, pastMoreText, isOther, otherCard, clubCard, clubsAllText, CLUBS_SHOWN, NONE_TEXT, UNAVAILABLE_TEXT, OTHERS_NONE_TEXT } from "../events/event-view.mjs";
 import { publicList, publicPast, publicCommunity } from "./event-catalog.mjs";
 import { renderCommunity } from "./event-community.mjs";
 import { OTHERS_DEMO, wantsOthersDemo } from "./others-demo.mjs";
@@ -78,6 +78,8 @@ export function renderClubs(html, others) {
   if (!sec || !others.length) return html;
   let s = one(sec.text, /<div class="clubs-list"><\/div>/, () => '<div class="clubs-list">' + others.slice(0, CLUBS_SHOWN).map((ev) => clubCard(ev, hs).html).join("") + "</div>");
   s = s && one(s, /(<section id="clubs"[^>]*?)\shidden>/, (m, a) => a + ">");
+  // Link beside the heading says how many club runs the Events page has (Mockup V1: "ดูทั้ง 2 นัด").
+  s = s && one(s, /(<a class="clubs-all[^"]*"[^>]*>)[^<]*(<\/a>)/, (m, a, b) => a + esc(clubsAllText(others.length)) + b);
   return s ? html.slice(0, sec.start) + s + html.slice(sec.end) : html;
 }
 

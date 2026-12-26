@@ -2,7 +2,7 @@
 // Hand-written cards stay as they are; events from the back office are added in front of them, soonest first.
 // The Worker (src/home-next-run.mjs) writes the same content into the first HTML; this script refreshes it.
 // If the list can't be read, the page stays as the first HTML. A good answer with no NORX run shows the "no next run" box.
-import { longDate, practice, cta, homeRows, safeUrl, card as cardWith, homeWinner, titleFit, isOther, otherCard, clubCard, CLUBS_SHOWN, NONE_TEXT, UNAVAILABLE_TEXT, STALE_TEXT, OTHERS_NONE_TEXT, clubShareUrl, clubOg, clubStory } from "./event-view.mjs";
+import { longDate, practice, cta, homeRows, safeUrl, card as cardWith, homeWinner, titleFit, isOther, otherCard, clubCard, clubsAllText, CLUBS_SHOWN, NONE_TEXT, UNAVAILABLE_TEXT, STALE_TEXT, OTHERS_NONE_TEXT, clubShareUrl, clubOg, clubStory } from "./event-view.mjs";
 const h = (tag, attrs = {}, ...kids) => { const n = document.createElement(tag); for (const [k, v] of Object.entries(attrs)) if (v !== undefined && v !== null && v !== false) n.setAttribute(k, v); n.append(...kids.filter((k) => k !== null && k !== undefined && k !== "")); return n; };
 const show = new URLSearchParams(location.search).get("show");
 const API = (document.documentElement.dataset.eventsApi || "/api/events/list") + (new URLSearchParams(location.search).get("demo") === "others" ? "?demo=others" : "");
@@ -56,6 +56,7 @@ function othersPage(list) {
 function clubsStrip(list) {
   const sec = document.getElementById("clubs"), box = sec && sec.querySelector(".clubs-list"); if (!box) return;
   box.replaceChildren(...list.slice(0, CLUBS_SHOWN).map((ev) => clubCard(ev, h)));
+  const all = sec.querySelector(".clubs-all"); if (all) all.textContent = clubsAllText(list.length);
   sec.hidden = !list.length;
 }
 
