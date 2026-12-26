@@ -259,3 +259,32 @@ p.f{display:block;margin:12px 0 4px;font-weight:700}
 .em-badge.on{background:#e4efe6;color:#245c36;border-color:transparent}
 /* 25 Dec 2026: on a wide screen with no run open, the run list uses the width instead of leaving the right side empty. */
 @media (min-width:900px){.em-layout:not(:has(#editor:not([hidden]))){grid-template-columns:minmax(0,760px)}}
+
+/* [Claude] 26 Dec 2026 (แมน approved the mockup, "โอเคเลย"): where a Community Run's facts come from, the card preview,
+   and runs sent in from the public "ส่งนัดวิ่ง" form (orange "รอตรวจ" tag, box with the sender's contact). */
+.em-tag.sent{background:#fbe3c8;border-color:#d0893f;color:#6b3a0b}
+.em-editor .em-radio.em-source{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.em-editor .em-source label{justify-content:flex-start;gap:8px;align-items:flex-start;text-align:left;border:1px solid var(--line);border-radius:8px;padding:10px;min-height:48px}
+.em-source label span{display:grid;gap:2px;font-weight:700}
+.em-source small{font-weight:400;color:var(--muted);font-size:13px}
+.em-source label:has(input:checked){border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
+.em-oc{margin:6px 0 4px}
+.em-oc-card{border:1px solid var(--line);border-radius:10px;padding:14px;background:#fff;display:grid;gap:10px;min-width:0}
+.em-oc-head{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:start}
+.em-oc-head p{margin:0}
+.em-oc-eyebrow{font-size:12px;letter-spacing:.04em;color:var(--muted)}
+.em-oc-org{font-size:13px;font-weight:700}
+.em-oc-title{display:block;font-size:17px;line-height:1.35;overflow-wrap:anywhere}
+.em-oc-thumb{width:64px;height:80px;object-fit:cover;border-radius:6px;border:1px solid var(--line)}
+.em-oc-facts{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 12px;margin:0;font-size:14px}
+.em-oc-facts dt{color:var(--muted)}.em-oc-facts dd{margin:0;overflow-wrap:anywhere}
+.em-oc-src{margin:0;font-size:13px;color:var(--muted)}
+.em-oc-btn{display:flex;align-items:center;justify-content:center;min-height:44px;border-radius:999px;background:var(--ink);color:#fff;font-weight:700;font-size:14px;padding:0 14px;text-align:center}
+.em-sent{margin-top:12px;padding:14px;border:2px solid #d0893f;border-radius:8px;background:#fff8f0;display:grid;gap:10px}
+.em-sent h3{margin:0;font-size:18px}
+.em-sent-dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 12px;margin:0}
+.em-sent-dl dt{color:var(--muted)}.em-sent-dl dd{margin:0;font-weight:700;overflow-wrap:anywhere}
+.em-sent-row{display:grid;gap:8px}
+.em-sent-row button{width:100%;min-height:48px}
+@media (min-width:560px){.em-sent-row{grid-template-columns:repeat(3,1fr)}}
+@media (max-width:360px){.em-editor .em-radio.em-source{grid-template-columns:1fr}}

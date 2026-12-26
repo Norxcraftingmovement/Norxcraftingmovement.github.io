@@ -23,13 +23,15 @@ function applyType() {
   const o = typeNow() === "other";
   $("other-box").hidden = !o;
   for (const f of document.querySelectorAll("#form > fieldset, #form > details")) if (f !== $("other-box") && f !== $("form").firstElementChild) f.hidden = o;
-  for (const id of ["poster-box", "cover-box", "more-pics"]) $(id).hidden = o;
+  // A Community Run may have a poster too (แมน approved the mockup 26 Dec 2026): it shows as a small picture beside the run
+  // name on the Events page. The homepage picture stays for NORX runs only.
+  $("cover-box").hidden = o; $("poster-box").hidden = false; $("more-pics").hidden = false;
   $("subtitle").hidden = o; document.querySelector("label[for=subtitle]").hidden = o;
   $("meetTime-wrap").hidden = o; $("endTime-wrap").hidden = !o; $("kind-unknown").hidden = !o;
   $("startTime-label").textContent = o ? "เวลาเริ่ม" : "ออกวิ่ง";
   document.querySelector("label[for=slug]").textContent = o ? "ชื่อเรียกในระบบ (อังกฤษ ตัวเลข ขีด) ไม่มีหน้าเว็บของ NORX" : "ชื่อลิงก์ของหน้า (อังกฤษ ตัวเลข ขีด)";
   if (!o && document.querySelector("input[name=kind]:checked").value === "") document.querySelector("input[name=kind][value=trail]").checked = true;
-  if (o) { $("type-note").textContent = "การ์ดขึ้นในส่วน Local Run Clubs ของหน้า Events ปุ่มพาไปที่โพสต์ของคลับ ไม่ขึ้นหน้าแรก"; return; }
+  if (o) { sourceUi(); return; } // sets the note for a club's post or a group-chat run
   const p = typeNow() === "practice", w = WORD(p);
   for (const id of ["fee-wrap", "feeNote-wrap", "partner-wrap"]) $(id).hidden = p;
   $("reg-legend").textContent = "การ" + w.reg;
@@ -42,6 +44,36 @@ function applyType() {
   $("type-note").textContent = p ? "หน้านัดมีฟอร์มลงชื่อสั้น: ชื่อ เบอร์โทร ผู้ติดต่อฉุกเฉิน และติ๊กรับทราบว่าดูแลตัวเอง ไม่มีค่าสมัคร"
     : "หน้านัดมีฟอร์มสมัครเต็ม: อายุ ประสบการณ์ ผู้ติดต่อฉุกเฉิน และข้อตกลง 2 ข้อ";
   $("reg-word").textContent = w.reg; $("open").textContent = w.open; $("close").textContent = w.close;
+}
+// "ข้อมูลมาจาก" (26 Dec 2026): a club's post (link needed) or a run shared in a group chat (no link; button to NORX's page).
+const sourceNow = () => document.querySelector("input[name=o-source]:checked")?.value === "chat" ? "chat" : "post";
+function sourceUi() {
+  const chat = sourceNow() === "chat";
+  $("o-source-post").hidden = chat; $("o-source-chat").hidden = !chat;
+  $("type-note").textContent = chat ? "การ์ดขึ้นในส่วน Local Run Clubs ของหน้า Events ปุ่มพาไปทักถามที่เพจ NORX ไม่ขึ้นหน้าแรก"
+    : "การ์ดขึ้นในส่วน Local Run Clubs ของหน้า Events ปุ่มพาไปที่โพสต์ของคลับ ไม่ขึ้นหน้าแรก";
+  ocPreview();
+}
+const DAYS = ["อาทิตย์", "จันทร์", "อังคาร", "พุธ", "พฤหัสบดี", "ศุกร์", "เสาร์"];
+const FULL_MONTHS = ["มกราคม", "กุมภาพันธ์", "มีนาคม", "เมษายน", "พฤษภาคม", "มิถุนายน", "กรกฎาคม", "สิงหาคม", "กันยายน", "ตุลาคม", "พฤศจิกายน", "ธันวาคม"];
+// The card as the Events page will show it, built from what is typed now (same words as events/event-view.mjs otherCard).
+function ocPreview() {
+  const box = $("o-preview"); if (!box || $("other-box").hidden) return;
+  const v = (id) => $(id).value.trim(), chat = sourceNow() === "chat", org = v("o-organizer") || "ชื่อคลับ";
+  const d = $("date").value, [y, m, day] = d ? d.split("-").map(Number) : [];
+  const when = d ? DAYS[new Date(Date.UTC(y, m - 1, day)).getUTCDay()] + " " + day + " " + FULL_MONTHS[m - 1] + " " + y : "ยังไม่ใส่วันที่";
+  const card = el("div", "em-oc-card");
+  const head = el("div", "em-oc-head"), txt = el("div");
+  txt.append(el("p", "em-oc-eyebrow", "COMMUNITY RUN · " + when), el("p", "em-oc-org", org), el("strong", "em-oc-title", v("title") || "ชื่อนัด"));
+  head.append(txt);
+  if (current?.hasPoster && isOther(current.content)) { const im = el("img", "em-oc-thumb"); im.alt = "โปสเตอร์"; im.src = BASE + "/" + current.id + "/poster?v=" + encodeURIComponent(current.updatedAt); head.append(im); }
+  const facts = el("dl", "em-oc-facts");
+  const time = v("startTime") ? v("startTime") + (v("o-endTime") ? "–" + v("o-endTime") : "") + " น." : "ไม่ระบุในประกาศ";
+  for (const [k, val] of [["เวลา", time], ["ระยะ", v("o-distanceKm") ? v("o-distanceKm") + " กม." : "ไม่ระบุในประกาศ"], ["จุดนัดพบ", [v("o-place"), v("o-area")].filter(Boolean).join(" · ") || "ไม่ระบุในประกาศ"]])
+    facts.append(el("dt", "", k), el("dd", "", val));
+  const src = el("p", "em-oc-src", chat ? "ข้อมูลจาก " + org + " แจ้งผ่าน NORX" : "ข้อมูลจากโพสต์ของ " + org);
+  const btn = el("span", "em-oc-btn", chat ? "ทักถามที่เพจ NORX" : "ดูรายละเอียดจาก " + org);
+  card.append(head, facts, src, btn); box.replaceChildren(card);
 }
 const EXP = { regular: "วิ่งประจำ", some: "เคยวิ่งบ้าง", new: "มือใหม่" };
 const MONTHS = ["ม.ค.", "ก.พ.", "มี.ค.", "เม.ย.", "พ.ค.", "มิ.ย.", "ก.ค.", "ส.ค.", "ก.ย.", "ต.ค.", "พ.ย.", "ธ.ค."];
@@ -71,6 +103,7 @@ function itemFor(ev) {
   const tags = el("span");
   tags.append(el("span", "em-tag " + ev.status, ev.status === "published" ? "บนเว็บ" : ev.status === "archived" ? "เก็บแล้ว" : "ร่าง"));
   const p = isPractice(ev.content), o = isOther(ev.content);
+  if (isSent(ev)) tags.append(el("span", "em-tag sent", "รอตรวจ"));
   if (p) tags.append(el("span", "em-tag practice", "Group Run"));
   if (o) tags.append(el("span", "em-tag club", "Community Run"));
   if (past) tags.append(el("span", "em-tag ended", "จบแล้ว"));
@@ -95,15 +128,27 @@ function moveKidsOffer() {
   };
   return li;
 }
+// A run sent in from the public "ส่งนัดวิ่ง" form (26 Dec 2026): a Community Run draft that carries who sent it.
+const isSent = (ev) => ev?.status === "draft" && !!ev.content?.submission;
+function sentUi(ev) {
+  const on = isSent(ev); $("sent-box").hidden = !on; if (!on) return;
+  $("sent-contact").textContent = ev.content.submission.contact || "–";
+  const at = Date.parse(ev.content.submission.at);
+  $("sent-at").textContent = Number.isFinite(at) ? new Date(at).toLocaleString("th-TH", { dateStyle: "medium", timeStyle: "short" }) : "–";
+}
+$("sent-publish").onclick = () => setStatus({ status: "published" }, "แสดงบนเว็บแล้ว ในส่วน Local Run Clubs");
+$("sent-edit").onclick = () => { reveal($("title")).focus(); $("title").scrollIntoView({ block: "center" }); };
+$("sent-reject").onclick = () => { if (confirm("ไม่รับนัดนี้? นัดจะย้ายไปเก็บและไม่ขึ้นเว็บ")) setStatus({ status: "archived" }, "ไม่รับนัดนี้แล้ว ย้ายไปเก็บแล้ว"); };
 const groupHead = (text) => { const li = el("li", "em-group"); li.append(el("h3", "", text)); return li; };
 function renderList() {
   $("count").textContent = events.length ? "มี " + events.length + " นัด" : "ยังไม่มีนัด กด \"สร้างนัดใหม่\" เพื่อเริ่ม";
   const offer = events.some(isMoveKids) ? [] : [groupHead("Past"), moveKidsOffer()];
   if (!events.length) { $("list").replaceChildren(...offer); return; }
   const byDate = (a, b) => String(a.content.date).localeCompare(String(b.content.date)) || a.id - b.id;
-  const upcoming = events.filter((ev) => !isPastDay(ev.content.date)).sort(byDate);
-  const past = events.filter((ev) => isPastDay(ev.content.date)).sort((a, b) => byDate(b, a));
-  const items = [groupHead("Upcoming")];
+  const sent = events.filter(isSent).sort(byDate), rest = events.filter((ev) => !isSent(ev));
+  const upcoming = rest.filter((ev) => !isPastDay(ev.content.date)).sort(byDate);
+  const past = rest.filter((ev) => isPastDay(ev.content.date)).sort((a, b) => byDate(b, a));
+  const items = sent.length ? [groupHead("นัดที่ส่งเข้ามา"), ...sent.map(itemFor), groupHead("Upcoming")] : [groupHead("Upcoming")];
   if (upcoming.length) items.push(...upcoming.map(itemFor));
   else { const li = el("li", "em-group-none"); li.append(el("p", "muted", "ยังไม่มีนัดที่กำลังจะมา")); items.push(li); }
   if (past.length) items.push(groupHead("Past"), ...past.map(itemFor));
@@ -136,6 +181,7 @@ function fill(ev, type = "event", copy = null) {
   for (const k of TEXT) $(k).value = c[k] ?? "";
   for (const k of NUM) $(k).value = c[k] ?? "";
   for (const [k, id] of Object.entries(OTHER)) $(id).value = isOther(c) ? c[k] ?? "" : "";
+  document.querySelector(`input[name=o-source][value=${isOther(c) && c.source === "chat" ? "chat" : "post"}]`).checked = true;
   if (!ev && type === "other") c.kind = "";
   document.querySelector(`input[name=kind][value="${isOther(c) ? c.kind ?? "" : c.kind || "trail"}"]`).checked = true;
   document.querySelector(`input[name=type][value=${isOther(c) ? "other" : isPractice(c) ? "practice" : "event"}]`).checked = true;
@@ -206,7 +252,7 @@ function open(ev, type = "event", from = null, keepStatus = false) {
   // Draft preview (แมน, "ทำเลย" 22 Dec 2026): a meetup that isn't on the website yet opens its page as a preview in the
   // admin area, in this same window, so "กลับไปแก้" on that page brings the owner straight back here (home-screen app too).
   const draftView = !!ev && ev.status !== "published" && !other && !isMoveKids(ev);
-  $("view").hidden = !ev || (ev.status !== "published" && !draftView);
+  $("view").hidden = !ev || (ev.status !== "published" && !draftView) || (other && !ev.content.sourceUrl); // a group-chat run has no post to open
   $("view-note").hidden = !draftView;
   $("checkin").hidden = !ev || ev.status === "draft" || other || isMoveKids(ev);
   $("open").parentElement.hidden = other;
@@ -225,7 +271,8 @@ function open(ev, type = "event", from = null, keepStatus = false) {
   $("badge").hidden = !ev;
   if (ev) { $("badge").textContent = ev.status === "archived" ? "เก็บแล้ว" : ended ? "จบแล้ว" : ev.status === "published" ? "บนเว็บ" : "ร่าง · ยังไม่ขึ้นเว็บ"; $("badge").className = "em-badge " + (ev.status === "archived" || ended ? "ended" : ev.status); }
   $("other-box2").hidden = ["unpublish", "archive"].every((id) => $(id).hidden);
-  $("pics-sub").textContent = ev?.hasPoster ? "มีโปสเตอร์แล้ว" : "โปสเตอร์ รูปหน้าแรก";
+  $("pics-sub").textContent = ev?.hasPoster ? "มีโปสเตอร์แล้ว" : other ? "โปสเตอร์ ไม่บังคับ" : "โปสเตอร์ รูปหน้าแรก";
+  sentUi(ev); ocPreview();
   posterUi(ev);
   readyUi(ev);
   foldUi(ev);
@@ -320,7 +367,7 @@ async function regs(ev) {
 }
 function read() {
   if (typeNow() === "other") {
-    const content = { type: "other", kind: document.querySelector("input[name=kind]:checked").value, title: $("title").value, date: $("date").value, startTime: $("startTime").value };
+    const content = { type: "other", source: sourceNow(), kind: document.querySelector("input[name=kind]:checked").value, title: $("title").value, date: $("date").value, startTime: $("startTime").value };
     for (const [k, id] of Object.entries(OTHER)) content[k] = $(id).value.trim() === "" ? (k === "fee" || k === "distanceKm" ? null : "") : $(id).value.trim();
     return { slug: $("slug").value.trim(), content, capacity: null };
   }
@@ -339,7 +386,8 @@ $("slug").addEventListener("input", () => { slugTouched = true; });
 $("bring-items").replaceChildren(...BRING.map(([k, t]) => { const l = el("label", "em-check"), b = el("input"); b.type = "checkbox"; b.name = "bringItems"; b.value = k; l.append(b, el("span", "", t)); return l; }));
 $("add-nearby").onclick = () => { if ($("nearby").children.length < 12) { const li = place(); $("nearby").append(li); li.querySelector("input").focus(); dirty = true; } };
 $("add-row").onclick = () => { if ($("schedule").children.length < 20) { $("schedule").append(row()); dirty = true; } };
-$("form").addEventListener("input", () => { dirty = true; });
+$("form").addEventListener("input", () => { dirty = true; ocPreview(); });
+for (const r of document.querySelectorAll("input[name=o-source]")) r.addEventListener("change", sourceUi);
 $("form").addEventListener("change", () => { dirty = true; });
 // "สร้างนัดใหม่" asks first: event or practice run. The choice can still be changed in the form.
 $("new").onclick = () => { if (!mayLeave()) return; dirty = false; afterDirty = false; $("type-pick").hidden = false; $("editor").hidden = true; $("main").classList.remove("editing"); $("type-pick").querySelector("button").focus(); };
@@ -351,7 +399,7 @@ $("back").onclick = () => { if (inHist && history.state?.emEdit) { history.back(
 $("form").addEventListener("submit", async (e) => {
   e.preventDefault();
   const b = $("save"); $("save-status").classList.remove("err");
-  const need = [["title", "ชื่อนัด"], ["date", "วันที่"], ...(typeNow() === "other" ? [["o-sourceUrl", "ลิงก์โพสต์ของคลับ"], ["o-organizer", "ชื่อคลับ"]] : [])];
+  const need = [["title", "ชื่อนัด"], ["date", "วันที่"], ...(typeNow() === "other" ? [...(sourceNow() === "post" ? [["o-sourceUrl", "ลิงก์โพสต์ของคลับ"]] : []), ["o-organizer", "ชื่อคลับ"]] : [])];
   for (const [id, label] of need) if (!$(id).value.trim()) { saveError("กรุณากรอก " + label); return; }
   b.disabled = true; $("save-status").textContent = "กำลังบันทึก…";
   try {

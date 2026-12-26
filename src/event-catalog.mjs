@@ -127,7 +127,10 @@ const httpsUrl = (v, max, label, required = false) => {
 function cleanOther(raw, c) {
   c.title = line(raw.title, 120, "ชื่อนัด", true);
   c.organizer = line(raw.organizer, 80, "ชื่อคลับ", true);
-  c.sourceUrl = httpsUrl(raw.sourceUrl, 500, "ลิงก์โพสต์ของคลับ", true);
+  // Where the facts come from (แมน approved the mockup 26 Dec 2026, "โอเคเลย"): "post" = the club's post, linked as before;
+  // "chat" = a run shared in a group chat, with no post to link. The card then says the details came through NORX.
+  c.source = raw.source === "chat" ? "chat" : "post";
+  c.sourceUrl = httpsUrl(raw.sourceUrl, 500, "ลิงก์โพสต์ของคลับ", c.source === "post");
   c.organizerUrl = httpsUrl(raw.organizerUrl, 500, "ลิงก์เพจของคลับ");
   c.kind = raw.kind === undefined || raw.kind === null ? "" : raw.kind;
   if (c.kind && !(c.kind in KINDS)) bad("ทางเลือกได้: ถนน เทรล หรือ ไม่ระบุ");
@@ -200,6 +203,8 @@ export async function adminUpdate(db, actor, id, body, now = Date.now()) {
   const content = stampChecked(cleanContent(body?.content), now), capacity = isOther(content) ? null : cleanCapacity(body?.capacity);
   // Photos, story and links after the meetup are saved from their own section (adminSetAfter); the main form keeps them.
   if (cur.content?.after) content.after = cur.content.after;
+  // A run sent in from the public form keeps who sent it and how to reach them (admin only; never public).
+  if (cur.content?.submission) content.submission = cur.content.submission;
   let slug = cur.slug;
   if (body?.slug !== undefined && body.slug !== cur.slug) {
     if (cur.status !== "draft" || cur.registrations) bad("เปลี่ยนชื่อลิงก์ได้เฉพาะตอนเป็นฉบับร่างและยังไม่มีคนสมัคร");

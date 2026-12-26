@@ -16,6 +16,12 @@
 <section class="panel em-editor" aria-labelledby="h-edit" id="editor" hidden><button type="button" class="secondary small em-back" id="back">นัดทั้งหมด</button>
 <div class="em-edit-head"><span id="badge" class="em-badge" hidden></span><h2 id="h-edit">นัดใหม่</h2><p id="state" class="muted"></p></div>
 <div class="em-dup-row" id="dup-row" hidden><button type="button" class="secondary em-dup" id="dup">ทำซ้ำนัดนี้</button><p class="muted small-note">ใช้จุดนัด เส้นทาง แผนที่ และร้านเดิม เปลี่ยนแค่วันที่</p></div>
+<section id="sent-box" class="em-sent" aria-labelledby="sent-h" hidden><h3 id="sent-h">นัดที่ส่งเข้ามา <span class="em-tag sent">รอตรวจ</span></h3>
+  <p class="muted small-note">ส่งมาจากฟอร์ม "ส่งนัดวิ่ง" บนหน้า Events ยังไม่ขึ้นเว็บ ตรวจข้อมูลในฟอร์มด้านล่างก่อน</p>
+  <dl class="em-sent-dl"><dt>ติดต่อกลับ</dt><dd id="sent-contact"></dd><dt>ส่งเมื่อ</dt><dd id="sent-at"></dd></dl>
+  <div class="em-sent-row"><button type="button" id="sent-publish">แสดงบนเว็บ</button><button type="button" class="secondary" id="sent-edit">แก้ก่อนแสดง</button><button type="button" class="secondary" id="sent-reject">ไม่รับ</button></div>
+  <p class="muted small-note">ไม่รับ จะย้ายนัดไปเก็บ ไม่มีข้อความส่งหาใครอัตโนมัติ</p>
+</section>
 <section id="ready" class="em-ready" aria-labelledby="ready-h" hidden><h3 id="ready-h">ก่อนขึ้นเว็บ</h3>
   <ul id="ready-list" class="em-ready-list"></ul>
   <label class="em-check" id="go-open-wrap"><input type="checkbox" id="go-open" checked> <span id="go-open-word">เปิดลงชื่อพร้อมขึ้นเว็บ</span></label>
@@ -42,16 +48,20 @@
   <label class="f" for="slug">ชื่อลิงก์ของหน้า (อังกฤษ ตัวเลข ขีด)</label><div class="em-slug"><span>/events/</span><input id="slug" maxlength="60" pattern="[a-z0-9-]{3,60}" autocomplete="off" placeholder="trail-2027-01-10"><span>/</span></div>
   <p class="muted small-note" id="slug-note">ตั้งให้เองจากวันที่</p>
 </fieldset>
-<fieldset id="other-box" hidden><legend>ข้อมูลจากโพสต์ของคลับ</legend>
+<fieldset id="other-box" hidden><legend>ข้อมูลนัดของคลับ</legend>
   <p class="muted small-note">ใส่เฉพาะที่โพสต์บอก ช่องไหนโพสต์ไม่ได้บอก เว้นว่างไว้ หน้าเว็บจะขึ้นว่า "ไม่ระบุในประกาศ" วันตรวจลงให้เองทุกครั้งที่กดบันทึก</p>
-  <label class="f" for="o-sourceUrl">ลิงก์โพสต์ของคลับ (Facebook หรือ Instagram)</label><input id="o-sourceUrl" type="url" maxlength="500" placeholder="https://www.facebook.com/…">
-  <label class="f" for="o-organizer">ชื่อคลับ</label><input id="o-organizer" maxlength="80" placeholder="ชื่อรันคลับหรือคอมมูนิตี้ ตามที่ใช้ในโพสต์">
-  <label class="f" for="o-organizerUrl">ลิงก์เพจของคลับ <span class="opt">ถ้ามี</span></label><input id="o-organizerUrl" type="url" maxlength="500" placeholder="https://www.facebook.com/…">
+  <p class="f" id="o-source-label">ข้อมูลมาจาก</p><div class="em-radio em-source" role="radiogroup" aria-labelledby="o-source-label"><label><input type="radio" name="o-source" value="post" checked> <span>โพสต์ของคลับ<small>มีลิงก์ให้กดไปดู</small></span></label><label><input type="radio" name="o-source" value="chat"> <span>แจ้งในกลุ่มแชท<small>ไม่มีลิงก์ต้นโพสต์</small></span></label></div>
+  <div id="o-source-post"><label class="f" for="o-sourceUrl">ลิงก์โพสต์ของคลับ (Facebook หรือ Instagram)</label><input id="o-sourceUrl" type="url" maxlength="500" placeholder="https://www.facebook.com/…"></div>
+  <p class="muted small-note" id="o-source-chat" hidden>ไม่ต้องใส่ลิงก์ การ์ดจะขึ้นปุ่ม "ทักถามที่เพจ NORX" แทน และใต้การ์ดบอกว่าข้อมูลแจ้งผ่าน NORX</p>
+  <label class="f" for="o-organizer">ชื่อคลับหรือคนชวน</label><input id="o-organizer" maxlength="80" placeholder="ชื่อรันคลับหรือคอมมูนิตี้ ตามที่ใช้ในโพสต์">
+  <label class="f" for="o-organizerUrl">ลิงก์เพจของคลับหรือคนชวน <span class="opt">ถ้ามี</span></label><input id="o-organizerUrl" type="url" maxlength="500" placeholder="https://www.facebook.com/…">
   <div class="em-row2"><div><label class="f" for="o-distanceKm">ระยะ (กม.)</label><input id="o-distanceKm" inputmode="decimal" placeholder="5"></div><div><label class="f" for="o-fee">ค่าสมัคร (บาท)</label><input id="o-fee" inputmode="numeric" placeholder="ไม่บอก = เว้นว่าง"></div></div>
   <label class="f" for="o-place">จุดนัด</label><input id="o-place" maxlength="160" placeholder="ตามที่โพสต์เขียน">
   <label class="f" for="o-area">อำเภอ / จังหวัด <span class="opt">ถ้าโพสต์บอก</span></label><input id="o-area" maxlength="80">
   <label class="f" for="o-joinHow">วิธีเข้าร่วม</label><input id="o-joinHow" maxlength="200" placeholder="เช่น ลงทะเบียนผ่าน QR ในโปสเตอร์ รับ 30 คน">
   <label class="f" for="o-note">หมายเหตุ <span class="opt">ไม่บังคับ</span></label><input id="o-note" maxlength="200" placeholder="เช่น อยู่ในงานกาแฟดอยตุง">
+  <p class="f">การ์ดที่จะขึ้นบนหน้า Events</p><div id="o-preview" class="em-oc" aria-live="polite"></div>
+  <p class="muted small-note">โปสเตอร์ใส่ได้ที่ส่วน "รูป" ด้านล่าง หลังบันทึกนัดแล้ว ถ้ามี การ์ดจะมีรูปย่อข้างชื่อนัด</p>
 </fieldset>
 <fieldset><legend>เส้นทางและจุดนัด</legend>
   <div class="em-row2"><div><label class="f" for="distanceKm">ระยะทาง (กม.)</label><input id="distanceKm" inputmode="decimal" placeholder="10"></div><div><label class="f" for="elevationM">ขึ้นเขาสะสม (ม.) <span class="opt">ไม่บังคับ</span></label><input id="elevationM" inputmode="numeric" placeholder="350"></div></div>
