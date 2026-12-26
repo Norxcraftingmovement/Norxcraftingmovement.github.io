@@ -142,3 +142,29 @@ test("/ club strip: SSR has a club run, refresh 503: strip kept with the note; S
   ({ d } = await browse("/", await ssr("/", {}), r503));
   v = readClubs(d, "clubs"); assert.equal(v.shown, false);
 });
+
+// Send & share batch (Codex QA, 26 Dec 2026). P2: the club link-picture check is browser-only, so a page without a window
+// (this jsdom fixture sets no window global) finishes with no unhandled rejection. P3: a broken #club-… hash is ignored
+// and a good answer stays current.
+const SHARE_CLUB = ["synthetic-chat-club", { type: "other", source: "chat", title: "Synthetic Chat Club Run", organizer: "Fixture Chat Club",
+  date: "2030-01-12", startTime: "06:30", distanceKm: "6", place: "Fixture chat meeting" }];
+async function noRejection(fn) {
+  const seen = []; const on = (e) => seen.push(String(e && e.message || e));
+  process.on("unhandledRejection", on);
+  try { await fn(); await new Promise((ok) => setTimeout(ok, 2500)); } finally { process.off("unhandledRejection", on); }
+  return seen;
+}
+test("/events/ Run Clubs with club runs and a good answer: no unhandled rejection without a window", async () => {
+  const seen = await noRejection(async () => {
+    const { d } = await browse("/events/", await ssr("/events/", {}), ok(await apiBody({ EVENTS_DB: db([CLUB, SHARE_CLUB]) })));
+    const v = readClubs(d, "others"); assert.equal(v.cards, 2); assert.equal(v.state, null);
+  });
+  assert.deepEqual(seen, []);
+});
+test("/events/#club-50% (broken hash) with a good answer: list stays current, no stale note, cards shown", async () => {
+  for (const hash of ["#club-50%", "#club-%E0%A4%A", "#club-"]) {
+    const { d } = await browse("/events/" + hash, await ssr("/events/", { EVENTS_DB: db([CLUB, SHARE_CLUB]) }), ok(await apiBody({ EVENTS_DB: db([CLUB, SHARE_CLUB]) })));
+    const v = readClubs(d, "others");
+    assert.equal(v.state, null, hash); assert.deepEqual(v.stale, [], hash); assert.equal(v.none, null, hash); assert.equal(v.cards, 2, hash);
+  }
+});

@@ -39,8 +39,13 @@ function othersPage(list) {
   box.replaceChildren(...list.map((ev) => otherCard(ev, h)));
   clubRuns.clear(); for (const ev of list) clubRuns.set(ev.slug, ev);
   // A link to one club run (/events/#club-<slug>, from the homepage card or a shared link) lands on its card once it is drawn.
-  const want = decodeURIComponent(location.hash || "");
-  if (/^#club-[a-z0-9-]+$/.test(want)) { const t = document.getElementById(want.slice(1)); if (t) requestAnimationFrame(() => t.scrollIntoView({ block: "start" })); }
+  // The hash is read as it is (no decoding): anything that isn't a plain club link is ignored, so a broken one never
+  // turns a good answer into a failed refresh (Codex QA P3, 26 Dec 2026: "#club-50%").
+  const want = String(location.hash || "");
+  if (/^#club-[a-z0-9-]{3,60}$/.test(want)) {
+    const t = document.getElementById(want.slice(1));
+    if (t && typeof t.scrollIntoView === "function") (typeof requestAnimationFrame === "function" ? requestAnimationFrame : (f) => f())(() => t.scrollIntoView({ block: "start" }));
+  }
   ownerPictures(list);
   // 24 Dec 2026 (แมน "เริ่มรอบข้อ 3"): the section always shows, so "Run Clubs" links never land on nothing;
   // with no club runs it says so in one line.
@@ -239,7 +244,8 @@ if (new URLSearchParams(location.search).get("send") === "1") {
 // The picture behind the link is drawn and saved only in the owner's browser (events/share-og.mjs, same as a NORX run):
 // for anyone else the first check stops it, so a visitor makes at most two small requests and draws nothing.
 async function ownerPictures(list) {
-  if (ownerChecked || !list.length || !window.crypto?.subtle) return;
+  // Browser only (Codex QA P2, 26 Dec 2026): a page without a window, such as the jsdom checks, draws nothing.
+  if (ownerChecked || !list.length || typeof window === "undefined" || !window.crypto?.subtle || typeof window.addEventListener !== "function") return;
   ownerChecked = true;
   const run = async () => {
     let og; try { og = await import("./share-og.mjs"); } catch { return; }
@@ -248,8 +254,8 @@ async function ownerPictures(list) {
       if (r === "not-owner") return;
     }
   };
-  const later = () => (window.requestIdleCallback ? requestIdleCallback(run, { timeout: 4000 }) : setTimeout(run, 1500));
-  if (document.readyState === "complete") later(); else addEventListener("load", later, { once: true });
+  const later = () => (window.requestIdleCallback ? window.requestIdleCallback(run, { timeout: 4000 }) : setTimeout(run, 1500));
+  if (document.readyState === "complete") later(); else window.addEventListener("load", later, { once: true });
 }
 const touch = () => !!(window.matchMedia && matchMedia("(pointer: coarse)").matches);
 function loadImg(src) { return new Promise((ok) => { if (!src) return ok(null); const im = new Image(); im.decoding = "async"; im.onload = () => ok(im); im.onerror = () => ok(null); im.src = src; }); }
