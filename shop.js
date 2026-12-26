@@ -8,7 +8,8 @@ let testKey=params.get('test')||'';
 try{if(testKey)sessionStorage.setItem('norx-test',testKey);else testKey=sessionStorage.getItem('norx-test')||'';}catch(e){}
 const money=n=>Number(n).toLocaleString('th-TH')+' บาท';
 const sleeveName=s=>s==='short'?'แขนสั้น':'แขนยาว';
-const thDate=s=>{const d=new Date(s);return d.toLocaleDateString('th-TH',{timeZone:'Asia/Bangkok',day:'numeric',month:'short',year:'numeric'})+' · '+d.toLocaleTimeString('th-TH',{timeZone:'Asia/Bangkok',hour:'2-digit',minute:'2-digit'})+' น.';};
+/* ค.ศ. for the whole site (แมน, 26 Dec 2026): Thai month names, Christian-era year. */
+const thDate=s=>{const d=new Date(s);return d.toLocaleDateString('th-TH-u-ca-gregory',{timeZone:'Asia/Bangkok',day:'numeric',month:'short',year:'numeric'})+' · '+d.toLocaleTimeString('th-TH',{timeZone:'Asia/Bangkok',hour:'2-digit',minute:'2-digit'})+' น.';};
 const el=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n;};
 const CART_KEY='norx-cart-v2';
 let CONFIG=null,ROUND=null,cart=[],saved=false,busy=false,lastSignature='',requestId='';
@@ -38,8 +39,8 @@ function buildDelivery(){const box=$('delivery');if(!box)return;for(const n of [
 function shipNote(){const d=ROUND.deliveries||[],t=[];if(d.includes('ship'))t.push('ค่าส่ง '+money(ROUND.shipping)+' ต่อออเดอร์');if(d.includes('city'))t.push('นัดรับในเมืองเชียงรายไม่มีค่าส่ง');if(d.includes('event'))t.push('รับที่งาน '+(ROUND.eventName||CONFIG.eventName||'กิจกรรม NORX')+' ไม่มีค่าส่ง');return t.join(' · ');}
 /* Design System V1: the shirt page bar asks to pick a size while nothing is picked; the cart shows its empty state while it is empty. */
 let barIdle=false,barWatch=false;
-/* While nothing is picked, the bar stays out of the way when the page's own "เลือกไซส์และจำนวน" button or the order box is on screen. */
-function watchBar(){if(barWatch||!('IntersectionObserver' in window))return;barWatch=true;const bar=$('mobileBar'),seen=new Set(),targets=[document.querySelector('.hero-actions'),$('order')].filter(Boolean);const io=new IntersectionObserver(es=>{for(const e of es)e.isIntersecting?seen.add(e.target):seen.delete(e.target);barIdle=seen.size>0;if(bar)bar.classList.toggle('is-idle',barIdle&&bar.dataset.pick==='1');},{rootMargin:'0px 0px -80px 0px'});for(const t of targets)io.observe(t);}
+/* While nothing is picked, the bar stays out of the way when the shirt photo, the page's own "เลือกไซส์และจำนวน" button or the order box is on screen (short screens too, Codex QA P3-02). */
+function watchBar(){if(barWatch||!('IntersectionObserver' in window))return;barWatch=true;const bar=$('mobileBar'),seen=new Set(),targets=[document.querySelector('.hero figure'),document.querySelector('.hero-actions'),$('order')].filter(Boolean);const io=new IntersectionObserver(es=>{for(const e of es)e.isIntersecting?seen.add(e.target):seen.delete(e.target);barIdle=seen.size>0;if(bar)bar.classList.toggle('is-idle',barIdle&&bar.dataset.pick==='1');},{rootMargin:'0px 0px -80px 0px'});for(const t of targets)io.observe(t);}
 function barLink(pieces){const a=document.querySelector('[data-bar-go]');if(!a)return;if(!a.dataset.goText){a.dataset.goText=a.textContent;a.dataset.goHref=a.getAttribute('href');}const pick=!pieces;a.textContent=pick?'เลือกไซส์และจำนวน':a.dataset.goText;a.setAttribute('href',pick?'#order':a.dataset.goHref);a.classList.toggle('bar-pick',pick);const bar=$('mobileBar');if(bar){bar.dataset.pick=pick?'1':'';bar.classList.toggle('is-idle',pick&&barIdle);}watchBar();}
 let lastPieces=0;
 function emptyState(pieces){const box=$('cartEmpty');if(!box)return;const had=lastPieces,empty=!pieces&&!saved;lastPieces=pieces;box.hidden=!empty;for(const id of ['cartHead','order'])if($(id))$(id).hidden=empty;document.body.classList.toggle('is-cart-empty',empty);if($('mobileBar'))$('mobileBar').hidden=empty||saved;const f=document.activeElement;if(empty&&had&&(!f||f===document.body||($('order')&&$('order').contains(f)))){const h=box.querySelector('h1');if(h)h.focus({preventScroll:false});}}
@@ -116,5 +117,10 @@ const lookbook=$('lookbook');
 if(lookbook)lookbook.addEventListener('toggle',()=>{const c=$('lookbookContent'),s=$('lookbookStatus');if(!lookbook.open||c.firstElementChild)return;s.hidden=false;s.textContent='กำลังโหลดภาพ…';fetch(PAGE.lookbook).then(r=>{if(!r.ok)throw 0;return r.text();}).then(h=>{c.innerHTML=h;s.hidden=true;}).catch(()=>{s.textContent='โหลดภาพไม่สำเร็จ ลองพับแล้วเปิดอีกครั้ง';});});
 keepTest();wireForm();
 const cbtn=$('checkoutBtn');if(cbtn)cbtn.addEventListener('click',e=>{if(!cart.length){e.preventDefault();const a=$('availability');if(a&&ROUND){a.hidden=false;a.textContent='ยังไม่มีเสื้อในตะกร้า กด + เลือกไซส์ก่อน';}}});
-fetch(API).then(r=>r.json()).then(start).catch(err=>{closed('โหลดข้อมูลรอบพรีออเดอร์ไม่ได้ ลองรีเฟรชหน้า หรือทักเพจ NORX');console.error(err);});
+/* Codex QA round 1 (P2-02): a round list that can't be loaded is not a closed round. No checkout steps until it loads,
+   a retry and a way back to the shop; the saved cart in this browser stays as it is. */
+function unavailable(){document.body.classList.add('shop-down');countdown(null);for(const b of document.querySelectorAll('[data-open-badge]'))b.textContent='โหลดข้อมูลรอบไม่ได้';if($('orderFields'))$('orderFields').disabled=true;if($('mobileBar'))$('mobileBar').hidden=true;const a=$('availability');if(!a)return;const had=a.contains(document.activeElement);a.hidden=false;a.replaceChildren(el('span','shop-down-t',cartHas()?'ตอนนี้โหลดข้อมูลรอบพรีออเดอร์ไม่ได้ เสื้อที่เลือกไว้ยังอยู่ในตะกร้า':'ตอนนี้โหลดข้อมูลรอบพรีออเดอร์ไม่ได้'));if(document.querySelector('.ds-round, .hub-hero, #orderForm')){const row=el('div','shop-retry'),r=el('button','btn','ลองอีกครั้ง'),back=el('a','btn alt','กลับหน้าร้าน');r.type='button';back.href='/#shop';r.onclick=()=>{r.disabled=true;r.textContent='กำลังโหลด…';load();};row.append(r);if(PAGE.checkout)row.append(back);a.append(row);if(had)r.focus();}}
+function cartHas(){try{const v=JSON.parse(localStorage.getItem(CART_KEY)||'null');return !!(v&&Array.isArray(v.items)&&v.items.length);}catch(e){return false;}}
+function load(){return fetch(API).then(r=>r.json()).then(d=>{document.body.classList.remove('shop-down');start(d);}).catch(err=>{unavailable();console.error(err);});}
+load();
 })();

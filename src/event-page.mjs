@@ -447,7 +447,7 @@ ${P ? practiceForm(c) : `          <p class="form-intro">ช่องที่�
   ${draft ? "" : `<script type="module" src="/events/share-card.mjs"></script>`}
   <script type="application/json" id="og-card-data">${JSON.stringify(ogCard(ev, { draft })).replace(/</g, "\\u003c")}</script>
   <script type="module" src="/events/share-og.mjs"></script>
-<script>window.NORX_API="/api/orders";window.NORX_PAGE={"root":"/"};</script><script src="/shop.js?v=5"></script><script src="/assets/editorial/v9-menu.js" defer></script></body>
+<script>window.NORX_API="/api/orders";window.NORX_PAGE={"root":"/"};</script><script src="/shop.js?v=8"></script><script src="/assets/editorial/v9-menu.js" defer></script></body>
 </html>
 `;
 }
