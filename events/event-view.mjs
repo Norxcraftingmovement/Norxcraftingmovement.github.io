@@ -114,7 +114,7 @@ export function otherCard(ev, h) {
   const row = ([field, dt, dd]) => h("div", { "data-field": field }, h("dt", {}, dt), dd ? h("dd", {}, dd) : h("dd", { class: "unk" }, UNKNOWN));
   const head = [h("p", { class: "club" }, c.organizer), h("h3", { style: "overflow-wrap:anywhere;text-wrap:balance" }, c.title)];
   const from = (chat ? "ข้อมูลจาก " + c.organizer + " แจ้งผ่าน NORX" : "ข้อมูลจากโพสต์ของ " + c.organizer) + (c.checked ? " · ตรวจล่าสุด " + checkedDate(c.checked) : "");
-  return h("article", { class: "event other" + (poster ? " has-poster" : ""), "data-until": ev.showUntil, "data-source": "back-office", "data-slug": ev.slug },
+  return h("article", { class: "event other" + (poster ? " has-poster" : ""), id: "club-" + ev.slug, "data-until": ev.showUntil, "data-source": "back-office", "data-slug": ev.slug },
     h("div", { class: "ev-tx" },
       h("p", { class: "meta" }, "COMMUNITY RUN · " + longDate(c.date)),
       poster ? h("div", { class: "oc-head" }, h("div", {}, ...head),
@@ -127,20 +127,57 @@ export function otherCard(ev, h) {
     h("div", { class: "acts" },
       src ? h("a", { href: src, class: "button", target: "_blank", rel: "noopener" }, "ดูรายละเอียดจาก " + c.organizer)
         : chat ? h("a", { href: NORX_PAGE, class: "button", target: "_blank", rel: "noopener" }, "ทักถามที่เพจ NORX") : null,
-      page ? h("a", { href: page, class: "page", target: "_blank", rel: "noopener" }, "เพจ " + c.organizer) : null));
+      page ? h("a", { href: page, class: "page", target: "_blank", rel: "noopener" }, "เพจ " + c.organizer) : null,
+      // [Claude] 26 Dec 2026 (แมน picked "ลิงก์ขึ้นรูปของนัด" and the story card, layout A): share this club run.
+      h("button", { type: "button", class: "oc-share", "data-share-club": ev.slug }, "แชร์นัดนี้")));
+}
+
+/* ---------- sharing a club's run (แมน, 26 Dec 2026, mockup "ลิงก์ส่งนัดวิ่งและแชร์นัดคลับ", layout A) ----------
+ * A club run has no NORX page (Brand Voice 5). Its share link /events/c/<slug>/ is a small page that chats and Facebook
+ * read for the title and the link picture, kept out of Google (noindex, not in the sitemap); a person who opens it goes to
+ * the run's card on the Events page. */
+export const clubShareUrl = (slug) => "/events/c/" + slug + "/";
+export const clubAnchor = (slug) => "/events/#club-" + slug;
+const shortThai = (d) => { const [y, m, day] = String(d || "").split("-").map(Number); return y && m ? day + " " + thaiShort[m - 1] + " " + y : ""; };
+/** Facts for /events/share-og.mjs (the 1200x630 link picture, same layout as a NORX run): club name on top, poster on the right. */
+export function clubOg(ev) {
+  const c = ev.content, [y, m, day] = String(c.date || "").split("-").map(Number);
+  return {
+    slug: ev.slug, title: c.title, past: false, photos: 0,
+    label: "COMMUNITY RUN · " + (c.organizer || ""),
+    date: y ? DAYS[new Date(Date.UTC(y, m - 1, day)).getUTCDay()] + " " + shortThai(c.date) : "",
+    line: [c.startTime ? c.startTime + " น." : "", c.distanceKm ? c.distanceKm + " กม." : "", c.area || c.place || ""].filter(Boolean).join(" · "),
+    km: c.distanceKm || null, elev: null, kind: c.kind === "trail" ? "Trail" : "Road",
+    picture: ev.poster || "", pic: ev.poster ? ev.posterV || "poster" : "", photo: "",
+  };
+}
+/** Facts for the story card (/events/share-card.mjs draw functions), from what the club card already shows. */
+export function clubStory(ev, origin = "https://norxcraftingmovement.com") {
+  const c = ev.content, url = origin + clubShareUrl(ev.slug);
+  return {
+    url, show: url.replace(/^https?:\/\//, ""), title: c.title, label: "COMMUNITY RUN",
+    date: c.date ? longDate(c.date) : "", dateShort: shortThai(c.date), time: otherTime(c), start: c.startTime ? c.startTime + " น." : "",
+    place: [c.place, c.area].filter(Boolean).join(" · "), area: [c.place, c.area].filter(Boolean).join(" · "),
+    km: c.distanceKm || null, elev: null, cta: "ข้อมูลจาก " + (c.organizer || "รันคลับ"), poster: ev.poster || "", file: "norx-club-" + ev.slug,
+  };
 }
 
 /* ---------- homepage strip of local run clubs' runs under Next Run (batch 2, แมน "ตามที่แนะนำทั้ง 7 ข้อ" 23 Dec 2026) ----------
  * At most CLUBS_SHOWN runs, soonest first, only facts from the club's post (no "จัดโดย", no NORX sign-up button, Brand Voice 5-6).
  * A light card, so it never reads as a NORX run. The Worker writes it into the first HTML; events-live.mjs refreshes it. */
 export const CLUBS_SHOWN = 2;
+// [Claude] 26 Dec 2026 (แมน, mockup tab 4): the whole card opens this run's card on the Events page, with a small poster
+// beside the name when the run has one ("การ์ดหน้าแรกขึ้นรูปด้วย"). "ดูนัดนี้" says the card can be tapped.
 export function clubCard(ev, h) {
   const c = ev.content;
   const when = [longDate(c.date), otherTime(c)].filter(Boolean).join(" · ");
   const where = [c.distanceKm ? c.distanceKm + " กม." : "", [c.place, c.area].filter(Boolean).join(" · ")].filter(Boolean).join(" · ");
-  return h("article", { class: "club-card", "data-slug": ev.slug, "data-until": ev.showUntil },
-    c.organizer ? h("p", { class: "club-name" }, c.organizer) : null,
-    h("h3", { style: "overflow-wrap:anywhere;text-wrap:balance" }, c.title),
+  const poster = typeof ev.poster === "string" && /^\/media\/events\/e\/[a-z0-9-]+\/poster$/.test(ev.poster) ? ev.poster : null;
+  const head = [c.organizer ? h("p", { class: "club-name" }, c.organizer) : null, h("h3", { style: "overflow-wrap:anywhere;text-wrap:balance" }, c.title)];
+  return h("a", { class: "club-card" + (poster ? " has-poster" : ""), href: clubAnchor(ev.slug), "data-slug": ev.slug, "data-until": ev.showUntil },
+    poster ? h("span", { class: "club-head" }, h("span", {}, ...head.filter(Boolean)), h("img", { class: "club-thumb", src: poster, alt: "", width: "76", height: "95", loading: "lazy", decoding: "async" })) : null,
+    ...(poster ? [] : head),
     h("p", { class: "club-when" }, when),
-    where ? h("p", { class: "club-where" }, where) : null);
+    where ? h("p", { class: "club-where" }, where) : null,
+    h("span", { class: "club-go" }, "ดูนัดนี้"));
 }

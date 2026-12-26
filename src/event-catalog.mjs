@@ -321,11 +321,15 @@ const publicView = (r, now) => {
   const other = isOther(c);
   const open = !other && r.status === "published" && r.registration_open === 1 && !full && !past && Date.parse(closesAt(c)) > now;
   return { slug: r.slug, url: other ? c.sourceUrl || null : "/events/" + r.slug + "/", poster: r.poster_key ? "/media/events/e/" + r.slug + "/poster" : null,
+    // A club run's link picture is drawn from its poster; this short mark changes when the poster file does (26 Dec 2026).
+    ...(other && r.poster_key ? { posterV: keyMark(r.poster_key) } : {}),
     cover: r.cover_key ? "/media/events/e/" + r.slug + "/cover" : null, content: publicContent(c),
     // story: the after-meetup card of this meetup is on the Community page (batch 1, แมน "เริ่มชุด 1" 23 Dec 2026), so pages can link to it.
     story: !other && communityReady(c, now),
     startsAt: r.starts_at, showUntil: showUntil(c), past, registration: { open, full, closesAt: closesAt(c), spotsLeft: r.capacity === null ? null : Math.max(0, r.capacity - r.registrations), signedUp: r.registrations ?? 0 } };
 };
+/** Short mark of a storage key, so a picture drawn from a file can tell when the file changed. Not a secret. */
+export const keyMark = (k) => { let h = 2166136261; for (const ch of String(k)) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619) >>> 0; } return h.toString(36); };
 const withoutAfter = (c) => { if (!c || !("after" in c)) return c; const { after, ...rest } = c; return rest; };
 /** What the public may see of a meetup's content: no after-meetup section, and never who sent a run in or their contact. */
 const publicContent = (c) => { const rest = withoutAfter(c); if (!rest || !("submission" in rest)) return rest; const { submission, ...out } = rest; return out; };

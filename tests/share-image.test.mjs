@@ -55,16 +55,26 @@ test("public picture: redirect to the poster until one is saved, then the saved 
   assert.ok(env.MEDIA_BUCKET.m.has(shareKey("test-run")));
 });
 
-test("public picture: drafts, archived and other clubs' runs are not shown", async () => {
+test("public picture: drafts and archived runs are not shown", async () => {
   const env = setup();
   await make(env.EVENTS_DB, { slug: "draft-run" }, "draft");
   await make(env.EVENTS_DB, { slug: "old-run" }, "archived");
-  await make(env.EVENTS_DB, { slug: "club-run", type: "other", sourceUrl: "https://www.facebook.com/x", organizer: "Club" });
-  for (const slug of ["draft-run", "old-run", "club-run", "no-such-run"]) {
+  for (const slug of ["draft-run", "old-run", "no-such-run"]) {
     await put(env, slug);
     const r = await worker.fetch(new Request(PROD + "/media/events/e/" + slug + "/share"), env);
     assert.equal(r.status, 404, slug);
   }
+});
+
+// 26 Dec 2026 (แมน "ลิงก์ขึ้นรูปของนัด", layout A): a club run's share link shows its own picture too.
+test("public picture: a published club run has one, saved by the owner like a NORX run", async () => {
+  const env = setup();
+  await make(env.EVENTS_DB, { slug: "club-run", type: "other", sourceUrl: "https://www.facebook.com/x", organizer: "Club" });
+  let r = await worker.fetch(new Request(PROD + "/media/events/e/club-run/share"), env);
+  assert.equal(r.status, 404, "no poster and no picture yet");
+  assert.equal((await put(env, "club-run")).status, 200);
+  r = await worker.fetch(new Request(PROD + "/media/events/e/club-run/share", { method: "HEAD" }), env);
+  assert.equal(r.status, 200); assert.equal(r.headers.get("X-Share-V"), V);
 });
 
 test("owner save: checks origin, type, version, size and JPEG bytes", async () => {

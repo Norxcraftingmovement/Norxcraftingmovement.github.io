@@ -13,6 +13,8 @@ import * as cat from "./event-catalog.mjs";
 import { renderEventPage } from "./event-page.mjs";
 import { PLACES } from "./places-library.mjs";
 import { OTHERS_DEMO, wantsOthersDemo } from "./others-demo.mjs";
+import { shareKey } from "./event-share-image.mjs";
+import { longDate, clubShareUrl, clubAnchor } from "../events/event-view.mjs";
 
 const PROD = "https://norxcraftingmovement.com";
 const json = (b, s = 200, extra = {}) => Response.json(b, { status: s, headers: { "Cache-Control": "no-store", ...extra } });
@@ -22,6 +24,7 @@ const LIST = /^\/api\/events\/list$/, ONE = /^\/api\/events\/e\/([a-z0-9-]{3,60}
 const PLACES_API = /^\/api\/events\/places$/;
 const PHOTO = /^\/media\/events\/e\/([a-z0-9-]{3,60})\/p\/([a-f0-9]{32})$/;
 const POSTER = /^\/media\/events\/e\/([a-z0-9-]{3,60})\/(poster|cover)$/, PAGE = /^\/events\/([a-z0-9-]{3,60})\/?$/;
+const CLUB = /^\/events\/c\/([a-z0-9-]{3,60})\/?$/;
 
 /** Who may write sign-ups: the real site (with rate limiter), or localhost in explicit test mode. */
 export function writeMode(url, env) {
@@ -95,6 +98,20 @@ export async function eventPublicFetch(request, env, now = Date.now()) {
       return new Response(obj.body, { headers: { "Content-Type": obj.httpMetadata?.contentType || "image/jpeg", "Cache-Control": "public, max-age=300", "X-Content-Type-Options": "nosniff" } });
     } catch { return new Response(null, { status: 404 }); }
   }
+  // [Claude] 26 Dec 2026 (แมน picked "ลิงก์ขึ้นรูปของนัด", layout A): the share link of a club's run. Chats and Facebook
+  // read its title and picture; a person who opens it goes on to the run's card on the Events page. Kept out of Google
+  // (noindex, not in the sitemap), because a club's run has no NORX page (Brand Voice 5).
+  if ((m = CLUB.exec(p)) && (request.method === "GET" || request.method === "HEAD")) {
+    if (!env.EVENTS_DB) return pageUnavailable(request);
+    let ev = null;
+    try { ev = await cat.publicGet(env.EVENTS_DB, m[1], now); } catch { return pageUnavailable(request); }
+    if (!ev || !cat.isOther(ev.content)) return env.ASSETS.fetch(request); // the site's own "page not found"
+    if (!p.endsWith("/")) return Response.redirect(url.origin + p + "/" + url.search, 301);
+    let saved = false;
+    try { saved = !!(env.MEDIA_BUCKET && (await env.MEDIA_BUCKET.head(shareKey(ev.slug)))); } catch { /* no picture line then */ }
+    return new Response(request.method === "HEAD" ? null : clubSharePage(ev, url.origin === PROD ? PROD : url.origin, saved),
+      { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "public, max-age=60", "X-Robots-Tag": "noindex" } });
+  }
   if ((m = PAGE.exec(p)) && (request.method === "GET" || request.method === "HEAD")) {
     // MOVE KIDS 2026: the old static page was taken out (แมน 23 Dec 2026: "ไม่ต้องเอามาใช้แล้วนะ มันเป็นระบบเก่า ให้มันจบไปเถอะ ใช้อันใหม่"),
     // so its link opens the meetup page from the new system. The old sign-up tables and API stay as they are.
@@ -128,6 +145,30 @@ export async function eventPublicFetch(request, env, now = Date.now()) {
   return null;
 }
 const strip = ({ id, posterKey, coverKey, card, ...ev }) => ev;
+const esc = (t) => String(t ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+/** The share link page of a club's run: words and picture for chats and Facebook, then on to the card on the Events page.
+ *  saved: a link picture has been drawn (1200x630). Without one the picture address falls back to the poster, if any. */
+export function clubSharePage(ev, origin = PROD, saved = false) {
+  const c = ev.content, url = origin + clubShareUrl(ev.slug), to = ev.past ? "/events/#others" : clubAnchor(ev.slug);
+  const title = c.title + (c.organizer ? " · " + c.organizer : "");
+  const time = c.startTime ? c.startTime + (c.endTime ? "–" + c.endTime : "") + " น." : "";
+  const desc = ["COMMUNITY RUN", [c.date ? longDate(c.date) : "", time].filter(Boolean).join(" "), c.distanceKm ? c.distanceKm + " กม." : "",
+    [c.place, c.area].filter(Boolean).join(" "), c.organizer ? "ข้อมูลจาก " + c.organizer : ""].filter(Boolean).join(" · ");
+  const pic = saved || ev.poster ? origin + "/media/events/e/" + ev.slug + "/share" : "";
+  const img = pic ? `<meta property="og:image" content="${esc(pic)}">${saved ? '<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">' : ""}<meta property="og:image:alt" content="${esc(c.title)}"><meta name="twitter:image" content="${esc(pic)}">` : "";
+  return `<!doctype html>
+<html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex">
+<title>${esc(title)} | NORX</title><meta name="description" content="${esc(desc)}">
+<meta property="og:type" content="website"><meta property="og:site_name" content="NORX : Crafting Movement"><meta property="og:url" content="${esc(url)}">
+<meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(desc)}">${img}
+<meta name="twitter:card" content="${pic ? "summary_large_image" : "summary"}"><meta name="twitter:title" content="${esc(title)}"><meta name="twitter:description" content="${esc(desc)}">
+<link rel="stylesheet" href="/events/events.css"></head>
+<body><main id="main" style="max-width:640px;margin:0 auto;padding:72px 20px"><p class="registration-eyebrow">COMMUNITY RUN</p>
+<h1 style="font-size:32px;line-height:1.15;margin:8px 0 12px;overflow-wrap:anywhere">${esc(c.title)}</h1>
+<p>${esc(desc)}</p>
+<p style="margin-top:20px"><a class="button" href="${esc(to)}">ดูนัดนี้ในหน้า Events</a></p></main>
+<script>location.replace(${JSON.stringify(to).replace(/</g, "\\u003c")});</script></body></html>`;
+}
 /** A run page while the database can't be read (Phase 3 handover: 503, not 404). Plain words, a way on, no guesses. */
 export const pageUnavailable = (request) => new Response(request.method === "HEAD" ? null : `<!doctype html>
 <html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex">

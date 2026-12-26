@@ -9,7 +9,7 @@
 //                                                facts the picture was drawn from, so a page can tell if it is old.
 //   GET      /admin/events/share-image/<slug>    owner only (norx-admin-access, behind the admin sign-in): {v}
 //   PUT      /admin/events/share-image/<slug>    owner only: saves a JPEG (header X-Share-V)
-import { isOther, publicAfterPhotoKey } from "./event-catalog.mjs";
+import { publicAfterPhotoKey } from "./event-catalog.mjs";
 
 const PROD = "https://norxcraftingmovement.com";
 const PUBLIC = /^\/media\/events\/e\/([a-z0-9](?:[a-z0-9-]{1,58}[a-z0-9]))\/share$/; // same slug rule as event-catalog
@@ -35,7 +35,8 @@ export async function shareMediaFetch(request, env) {
   if (!env.EVENTS_DB || !env.MEDIA_BUCKET) return json({ error: "NOT_FOUND" }, 404);
   try {
     const ev = await eventRow(env.EVENTS_DB, m[1]);
-    if (!ev || ev.status !== "published" || isOther(ev.content)) return json({ error: "NOT_FOUND" }, 404);
+    // Club runs too (26 Dec 2026, แมน "ลิงก์ขึ้นรูปของนัด"): their share link /events/c/<slug>/ shows this picture.
+    if (!ev || ev.status !== "published") return json({ error: "NOT_FOUND" }, 404);
     let object = await (request.method === "HEAD" ? env.MEDIA_BUCKET.head(shareKey(m[1])) : env.MEDIA_BUCKET.get(shareKey(m[1])));
     // Drawn from a Community photo that has since been hidden or removed: not shown any more (Codex review on #111).
     if (object?.customMetadata?.photo && !(await publicAfterPhotoKey(env.EVENTS_DB, m[1], object.customMetadata.photo))) object = null;
@@ -67,7 +68,7 @@ export async function shareAdminFetch(request, env) {
     if (!V.test(v) || !/^[a-z0-9-]{0,64}$/i.test(photo) || request.headers.get("Content-Type") !== "image/jpeg") return json({ error: "BAD_REQUEST" }, 400);
     if (Number(request.headers.get("Content-Length") || 0) > MAX_BYTES) return json({ error: "TOO_LARGE" }, 413);
     const ev = await eventRow(env.EVENTS_DB, slug);
-    if (!ev || isOther(ev.content)) return json({ error: "NOT_FOUND" }, 404);
+    if (!ev) return json({ error: "NOT_FOUND" }, 404);
     const body = new Uint8Array(await request.arrayBuffer());
     if (body.length > MAX_BYTES) return json({ error: "TOO_LARGE" }, 413);
     if (body.length < 4 || body[0] !== 0xff || body[1] !== 0xd8 || body[2] !== 0xff) return json({ error: "NOT_JPEG" }, 400);
