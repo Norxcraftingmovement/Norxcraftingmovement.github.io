@@ -112,11 +112,15 @@ test("homepage Local Run Clubs strip: up to 2 club runs, real facts only, hidden
   const out = renderClubs(HOME, [club("a", "2027-01-10"), club("b", "2027-01-17"), club("c", "2027-01-24")]);
   assert.doesNotMatch(sec(out), /<section id="clubs"[^>]*hidden>/);
   assert.equal((sec(out).match(/class="club-card"/g) || []).length, 2);
-  assert.match(sec(out), /<p class="club-name">คลับสมมติ<\/p><h3[^>]*>วิ่งเช้า a<\/h3><p class="club-when">อาทิตย์ 10 มกราคม 2027 · 06:30 น.<\/p><p class="club-where">5 กม. · สวนสมมติ · เชียงราย<\/p>/);
-  assert.match(sec(out), /<a class="btn" href="\/events\/#others" data-internal>ดูนัดจากรันคลับ<\/a>/);
+  // Design System V1 (Mockup V1): date block, then time · distance · area, the name, the club; link beside the heading counts all club runs.
+  assert.match(sec(out), /<span class="dow">อาทิตย์<\/span><span class="num ds-date-num">10<\/span><span class="mon">ม\.ค\. 2027<\/span><\/span><span class="cc-body"><span class="club-when">06:30 น\. · 5 กม\. · เชียงราย<\/span><h3>วิ่งเช้า a<\/h3><span class="club-name">คลับสมมติ<\/span>/);
+  assert.match(sec(out), /<a class="clubs-all ds-link" href="\/events\/#others" data-internal>ดูทั้ง 3 นัด<\/a>/);
+  assert.match(sec(renderClubs(HOME, [club("a", "2027-01-10")])), /data-internal>ดูนัดวิ่งทั้งหมด<\/a>/, "one run: no count");
   assert.ok(!/จัดโดย|สมัคร/.test(sec(out)), "no organiser words, no NORX sign-up");
   const home = renderHome(HOME, [club("a", "2027-01-10")], Date.parse("2027-01-05T09:00:00+07:00"), null);
-  assert.ok(home.indexOf('<section id="next"') < home.indexOf('<section id="clubs"'), "strip sits under Next Run");
+  // Codex QA round 1 (P3-01, 26 Dec 2026): with no NORX run the strip now comes first in the page itself, so Tab follows
+  // the screen. With a NORX run it still sits under Next Run (tests/design-system.test.mjs).
+  assert.ok(home.indexOf('<section id="clubs"') < home.indexOf('<section id="next"'), "no NORX run: strip first");
   NO_ARROWS(out);
 });
 

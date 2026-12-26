@@ -399,7 +399,7 @@ ${P ? practiceForm(c) : `          <p class="form-intro">ช่องที่�
   ${draft ? `<meta name="robots" content="noindex, nofollow">\n  <style>${DRAFT_CSS}</style>` : `<link rel="canonical" href="${esc(url)}">`}
   <link rel="stylesheet" href="/events/events.css">
   <link rel="stylesheet" href="/events/event-page.css">
-  <link rel="preload" href="/assets/fonts/Arimo-Bold-latin.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="/assets/editorial/v9-shell.css"><link rel="stylesheet" href="/assets/editorial/v9-header.css"><link rel="stylesheet" href="/assets/editorial/v9-buttons.css"><script src="/assets/editorial/v9-header.js" defer></script>
+  <link rel="preload" href="/assets/fonts/Arimo-Bold-latin.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="/assets/editorial/v9-shell.css"><link rel="stylesheet" href="/assets/editorial/v9-header.css"><link rel="stylesheet" href="/assets/editorial/v9-buttons.css"><link rel="stylesheet" href="/assets/editorial/norx-ds.css"><script src="/assets/editorial/v9-header.js" defer></script>
   <script type="application/ld+json">${JSON.stringify(ld).replace(/</g, "\\u003c")}</script>
 </head>
 <body class="v9-skin">
@@ -447,7 +447,7 @@ ${P ? practiceForm(c) : `          <p class="form-intro">ช่องที่�
   ${draft ? "" : `<script type="module" src="/events/share-card.mjs"></script>`}
   <script type="application/json" id="og-card-data">${JSON.stringify(ogCard(ev, { draft })).replace(/</g, "\\u003c")}</script>
   <script type="module" src="/events/share-og.mjs"></script>
-<script>window.NORX_API="/api/orders";window.NORX_PAGE={"root":"/"};</script><script src="/shop.js?v=5"></script><script src="/assets/editorial/v9-menu.js" defer></script></body>
+<script>window.NORX_API="/api/orders";window.NORX_PAGE={"root":"/"};</script><script src="/shop.js?v=8"></script><script src="/assets/editorial/v9-menu.js" defer></script></body>
 </html>
 `;
 }

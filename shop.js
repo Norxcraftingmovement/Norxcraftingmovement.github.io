@@ -8,7 +8,8 @@ let testKey=params.get('test')||'';
 try{if(testKey)sessionStorage.setItem('norx-test',testKey);else testKey=sessionStorage.getItem('norx-test')||'';}catch(e){}
 const money=n=>Number(n).toLocaleString('th-TH')+' บาท';
 const sleeveName=s=>s==='short'?'แขนสั้น':'แขนยาว';
-const thDate=s=>{const d=new Date(s);return d.toLocaleDateString('th-TH',{timeZone:'Asia/Bangkok',day:'numeric',month:'short',year:'numeric'})+' · '+d.toLocaleTimeString('th-TH',{timeZone:'Asia/Bangkok',hour:'2-digit',minute:'2-digit'})+' น.';};
+/* ค.ศ. for the whole site (แมน, 26 Dec 2026): Thai month names, Christian-era year. */
+const thDate=s=>{const d=new Date(s);return d.toLocaleDateString('th-TH-u-ca-gregory',{timeZone:'Asia/Bangkok',day:'numeric',month:'short',year:'numeric'})+' · '+d.toLocaleTimeString('th-TH',{timeZone:'Asia/Bangkok',hour:'2-digit',minute:'2-digit'})+' น.';};
 const el=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n;};
 const CART_KEY='norx-cart-v2';
 let CONFIG=null,ROUND=null,cart=[],saved=false,busy=false,lastSignature='',requestId='';
@@ -35,10 +36,18 @@ function buildMatrix(p){
   card.append(title,grid);box.append(card);}
 }
 function buildDelivery(){const box=$('delivery');if(!box)return;for(const n of [...box.querySelectorAll('label')])n.remove();const defs={city:['นัดรับในเมืองเชียงราย','ไม่มีค่าส่ง'],event:['รับที่งาน '+(ROUND.eventName||CONFIG.eventName||'กิจกรรม NORX'),'ไม่มีค่าส่ง'],ship:['จัดส่ง',money(ROUND.shipping)+' ต่อออเดอร์ · ซื้อหลายรุ่นส่งรวมพัสดุเดียว']};for(const d of ROUND.deliveries){const [name,sub]=defs[d];const label=el('label','delivery-choice'),input=el('input');input.type='radio';input.name='delivery';input.value=d;input.required=true;const span=el('span');span.append(el('strong','',name),el('small','',sub+(ROUND.readyText&&d!=='ship'?' · '+ROUND.readyText:'')));label.append(input,span);box.append(label);}}
+function shipNote(){const d=ROUND.deliveries||[],t=[];if(d.includes('ship'))t.push('ค่าส่ง '+money(ROUND.shipping)+' ต่อออเดอร์');if(d.includes('city'))t.push('นัดรับในเมืองเชียงรายไม่มีค่าส่ง');if(d.includes('event'))t.push('รับที่งาน '+(ROUND.eventName||CONFIG.eventName||'กิจกรรม NORX')+' ไม่มีค่าส่ง');return t.join(' · ');}
+/* Design System V1: the shirt page bar asks to pick a size while nothing is picked; the cart shows its empty state while it is empty. */
+let barIdle=false,barWatch=false;
+/* While nothing is picked, the bar stays out of the way when the shirt photo, the page's own "เลือกไซส์และจำนวน" button or the order box is on screen (short screens too, Codex QA P3-02). */
+function watchBar(){if(barWatch||!('IntersectionObserver' in window))return;barWatch=true;const bar=$('mobileBar'),seen=new Set(),targets=[document.querySelector('.hero figure'),document.querySelector('.hero-actions'),$('order')].filter(Boolean);const io=new IntersectionObserver(es=>{for(const e of es)e.isIntersecting?seen.add(e.target):seen.delete(e.target);barIdle=seen.size>0;if(bar)bar.classList.toggle('is-idle',barIdle&&bar.dataset.pick==='1');},{rootMargin:'0px 0px -80px 0px'});for(const t of targets)io.observe(t);}
+function barLink(pieces){const a=document.querySelector('[data-bar-go]');if(!a)return;if(!a.dataset.goText){a.dataset.goText=a.textContent;a.dataset.goHref=a.getAttribute('href');}const pick=!pieces;a.textContent=pick?'เลือกไซส์และจำนวน':a.dataset.goText;a.setAttribute('href',pick?'#order':a.dataset.goHref);a.classList.toggle('bar-pick',pick);const bar=$('mobileBar');if(bar){bar.dataset.pick=pick?'1':'';bar.classList.toggle('is-idle',pick&&barIdle);}watchBar();}
+let lastPieces=0;
+function emptyState(pieces){const box=$('cartEmpty');if(!box)return;const had=lastPieces,empty=!pieces&&!saved;lastPieces=pieces;box.hidden=!empty;for(const id of ['cartHead','order'])if($(id))$(id).hidden=empty;document.body.classList.toggle('is-cart-empty',empty);if($('mobileBar'))$('mobileBar').hidden=empty||saved;const f=document.activeElement;if(empty&&had&&(!f||f===document.body||($('order')&&$('order').contains(f)))){const h=box.querySelector('h1');if(h)h.focus({preventScroll:false});}}
 function render(){
  if(!CONFIG||!ROUND)return;
  const bill=calculate(deliveryMethod());
- for(const b of document.querySelectorAll('[data-cart-count]'))b.textContent=String(bill.pieces);
+ for(const b of document.querySelectorAll('[data-cart-count]'))b.textContent=String(bill.pieces);barLink(bill.pieces);emptyState(bill.pieces);
  if(PAGE.product){const p=product(PAGE.product);if(p)for(const s of ['short','long'])for(const z of p.sizes){const i=$('qty-'+p.id+'-'+s+'-'+z);if(i){const q=qtyOf(p.id,s,z);i.value=String(q);i.previousSibling.disabled=!q;}}}
  const list=$('cartItems');if(!list)return;list.replaceChildren();
  if(!cart.length)list.append(el('p','empty','ยังไม่มีเสื้อในตะกร้า'));
@@ -89,9 +98,12 @@ function start(data){
  if(!data||data.ok!==true)throw new Error(data&&data.error||'ระบบสั่งซื้อยังไม่พร้อม');
  CONFIG=data;skew=data.serverNow-Date.now();if(PAGE.checkout&&window.NORX_BOT)window.NORX_BOT.init(data.turnstileSiteKey);const round=data.round,canTest=!data.testOnly||!!testKey,show=round||data.nextRound;
  for(const n of document.querySelectorAll('[data-price]')){const p=product(n.dataset.price);n.textContent=p?['short','long'].filter(s=>p.prices[s]).map(s=>sleeveName(s)+' '+money(p.prices[s])).join(' · '):'';}
+ /* Design System V1 (26 Dec 2026): size range, lowest price and the delivery line come from the catalog, never typed in the page. */
+ for(const n of document.querySelectorAll('[data-size-range]')){const p=product(n.dataset.sizeRange);if(p&&p.sizes.length)n.textContent=p.sizes[0]+'–'+p.sizes[p.sizes.length-1];}
+ for(const n of document.querySelectorAll('[data-price-from]')){const p=product(n.dataset.priceFrom),v=p?['short','long'].map(s=>p.prices[s]).filter(Boolean):[];n.textContent=v.length?'เริ่มต้น '+money(Math.min(...v)):'';}
  if(show){for(const [id,k] of [['tOpen','opensAt'],['tClose','closesAt'],['tDue','paymentDue']])if($(id))$(id).textContent=thDate(show[k]);if(data.rolling){const lab=(id,t)=>{const e=$(id),b=e&&e.parentNode.querySelector('b');if(b)b.textContent=t;};lab('tOpen','สั่งได้');if($('tOpen'))$('tOpen').textContent='ทุกวัน · สั่งหลังตัดยอด เข้ารอบถัดไป';lab('tClose','ตัดยอดรอบนี้');}}
  if(!round||!canTest){const nx=data.nextRound&&canTest?data.nextRound:null;if(nx){countdown(nx.opensAt,'เปิดรับในอีก');closed('ยังไม่ถึงเวลาเปิดรับ · '+nx.name+' เปิดรับ '+thDate(nx.opensAt)+' หน้านี้จะเปิดให้สั่งเองเมื่อถึงเวลา','เปิดรับ '+thDate(nx.opensAt));const w=Date.parse(nx.opensAt)-data.serverNow+1500;if(w>0&&w<2147483647)setTimeout(()=>fetch(API).then(r=>r.json()).then(start).catch(()=>location.reload()),w);}else{countdown(null);closed('ขณะนี้ยังไม่เปิดรับพรีออเดอร์ ติดตามรอบถัดไปได้ที่เพจ NORX');}return;}
- ROUND=round;for(const b of document.querySelectorAll('[data-open-badge]'))b.textContent=data.rolling?round.name+' · สั่งได้ทุกวัน · ตัดยอด '+thDate(round.closesAt):round.name+' · เปิดรับถึง '+thDate(round.closesAt);countdown(round.closesAt,data.rolling?'ตัดยอดรอบนี้ในอีก':'ปิดรับในอีก',data.rolling?[round.readyText,'สั่งหลังตัดยอด เข้ารอบถัดไปอัตโนมัติ'].filter(Boolean).join(' · '):'');
+ ROUND=round;for(const n of document.querySelectorAll('[data-ship-note]'))n.textContent=shipNote();for(const b of document.querySelectorAll('[data-open-badge]'))b.textContent=data.rolling?round.name+' · สั่งได้ทุกวัน · ตัดยอด '+thDate(round.closesAt):round.name+' · เปิดรับถึง '+thDate(round.closesAt);countdown(round.closesAt,data.rolling?'ตัดยอดรอบนี้ในอีก':'ปิดรับในอีก',data.rolling?[round.readyText,'สั่งหลังตัดยอด เข้ารอบถัดไปอัตโนมัติ'].filter(Boolean).join(' · '):'');
  if($('testNote'))$('testNote').hidden=!data.testOnly;
  loadCart();
  if(PAGE.product&&product(PAGE.product))buildMatrix(product(PAGE.product));
@@ -105,5 +117,10 @@ const lookbook=$('lookbook');
 if(lookbook)lookbook.addEventListener('toggle',()=>{const c=$('lookbookContent'),s=$('lookbookStatus');if(!lookbook.open||c.firstElementChild)return;s.hidden=false;s.textContent='กำลังโหลดภาพ…';fetch(PAGE.lookbook).then(r=>{if(!r.ok)throw 0;return r.text();}).then(h=>{c.innerHTML=h;s.hidden=true;}).catch(()=>{s.textContent='โหลดภาพไม่สำเร็จ ลองพับแล้วเปิดอีกครั้ง';});});
 keepTest();wireForm();
 const cbtn=$('checkoutBtn');if(cbtn)cbtn.addEventListener('click',e=>{if(!cart.length){e.preventDefault();const a=$('availability');if(a&&ROUND){a.hidden=false;a.textContent='ยังไม่มีเสื้อในตะกร้า กด + เลือกไซส์ก่อน';}}});
-fetch(API).then(r=>r.json()).then(start).catch(err=>{closed('โหลดข้อมูลรอบพรีออเดอร์ไม่ได้ ลองรีเฟรชหน้า หรือทักเพจ NORX');console.error(err);});
+/* Codex QA round 1 (P2-02): a round list that can't be loaded is not a closed round. No checkout steps until it loads,
+   a retry and a way back to the shop; the saved cart in this browser stays as it is. */
+function unavailable(){document.body.classList.add('shop-down');countdown(null);for(const b of document.querySelectorAll('[data-open-badge]'))b.textContent='โหลดข้อมูลรอบไม่ได้';if($('orderFields'))$('orderFields').disabled=true;if($('mobileBar'))$('mobileBar').hidden=true;const a=$('availability');if(!a)return;const had=a.contains(document.activeElement);a.hidden=false;a.replaceChildren(el('span','shop-down-t',cartHas()?'ตอนนี้โหลดข้อมูลรอบพรีออเดอร์ไม่ได้ เสื้อที่เลือกไว้ยังอยู่ในตะกร้า':'ตอนนี้โหลดข้อมูลรอบพรีออเดอร์ไม่ได้'));if(document.querySelector('.ds-round, .hub-hero, #orderForm')){const row=el('div','shop-retry'),r=el('button','btn','ลองอีกครั้ง'),back=el('a','btn alt','กลับหน้าร้าน');r.type='button';back.href='/#shop';r.onclick=()=>{r.disabled=true;r.textContent='กำลังโหลด…';load();};row.append(r);if(PAGE.checkout)row.append(back);a.append(row);if(had)r.focus();}}
+function cartHas(){try{const v=JSON.parse(localStorage.getItem(CART_KEY)||'null');return !!(v&&Array.isArray(v.items)&&v.items.length);}catch(e){return false;}}
+function load(){return fetch(API).then(r=>r.json()).then(d=>{document.body.classList.remove('shop-down');start(d);}).catch(err=>{unavailable();console.error(err);});}
+load();
 })();

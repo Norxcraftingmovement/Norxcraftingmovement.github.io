@@ -2,7 +2,7 @@
 // Why: link previews, Google and slow phones read the first HTML before events-live.mjs runs (18 Dec 2026: "/" still said MOVE KIDS 13 Dec).
 // How: the Worker takes the static page and writes the back-office event into it with the same words and layout as events-live.mjs
 // (shared module events/event-view.mjs). If anything is missing or the database can't be read, the static page goes out unchanged.
-import { longDate, cta, homeRows, safeUrl, card, homeWinner, titleFit, pastRow, PAST_SHOWN, PAST_LEAD, pastMoreText, isOther, otherCard, clubCard, CLUBS_SHOWN, NONE_TEXT, UNAVAILABLE_TEXT, OTHERS_NONE_TEXT } from "../events/event-view.mjs";
+import { longDate, cta, homeRows, safeUrl, card, homeWinner, titleFit, pastRow, PAST_SHOWN, PAST_LEAD, pastMoreText, isOther, otherCard, clubCard, clubsAllText, clubsFirst, CLUBS_SHOWN, NONE_TEXT, UNAVAILABLE_TEXT, OTHERS_NONE_TEXT } from "../events/event-view.mjs";
 import { publicList, publicPast, publicCommunity } from "./event-catalog.mjs";
 import { renderCommunity } from "./event-community.mjs";
 import { OTHERS_DEMO, wantsOthersDemo } from "./others-demo.mjs";
@@ -78,6 +78,8 @@ export function renderClubs(html, others) {
   if (!sec || !others.length) return html;
   let s = one(sec.text, /<div class="clubs-list"><\/div>/, () => '<div class="clubs-list">' + others.slice(0, CLUBS_SHOWN).map((ev) => clubCard(ev, hs).html).join("") + "</div>");
   s = s && one(s, /(<section id="clubs"[^>]*?)\shidden>/, (m, a) => a + ">");
+  // Link beside the heading says how many club runs the Events page has (Mockup V1: "ดูทั้ง 2 นัด").
+  s = s && one(s, /(<a class="clubs-all[^"]*"[^>]*>)[^<]*(<\/a>)/, (m, a, b) => a + esc(clubsAllText(others.length)) + b);
   return s ? html.slice(0, sec.start) + s + html.slice(sec.end) : html;
 }
 
@@ -129,7 +131,19 @@ export function renderHome(html, list, now, show, cards) {
     if (win) out = homeSection(sec.text, win);
     else if (show !== "open" && staticUntil && now > staticUntil) out = emptyHomeSection(sec.text);
   }
-  return out ? html.slice(0, sec.start) + out + html.slice(sec.end) : html;
+  if (out) html = html.slice(0, sec.start) + out + html.slice(sec.end);
+  return pairOrderHtml(html);
+}
+/** Same reading order as pairOrder() in the browser (Codex QA round 1, P3-01): club strip first when NORX has no run,
+ *  the strip has cards and the list answered. markUnavailable() runs later and only on an unreadable list, which leaves
+ *  the strip hidden, so the order stays #next first there. */
+export function pairOrderHtml(html) {
+  const n = section(html, "next"), c = section(html, "clubs");
+  if (!n || !c || n.end !== c.start) return html;
+  const open = n.text.match(/<section id="next"([^>]*)>/), copen = c.text.match(/<section id="clubs"([^>]*)>/);
+  const cls = ((open && open[1].match(/\sclass="([^"]*)"/)) || [])[1];
+  const want = clubsFirst(cls, /\sdata-events=/.test(open ? open[1] : ""), copen && !/\shidden(\s|$|=)/.test(copen[1]));
+  return want ? html.slice(0, n.start) + c.text + n.text + html.slice(c.end) : html;
 }
 
 /** Whole Events page: back-office cards first, ended hand-written cards hidden (mirrors events-live.mjs and the page's inline script). */

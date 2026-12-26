@@ -109,10 +109,14 @@ test("Events card: an id to land on and a share button", () => {
 test("homepage card: the whole card opens the run on the Events page, with a small poster when there is one", () => {
   const html = clubCard(view(), hs).html;
   assert.match(html, /^<a class="club-card has-poster" href="\/events\/#club-club-a" data-slug="club-a"/);
-  assert.match(html, /<span class="club-head"><span><p class="club-name">ทีมวิ่งสมมติ<\/p><h3[^>]*>ซ้อมดันเนินสมมติ<\/h3><\/span><img class="club-thumb" src="\/media\/events\/e\/club-a\/poster" alt=""/);
-  assert.match(html, /<span class="club-go">ดูนัดนี้<\/span><\/a>$/);
+  // Design System V1 (26 Dec 2026, Mockup V1): date block on the left with the poster under it, then time · distance · area,
+  // the run's name and the club's name (no "จัดโดย"); the last line looks like the black button.
+  assert.match(html, /<span class="cc-date ds-date"><span class="dow">อาทิตย์<\/span><span class="num ds-date-num">10<\/span><span class="mon">ม\.ค\. 2027<\/span><img class="club-thumb" src="\/media\/events\/e\/club-a\/poster" alt=""/);
+  assert.match(html, /<span class="cc-body"><span class="club-when">06:30 น\. · 6 กม\. · เทิง<\/span><h3>ซ้อมดันเนินสมมติ<\/h3><span class="club-name">ทีมวิ่งสมมติ<\/span><\/span>/);
+  assert.match(html, /<span class="cc-cta ds-btn is-block">ดูรายละเอียดนัดนี้<\/span><\/a>$/);
+  assert.doesNotMatch(html, /จัดโดย/);
   const none = clubCard(view({}, null), hs).html;
-  assert.doesNotMatch(none, /club-thumb|club-head/); assert.match(none, /^<a class="club-card" href="\/events\/#club-club-a"/);
+  assert.doesNotMatch(none, /club-thumb/); assert.match(none, /^<a class="club-card" href="\/events\/#club-club-a"/);
   assert.doesNotMatch(clubCard(view({}, "https://evil.example/p.jpg"), hs).html, /evil\.example/);
   const home = renderClubs(read("index.html"), [view()]);
   assert.match(home, /<section id="clubs" class="fclubs" aria-labelledby="clubs-h">/);
@@ -134,7 +138,7 @@ test("ส่งนัดวิ่ง: a link at the top of Local Run Clubs, one 
   const ev = read("events/index.html");
   assert.match(ev, /<p class="others-send"><a class="send-jump" href="#send-run">มีนัดวิ่งอยากชวนคน\? ส่งนัดวิ่ง<\/a><\/p>/);
   assert.match(ev, /<p class="others-none">[^<]+<\/p>\s*<p class="others-none-send"><a class="send-jump" href="#send-run">มีนัดอยากชวนคน\? ส่งนัดวิ่งมาได้<\/a><\/p>/);
-  assert.match(read("index.html"), /ดูนัดจากรันคลับ<\/a><br><a class="clubs-send" href="\/events\/\?send=1#send-run" data-internal>มีนัดวิ่งอยากชวนคน\? ส่งนัดวิ่ง<\/a>/);
+  assert.match(read("index.html"), /<div class="clubs-list"><\/div><a class="clubs-send" href="\/events\/\?send=1#send-run" data-internal>มีนัดวิ่งอยากชวนคน\? ส่งนัดวิ่ง<\/a>/);
   const css = read("assets/editorial/v9-events.css");
   assert.match(css, /#others:has\(\.others-list:empty\) \.others-send\{display:none\}/, "top link only with cards");
   assert.match(css, /\.others-none\[hidden\]\+\.others-none-send/, "empty-line link only with the empty line");

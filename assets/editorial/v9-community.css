@@ -13,14 +13,14 @@ body.v9-skin .hero-full .jump a{display:inline-flex;align-items:center;min-heigh
 
 /* body: cream like Events and About */
 body.v9-skin .community{background:#EEEAE1;color:#161512}
-body.v9-skin .community .mono{color:#7A756B}
+body.v9-skin .community .mono{color:#524F49}
 body.v9-skin .community .section-head{align-items:flex-end}
 body.v9-skin .community .section-head h2{font-size:clamp(30px,3.4vw,44px);line-height:1.2;letter-spacing:0;margin:8px 0 0;font-weight:700}
 body.v9-skin .community .section-head p{color:#4A4740;max-width:340px;font-size:15px;line-height:1.7}
 body.v9-skin .community .section-head .next-link{display:inline-block;margin-top:10px;font-weight:700;color:#161512;text-decoration:underline;text-underline-offset:4px}
 body.v9-skin .community .run,body.v9-skin .community .raced-head,body.v9-skin .community .run-shop{border-top-color:#C9C3B7}
 body.v9-skin .community .run-info p,body.v9-skin .community .race p{color:#2E2C28}
-body.v9-skin .community .run-info .run-credit{color:#7A756B}
+body.v9-skin .community .run-info .run-credit{color:#524F49}
 body.v9-skin .community .run-gallery figure,body.v9-skin .community .race-photos figure{background:#E3DED3}
 body.v9-skin .community .run-facts li{border-color:#B9B3A6;color:#161512;background:transparent}
 body.v9-skin .community .raced-head h3{font-weight:700;letter-spacing:0}

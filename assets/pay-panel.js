@@ -4,7 +4,8 @@
   'use strict';
   var el = function (t, c, x) { var n = document.createElement(t); if (c) n.className = c; if (x !== undefined) n.textContent = x; return n; };
   var baht = function (n) { return Number(n).toLocaleString('th-TH') + ' บาท'; };
-  var when = function (s) { var d = new Date(s); return d.toLocaleDateString('th-TH', { timeZone: 'Asia/Bangkok', day: 'numeric', month: 'short', year: 'numeric' }) + ' · ' + d.toLocaleTimeString('th-TH', { timeZone: 'Asia/Bangkok', hour: '2-digit', minute: '2-digit' }) + ' น.'; };
+  // ค.ศ. for the whole site (แมน, 26 Dec 2026): Thai month names, Christian-era year. Display only.
+  var when = function (s) { var d = new Date(s); return d.toLocaleDateString('th-TH-u-ca-gregory', { timeZone: 'Asia/Bangkok', day: 'numeric', month: 'short', year: 'numeric' }) + ' · ' + d.toLocaleTimeString('th-TH', { timeZone: 'Asia/Bangkok', hour: '2-digit', minute: '2-digit' }) + ' น.'; };
   function png(img, p, orderNo) {
     var c = document.createElement('canvas'), s = 1024; c.width = s; c.height = s + 220; var x = c.getContext('2d');
     x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(img, 0, 0, s, s);

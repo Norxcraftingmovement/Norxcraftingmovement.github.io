@@ -1,0 +1,252 @@
+/* NORX Design System V1 — shared tokens, type roles and components (แมน approved Mockup V1 + DS V1, 26 Dec 2026).
+   How to use: docs/DESIGN-SYSTEM.md. Loaded last on every public page, so the older per-page sheets stay as they are
+   and only what is written here changes. New rules go here, not into another inline <style>.
+
+   Fonts are the three families already in the repo (assets/fonts); no outside font service.
+     Arimo           English headings, product names, prices, dates, numbers
+     Noto Sans Thai  Thai headings, body, buttons, forms
+     Cousine         short English labels only (DROP 03, LOCAL RUN CLUBS, PREORDER)
+   Thai text never gets negative letter-spacing or the English label tracking. */
+
+:root{
+  --ink:#161512;--paper:#EEEAE1;--stone:#E3DED3;--line:#C9C3B7;--orange:#EB7947;--muted-dark:#524F49;--muted-light:#D2CEC5;
+  /* Orange as text on Paper is only 2.4:1, so text uses this darker step (5.0:1); the bright orange stays for fills. */
+  --orange-text:#A6461F;
+  --font-sans:Arimo,"Noto Sans Thai",Arial,sans-serif;
+  --font-thai:"Noto Sans Thai",Arimo,Arial,sans-serif;
+  --font-mono:Cousine,"Noto Sans Thai",monospace;
+  --s1:4px;--s2:8px;--s3:12px;--s4:16px;--s5:20px;--s6:24px;--s7:32px;--s8:48px;--s9:64px;
+  --gutter:clamp(16px,5vw,20px);
+  --tap:44px;--btn-h:48px;
+}
+
+/* ---------- browser surfaces ---------- */
+::selection{background:var(--orange);color:var(--ink)}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+a,button{-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+
+/* ---------- type roles (classes; use them on new markup) ---------- */
+.ds-label{font-family:var(--font-mono);font-size:12px;font-weight:700;line-height:1.5;letter-spacing:.12em;text-transform:uppercase;margin:0}
+.ds-label .sep{padding:0 .5em;opacity:.6}
+.ds-display{font-family:var(--font-sans);font-weight:700;font-size:clamp(40px,12.3vw,48px);line-height:1;letter-spacing:-.055em;margin:0}
+.ds-h-en{font-family:var(--font-sans);font-weight:700;font-size:clamp(30px,9.2vw,36px);line-height:1.1;letter-spacing:-.035em;margin:0}
+.ds-h-th{font-family:var(--font-thai);font-weight:700;font-size:clamp(24px,7.2vw,28px);line-height:1.35;letter-spacing:normal;margin:0}
+.ds-title-th{font-family:var(--font-thai);font-weight:700;font-size:clamp(20px,5.6vw,22px);line-height:1.4;letter-spacing:normal;margin:0;overflow-wrap:anywhere;text-wrap:balance}
+.ds-body{font-family:var(--font-sans);font-size:16px;line-height:1.6;font-weight:400}
+.ds-small{font-size:14px;line-height:1.55;font-weight:400}
+.ds-price{font-family:var(--font-sans);font-weight:700;font-size:clamp(18px,5vw,20px);line-height:1.4;font-variant-numeric:tabular-nums}
+.ds-date-num{font-family:Arimo,Arial,sans-serif;font-weight:700;font-size:40px;line-height:1;letter-spacing:-.045em;font-variant-numeric:tabular-nums}
+
+/* ---------- buttons and links ---------- */
+.ds-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:var(--btn-h);padding:10px 22px;border:1px solid var(--ink);border-radius:999px;
+  background:var(--ink);color:var(--paper);font-family:var(--font-thai);font-size:16px;font-weight:700;line-height:1.5;text-decoration:none;text-align:center;text-wrap:balance;cursor:pointer}
+.ds-btn:hover{background:#2b2924}
+.ds-btn.is-accent{background:var(--orange);border-color:var(--orange);color:var(--ink)}
+.ds-btn.is-accent:hover{background:#f08a5c}
+.ds-btn.is-outline{background:transparent;color:var(--ink)}
+.ds-btn.is-outline:hover{background:rgba(22,21,18,.06)}
+.ds-btn.is-block{display:flex;width:100%}
+.ds-dark .ds-btn.is-outline{color:var(--paper);border-color:var(--paper)}
+.ds-dark .ds-btn.is-outline:hover{background:rgba(238,234,225,.1)}
+.ds-btn:focus-visible,.ds-link:focus-visible{outline:3px solid var(--orange);outline-offset:3px}
+.ds-link{display:inline-flex;align-items:center;min-height:var(--tap);color:inherit;font-weight:700;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:5px}
+.ds-link:hover{text-decoration-thickness:2px}
+.ds-rule{border:0;border-top:1px solid var(--line);margin:var(--s6) 0}
+.ds-dark .ds-rule{border-top-color:#3a3833}
+
+/* The shop's solid buttons use the Design System orange (ink text 6.4:1). Pages with their own theme keep it. */
+/* Codex QA round 1 (P2-01): .alt (outline) buttons keep their own page colours; only solid ones turn orange. */
+html body .btn:not(.alt),html body .cart .btn:not(.alt),html body .mobile-summary a{background:var(--orange);border-color:var(--orange);color:var(--ink)}
+
+/* numbered steps (replaces ① ② ③, which Chromium draws as empty boxes with these fonts) */
+.ds-n{display:inline-flex;align-items:center;justify-content:center;width:1.5em;height:1.5em;margin-right:.35em;border:1px solid currentColor;border-radius:50%;
+  font-family:Arimo,Arial,sans-serif;font-size:.78em;font-weight:700;line-height:1;font-variant-numeric:tabular-nums;vertical-align:.12em}
+
+/* ---------- date block (club run cards) ---------- */
+.ds-date{display:flex;flex-direction:column;align-items:center;text-align:center;color:var(--muted-dark)}
+.ds-date .dow{font-family:var(--font-thai);font-size:14px;line-height:1.4}
+.ds-date .num{color:var(--ink);margin:2px 0 4px}
+.ds-date .mon{font-family:var(--font-thai);font-size:14px;line-height:1.4;white-space:nowrap}
+
+/* =====================================================================================================
+   HOME (index.html, .fl) — Mockup V1
+   ===================================================================================================== */
+/* Shortcuts under the photo: one row of four, no "EXPLORE" label, thin line below. */
+@media (max-width:1023.98px){
+  html body .fl .fh .jump{display:flex;justify-content:space-between;gap:0 8px;padding:4px var(--gutter) 1px;margin:0;border:0;
+    background:linear-gradient(var(--line),var(--line)) center bottom/calc(100% - 2 * var(--gutter)) 1px no-repeat,var(--paper)}
+  html body .fl .fh .jump::before{content:none;display:none}
+  html body .fl .fh .jump .arrow{border:0;flex:0 1 auto;justify-content:center;min-height:52px;padding:0 2px;
+    font-family:var(--font-sans);font-size:16px;font-weight:700;line-height:1.3;text-decoration:none;white-space:nowrap}
+  html body .fl .fh .jump .arrow:first-child{justify-content:flex-start}
+  html body .fl .fh .jump .arrow:last-child{justify-content:flex-end}
+}
+@media (max-width:350px){html body .fl .fh .jump .arrow{font-size:15px}}
+
+/* A NORX run without a picture: its name is a normal heading on Paper (it was white with a shadow, made for the photo). */
+html body .fl #next .row>#next-h{color:var(--ink)!important;text-shadow:none!important}
+
+/* Local Run Clubs strip. */
+html body .fl #clubs .clubs-top{display:flex;align-items:center;justify-content:space-between;gap:var(--s3);padding-bottom:var(--s2)}
+html body .fl #clubs .clubs-top h2{color:var(--muted-dark)}
+html body .fl #clubs .clubs-all{color:var(--ink);font-family:var(--font-thai);font-size:15px;white-space:nowrap}
+html body .fl #clubs .clubs-list{display:grid;gap:0;margin:0}
+html body .fl #clubs .club-card{display:grid;align-content:start;grid-template-columns:64px minmax(0,1fr);column-gap:var(--s4);row-gap:var(--s4);padding:var(--s4) 0 var(--s6);
+  background:none;border:0;border-bottom:1px solid var(--line);color:var(--ink);text-decoration:none}
+html body .fl #clubs .club-card:last-child{border-bottom:0}
+html body .fl #clubs .club-card:hover{background:none}
+html body .fl #clubs .club-card:focus-visible{outline:3px solid var(--orange);outline-offset:4px}
+html body .fl #clubs .cc-date{grid-row:1}
+html body .fl #clubs .cc-date .club-thumb{display:block;width:56px;height:70px;margin-top:var(--s3);object-fit:cover;border-radius:4px;box-shadow:0 0 0 1px var(--line);background:var(--stone)}
+html body .fl #clubs .cc-body{grid-row:1;display:block;min-width:0;padding-left:var(--s4);border-left:1px solid var(--line)}
+html body .fl #clubs .club-when{display:block;margin:0 0 4px;color:var(--orange-text);font-family:var(--font-thai);font-size:15px;font-weight:700;line-height:1.5}
+html body .fl #clubs .club-card h3{margin:0;font-family:var(--font-thai);font-size:clamp(20px,5.6vw,22px);font-weight:700;line-height:1.4;letter-spacing:normal;overflow-wrap:anywhere;text-wrap:balance}
+html body .fl #clubs .club-name{display:block;margin:6px 0 0;color:var(--muted-dark);font-family:var(--font-thai);font-size:14px;font-weight:400;line-height:1.55;letter-spacing:normal}
+html body .fl #clubs .cc-cta{grid-column:1/-1}
+html body .fl #clubs .club-card:hover .cc-cta{background:#2b2924}
+html body .fl #clubs .clubs-send{display:inline-flex;align-items:center;min-height:var(--tap);margin-top:var(--s2);color:var(--ink);font-size:15px;font-weight:700;text-decoration:underline;text-underline-offset:5px}
+/* Phones show the nearest club run; the header link opens all of them. */
+@media (max-width:767.98px){html body .fl #clubs .club-card:nth-child(n+2){display:none}html body .fl #clubs .club-card:first-child{border-bottom:0}}
+@media (min-width:768px){html body .fl #clubs .clubs-list{grid-template-columns:repeat(2,minmax(0,1fr));column-gap:clamp(24px,4vw,48px)}html body .fl #clubs .club-card{border-bottom:0}}
+
+/* No NORX run, club runs on (case B): club runs come first and the NORX line is one quiet sentence under them.
+   Only after a good answer (no data-events mark); an unloadable or stale list keeps the full message. */
+html body .fl .pair:has(#next.is-empty:not([data-events])):has(#clubs:not([hidden])){display:flex;flex-direction:column;border-top:0}
+html body .fl .pair:has(#next.is-empty:not([data-events])):has(#clubs:not([hidden])) #clubs{order:-1;padding-top:var(--s6)!important;padding-bottom:0!important}
+html body .fl .pair:has(#next.is-empty:not([data-events])):has(#clubs:not([hidden])) #next{border-top:0;padding-top:0!important;padding-bottom:var(--s7)!important}
+html body .fl .pair:has(#next.is-empty:not([data-events])):has(#clubs:not([hidden])) #next .head{display:none!important}
+html body .fl .pair:has(#next.is-empty:not([data-events])):has(#clubs:not([hidden])) #next .fn-none{padding-top:var(--s5)!important;text-align:center}
+html body .fl .pair:has(#next.is-empty:not([data-events])):has(#clubs:not([hidden])) #next .fn-none-t{font-family:var(--font-thai);font-size:15px!important;font-weight:400;line-height:1.55;color:var(--muted-dark)}
+html body .fl .pair:has(#next.is-empty:not([data-events])):has(#clubs:not([hidden])) #next .fn-none .act{padding:0!important}
+html body .fl .pair:has(#next.is-empty:not([data-events])):has(#clubs:not([hidden])) #next .fn-none .act .btn,
+html body .fl .pair:has(#next.is-empty:not([data-events])):has(#clubs:not([hidden])) #next .fn-none .act .lnk,
+html body .fl .pair:has(#next.is-empty:not([data-events])):has(#clubs:not([hidden])) #next .fn-none .act .fn-send{display:none!important}
+html body .fl .pair:has(#next.is-empty:not([data-events])):has(#clubs:not([hidden])) #next .fn-none .fn-follow{display:inline-flex}
+html body .fl #next .fn-none .fn-follow{display:none;color:var(--ink);font-size:15px}
+@media (min-width:1024px){
+  html body .fl .pair:has(#next.is-empty:not([data-events])):has(#clubs:not([hidden])) #next .fn-none{text-align:left}
+  html body .fl .pair:has(#next.is-empty:not([data-events])):has(#clubs:not([hidden])) #clubs .clubs-list{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+/* Nothing on at all (case C): short message, the follow button, and the way to send a run. */
+html body .fl #next .fn-none .fn-send{display:inline-flex;margin-top:var(--s2);color:var(--ink);font-size:15px}
+
+/* =====================================================================================================
+   SHIRT PAGES (home-terrain, woven-stride) — mobile order: label, name, price, photo, actions, preorder facts
+   ===================================================================================================== */
+body[data-ds=product] .hero{display:grid;grid-template-columns:minmax(0,1fr);gap:0;align-items:start;padding:var(--s5) 0 var(--s8)}
+body[data-ds=product] .hero>*{min-width:0}
+body[data-ds=product] .hero .ds-label{margin:0 0 var(--s3)}
+body[data-ds=product] .hero h1{margin:0;font-family:var(--font-sans);font-size:clamp(40px,12.3vw,48px);line-height:1;letter-spacing:-.055em}
+body[data-ds=product] .hero .ds-price-line{margin:var(--s3) 0 var(--s5);font-family:var(--font-sans);font-size:clamp(17px,4.6vw,19px);font-weight:400;line-height:1.5;font-variant-numeric:tabular-nums}
+body[data-ds=product] .hero figure{margin:0}
+body[data-ds=product] .hero .hero-image img{max-height:none;aspect-ratio:4/5}
+body[data-ds=product] .hero .caption{padding-top:var(--s2);font-size:14px}
+body[data-ds=product] .hero .hero-actions{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:var(--s3);margin:var(--s5) 0 0}
+body[data-ds=product] .hero .hero-actions .btn{width:100%;min-height:var(--btn-h);padding-inline:12px;white-space:nowrap}
+body[data-ds=product] .ds-round{margin-top:var(--s6);padding-top:var(--s5);border-top:1px solid var(--line)}
+body[data-ds=product] .ds-round .ds-label{margin-bottom:var(--s2)}
+/* The round line (written by shop.js) reads as a plain bold line, not a pill; the countdown becomes one quiet line. */
+body[data-ds=product] .ds-round [data-open-badge]{display:block!important;margin:0!important;padding:0;border:0;border-radius:0;font-family:var(--font-thai);font-size:16px;font-weight:700;line-height:1.55;white-space:normal}
+body[data-ds=product] .ds-round .countdown{margin:var(--s2) 0 0;white-space:normal;max-width:100%}
+body[data-ds=product] .ds-round .cd-label{display:inline;margin:0 .4em 0 0;font-family:var(--font-thai);font-size:14px;font-weight:400;letter-spacing:normal;opacity:1;color:inherit}
+body[data-ds=product] .ds-round .cd-row{display:inline;gap:0}
+body[data-ds=product] .ds-round .cd-unit{display:inline-block;white-space:nowrap;min-width:0;padding:0;border:0;margin-right:.3em}
+body[data-ds=product] .ds-round .cd-unit b{display:inline;font-family:Arimo,Arial,sans-serif;font-size:14px;line-height:1.55;color:inherit!important}
+body[data-ds=product] .ds-round .cd-unit small{font-size:14px;opacity:1;margin-left:.15em}
+body[data-ds=product] .ds-round .cd-note{margin-top:var(--s2);font-size:14px;opacity:1;line-height:1.55}
+body[data-ds=product] .ds-round .timeline{display:grid;grid-template-columns:1fr;gap:var(--s2);margin:var(--s4) 0 0;padding:var(--s4) 0 0;border-bottom:0}
+body[data-ds=product] .ds-round .timeline div{display:flex;justify-content:space-between;align-items:baseline;gap:var(--s4);font-size:14px;line-height:1.55}
+body[data-ds=product] .ds-round .timeline b{font-weight:700}
+body[data-ds=product] .ds-round .timeline span{text-align:right}
+body[data-ds=product] .hero .notice{margin-top:var(--s5);padding:var(--s4) 0 0;border:0;border-top:1px solid var(--line);background:none;font-size:15px}
+body[data-ds=product] .mobile-summary .bar-pick{background:var(--orange);color:var(--ink)}
+body[data-ds=product] .mobile-summary{transition:transform .25s cubic-bezier(.2,.8,.2,1),visibility .25s}
+body[data-ds=product] .mobile-summary.is-idle{transform:translateY(110%);visibility:hidden}
+@media (max-width:780px){body[data-ds=product] .hero .hero-image img{aspect-ratio:1/1;object-position:50% 35%}}
+/* 200% zoom on a phone (about 195px wide): the size rows wrap instead of pushing the page sideways. */
+@media (max-width:260px){body[data-ds=product] .order-layout>*{min-width:0}body[data-ds=product] .panel{padding:14px}body[data-ds=product] .qty-label{flex-wrap:wrap}body[data-ds=product] .product-title{flex-wrap:wrap}}
+@media (min-width:781px){
+  body[data-ds=product] .hero{grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-areas:"label photo" "name photo" "price photo" "acts photo" "round photo" "notice photo" ". photo";column-gap:56px;padding:44px 0}
+  body[data-ds=product] .hero>.ds-label{grid-area:label}body[data-ds=product] .hero>h1{grid-area:name;font-size:clamp(56px,6vw,84px)}
+  body[data-ds=product] .hero>.ds-price-line{grid-area:price}body[data-ds=product] .hero>figure{grid-area:photo}
+  body[data-ds=product] .hero>.hero-actions{grid-area:acts;max-width:460px}body[data-ds=product] .hero>.ds-round{grid-area:round}body[data-ds=product] .hero>.notice{grid-area:notice}
+}
+
+/* =====================================================================================================
+   CART — empty state (Mockup "ตะกร้ายังว่างอยู่") and the bar that no longer covers the page
+   ===================================================================================================== */
+body[data-ds=cart] .ds-empty{padding:var(--s7) 0 var(--s8)}
+body[data-ds=cart] .ds-empty[hidden]{display:none}
+body[data-ds=cart] .ds-empty h1{margin:var(--s2) 0 var(--s2);font-family:var(--font-thai);font-size:clamp(26px,7.4vw,32px);font-weight:700;line-height:1.35;letter-spacing:normal}
+body[data-ds=cart] .ds-empty h1:focus{outline:none}
+body[data-ds=cart] .ds-empty .lead{margin:0;font-size:15px;line-height:1.6;color:var(--muted-light)}
+body[data-ds=cart] .ds-picks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--s4) var(--s3);margin:var(--s6) 0 var(--s4)}
+body[data-ds=cart] .ds-pick{display:flex;flex-direction:column;min-width:0}
+body[data-ds=cart] .ds-pick a.pic{display:block;border-radius:4px;overflow:hidden;background:#242424}
+body[data-ds=cart] .ds-pick img{width:100%;aspect-ratio:4/5;object-fit:cover}
+body[data-ds=cart] .ds-pick .ds-label{margin:var(--s3) 0 2px;color:var(--muted-light)}
+body[data-ds=cart] .ds-pick h2{margin:0;font-family:var(--font-sans);font-size:clamp(18px,5vw,21px);font-weight:700;line-height:1.3;letter-spacing:-.02em}
+body[data-ds=cart] .ds-pick p{margin:2px 0 0;font-size:14px;line-height:1.55;color:var(--muted-light)}
+body[data-ds=cart] .ds-pick .from{color:var(--paper);font-variant-numeric:tabular-nums}
+body[data-ds=cart] .ds-pick .ds-btn{margin-top:var(--s3);min-height:44px;padding-inline:10px}
+body[data-ds=cart] .ds-ship{margin-top:var(--s6);padding-top:var(--s5);border-top:1px solid #3a3833}
+body[data-ds=cart] .ds-ship h2{margin:0 0 4px;font-family:var(--font-thai);font-size:16px;font-weight:700;line-height:1.55;letter-spacing:normal}
+body[data-ds=cart] .ds-ship p{margin:0;font-size:14px;line-height:1.6;color:var(--muted-light)}
+body[data-ds=cart] .ds-ship .ds-link{color:var(--paper);font-size:15px}
+body[data-ds=cart] .ds-empty .ds-btn.is-outline{color:var(--paper);border-color:var(--paper)}
+body[data-ds=cart] .ds-empty .ds-btn.is-outline:hover{background:rgba(238,234,225,.1)}
+body[data-ds=cart].is-cart-empty .foot{padding-bottom:0}
+@media (min-width:781px){body[data-ds=cart] .ds-empty{max-width:720px}body[data-ds=cart] .ds-picks{gap:var(--s5) var(--s6)}}
+/* Something under the fixed bar can still be reached with the keyboard: focused items scroll clear of it. */
+@media (max-width:780px){html:has(#mobileBar:not([hidden])){scroll-padding-bottom:96px}}
+
+/* =====================================================================================================
+   EVENTS — less space before the first run
+   ===================================================================================================== */
+@media (max-width:660px){
+  body.v9-skin .hero-full .hero-copy{padding-top:36vw;padding-bottom:22px}
+  body.v9-skin .hero-full::after{background:linear-gradient(to bottom,rgba(22,21,18,0) 0,rgba(22,21,18,.15) 20vw,rgba(22,21,18,.82) 48vw,#161512 70vw)}
+  body.v9-skin .hero-full h1{font-size:clamp(44px,13vw,52px)}
+}
+body.v9-skin #upcoming.is-empty .ev-none .button{background:none!important;border:0!important;color:inherit!important;min-height:var(--tap);padding:0!important;
+  text-decoration:underline;text-underline-offset:5px;font-weight:700;justify-content:flex-start;width:auto!important;white-space:normal!important;max-width:100%}
+body.v9-skin #upcoming.is-empty .ev-none p{margin-bottom:2px}
+body.v9-skin #others .others-label,body.v9-skin #upcoming .sec-label,body.v9-skin #past .sec-label{font-family:var(--font-mono);font-size:12px;font-weight:700;letter-spacing:.12em;line-height:1.5;color:var(--muted-dark)}
+body.v9-skin #upcoming.is-empty{padding-bottom:var(--s6)}
+body.v9-skin .event.other h3{font-family:var(--font-thai);font-size:clamp(20px,5.6vw,22px);line-height:1.4;letter-spacing:normal}
+
+/* =====================================================================================================
+   COMMUNITY — tap size of the small text links
+   ===================================================================================================== */
+body[data-ds=community] .next-link{display:inline-flex!important;align-items:center;min-height:var(--tap);margin-top:4px!important}
+/* The swipe gallery reached 2px past the screen (its -20px edge on an 18px page edge), so the whole page scrolled sideways. */
+@media (max-width:660px){body[data-ds=community] .run-gallery:not(.n1){margin-inline:-18px;padding-inline:18px;scroll-padding-inline:18px}}
+
+/* =====================================================================================================
+   THAI TRACKING — headings that are mostly Thai lose the English negative/wide tracking (found by a computed-style sweep)
+   ===================================================================================================== */
+body[data-ds=cart] #cartHead h1{font-family:var(--font-thai);letter-spacing:normal;line-height:1.25}
+body[data-ds=cart] .cd-label,body[data-ds=cart] .payment .eyebrow{letter-spacing:normal}
+body.v9-skin .send-run h3,body.v9-skin .first-time h3{letter-spacing:normal}
+body[data-ds=community] .run h3{letter-spacing:normal}
+body[data-ds=help] h2{letter-spacing:normal}
+.detail-head h1{letter-spacing:normal}
+
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto!important}}
+
+/* ---------- shop list unreadable (Codex QA round 1, P2-02) ----------
+   The round could not be loaded: no checkout steps or form until it loads; a retry and a way back to the shop instead. */
+body.shop-down #order .steps,body.shop-down #orderForm,body.shop-down #order .order-layout,body.shop-down #cartEmpty{display:none!important}
+body.shop-down[data-ds=cart] #order .section-head{display:none!important}
+.shop-retry{display:flex;flex-wrap:wrap;gap:var(--s3);margin-top:var(--s4)}
+.shop-retry .btn{min-height:var(--btn-h)}
+#availability .shop-down-t{display:block;margin:0}
+
+/* ---------- narrow header at 200% zoom (Codex QA round 1, P3-03) ----------
+   Below 260px wide (a phone at 200% text zoom) the cart and menu buttons fit inside the screen. Same height, same look. */
+@media (max-width:259.98px){
+  html body .hdr .in{padding-inline:10px;gap:8px}
+  html body .hdr .hr{gap:6px}
+  html body .hdr .hb{padding:0 9px}
+  html body .hdr .hb .cc{margin-left:2px}
+}

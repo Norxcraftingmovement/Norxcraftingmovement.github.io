@@ -167,18 +167,46 @@ export function clubStory(ev, origin = "https://norxcraftingmovement.com") {
  * At most CLUBS_SHOWN runs, soonest first, only facts from the club's post (no "จัดโดย", no NORX sign-up button, Brand Voice 5-6).
  * A light card, so it never reads as a NORX run. The Worker writes it into the first HTML; events-live.mjs refreshes it. */
 export const CLUBS_SHOWN = 2;
-// [Claude] 26 Dec 2026 (แมน, mockup tab 4): the whole card opens this run's card on the Events page, with a small poster
-// beside the name when the run has one ("การ์ดหน้าแรกขึ้นรูปด้วย"). "ดูนัดนี้" says the card can be tapped.
+/** Homepage reading order (Codex QA round 1, P3-01). With no NORX run and club runs on, and only after a good answer
+ *  (no data-events mark), the club strip comes before the quiet "no NORX run" line, in the page itself and not only on
+ *  screen, so Tab follows what people see. Any other state puts #next first again. Works on the page (doc) in the browser. */
+export function clubsFirst(nextClass, nextMarked, clubsShown) {
+  return /(^|\s)is-empty(\s|$)/.test(nextClass || "") && !nextMarked && !!clubsShown;
+}
+export function pairOrder(doc) {
+  const n = doc.getElementById("next"), c = doc.getElementById("clubs");
+  if (!n || !c || n.parentNode !== c.parentNode) return;
+  const want = clubsFirst(n.className, n.hasAttribute("data-events"), !c.hidden);
+  const isFirst = !!(n.compareDocumentPosition(c) & 2); // 2 = c comes before n
+  if (want && !isFirst) n.before(c); else if (!want && isFirst) c.before(n);
+}
+// [Claude] 26 Dec 2026 (แมน approved Mockup V1, Design System V1): the date stands big on the left with a thin line beside it;
+// time, distance and area on one line, the run's name, then the club's name with no "จัดโดย" (Brand Voice 5-6). The whole card
+// is one link to this run's card on the Events page; its last line looks like the black button ("ดูรายละเอียดนัดนี้").
+// A poster shows small under the date ("รักษารูปย่อโปสเตอร์").
+const shortMonths = ["ม.ค.", "ก.พ.", "มี.ค.", "เม.ย.", "พ.ค.", "มิ.ย.", "ก.ค.", "ส.ค.", "ก.ย.", "ต.ค.", "พ.ย.", "ธ.ค."];
+/** Date block parts for "2026-12-27": ["อาทิตย์", "27", "ธ.ค. 2026"]. แมน chose ค.ศ. for the whole site (26 Dec 2026), so the
+ *  mockup's "ธ.ค. 69" became the full Christian-era year (a 2-digit "26" would read like a day). */
+export function dateParts(d) {
+  const [y, m, day] = String(d || "").split("-").map(Number);
+  if (!y || !m || !day) return null;
+  return [DAYS[new Date(Date.UTC(y, m - 1, day)).getUTCDay()], String(day), shortMonths[m - 1] + " " + y];
+}
+export const CLUB_CTA = "ดูรายละเอียดนัดนี้";
+/** Link text beside the "Local Run Clubs" heading on the homepage: how many club runs the Events page has. */
+export const clubsAllText = (n) => (n > 1 ? "ดูทั้ง " + n + " นัด" : "ดูนัดวิ่งทั้งหมด");
 export function clubCard(ev, h) {
-  const c = ev.content;
-  const when = [longDate(c.date), otherTime(c)].filter(Boolean).join(" · ");
-  const where = [c.distanceKm ? c.distanceKm + " กม." : "", [c.place, c.area].filter(Boolean).join(" · ")].filter(Boolean).join(" · ");
+  const c = ev.content, parts = dateParts(c.date);
+  const line = [otherTime(c), c.distanceKm ? c.distanceKm + " กม." : "", c.area || c.place || ""].filter(Boolean).join(" · ");
   const poster = typeof ev.poster === "string" && /^\/media\/events\/e\/[a-z0-9-]+\/poster$/.test(ev.poster) ? ev.poster : null;
-  const head = [c.organizer ? h("p", { class: "club-name" }, c.organizer) : null, h("h3", { style: "overflow-wrap:anywhere;text-wrap:balance" }, c.title)];
+  const date = parts ? h("span", { class: "cc-date ds-date" }, h("span", { class: "dow" }, parts[0]), h("span", { class: "num ds-date-num" }, parts[1]), h("span", { class: "mon" }, parts[2]),
+    poster ? h("img", { class: "club-thumb", src: poster, alt: "", width: "56", height: "70", loading: "lazy", decoding: "async" }) : null)
+    : h("span", { class: "cc-date ds-date" }, poster ? h("img", { class: "club-thumb", src: poster, alt: "", width: "56", height: "70", loading: "lazy", decoding: "async" }) : null);
   return h("a", { class: "club-card" + (poster ? " has-poster" : ""), href: clubAnchor(ev.slug), "data-slug": ev.slug, "data-until": ev.showUntil },
-    poster ? h("span", { class: "club-head" }, h("span", {}, ...head.filter(Boolean)), h("img", { class: "club-thumb", src: poster, alt: "", width: "76", height: "95", loading: "lazy", decoding: "async" })) : null,
-    ...(poster ? [] : head),
-    h("p", { class: "club-when" }, when),
-    where ? h("p", { class: "club-where" }, where) : null,
-    h("span", { class: "club-go" }, "ดูนัดนี้"));
+    date,
+    h("span", { class: "cc-body" },
+      line ? h("span", { class: "club-when" }, line) : null,
+      h("h3", {}, c.title),
+      c.organizer ? h("span", { class: "club-name" }, c.organizer) : null),
+    h("span", { class: "cc-cta ds-btn is-block" }, CLUB_CTA));
 }
