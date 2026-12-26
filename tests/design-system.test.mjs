@@ -167,3 +167,11 @@ test("one year style: ค.ศ. on the club date block and in the shop's dates (�
   assert.doesNotMatch(js, /toLocaleDateString\('th-TH',/);
   assert.equal(new Date("2026-12-27T16:59:00Z").toLocaleDateString("th-TH-u-ca-gregory", { timeZone: "Asia/Bangkok", day: "numeric", month: "short", year: "numeric" }), "27 ธ.ค. 2026");
 });
+
+test("one year style: the payment panel's deadline is in ค.ศ. too (แมน, 26 Dec 2026); amounts untouched", () => {
+  const js = read("assets/pay-panel.js");
+  assert.match(js, /var when = function \(s\) \{ var d = new Date\(s\); return d\.toLocaleDateString\('th-TH-u-ca-gregory',/);
+  assert.doesNotMatch(js, /toLocaleDateString\('th-TH',/);
+  assert.match(js, /var baht = function \(n\) \{ return Number\(n\)\.toLocaleString\('th-TH'\) \+ ' บาท'; \};/, "money format unchanged");
+  for (const p of ["cart/index.html", "pay/index.html"]) assert.match(read(p), /\/assets\/pay-panel\.js\?v=2"/, p + " cache key");
+});
