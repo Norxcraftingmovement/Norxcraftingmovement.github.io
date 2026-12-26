@@ -188,3 +188,12 @@ test("submit form: Turnstile box waits for the check, resets its own widget afte
   const css = readFileSync(new URL("../assets/editorial/v9-events.css", import.meta.url), "utf8");
   assert.match(css, /#sr-bot\{max-width:100%;overflow:hidden\}/);
 });
+
+test("submit form: waits for the server's answer on the check, re-checks the form after waiting, new token after a failed send (Codex QA 26 Dec)", () => {
+  const js = readFileSync(new URL("../events/submit-run.mjs", import.meta.url), "utf8");
+  const send = js.slice(js.indexOf("async function send("), js.indexOf("async function loadConfig("));
+  assert.ok(send.indexOf("if (cfgReady) await cfgReady;") > -1 && send.indexOf("if (cfgReady) await cfgReady;") < send.indexOf("waitBot()"), "config first, then the check");
+  assert.ok(send.indexOf("const now = checkForm();") > send.indexOf("waitBot()"), "the form is checked again after the waits");
+  assert.match(send, /agree: \$\("sr-agree"\)\.checked/); assert.doesNotMatch(send, /agree: true/);
+  assert.match(send, /catch \{ resetBot\(\); return err\(/, "a network error gets a fresh token");
+});

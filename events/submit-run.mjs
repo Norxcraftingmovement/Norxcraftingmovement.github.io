@@ -37,7 +37,7 @@ const FORM = `<form class="sr-form" id="sr-form" novalidate>
 // sent: a run went in (201). Sending again needs "ส่งอีกนัด" first, so one tap never makes two drafts (Codex QA P1, 26 Dec 2026).
 // botState (Cloudflare Turnstile, on once the Worker has both keys): "wait" checking, "ready" token in hand, "tick" Cloudflare wants a tick,
 // "error" the check could not load or run. Most people never see the box (appearance interaction-only), like the cart's bot check.
-let siteKey = null, botToken = "", botState = "off", botWidget = null, sending = false, sent = false;
+let siteKey = null, botToken = "", botState = "off", botWidget = null, sending = false, sent = false, cfgReady = null;
 const BOT_JS = "https://challenges.cloudflare.com/turnstile/v0/api.js?onload=norxSrBot&render=explicit";
 // Preview sites only (*.workers.dev): ?botcheck=pass | block | tick shows the real box with Cloudflare's public test keys.
 // A test key makes only test tokens, which the live site's secret refuses, so it can never send a real run.
@@ -105,9 +105,8 @@ const BOT_MSG = {
 
 function err(msg, focus) { const e = $("sr-err"); e.textContent = msg; e.hidden = false; if (focus) focus.focus(); }
 
-async function send(ev) {
-  ev.preventDefault();
-  if (sending || sent) return;
+/** Marks what is missing and returns the messages (an empty list = ready). Run again after any wait: people can keep editing (Codex QA P2). */
+function checkForm() {
   const miss = FIELDS.filter(([id]) => !$(id).value.trim());
   for (const [id] of FIELDS) $(id).closest(".sr-f").classList.toggle("bad", miss.some(([m]) => m === id));
   const link = $("sr-link").value.trim(), badLink = link && !/^https:\/\//i.test(link);
@@ -116,25 +115,47 @@ async function send(ev) {
   if (miss.length) msgs.push("กรอกช่องที่มี * ให้ครบ (" + miss.map(([, n]) => n).join(", ") + ")");
   if (badLink) msgs.push("ลิงก์โพสต์ต้องขึ้นต้นด้วย https://");
   if (!$("sr-agree").checked) msgs.push("ติ๊กยืนยันว่าเป็นนัดจริงก่อนส่ง");
-  if (msgs.length) return err(msgs.join(" · "), miss.length ? $(miss[0][0]) : badLink ? $("sr-link") : $("sr-agree"));
+  return { msgs, link, focus: miss.length ? $(miss[0][0]) : badLink ? $("sr-link") : $("sr-agree") };
+}
+
+async function send(ev) {
+  ev.preventDefault();
+  if (sending || sent) return;
+  const first = checkForm();
+  if (first.msgs.length) return err(first.msgs.join(" · "), first.focus);
   $("sr-err").hidden = true;
   const btn = $("sr-send"); btn.disabled = true; btn.textContent = "กำลังส่ง…"; sending = true;
   try {
+    // The form opens before the server says whether the check is on: wait for that answer, then for the check (Codex QA P2).
+    if (cfgReady) await cfgReady;
     if (siteKey && !botToken && !(await waitBot())) return err(BOT_MSG[botState] || BOT_MSG.wait);
+    const now = checkForm(); // what is in the form now, after the waits
+    if (now.msgs.length) return err(now.msgs.join(" · "), now.focus);
     let poster = null;
     try { poster = await shrink($("sr-poster").files[0]); } catch { return err("อ่านรูปโปสเตอร์ไม่ได้ ลองเลือกรูปอื่น หรือส่งโดยไม่มีโปสเตอร์", $("sr-poster")); }
     const data = { title: $("sr-title").value.trim(), organizer: $("sr-org").value.trim(), date: $("sr-date").value, startTime: $("sr-time").value,
       distanceKm: $("sr-km").value.trim(), kind: $("sr-kind").value, place: $("sr-place").value.trim(), area: $("sr-area").value.trim(),
-      sourceUrl: link, contact: $("sr-contact").value.trim(), agree: true, website: $("sr-website").value, turnstile: botToken };
+      sourceUrl: now.link, contact: $("sr-contact").value.trim(), agree: $("sr-agree").checked, website: $("sr-website").value, turnstile: botToken };
     const fd = new FormData(); fd.append("data", JSON.stringify(data)); if (poster) fd.append("poster", poster);
     let r, out = {};
     try { r = await fetch(API, { method: "POST", body: fd, credentials: "same-origin" }); out = await r.json().catch(() => ({})); }
-    catch { return err("ส่งไม่สำเร็จ เช็กอินเทอร์เน็ตแล้วลองใหม่ ข้อมูลที่กรอกยังอยู่ครบ"); }
+    catch { resetBot(); return err("ส่งไม่สำเร็จ เช็กอินเทอร์เน็ตแล้วลองใหม่ ข้อมูลที่กรอกยังอยู่ครบ"); } // the token may be used up already (Codex QA P3)
     if (r.status === 201) { sent = true; $("sr-form").hidden = true; $("sr-done").hidden = false; $("sr-done").focus(); return; }
     if (out.error === "PREVIEW") return err("หน้านี้เป็นหน้าทดลอง ส่งนัดได้จากเว็บ norxcraftingmovement.com");
     err(out.message || "ส่งไม่สำเร็จ ลองใหม่อีกครั้ง ข้อมูลที่กรอกยังอยู่ครบ");
-    resetBot();
+    // The check was switched on after this form opened, or its first answer never came: ask again so the box appears.
+    if (out.error === "BOT" && !siteKey) cfgReady = loadConfig(); else resetBot();
   } finally { sending = false; if (!sent) { btn.disabled = false; btn.textContent = "ส่งนัดให้ทีม NORX ตรวจ"; } }
+}
+
+/** Asks the server whether the check is on (and its public site key), then starts the box. */
+async function loadConfig() {
+  try {
+    const signal = typeof AbortSignal !== "undefined" && AbortSignal.timeout ? AbortSignal.timeout(8000) : undefined;
+    const c = await (await fetch(API, { credentials: "same-origin", signal })).json(); siteKey = c.turnstileSiteKey || null;
+  } catch { /* the server still checks */ }
+  siteKey = botTest() || siteKey;
+  loadBot(siteKey);
 }
 
 export async function openForm() {
@@ -147,7 +168,6 @@ export async function openForm() {
   $("sr-poster").addEventListener("change", () => { const f = $("sr-poster").files[0]; $("sr-poster-note").textContent = f ? f.name : "ถ้ามี รูป JPG PNG หรือ WebP"; });
   $("sr-again").addEventListener("click", () => { sent = false; $("sr-send").disabled = false; $("sr-send").textContent = "ส่งนัดให้ทีม NORX ตรวจ"; $("sr-form").reset(); for (const [id] of FIELDS) $(id).closest(".sr-f").classList.remove("bad"); $("sr-poster-note").textContent = "ถ้ามี รูป JPG PNG หรือ WebP"; $("sr-done").hidden = true; $("sr-form").hidden = false; $("sr-h").focus(); resetBot(); });
   $("sr-h").focus();
-  try { const c = await (await fetch(API, { credentials: "same-origin" })).json(); siteKey = c.turnstileSiteKey || null; } catch { /* the server still checks */ }
-  siteKey = botTest() || siteKey;
-  loadBot(siteKey);
+  cfgReady = loadConfig();
+  await cfgReady;
 }
