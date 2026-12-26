@@ -155,7 +155,8 @@ export function clubOg(ev) {
 export function clubStory(ev, origin = "https://norxcraftingmovement.com") {
   const c = ev.content, url = origin + clubShareUrl(ev.slug);
   return {
-    url, show: url.replace(/^https?:\/\//, ""), title: c.title, label: "COMMUNITY RUN",
+    // The band shows the short site address; the run's own link goes in IG's link sticker (แมน 26 Dec, story card screenshot).
+    url, show: url.replace(/^https?:\/\//, "").replace(/\/c\/.*$/, ""), title: c.title, label: "COMMUNITY RUN",
     date: c.date ? longDate(c.date) : "", dateShort: shortThai(c.date), time: otherTime(c), start: c.startTime ? c.startTime + " น." : "",
     place: [c.place, c.area].filter(Boolean).join(" · "), area: [c.place, c.area].filter(Boolean).join(" · "),
     km: c.distanceKm || null, elev: null, cta: "ข้อมูลจาก " + (c.organizer || "รันคลับ"), poster: ev.poster || "", file: "norx-club-" + ev.slug,

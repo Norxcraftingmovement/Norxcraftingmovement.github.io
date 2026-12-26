@@ -172,6 +172,69 @@ function canShareFiles() {
   catch { return false; }
 }
 
+
+/* ---------- Story card in 3 steps (แมน, 26 Dec 2026: the phone's share menu "แอบใช้ยากหน่อยนะ") ----------
+ * A web page can't post into an IG story by itself, so the sheet shows the card big and walks through it:
+ * 1 save the picture, 2 open the IG story camera and pick it, 3 paste the copied link into the link sticker.
+ * Used by the NORX run page's share sheet and by the club share sheet on /events/ (events-live.mjs). */
+const STEPS_CSS = `.ss-on>:not(.ss-keep){display:none!important}
+.ss{margin-top:12px}
+.ss-img{display:block;width:auto;max-width:100%;max-height:min(46vh,420px);margin:0 auto;border-radius:10px;box-shadow:0 6px 22px rgba(22,21,18,.22);-webkit-touch-callout:default}
+.ss-list{list-style:none;margin:16px 0 0;padding:0;display:grid;gap:12px;counter-reset:ss}
+.ss-list li{display:grid;grid-template-columns:28px minmax(0,1fr);gap:4px 10px;align-items:start;counter-increment:ss}
+.ss-list li::before{content:counter(ss);grid-row:span 3;display:flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:50%;background:#161512;color:#eeeae1;font-weight:700;font-size:14px}
+.ss-list b{font-size:16px;line-height:1.35;overflow-wrap:anywhere}
+.ss-sub{font-size:14px;line-height:1.5;color:#4a4740;overflow-wrap:anywhere}
+.ss-btn{display:flex;justify-content:center;align-items:center;min-height:48px;padding:0 18px;margin-top:4px;border:1px solid #161512;border-radius:999px;background:#fff;color:#161512;font:inherit;font-size:15px;font-weight:700;text-decoration:none;cursor:pointer;justify-self:start}
+.ss-btn.main{background:#161512;color:#eeeae1}
+.ss-btn:focus-visible{outline:3px solid #161512;outline-offset:2px}
+.ss-note{margin:4px 0 0;font-size:14px;font-weight:700;line-height:1.5;min-height:1.5em;overflow-wrap:anywhere}
+.ss-note:empty{display:none}`;
+// Browsers inside Messenger, Facebook, Instagram and LINE often can't hand a file to the share menu or save a download,
+// so there the first step says to press and hold the picture (แมน's screenshot from Messenger, 26 Dec).
+const inApp = () => /FBAN|FBAV|FB_IAB|FBIOS|Instagram|\bLine\//i.test(navigator.userAgent || "");
+/**
+ * Shows the steps inside `inner` (the sheet's content box) and hides everything else in it but `.ss-keep` children.
+ * `file` is the story JPEG, `url` the link for the sticker, `copied` the Promise from a copy started inside the tap.
+ * Returns a function that takes the steps away again.
+ */
+export function storySteps(inner, { file, url, copied, touch }) {
+  if (!document.getElementById("ss-css")) { const st = document.createElement("style"); st.id = "ss-css"; st.textContent = STEPS_CSS; document.head.append(st); }
+  inner.querySelector(".ss")?.remove();
+  const app = inApp(), files = touch && !app && canShareFiles();
+  const box = document.createElement("div"); box.className = "ss ss-keep";
+  const pic = URL.createObjectURL(file);
+  const sub1 = app ? "กดค้างที่รูปด้านบน แล้วเลือกบันทึกรูป" : files ? "กดปุ่มนี้ แล้วเลือก บันทึกภาพ ในเมนูที่ขึ้นมา หรือกดค้างที่รูปด้านบนก็ได้" : touch ? "กดปุ่มนี้ หรือกดค้างที่รูปด้านบน แล้วเลือกบันทึกรูป" : "รูปจะลงในโฟลเดอร์ดาวน์โหลด แล้วส่งเข้ามือถือ";
+  const sub2 = touch ? "ในหน้ากล้องสตอรี่ ปัดขึ้นแล้วเลือกรูปล่าสุด ถ้าแอปไม่เปิด ให้เปิด IG เองแล้วไปที่สตอรี่" : "บนมือถือ เปิดแอป IG ไปที่สตอรี่ แล้วเลือกรูปนี้";
+  box.innerHTML = `<img class="ss-img" alt="การ์ดสตอรี่ของนัดนี้">
+<ol class="ss-list">
+<li><b>บันทึกรูปลงเครื่อง</b><span class="ss-sub">${sub1}</span><button type="button" class="ss-btn main ss-save">บันทึกรูป</button></li>
+<li><b>เปิดสตอรี่ IG แล้วเลือกรูปนี้</b><span class="ss-sub">${sub2}</span>${touch ? '<a class="ss-btn ss-ig" href="instagram://story-camera">เปิดสตอรี่ IG</a>' : ""}</li>
+<li><b>แปะสติกเกอร์ลิงก์</b><span class="ss-sub ss-link">กำลังคัดลอกลิงก์นัด…</span><button type="button" class="ss-btn ss-copy">คัดลอกลิงก์อีกครั้ง</button></li>
+</ol>
+<p class="ss-note" role="status" aria-live="polite"></p>`;
+  box.querySelector(".ss-img").src = pic;
+  inner.append(box); inner.classList.add("ss-on");
+  const sheet = inner.closest("dialog"); if (sheet) sheet.scrollTop = 0; // start at the sheet's title and its close button
+  const note = box.querySelector(".ss-note"), linkText = box.querySelector(".ss-link");
+  const linkOk = (ok) => { linkText.textContent = ok ? "คัดลอกลิงก์นัดไว้แล้ว ในสตอรี่ แตะสติกเกอร์ แล้วเลือกลิงก์ กดวางได้เลย" : "กดคัดลอกลิงก์ก่อน แล้วในสตอรี่ แตะสติกเกอร์ แล้วเลือกลิงก์ กดวาง"; };
+  Promise.resolve(copied).then((ok) => linkOk(!!ok), () => linkOk(false));
+  const download = () => {
+    const a = document.createElement("a"); a.href = pic; a.download = file.name;
+    document.body.append(a); a.click(); a.remove();
+  };
+  box.querySelector(".ss-save").addEventListener("click", async () => {
+    if (!files) { download(); note.textContent = app ? "ถ้ารูปไม่ลงเครื่อง ให้กดค้างที่รูปด้านบนแทน" : "บันทึกรูปแล้ว ทำขั้นที่ 2 ต่อได้เลย"; return; }
+    try { await navigator.share({ files: [file] }); note.textContent = "เรียบร้อย ทำขั้นที่ 2 ต่อได้เลย"; }
+    catch (e) { note.textContent = e && e.name === "AbortError" ? "ยังไม่ได้บันทึก กดอีกครั้ง หรือกดค้างที่รูปด้านบนก็ได้" : "บันทึกด้วยปุ่มนี้ไม่ได้ กดค้างที่รูปด้านบนแทน"; }
+  });
+  box.querySelector(".ss-copy").addEventListener("click", async () => {
+    let ok = false; try { await navigator.clipboard.writeText(url); ok = true; } catch { /* shown below */ }
+    linkOk(ok); note.textContent = ok ? "คัดลอกลิงก์แล้ว" : "คัดลอกเองได้จากลิงก์นี้: " + url;
+  });
+  return () => { box.remove(); inner.classList.remove("ss-on"); setTimeout(() => URL.revokeObjectURL(pic), 60000); };
+}
+
 function init() {
   const btn = document.querySelector(".share-open"), raw = document.getElementById("share-card-data");
   if (!btn || !raw || !document.createElement("canvas").getContext || typeof HTMLDialogElement === "undefined") return;
@@ -181,10 +244,10 @@ function init() {
   const dlg = document.createElement("dialog");
   dlg.className = "share-sheet"; dlg.setAttribute("aria-labelledby", "share-title");
   const fb = "https://www.facebook.com/sharer/sharer.php?u=" + encodeURIComponent(d.url);
-  dlg.innerHTML = `<div class="share-in"><div class="share-top"><h2 id="share-title">แชร์</h2><button type="button" class="share-close">ปิด</button></div>
-<p class="share-hint">${files ? "เลือกการ์ด แล้วเลือก Instagram, Facebook, LINE หรือแอปอื่นจากเมนูแชร์ของมือถือ การ์ดสตอรี่จะคัดลอกลิงก์นัดไว้ให้ด้วย" : (touch ? "เครื่องนี้ส่งรูปเข้าแอปตรงๆ ไม่ได้ กดการ์ดแล้วจะบันทึกรูปลงเครื่อง แล้วไปลงในแอปได้เลย" : "กดการ์ดแล้วจะบันทึกรูปลงเครื่อง ถ้าเปิดหน้านี้บนมือถือ กดการ์ดแล้วส่งเข้า IG หรือ FB ได้ตรงๆ")}</p>
+  dlg.innerHTML = `<div class="share-in"><div class="share-top ss-keep"><h2 id="share-title">แชร์</h2><button type="button" class="share-close">ปิด</button></div>
+<p class="share-hint">การ์ดสตอรี่จะบอกวิธีลงสตอรี่ IG ทีละขั้น และคัดลอกลิงก์นัดไว้ให้ ${files ? "การ์ดโพสต์ส่งเข้า Instagram, Facebook หรือ LINE จากเมนูแชร์ของมือถือได้เลย" : "การ์ดโพสต์กดแล้วจะบันทึกรูปลงเครื่อง"}</p>
 <div class="share-cards">
-<button type="button" class="share-card" data-kind="story" disabled><span class="share-thumb story"></span><b>การ์ดสตอรี่</b><small>${files ? "IG / FB Story" : "บันทึกรูปสตอรี่"}</small></button>
+<button type="button" class="share-card" data-kind="story" disabled><span class="share-thumb story"></span><b>การ์ดสตอรี่</b><small>IG / FB Story</small></button>
 <button type="button" class="share-card" data-kind="post" disabled><span class="share-thumb post"></span><b>การ์ดโพสต์</b><small>${files ? "โพสต์ IG / FB" : "บันทึกรูปโพสต์"}</small></button>
 </div>
 <button type="button" class="share-save" hidden>บันทึกการ์ดนี้ลงเครื่อง</button>
@@ -216,6 +279,8 @@ function init() {
   btn.hidden = false;
   btn.addEventListener("click", () => { dlg.showModal(); make(); });
   dlg.querySelector(".share-close").addEventListener("click", () => dlg.close());
+  let hideSteps = null; // the story steps are shown until the sheet closes; next time it opens on the cards again
+  dlg.addEventListener("close", () => { if (hideSteps) { hideSteps(); hideSteps = null; } });
   dlg.addEventListener("click", (e) => { if (e.target === dlg) dlg.close(); }); // tap outside the sheet
   const saveBtn = dlg.querySelector(".share-save");
   let last = null;
@@ -236,7 +301,11 @@ function init() {
     const kind = b.dataset.kind, file = ready[kind];
     if (!file) return;
     last = kind;
-    if (kind === "story") copyLink();
+    if (kind === "story") {
+      copyLink();
+      hideSteps = storySteps(dlg.querySelector(".share-in"), { file, url: d.url, copied, touch });
+      return;
+    }
     if (!files) return save(kind);
     try { await navigator.share({ files: [file] }); say("ส่งการ์ดแล้ว" + (await tipFor(kind))); saveBtn.hidden = true; }
     catch (e) {

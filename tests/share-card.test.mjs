@@ -81,10 +81,11 @@ test("share styles: button follows the dark header, sheet sits at the bottom on 
   assert.match(css, /@media \(max-width: 660px\) \{ \.share-sheet \{ margin: auto 0 0; width: 100%; \} \}/);
 });
 
-test("story card copies the event link in the same tap, before the share menu opens", () => {
+// [Claude] 26 Dec 2026: the story card now opens the 3-step panel (storySteps); the copy still starts in the same tap, before it.
+test("story card copies the event link in the same tap, before the steps open", () => {
   const js = readFileSync(new URL("../events/share-card.mjs", import.meta.url), "utf8");
-  const tap = js.indexOf('if (kind === "story") copyLink();'), share = js.indexOf("navigator.share({ files: [file] })");
-  assert.ok(tap > 0 && share > tap, "copy starts first");
+  const branch = js.indexOf('if (kind === "story") {'), tap = js.indexOf("copyLink();", branch), steps = js.indexOf("storySteps(dlg", branch);
+  assert.ok(branch > 0 && tap > branch && steps > tap, "copy starts first");
   assert.match(js, /navigator\.clipboard\.writeText\(d\.url\)/);
 });
 

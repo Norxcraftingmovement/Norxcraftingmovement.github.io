@@ -125,7 +125,7 @@ test("link picture facts (layout A) and story card facts come from the club card
   assert.equal(og.date, "อาทิตย์ 10 ม.ค. 2027"); assert.equal(og.line, "06:30 น. · 6 กม. · เทิง"); assert.equal(og.past, false);
   assert.equal(clubOg(view({}, null)).picture, "");
   const st = clubStory(view());
-  assert.equal(st.url, PROD + "/events/c/club-a/"); assert.equal(st.show, "norxcraftingmovement.com/events/c/club-a/");
+  assert.equal(st.url, PROD + "/events/c/club-a/"); assert.equal(st.show, "norxcraftingmovement.com/events");
   assert.equal(st.cta, "ข้อมูลจาก ทีมวิ่งสมมติ"); assert.equal(st.label, "COMMUNITY RUN"); assert.equal(st.poster, "/media/events/e/club-a/poster");
   assert.equal(clubShareUrl("club-a"), "/events/c/club-a/");
 });
@@ -143,4 +143,18 @@ test("ส่งนัดวิ่ง: a link at the top of Local Run Clubs, one 
   assert.match(live, /get\("send"\) === "1"/); assert.match(live, /closest\("a\.send-jump"\)/); assert.match(live, /\[data-share-club\]/);
   const out = renderEvents(ev, [view()], NOW, null);
   assert.match(out, /id="club-club-a"/); assert.match(out, /data-share-club="club-a"/);
+});
+
+// [Claude] 26 Dec 2026 (แมน: the phone's share menu "แอบใช้ยากหน่อยนะ"): the story card opens 3 steps in the sheet
+// (save the picture, open the IG story camera, paste the copied link) on the NORX run page and the club sheet alike.
+test("story card: both sheets open the shared 3-step panel; club band shows the short site address", async () => {
+  const card = readFileSync(new URL("../events/share-card.mjs", import.meta.url), "utf8");
+  const live = readFileSync(new URL("../events/events-live.mjs", import.meta.url), "utf8");
+  assert.match(card, /export function storySteps\(/);
+  assert.ok(card.includes('href="instagram://story-camera"'));
+  assert.match(card, /hideSteps = storySteps\(/);
+  assert.match(live, /sc\.storySteps\(d\.querySelector\("\.cs-in"\)/);
+  assert.doesNotMatch(live, /cs-save/);
+  for (const w of ["บันทึกรูปลงเครื่อง", "เปิดสตอรี่ IG แล้วเลือกรูปนี้", "แปะสติกเกอร์ลิงก์"]) assert.ok(card.includes(w), w);
+  assert.doesNotMatch(card.slice(card.indexOf("STEPS_CSS"), card.indexOf("function init()")), /จัด|→|←/);
 });

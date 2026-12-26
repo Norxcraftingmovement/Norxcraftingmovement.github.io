@@ -263,24 +263,19 @@ async function loadFonts() {
   const faces = [["NORX Thai", "/assets/fonts/NotoSansThai-Regular.woff2", "400"], ["NORX Thai", "/assets/fonts/NotoSansThai-Bold.woff2", "700"], ["NORX Arimo", "/assets/fonts/Arimo-Bold-latin.woff2", "700"]];
   await Promise.all(faces.map(async ([fam, url, weight]) => { try { const f = new FontFace(fam, `url(${url})`, { weight }); await f.load(); document.fonts.add(f); } catch { /* the phone's own font */ } }));
 }
-function canShareFiles() {
-  try { return !!(navigator.canShare && navigator.share && navigator.canShare({ files: [new File([new Blob(["x"], { type: "image/jpeg" })], "x.jpg", { type: "image/jpeg" })] })); }
-  catch { return false; }
-}
 let sheet = null;
 function shareSheet() {
   if (sheet) return sheet;
   const d = document.createElement("dialog");
   d.className = "club-share"; d.setAttribute("aria-labelledby", "cs-title");
-  d.innerHTML = `<div class="cs-in"><div class="cs-top"><h2 id="cs-title">แชร์นัดนี้</h2><button type="button" class="cs-close">ปิด</button></div>
+  d.innerHTML = `<div class="cs-in"><div class="cs-top ss-keep"><h2 id="cs-title">แชร์นัดนี้</h2><button type="button" class="cs-close">ปิด</button></div>
 <p class="cs-name"></p>
 <div class="cs-pick"><button type="button" data-kind="link">ส่งลิงก์<small>LINE · Facebook · Messenger</small></button><button type="button" data-kind="story" disabled>การ์ดสตอรี่<small>IG / FB Story</small></button></div>
-<button type="button" class="cs-save" hidden>บันทึกการ์ดนี้ลงเครื่อง</button>
 <p class="cs-status" role="status" aria-live="polite"></p></div>`;
   document.body.append(d);
   d.querySelector(".cs-close").addEventListener("click", () => d.close());
   d.addEventListener("click", (e) => { if (e.target === d) d.close(); });
-  d.addEventListener("close", () => { if (d._from && d._from.isConnected) d._from.focus(); });
+  d.addEventListener("close", () => { if (d._hide) { d._hide(); d._hide = null; } if (d._from && d._from.isConnected) d._from.focus(); });
   return (sheet = d);
 }
 document.addEventListener("click", (e) => {
@@ -291,9 +286,8 @@ document.addEventListener("click", (e) => {
   const ev = clubRuns.get(slug), d = shareSheet(), status = d.querySelector(".cs-status"), say = (t) => { status.textContent = t; };
   const url = location.origin + clubShareUrl(slug), title = ev ? ev.content.title : (b.closest(".event")?.querySelector("h3")?.textContent || "");
   d.querySelector(".cs-name").textContent = title;
-  const linkBtn = d.querySelector('[data-kind="link"]'), storyBtn = d.querySelector('[data-kind="story"]'), saveBtn = d.querySelector(".cs-save");
-  say(""); saveBtn.hidden = true; storyBtn.disabled = true;
-  const files = canShareFiles() && touch();
+  const linkBtn = d.querySelector('[data-kind="link"]'), storyBtn = d.querySelector('[data-kind="story"]');
+  say(""); storyBtn.disabled = true;
   let story = null; // the story card, made when the sheet opens so a tap can share it at once
   const copy = () => { try { return navigator.clipboard.writeText(url).then(() => true, () => false); } catch { return Promise.resolve(false); } };
   linkBtn.onclick = async () => {
@@ -303,20 +297,13 @@ document.addEventListener("click", (e) => {
     }
     say((await copy()) ? "คัดลอกลิงก์แล้ว วางในแชทหรือโพสต์ได้เลย" : "คัดลอกเองได้จากลิงก์นี้: " + url);
   };
-  const save = () => {
-    if (!story) return;
-    const a = document.createElement("a"); a.href = URL.createObjectURL(story); a.download = story.name;
-    document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000);
-  };
+  // Story card: the card shown big with 3 steps (save, open IG story, paste the link), share-card.mjs storySteps.
   storyBtn.onclick = async () => {
     if (!story) return;
     const copied = copy(); // the link for IG's link sticker, started inside the tap
-    const tip = async () => ((await copied) ? " คัดลอกลิงก์ไว้แล้ว ในสตอรี่ IG แตะสติกเกอร์ลิงก์แล้วกดวางได้เลย" : "");
-    if (!files) { save(); say("บันทึกรูปแล้ว เปิดแอปแล้วเลือกรูปนี้ได้เลย" + (await tip())); return; }
-    try { await navigator.share({ files: [story] }); say("ส่งการ์ดแล้ว" + (await tip())); saveBtn.hidden = true; }
-    catch (er) { saveBtn.hidden = false; say(er && er.name === "AbortError" ? "ยังไม่ได้ส่ง ถ้าในเมนูไม่มี Instagram กดบันทึกการ์ดลงเครื่อง แล้วเปิด IG เลือกรูปนี้" : "ส่งการ์ดไม่ได้ กดบันทึกการ์ดลงเครื่องแทนได้"); }
+    const sc = await import("./share-card.mjs");
+    say(""); d._hide = sc.storySteps(d.querySelector(".cs-in"), { file: story, url, copied, touch: touch() });
   };
-  saveBtn.onclick = () => { save(); say("บันทึกรูปแล้ว เปิดแอปแล้วเลือกรูปนี้ได้เลย"); };
   d._from = b;
   if (typeof d.showModal === "function") d.showModal(); else d.setAttribute("open", "");
   if (!ev || !document.createElement("canvas").getContext) { storyBtn.querySelector("small").textContent = "ลองรีเฟรชหน้าอีกครั้ง"; return; }
