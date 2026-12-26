@@ -104,19 +104,29 @@ export const otherRows = (c) => [["time", "เวลา", otherTime(c)], ["dista
 /** "20 ธ.ค. 2026" style check date for the line under the facts. */
 const thaiShort = ["ม.ค.", "ก.พ.", "มี.ค.", "เม.ย.", "พ.ค.", "มิ.ย.", "ก.ค.", "ส.ค.", "ก.ย.", "ต.ค.", "พ.ย.", "ธ.ค."];
 export const checkedDate = (d) => { const [y, m, day] = String(d || "").split("-").map(Number); return y && m ? day + " " + thaiShort[m - 1] + " " + y : ""; };
+export const NORX_PAGE = "https://www.facebook.com/profile.php?id=61587303667289";
+/** A club's run sent in through a group chat (content.source "chat", 26 Dec 2026) has no post to open: the card says the
+ *  details came through NORX, and its button opens the NORX page so people can ask. A poster shows as a small picture
+ *  beside the name (แมน picked "รูปย่อข้างชื่อนัด"); tapping it opens the whole poster (events-live.mjs). */
 export function otherCard(ev, h) {
-  const c = ev.content, src = safeUrl(c.sourceUrl), page = safeUrl(c.organizerUrl);
+  const c = ev.content, chat = c.source === "chat", src = chat ? null : safeUrl(c.sourceUrl), page = safeUrl(c.organizerUrl);
+  const poster = typeof ev.poster === "string" && /^\/media\/events\/e\/[a-z0-9-]+\/poster$/.test(ev.poster) ? ev.poster : null;
   const row = ([field, dt, dd]) => h("div", { "data-field": field }, h("dt", {}, dt), dd ? h("dd", {}, dd) : h("dd", { class: "unk" }, UNKNOWN));
-  return h("article", { class: "event other", "data-until": ev.showUntil, "data-source": "back-office", "data-slug": ev.slug },
+  const head = [h("p", { class: "club" }, c.organizer), h("h3", { style: "overflow-wrap:anywhere;text-wrap:balance" }, c.title)];
+  const from = (chat ? "ข้อมูลจาก " + c.organizer + " แจ้งผ่าน NORX" : "ข้อมูลจากโพสต์ของ " + c.organizer) + (c.checked ? " · ตรวจล่าสุด " + checkedDate(c.checked) : "");
+  return h("article", { class: "event other" + (poster ? " has-poster" : ""), "data-until": ev.showUntil, "data-source": "back-office", "data-slug": ev.slug },
     h("div", { class: "ev-tx" },
       h("p", { class: "meta" }, "COMMUNITY RUN · " + longDate(c.date)),
-      h("p", { class: "club" }, c.organizer),
-      h("h3", { style: "overflow-wrap:anywhere;text-wrap:balance" }, c.title),
+      poster ? h("div", { class: "oc-head" }, h("div", {}, ...head),
+        h("button", { type: "button", class: "oc-thumb", "data-poster": poster, "aria-label": "ดูโปสเตอร์ " + c.title },
+          h("img", { src: poster, alt: "", width: "76", height: "95", loading: "lazy", decoding: "async" }))) : null,
+      ...(poster ? [] : head),
       h("dl", { class: "ev-facts" }, ...otherRows(c).map(row)),
       c.note ? h("p", { class: "note" }, c.note) : null,
-      h("p", { class: "src" }, "ข้อมูลจากโพสต์ของ " + c.organizer + (c.checked ? " · ตรวจล่าสุด " + checkedDate(c.checked) : ""))),
+      h("p", { class: "src" }, from)),
     h("div", { class: "acts" },
-      src ? h("a", { href: src, class: "button", target: "_blank", rel: "noopener" }, "ดูรายละเอียดจาก " + c.organizer) : null,
+      src ? h("a", { href: src, class: "button", target: "_blank", rel: "noopener" }, "ดูรายละเอียดจาก " + c.organizer)
+        : chat ? h("a", { href: NORX_PAGE, class: "button", target: "_blank", rel: "noopener" }, "ทักถามที่เพจ NORX") : null,
       page ? h("a", { href: page, class: "page", target: "_blank", rel: "noopener" }, "เพจ " + c.organizer) : null));
 }
 

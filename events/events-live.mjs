@@ -183,3 +183,33 @@ if (show !== "none") {
     else if (n && n.dataset.slug && !list.some((e) => e.slug === n.dataset.slug)) { if (list.length) homepage(list[0]); else homeGone(n); }
   } catch { refreshFailed(); /* keep what the page shows, marked as not current */ }
 }
+
+// [Claude] 26 Dec 2026: a club run's poster opens whole on this page (tap the small picture), and the "ส่งนัดวิ่ง" form
+// loads only when someone opens it.
+document.addEventListener("click", (e) => {
+  const t = e.target.closest && e.target.closest("[data-poster]");
+  if (!t) return;
+  const src = t.getAttribute("data-poster");
+  if (!/^\/media\/events\/e\/[a-z0-9-]+\/poster$/.test(src || "")) return;
+  let d = document.getElementById("poster-view");
+  if (!d) {
+    d = document.createElement("dialog"); d.id = "poster-view"; d.className = "poster-view"; d.setAttribute("aria-labelledby", "pv-title");
+    d.innerHTML = '<div class="pv-in"><div class="pv-top"><b id="pv-title">โปสเตอร์</b><button type="button" class="pv-close">ปิด</button></div><img alt=""></div>';
+    d.querySelector(".pv-close").addEventListener("click", () => d.close());
+    d.addEventListener("click", (ev) => { if (ev.target === d) d.close(); });
+    d.addEventListener("close", () => { const back = d._from; if (back && back.isConnected) back.focus(); });
+    document.body.append(d);
+  }
+  const name = (t.getAttribute("aria-label") || "").replace(/^ดูโปสเตอร์ /, "");
+  d.querySelector("#pv-title").textContent = name ? "โปสเตอร์ " + name : "โปสเตอร์";
+  const img = d.querySelector("img"); img.src = src; img.alt = name ? "โปสเตอร์ " + name : "โปสเตอร์";
+  d._from = t;
+  if (typeof d.showModal === "function") d.showModal(); else window.open(src, "_blank", "noopener");
+  d.querySelector(".pv-close").focus();
+});
+const srOpen = document.getElementById("sr-open");
+if (srOpen) srOpen.addEventListener("click", async () => {
+  srOpen.disabled = true;
+  try { const m = await import("./submit-run.mjs"); m.openForm(); }
+  catch { srOpen.disabled = false; }
+});

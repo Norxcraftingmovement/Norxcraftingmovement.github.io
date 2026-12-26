@@ -46,7 +46,8 @@ test("before migration 0006: the run list answers unavailable, static pages as t
   const { env } = setup({ core: false });
   const list = await req(env, PROD + "/api/events/list");
   assert.equal(list.status, 503); assert.deepEqual(await list.json(), { error: "UNAVAILABLE" });
-  assert.equal((await req(env, PROD + "/events/trail-x/")).status, 404);
+  // Codex QA P3 (26 Dec 2026): a run page can't say "no such run" without the table either: 503, like the list.
+  assert.equal((await req(env, PROD + "/events/trail-x/")).status, 503);
   assert.equal(await (await req(env, PROD + "/events/move-kids-2026/")).text(), "static page");
 });
 

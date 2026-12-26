@@ -1,5 +1,6 @@
 import { registrationState, slug } from "./event-registration-control.mjs";
 import { eventAdminFetch } from "./event-admin-worker.mjs";
+import { sitemapFetch } from "./event-sitemap.mjs";
 import { mediaFetch } from "./media-worker.mjs";
 import { adminEntry, consolePath } from "./admin-console.mjs";
 import { clickFetch } from "./site-clicks.mjs";
@@ -7,6 +8,7 @@ import { eventPublicFetch } from "./event-public.mjs";
 import { livePageFetch } from "./home-next-run.mjs";
 import { draftDemoFetch } from "./event-draft.mjs";
 import { shareMediaFetch } from "./event-share-image.mjs";
+import { submitFetch } from "./event-submit.mjs";
 const route = "/api/events/move-kids-2026/registration";
 const qaRoute = "/api/events/move-kids-2026/qa";
 const qaOrigin = "https://feature-move-kids-qa-norx-crafting-movement.norx-craftingmovement.workers.dev";
@@ -161,10 +163,14 @@ export default {
     if (media) return media;
     const click = await clickFetch(request, env);
     if (click) return click;
+    const sitemap = await sitemapFetch(request, env); // /sitemap.xml: site pages + published NORX meetup pages
+    if (sitemap) return sitemap;
     const live = await livePageFetch(request, env); // "/", "/events/" and "/community/": first HTML shows the current run, past runs and the cards from /admin
     if (live) return live;
     const shareImage = await shareMediaFetch(request, env); // link picture of a meetup page (25 Dec 2026)
     if (shareImage) return shareImage;
+    const sent = await submitFetch(request, env); // "ส่งนัดวิ่ง" form: a run sent in becomes a Community Run draft (26 Dec 2026)
+    if (sent) return sent;
     const central = await eventPublicFetch(request, env); // event system round 1 (central events table)
     if (central) return central;
     const url = new URL(request.url);
