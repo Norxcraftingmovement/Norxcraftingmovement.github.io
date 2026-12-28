@@ -1,0 +1,157 @@
+PASS home@320 Next Run button in the first screen
+PASS home@320 club card tappable
+PASS home@320 heading says 2 นัด
+PASS home@320 no "จัดโดย"
+PASS home@320 tap card opens the run on Events
+PASS events@320 lands on the club card
+PASS home@320 count link opens Run Clubs
+PASS home@320 shortcut Shop tappable
+PASS home@320 shortcut Events tappable
+PASS home@320 shortcut Community tappable
+PASS home@320 shortcut About tappable
+PASS home@320 shortcuts ≥44px tall
+PASS home@320 menu opens, Esc closes and returns focus
+PASS home@320 no sideways scroll
+PASS home@320 no JS errors
+PASS home@320 [empty] nothing on: follow button + send link
+PASS home@320 [empty] no overflow/errors
+PASS home@320 [nodb] list unreadable: says so, not 'no run'
+PASS home@320 [nodb] no overflow/errors
+PASS home@320 [norx] NORX run first, dark title, clubs below
+PASS home@320 [norx] no overflow/errors
+PASS /home-terrain/@320 shirt photo in the first screen
+PASS /home-terrain/@320 bar does not cover the photo
+PASS /home-terrain/@320 "เลือกไซส์และจำนวน" not covered
+PASS /home-terrain/@320 empty bar asks to pick a size
+PASS /home-terrain/@320 bar comes back past the buttons
+PASS /home-terrain/@320 bar tap goes to the size picker
+PASS /home-terrain/@320 + adds one, bar shows count and checkout
+PASS /home-terrain/@320 bar stays while order box is on screen once picked
+PASS /home-terrain/@320 − back to zero, bar asks to pick again
+PASS /home-terrain/@320 size chart link works
+PASS /home-terrain/@320 photo opens large and Esc closes
+PASS /home-terrain/@320 no overflow/errors
+PASS /woven-stride/@320 shirt photo in the first screen
+PASS /woven-stride/@320 bar does not cover the photo
+PASS /woven-stride/@320 "เลือกไซส์และจำนวน" not covered
+PASS /woven-stride/@320 empty bar asks to pick a size
+PASS /woven-stride/@320 bar comes back past the buttons
+PASS /woven-stride/@320 bar tap goes to the size picker
+PASS /woven-stride/@320 + adds one, bar shows count and checkout
+PASS /woven-stride/@320 bar stays while order box is on screen once picked
+PASS /woven-stride/@320 − back to zero, bar asks to pick again
+PASS /woven-stride/@320 size chart link works
+PASS /woven-stride/@320 photo opens large and Esc closes
+PASS /woven-stride/@320 no overflow/errors
+PASS cart@320 empty: empty state, no bar, no form
+PASS cart@320 #cartEmpty a.ds-btn[href="/home-terrain/"] tappable
+PASS cart@320 #cartEmpty a.ds-btn[href="/woven-stride/"] tappable
+PASS cart@320 #cartEmpty a[href="/#shop"] tappable
+PASS cart@320 #cartEmpty a[href="/help/"] tappable
+PASS cart@320 price from catalog
+PASS cart@320 "ดูรุ่นนี้" opens Home Terrain
+PASS cart@320 item added on the shirt page shows in the cart (490 บาท)
+PASS cart@320 M short + shipping 50 = 540 บาท — 540 บาท
+PASS cart@320 two shirts from two pages in one cart — 1,080 บาท
+PASS cart@320 + in cart changes the total — 1,570 บาท
+PASS cart@320 "ลบ" not covered by the bar
+PASS cart@320 reload keeps the cart
+PASS cart@320 last shirt removed: empty state, focus on its heading
+PASS cart@320 back navigation shows the right state
+PASS cart@320 no overflow/errors
+PASS cart@320 with a shirt: controls not covered by the bar — #cartItems button.link-btn:ok, .more-row a:ok, #customerName:ok
+PASS events@320 first club run starts in the first screen
+PASS events@320 share sheet opens and Esc closes
+PASS events@320 poster opens and closes
+PASS events@320 "ส่งนัดวิ่ง" opens the form (not sent)
+PASS events@320 no overflow/errors
+PASS events@320 /events/?send=1#send-run loads clean
+PASS events@320 /events/#club-50% loads clean
+PASS events@320 /events/#others loads clean
+PASS community@320 no sideways scroll (was 2px)
+PASS community@320 next-run link ≥44px
+PASS community@320 gallery still swipes
+PASS community@320 no JS errors
+PASS home@390 Next Run button in the first screen
+PASS home@390 club card tappable
+PASS home@390 heading says 2 นัด
+PASS home@390 no "จัดโดย"
+PASS home@390 tap card opens the run on Events
+PASS events@390 lands on the club card
+PASS home@390 count link opens Run Clubs
+PASS home@390 shortcut Shop tappable
+PASS home@390 shortcut Events tappable
+PASS home@390 shortcut Community tappable
+PASS home@390 shortcut About tappable
+PASS home@390 shortcuts ≥44px tall
+PASS home@390 menu opens, Esc closes and returns focus
+PASS home@390 no sideways scroll
+PASS home@390 no JS errors
+PASS home@390 [empty] nothing on: follow button + send link
+PASS home@390 [empty] no overflow/errors
+PASS home@390 [nodb] list unreadable: says so, not 'no run'
+PASS home@390 [nodb] no overflow/errors
+PASS home@390 [norx] NORX run first, dark title, clubs below
+PASS home@390 [norx] no overflow/errors
+PASS /home-terrain/@390 shirt photo in the first screen
+PASS /home-terrain/@390 bar does not cover the photo
+PASS /home-terrain/@390 "เลือกไซส์และจำนวน" not covered
+PASS /home-terrain/@390 empty bar asks to pick a size
+PASS /home-terrain/@390 bar comes back past the buttons
+PASS /home-terrain/@390 bar tap goes to the size picker
+PASS /home-terrain/@390 + adds one, bar shows count and checkout
+PASS /home-terrain/@390 bar stays while order box is on screen once picked
+PASS /home-terrain/@390 − back to zero, bar asks to pick again
+PASS /home-terrain/@390 size chart link works
+PASS /home-terrain/@390 photo opens large and Esc closes
+PASS /home-terrain/@390 no overflow/errors
+PASS /woven-stride/@390 shirt photo in the first screen
+PASS /woven-stride/@390 bar does not cover the photo
+PASS /woven-stride/@390 "เลือกไซส์และจำนวน" not covered
+PASS /woven-stride/@390 empty bar asks to pick a size
+PASS /woven-stride/@390 bar comes back past the buttons
+PASS /woven-stride/@390 bar tap goes to the size picker
+PASS /woven-stride/@390 + adds one, bar shows count and checkout
+PASS /woven-stride/@390 bar stays while order box is on screen once picked
+PASS /woven-stride/@390 − back to zero, bar asks to pick again
+PASS /woven-stride/@390 size chart link works
+PASS /woven-stride/@390 photo opens large and Esc closes
+PASS /woven-stride/@390 no overflow/errors
+PASS cart@390 empty: empty state, no bar, no form
+PASS cart@390 #cartEmpty a.ds-btn[href="/home-terrain/"] tappable
+PASS cart@390 #cartEmpty a.ds-btn[href="/woven-stride/"] tappable
+PASS cart@390 #cartEmpty a[href="/#shop"] tappable
+PASS cart@390 #cartEmpty a[href="/help/"] tappable
+PASS cart@390 price from catalog
+PASS cart@390 "ดูรุ่นนี้" opens Home Terrain
+PASS cart@390 item added on the shirt page shows in the cart (490 บาท)
+PASS cart@390 M short + shipping 50 = 540 บาท — 540 บาท
+PASS cart@390 two shirts from two pages in one cart — 1,080 บาท
+PASS cart@390 + in cart changes the total — 1,570 บาท
+PASS cart@390 "ลบ" not covered by the bar
+PASS cart@390 reload keeps the cart
+PASS cart@390 last shirt removed: empty state, focus on its heading
+PASS cart@390 back navigation shows the right state
+PASS cart@390 no overflow/errors
+PASS cart@390 with a shirt: controls not covered by the bar — #cartItems button.link-btn:ok, .more-row a:ok, #customerName:ok
+PASS events@390 first club run starts in the first screen
+PASS events@390 share sheet opens and Esc closes
+PASS events@390 poster opens and closes
+PASS events@390 "ส่งนัดวิ่ง" opens the form (not sent)
+PASS events@390 no overflow/errors
+PASS events@390 /events/?send=1#send-run loads clean
+PASS events@390 /events/#club-50% loads clean
+PASS events@390 /events/#others loads clean
+PASS community@390 no sideways scroll (was 2px)
+PASS community@390 next-run link ≥44px
+PASS community@390 gallery still swipes
+PASS community@390 no JS errors
+PASS zoom200 / (195px) no sideways scroll — 0
+PASS zoom200 /home-terrain/ (195px) no sideways scroll — 0
+PASS zoom200 /cart/ (195px) no sideways scroll — 0
+PASS zoom200 /events/ (195px) no sideways scroll — 0
+PASS zoom200 /community/ (195px) no sideways scroll — 0
+PASS focus ring / #clubs .club-card
+PASS focus ring /cart/ #cartEmpty a.ds-btn[href="/home-terrain/"]
+
+155 PASS / 0 FAIL

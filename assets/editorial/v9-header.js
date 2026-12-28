@@ -8,7 +8,7 @@ let sp=null;if(inFlow){sp=document.createElement('div');sp.className='hdr-space'
 const size=()=>{root.style.setProperty('--hdr-h',h.offsetHeight+'px');};
 size();h.classList.add('hfx');root.classList.add('hfx-on');
 if('ResizeObserver'in window)new ResizeObserver(size).observe(h);else addEventListener('resize',size);
-const menuBtn=h.querySelector('.mbtn'),TOP=4,HIDE=24,SHOW=48,FAST=1.5,WIN=120,PAUSE=250;let last=window.scrollY||0,run=0,t=false,snapT=0,trail=[];
+const menuBtn=h.querySelector('.mbtn'),TOP=4,HIDE=24,SHOW=48,FAST=1.5,WIN=120,PAUSE=400;let last=window.scrollY||0,run=0,t=false,snapT=0,trail=[];
 // keep the bar while the menu is open, or while a keyboard user is on a bar link (a tap leaves focus behind, so it does not count: Codex QA 28 Dec 2026)
 const kb=()=>{const a=document.activeElement;if(!a||!h.contains(a))return false;try{return a.matches(':focus-visible');}catch(e){return true;}};
 const keep=()=>(menuBtn&&menuBtn.getAttribute('aria-expanded')==='true')||kb();
@@ -25,7 +25,8 @@ const dy=y-last;last=y;if(!dy)return;
 // a pause starts a new swipe; speed is measured only over the last 120ms, and a swipe that arrives in one jump counts as fast
 // (Codex QA 28 Dec 2026: slow scroll up, stop, then a quick flick up must bring the bar back)
 if((run>0)!==(dy>0)||(trail.length&&now-trail[trail.length-1][0]>PAUSE)){run=0;trail=[];}
-run+=dy;trail.push([now,y]);while(trail.length&&now-trail[0][0]>WIN)trail.shift();
+// keep at least the step before this one, so spaced slow steps (30px every 200ms) measure as slow (Codex QA round 2, P2-01)
+run+=dy;trail.push([now,y]);while(trail.length>2&&now-trail[0][0]>WIN)trail.shift();
 const dt=trail.length>1?now-trail[0][0]:0,speed=dt>0?(y-trail[0][1])/dt:dy/16;
 if(run>HIDE&&y>h.offsetHeight)h.classList.add('hfx-hide');
 else if(run<-SHOW&&speed<-FAST)show(true);};
@@ -33,7 +34,9 @@ addEventListener('scroll',()=>{if(!t){t=true;requestAnimationFrame(set);}},{pass
 h.addEventListener('focusin',()=>{if(window.scrollY>TOP&&kb())show(true);});
 if(window.scrollY>TOP)show(true);})();
 /* [Claude] load the click counter on every page that uses this header */
-(()=>{if(document.querySelector('script[src^="/assets/track.js"]'))return;const s=document.createElement('script');s.src='/assets/track.js?v=1';s.defer=true;document.head.appendChild(s);})();
+(()=>{if(document.querySelector('script[src^="/assets/track.js"]'))return;
+// the help page makes no network calls at all, even when opened from a tagged link (Codex QA round 2, P3-01)
+if(document.body&&document.body.getAttribute('data-ds')==='help')return;const s=document.createElement('script');s.src='/assets/track.js?v=1';s.defer=true;document.head.appendChild(s);})();
 
 /* [Claude] 27 Dec 2026: the cart icon shows its count only when something is in the cart */
 (()=>{const a=document.querySelector('header.hdr a.hb:not(.mbtn)');if(!a)return;const n=a.querySelector('[data-cart-count]');if(!n)return;

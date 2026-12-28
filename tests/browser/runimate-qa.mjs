@@ -31,6 +31,10 @@ for (const w of W) for (const path of PAGES) {
   for (let i = 0; i < 6; i++) await wheel(p, -12, 80);
   await p.waitForTimeout(400); const slow = await bar(p);
   R(slow.hidden, `${tag} slow scroll up keeps the bar hidden`, JSON.stringify(slow));
+  // round 2 P2-01: slow steps with gaps (30px every ~200ms) also keep it hidden
+  for (let i = 0; i < 4; i++) await wheel(p, -30, 200);
+  await p.waitForTimeout(300); const spaced = await bar(p);
+  R(spaced.hidden, `R2-P2-01 ${tag} spaced slow steps keep the bar hidden`, JSON.stringify(spaced));
   // P2-3: stop, then one quick flick up brings it back, black
   await p.waitForTimeout(700); await wheel(p, -180, 500); const fast = await bar(p);
   R(!fast.hidden && fast.solid, `P2-3 ${tag} pause then quick flick up shows the black bar`, JSON.stringify(fast));
@@ -62,6 +66,28 @@ for (const w of [320, 390]) for (const path of PAGES) {
   const st = await p.evaluate(() => ({ closed: document.getElementById("norx-menu").hidden, back: document.activeElement === document.querySelector("header.hdr .mbtn") }));
   R(opened && inside && st.closed && st.back, `P2-4 ${tag} keyboard menu`, JSON.stringify({ opened, inside, ...st }));
   await p.ctx.close();
+}
+
+// round 2 P2-02: the keyboard focus ring inside the open menu stands out from the menu (contrast at least 3:1)
+const lum = (c) => { const m = c.match(/[\d.]+/g).slice(0, 3).map(Number).map((v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }); return 0.2126 * m[0] + 0.7152 * m[1] + 0.0722 * m[2]; };
+for (const w of [320, 390]) for (const path of PAGES) {
+  const tag = `${path}@${w}`; const p = await open(w, path);
+  await p.focus("header.hdr .mbtn"); await p.keyboard.press("Enter"); await p.waitForTimeout(300); await p.keyboard.press("Tab"); await p.waitForTimeout(150);
+  const f = await p.evaluate(() => { const a = document.activeElement, c = getComputedStyle(a); let n = a, bg = "rgba(0, 0, 0, 0)";
+    while (n && n !== document.documentElement) { const b = getComputedStyle(n).backgroundColor; if (!/rgba\(0, 0, 0, 0\)|transparent/.test(b)) { bg = b; break; } n = n.parentElement; }
+    return { inMenu: document.getElementById("norx-menu").contains(a), text: a.textContent.trim().slice(0, 20), style: c.outlineStyle, width: parseFloat(c.outlineWidth), color: c.outlineColor, bg }; });
+  const L1 = lum(f.color), L2 = lum(f.bg), ratio = (Math.max(L1, L2) + 0.05) / (Math.min(L1, L2) + 0.05);
+  R(f.inMenu && f.style !== "none" && f.width >= 2 && ratio >= 3, `R2-P2-02 ${tag} menu focus ring visible`, JSON.stringify({ ...f, ratio: ratio.toFixed(2) }));
+  await p.ctx.close();
+}
+
+// round 2 P3-01: the help page makes no API call, even when opened from a tagged link
+for (const w of [320, 390, 1280]) for (const q of ["", "?src=qa"]) {
+  const ctx = await b.newContext({ viewport: { width: w, height: 844 }, isMobile: w < 800 }); const p = await ctx.newPage(); const api = [];
+  await p.route("**/api/**", (r) => { api.push(r.request().method() + " " + r.request().url()); r.abort(); });
+  await p.goto(B + "/help/" + q, { waitUntil: "load" }); await p.waitForTimeout(1200);
+  R(api.length === 0, `R2-P3-01 /help/${q}@${w} no API call`, api.join(", "));
+  await ctx.close();
 }
 
 // P3-1: end of the story page, the two buttons are one size
