@@ -1,0 +1,56 @@
+PASS P2-01 /home-terrain/@390 every button ≥4.5:1
+PASS P2-01 /home-terrain/@390 "+ เลือกรุ่นอื่นเพิ่ม" — 12.93:1
+PASS P2-01 /woven-stride/@390 every button ≥4.5:1
+PASS P2-01 /woven-stride/@390 "+ เลือกรุ่นอื่นเพิ่ม" — 18.26:1
+PASS P2-01 /cart/@390 every button ≥4.5:1
+PASS P2-01 /cart/@390 "+ เลือกเสื้อเพิ่ม" — 12.93:1
+PASS P2-02 /cart/ empty@320 list down: no checkout steps, form, bar or shopping state — {"steps":false,"form":false,"bar":false,"empty":false}
+PASS P2-02 /cart/ empty@320 list down: retry + back to shop, not called closed
+PASS P2-02 /cart/ empty@320 saved cart untouched
+PASS P2-02 /cart/ empty@320 no JS errors
+PASS P2-02 /cart/ empty@320 retry tappable — 48px
+PASS P2-02 /cart/ empty@320 retry after recovery shows the empty state — {"down":false,"form":false,"empty":true}
+PASS P2-02 /cart/ empty@390 list down: no checkout steps, form, bar or shopping state — {"steps":false,"form":false,"bar":false,"empty":false}
+PASS P2-02 /cart/ empty@390 list down: retry + back to shop, not called closed
+PASS P2-02 /cart/ empty@390 saved cart untouched
+PASS P2-02 /cart/ empty@390 no JS errors
+PASS P2-02 /cart/ empty@390 retry tappable — 48px
+PASS P2-02 /cart/ empty@390 retry after recovery shows the empty state — {"down":false,"form":false,"empty":true}
+PASS P2-02 /cart/ with a shirt@320 list down: no checkout steps, form, bar or shopping state — {"steps":false,"form":false,"bar":false,"empty":false}
+PASS P2-02 /cart/ with a shirt@320 list down: retry + back to shop, not called closed
+PASS P2-02 /cart/ with a shirt@320 saved cart untouched
+PASS P2-02 /cart/ with a shirt@320 no JS errors
+PASS P2-02 /cart/ with a shirt@320 retry tappable — 48px
+PASS P2-02 /cart/ with a shirt@320 retry after recovery shows the form — {"down":false,"form":true,"empty":false}
+PASS P2-02 /cart/ with a shirt@390 list down: no checkout steps, form, bar or shopping state — {"steps":false,"form":false,"bar":false,"empty":false}
+PASS P2-02 /cart/ with a shirt@390 list down: retry + back to shop, not called closed
+PASS P2-02 /cart/ with a shirt@390 saved cart untouched
+PASS P2-02 /cart/ with a shirt@390 no JS errors
+PASS P2-02 /cart/ with a shirt@390 retry tappable — 48px
+PASS P2-02 /cart/ with a shirt@390 retry after recovery shows the form — {"down":false,"form":true,"empty":false}
+PASS P3-01 home [clubs] Tab after About goes to clubs first — clubs ดูนัดวิ่งทั้งหมด y756
+PASS P3-01 home [norx] Tab after About goes to next first — next ดูรายละเอียด y1097
+PASS P3-02 /home-terrain/@320×568 bar does not cover the photo — at load 0px, after 150px 0px
+PASS P3-02 /home-terrain/@320×568 bar comes back once the photo and buttons are passed
+PASS P3-02 /home-terrain/@320×844 bar does not cover the photo — at load 0px, after 150px 0px
+PASS P3-02 /home-terrain/@320×844 bar comes back once the photo and buttons are passed
+PASS P3-02 /home-terrain/@390×844 bar does not cover the photo — at load 0px, after 150px 0px
+PASS P3-02 /home-terrain/@390×844 bar comes back once the photo and buttons are passed
+PASS P3-02 /woven-stride/@320×568 bar does not cover the photo — at load 0px, after 150px 0px
+PASS P3-02 /woven-stride/@320×568 bar comes back once the photo and buttons are passed
+PASS P3-02 /woven-stride/@320×844 bar does not cover the photo — at load 0px, after 150px 0px
+PASS P3-02 /woven-stride/@320×844 bar comes back once the photo and buttons are passed
+PASS P3-02 /woven-stride/@390×844 bar does not cover the photo — at load 0px, after 150px 0px
+PASS P3-02 /woven-stride/@390×844 bar comes back once the photo and buttons are passed
+PASS P3-03 /@195 header buttons inside the screen and tappable — menu x141–185, cart x95–139
+PASS P3-03 /@195 header height same as at 390 — 80 vs 80
+PASS P3-03 /home-terrain/@195 header buttons inside the screen and tappable — menu x141–185, cart x95–139
+PASS P3-03 /home-terrain/@195 header height same as at 390 — 80 vs 80
+PASS P3-03 /cart/@195 header buttons inside the screen and tappable — menu x141–185, cart x95–139
+PASS P3-03 /cart/@195 header height same as at 390 — 80 vs 80
+PASS P3-03 /events/@195 header buttons inside the screen and tappable — menu x141–185, cart x95–139
+PASS P3-03 /events/@195 header height same as at 390 — 80 vs 80
+PASS P3-03 /community/@195 header buttons inside the screen and tappable — menu x141–185, cart x95–139
+PASS P3-03 /community/@195 header height same as at 390 — 80 vs 80
+
+54/54 PASS

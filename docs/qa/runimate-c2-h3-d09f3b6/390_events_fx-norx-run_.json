@@ -1,0 +1,750 @@
+{
+ "over": 0,
+ "words": null,
+ "curves": [],
+ "icons": [
+  [
+   "ตะกร้า\n(\n2\n)",
+   44,
+   44,
+   "rgb(238, 234, 225)",
+   true
+  ],
+  [
+   "เมนู",
+   44,
+   44,
+   "rgb(238, 234, 225)",
+   true
+  ]
+ ],
+ "logo": "none",
+ "story": [],
+ "folio": [],
+ "arrows": [],
+ "status": 200,
+ "noindex": false,
+ "ax": "- banner:\n  - link \"NORX หน้าแรก\":\n    - /url: /\n    - img \"NORX Crafting Movement\"\n  - link \"ตะกร้า ( 2 )\":\n    - /url: /cart/\n  - button \"เมนู\"",
+ "axe": [],
+ "enter": [
+  "ปิด",
+  true,
+  true,
+  "rgb(238, 234, 225) solid 2px",
+  true
+ ],
+ "menu": [
+  [
+   "SHOP",
+   true,
+   "rgb(238, 234, 225)",
+   "2px",
+   "solid",
+   "rgb(22, 21, 18)",
+   true,
+   2,
+   true,
+   "3px",
+   [
+    20,
+    104,
+    370,
+    148
+   ],
+   "Tab"
+  ],
+  [
+   "Home Terrain",
+   true,
+   "rgb(238, 234, 225)",
+   "2px",
+   "solid",
+   "rgb(22, 21, 18)",
+   true,
+   3,
+   true,
+   "3px",
+   [
+    20,
+    148,
+    109.21875,
+    192
+   ],
+   "Tab"
+  ],
+  [
+   "Woven Stride",
+   true,
+   "rgb(238, 234, 225)",
+   "2px",
+   "solid",
+   "rgb(22, 21, 18)",
+   true,
+   4,
+   true,
+   "3px",
+   [
+    129.21875,
+    148,
+    218.421875,
+    192
+   ],
+   "Tab"
+  ],
+  [
+   "วิธีสั่งซื้อ",
+   true,
+   "rgb(238, 234, 225)",
+   "2px",
+   "solid",
+   "rgb(22, 21, 18)",
+   true,
+   5,
+   true,
+   "3px",
+   [
+    238.421875,
+    148,
+    286.625,
+    192
+   ],
+   "Tab"
+  ],
+  [
+   "EVENTS",
+   true,
+   "rgb(238, 234, 225)",
+   "2px",
+   "solid",
+   "rgb(22, 21, 18)",
+   true,
+   6,
+   true,
+   "3px",
+   [
+    20,
+    211,
+    370,
+    255
+   ],
+   "Tab"
+  ],
+  [
+   "Upcoming Runs",
+   true,
+   "rgb(238, 234, 225)",
+   "2px",
+   "solid",
+   "rgb(22, 21, 18)",
+   true,
+   7,
+   true,
+   "3px",
+   [
+    20,
+    255,
+    127.34375,
+    299
+   ],
+   "Tab"
+  ],
+  [
+   "Run Clubs",
+   true,
+   "rgb(238, 234, 225)",
+   "2px",
+   "solid",
+   "rgb(22, 21, 18)",
+   true,
+   8,
+   true,
+   "3px",
+   [
+    147.34375,
+    255,
+    217.34375,
+    299
+   ],
+   "Tab"
+  ],
+  [
+   "Past Runs",
+   true,
+   "rgb(238, 234, 225)",
+   "2px",
+   "solid",
+   "rgb(22, 21, 18)",
+   true,
+   9,
+   true,
+   "3px",
+   [
+    237.34375,
+    255,
+    305.8125,
+    299
+   ],
+   "Tab"
+  ],
+  [
+   "COMMUNITY",
+   true,
+   "rgb(238, 234, 225)",
+   "2px",
+   "solid",
+   "rgb(22, 21, 18)",
+   true,
+   10,
+   true,
+   "3px",
+   [
+    20,
+    318,
+    370,
+    362
+   ],
+   "Tab"
+  ],
+  [
+   "Our Runs",
+   true,
+   "rgb(238, 234, 225)",
+   "2px",
+   "solid",
+   "rgb(22, 21, 18)",
+   true,
+   11,
+   true,
+   "3px",
+   [
+    20,
+    362,
+    83.78125,
+    406
+   ],
+   "Tab"
+  ],
+  [
+   "On the Trail",
+   true,
+   "rgb(238, 234, 225)",
+   "2px",
+   "solid",
+   "rgb(22, 21, 18)",
+   true,
+   12,
+   true,
+   "3px",
+   [
+    103.78125,
+    362,
+    180.796875,
+    406
+   ],
+   "Tab"
+  ],
+  [
+   "Behind the Run",
+   true,
+   "rgb(238, 234, 225)",
+   "2px",
+   "solid",
+   "rgb(22, 21, 18)",
+   true,
+   13,
+   true,
+   "3px",
+   [
+    200.796875,
+    362,
+    304.234375,
+    406
+   ],
+   "Tab"
+  ],
+  [
+   "ABOUT",
+   true,
+   "rgb(238, 234, 225)",
+   "2px",
+   "solid",
+   "rgb(22, 21, 18)",
+   true,
+   14,
+   true,
+   "3px",
+   [
+    20,
+    425,
+    370,
+    469
+   ],
+   "Tab"
+  ],
+  [
+   "Our Story",
+   true,
+   "rgb(238, 234, 225)",
+   "2px",
+   "solid",
+   "rgb(22, 21, 18)",
+   true,
+   15,
+   true,
+   "3px",
+   [
+    20,
+    469,
+    84.578125,
+    513
+   ],
+   "Tab"
+  ],
+  [
+   "ตะกร้า (\n2\n)",
+   true,
+   "rgb(238, 234, 225)",
+   "2px",
+   "solid",
+   "rgb(22, 21, 18)",
+   true,
+   16,
+   true,
+   "3px",
+   [
+    20,
+    551,
+    123.4375,
+    595
+   ],
+   "Tab"
+  ],
+  [
+   "ทักแชทเพจ NORX",
+   true,
+   "rgb(238, 234, 225)",
+   "2px",
+   "solid",
+   "rgb(22, 21, 18)",
+   true,
+   17,
+   true,
+   "3px",
+   [
+    147.4375,
+    551,
+    311.859375,
+    595
+   ],
+   "Tab"
+  ],
+  [
+   "NORX หน้าแรก",
+   true,
+   "rgb(238, 234, 225)",
+   "2px",
+   "solid",
+   "rgb(22, 21, 18)",
+   true,
+   0,
+   true,
+   "3px",
+   [
+    20,
+    24,
+    116,
+    56
+   ],
+   "Tab"
+  ],
+  [
+   "ปิด",
+   true,
+   "rgb(238, 234, 225)",
+   "2px",
+   "solid",
+   "rgb(22, 21, 18)",
+   true,
+   1,
+   true,
+   "3px",
+   [
+    318.21875,
+    18,
+    370,
+    62
+   ],
+   "Tab"
+  ],
+  [
+   "NORX หน้าแรก",
+   true,
+   "rgb(238, 234, 225)",
+   "2px",
+   "solid",
+   "rgb(22, 21, 18)",
+   true,
+   0,
+   true,
+   "3px",
+   [
+    20,
+    24,
+    116,
+    56
+   ],
+   "Shift+Tab"
+  ],
+  [
+   "ทักแชทเพจ NORX",
+   true,
+   "rgb(238, 234, 225)",
+   "2px",
+   "solid",
+   "rgb(22, 21, 18)",
+   true,
+   17,
+   true,
+   "3px",
+   [
+    147.4375,
+    551,
+    311.859375,
+    595
+   ],
+   "Shift+Tab"
+  ],
+  [
+   "ตะกร้า (\n2\n)",
+   true,
+   "rgb(238, 234, 225)",
+   "2px",
+   "solid",
+   "rgb(22, 21, 18)",
+   true,
+   16,
+   true,
+   "3px",
+   [
+    20,
+    551,
+    123.4375,
+    595
+   ],
+   "Shift+Tab"
+  ],
+  [
+   "Our Story",
+   true,
+   "rgb(238, 234, 225)",
+   "2px",
+   "solid",
+   "rgb(22, 21, 18)",
+   true,
+   15,
+   true,
+   "3px",
+   [
+    20,
+    469,
+    84.578125,
+    513
+   ],
+   "Shift+Tab"
+  ],
+  [
+   "ABOUT",
+   true,
+   "rgb(238, 234, 225)",
+   "2px",
+   "solid",
+   "rgb(22, 21, 18)",
+   true,
+   14,
+   true,
+   "3px",
+   [
+    20,
+    425,
+    370,
+    469
+   ],
+   "Shift+Tab"
+  ],
+  [
+   "Behind the Run",
+   true,
+   "rgb(238, 234, 225)",
+   "2px",
+   "solid",
+   "rgb(22, 21, 18)",
+   true,
+   13,
+   true,
+   "3px",
+   [
+    200.796875,
+    362,
+    304.234375,
+    406
+   ],
+   "Shift+Tab"
+  ],
+  [
+   "On the Trail",
+   true,
+   "rgb(238, 234, 225)",
+   "2px",
+   "solid",
+   "rgb(22, 21, 18)",
+   true,
+   12,
+   true,
+   "3px",
+   [
+    103.78125,
+    362,
+    180.796875,
+    406
+   ],
+   "Shift+Tab"
+  ],
+  [
+   "Our Runs",
+   true,
+   "rgb(238, 234, 225)",
+   "2px",
+   "solid",
+   "rgb(22, 21, 18)",
+   true,
+   11,
+   true,
+   "3px",
+   [
+    20,
+    362,
+    83.78125,
+    406
+   ],
+   "Shift+Tab"
+  ],
+  [
+   "COMMUNITY",
+   true,
+   "rgb(238, 234, 225)",
+   "2px",
+   "solid",
+   "rgb(22, 21, 18)",
+   true,
+   10,
+   true,
+   "3px",
+   [
+    20,
+    318,
+    370,
+    362
+   ],
+   "Shift+Tab"
+  ],
+  [
+   "Past Runs",
+   true,
+   "rgb(238, 234, 225)",
+   "2px",
+   "solid",
+   "rgb(22, 21, 18)",
+   true,
+   9,
+   true,
+   "3px",
+   [
+    237.34375,
+    255,
+    305.8125,
+    299
+   ],
+   "Shift+Tab"
+  ],
+  [
+   "Run Clubs",
+   true,
+   "rgb(238, 234, 225)",
+   "2px",
+   "solid",
+   "rgb(22, 21, 18)",
+   true,
+   8,
+   true,
+   "3px",
+   [
+    147.34375,
+    255,
+    217.34375,
+    299
+   ],
+   "Shift+Tab"
+  ],
+  [
+   "Upcoming Runs",
+   true,
+   "rgb(238, 234, 225)",
+   "2px",
+   "solid",
+   "rgb(22, 21, 18)",
+   true,
+   7,
+   true,
+   "3px",
+   [
+    20,
+    255,
+    127.34375,
+    299
+   ],
+   "Shift+Tab"
+  ],
+  [
+   "EVENTS",
+   true,
+   "rgb(238, 234, 225)",
+   "2px",
+   "solid",
+   "rgb(22, 21, 18)",
+   true,
+   6,
+   true,
+   "3px",
+   [
+    20,
+    211,
+    370,
+    255
+   ],
+   "Shift+Tab"
+  ],
+  [
+   "วิธีสั่งซื้อ",
+   true,
+   "rgb(238, 234, 225)",
+   "2px",
+   "solid",
+   "rgb(22, 21, 18)",
+   true,
+   5,
+   true,
+   "3px",
+   [
+    238.421875,
+    148,
+    286.625,
+    192
+   ],
+   "Shift+Tab"
+  ],
+  [
+   "Woven Stride",
+   true,
+   "rgb(238, 234, 225)",
+   "2px",
+   "solid",
+   "rgb(22, 21, 18)",
+   true,
+   4,
+   true,
+   "3px",
+   [
+    129.21875,
+    148,
+    218.421875,
+    192
+   ],
+   "Shift+Tab"
+  ],
+  [
+   "Home Terrain",
+   true,
+   "rgb(238, 234, 225)",
+   "2px",
+   "solid",
+   "rgb(22, 21, 18)",
+   true,
+   3,
+   true,
+   "3px",
+   [
+    20,
+    148,
+    109.21875,
+    192
+   ],
+   "Shift+Tab"
+  ],
+  [
+   "SHOP",
+   true,
+   "rgb(238, 234, 225)",
+   "2px",
+   "solid",
+   "rgb(22, 21, 18)",
+   true,
+   2,
+   true,
+   "3px",
+   [
+    20,
+    104,
+    370,
+    148
+   ],
+   "Shift+Tab"
+  ],
+  [
+   "ปิด",
+   true,
+   "rgb(238, 234, 225)",
+   "2px",
+   "solid",
+   "rgb(22, 21, 18)",
+   true,
+   1,
+   true,
+   "3px",
+   [
+    318.21875,
+    18,
+    370,
+    62
+   ],
+   "Shift+Tab"
+  ]
+ ],
+ "wrap": [
+  "ทักแชทเพจ NORX",
+  true,
+  true,
+  "rgb(238, 234, 225) solid 2px",
+  true
+ ],
+ "esc": [
+  "เมนู",
+  true,
+  true,
+  "rgb(16, 16, 16) auto 1px",
+  false
+ ],
+ "closed": true,
+ "requests": [
+  "GET http://localhost:8790/shop.js?v=8",
+  "GET http://localhost:8790/assets/editorial/v9-header.js",
+  "GET http://localhost:8790/assets/editorial/v9-menu.js",
+  "GET http://localhost:8790/api/orders",
+  "GET http://localhost:8790/assets/track.js?v=1",
+  "GET http://localhost:8790/api/events/e/fx-norx-run/registration"
+ ],
+ "track": [
+  1,
+  1
+ ],
+ "errors": []
+}
