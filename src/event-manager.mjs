@@ -5,6 +5,7 @@ import { UserError } from "./orders-core.mjs";
 import { imageType, boundedBody } from "./product-images.mjs";
 import * as cat from "./event-catalog.mjs";
 import { resolvePoint } from "./map-point.mjs";
+import * as scout from "./event-scout-intake.mjs";
 
 const headers = { "Cache-Control": "no-store", "X-Robots-Tag": "noindex, nofollow", "X-Content-Type-Options": "nosniff" };
 const json = (d, s = 200) => Response.json(d, { status: s, headers });
@@ -89,3 +90,9 @@ export const saveAfter = ready(wrap(async (r, env, a, m) => {
   if (env.EVENT_MEDIA) for (const k of removed) if (k && k.startsWith("event-system/")) { try { await env.EVENT_MEDIA.delete(k); } catch { /* an orphan file is harmless */ } }
   return json({ ok: true, event });
 }));
+
+// Scout / Steward candidates from Content Staging (28 Dec 2026): the owner pastes them; preview writes nothing,
+// commit makes Community Run drafts for the ticked run-club candidates only. See event-scout-intake.mjs.
+const scoutBody = async (r) => { const b = await body(r); if (!b || typeof b.text !== "string") throw new UserError("วางข้อมูลจาก Scout ก่อน"); return b; };
+export const scoutPreview = ready(wrap(async (r, env) => { const { _ready, ...p } = await scout.plan(db(env), (await scoutBody(r)).text); return json({ ok: true, ...p }); }));
+export const scoutCommit = ready(wrap(async (r, env, a) => json({ ok: true, ...(await scout.commit(db(env), a, await scoutBody(r))) })));

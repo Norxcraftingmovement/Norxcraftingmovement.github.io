@@ -205,6 +205,8 @@ export async function adminUpdate(db, actor, id, body, now = Date.now()) {
   if (cur.content?.after) content.after = cur.content.after;
   // A run sent in from the public form keeps who sent it and how to reach them (admin only; never public).
   if (cur.content?.submission) content.submission = cur.content.submission;
+  // A run that came in from Scout keeps its candidate ID and evidence links (admin only; never public), so a retry adds nothing.
+  if (cur.content?.scout) content.scout = cur.content.scout;
   let slug = cur.slug;
   if (body?.slug !== undefined && body.slug !== cur.slug) {
     if (cur.status !== "draft" || cur.registrations) bad("เปลี่ยนชื่อลิงก์ได้เฉพาะตอนเป็นฉบับร่างและยังไม่มีคนสมัคร");
@@ -345,7 +347,7 @@ const publicView = (r, now) => {
     cover: r.cover_key ? "/media/events/e/" + r.slug + "/cover" : null, content: withoutAfter(c),
     startsAt: r.starts_at, showUntil: showUntil(c), registration: { open, full, closesAt: closesAt(c), spotsLeft: r.capacity === null ? null : Math.max(0, r.capacity - r.registrations) } };
 };
-const withoutAfter = (c) => { if (!c || !("after" in c)) return c; const { after, ...rest } = c; return rest; };
+const withoutAfter = (c) => { if (!c || !("after" in c || "scout" in c)) return c; const { after, scout, ...rest } = c; return rest; };
 const PUBLIC_SQL = `SELECT e.*,(SELECT COUNT(*) FROM event_registrations r WHERE r.event_id=e.id) AS registrations FROM events e WHERE e.status='published'`;
 /** Published events whose day has not ended yet, soonest first. */
 export async function publicList(db, now = Date.now()) {
