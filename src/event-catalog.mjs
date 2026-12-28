@@ -203,6 +203,8 @@ export async function adminUpdate(db, actor, id, body, now = Date.now()) {
   if (cur.content?.after) content.after = cur.content.after;
   // A run sent in from the public form keeps who sent it and how to reach them (admin only; never public).
   if (cur.content?.submission) content.submission = cur.content.submission;
+  // A run that came in from Scout keeps its candidate ID and evidence links (admin only; never public), so a retry adds nothing.
+  if (cur.content?.scout) content.scout = cur.content.scout;
   let slug = cur.slug;
   if (body?.slug !== undefined && body.slug !== cur.slug) {
     if (cur.status !== "draft" || cur.registrations) bad("เปลี่ยนชื่อลิงก์ได้เฉพาะตอนเป็นฉบับร่างและยังไม่มีคนสมัคร");
@@ -331,8 +333,9 @@ const publicView = (r, now) => {
 /** Short mark of a storage key, so a picture drawn from a file can tell when the file changed. Not a secret. */
 export const keyMark = (k) => { let h = 2166136261; for (const ch of String(k)) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619) >>> 0; } return h.toString(36); };
 const withoutAfter = (c) => { if (!c || !("after" in c)) return c; const { after, ...rest } = c; return rest; };
-/** What the public may see of a meetup's content: no after-meetup section, and never who sent a run in or their contact. */
-const publicContent = (c) => { const rest = withoutAfter(c); if (!rest || !("submission" in rest)) return rest; const { submission, ...out } = rest; return out; };
+/** What the public may see of a meetup's content: no after-meetup section, never who sent a run in or their contact,
+ *  and never the Scout candidate ID, receipt or evidence list that the admin keeps with a run from Scout (28 Dec 2026). */
+const publicContent = (c) => { const rest = withoutAfter(c); if (!rest || !("submission" in rest || "scout" in rest)) return rest; const { submission, scout, ...out } = rest; return out; };
 const PUBLIC_SQL = `SELECT e.*,(SELECT COUNT(*) FROM event_registrations r WHERE r.event_id=e.id) AS registrations FROM events e WHERE e.status='published'`;
 /** Published events whose day has not ended yet, soonest first (Thai time), at most LIST_MAX.
  *  Data Contract P0-01 (Phase 3 handover, 23 Dec 2026): the cap comes after ended events are taken out, so 50 or more
