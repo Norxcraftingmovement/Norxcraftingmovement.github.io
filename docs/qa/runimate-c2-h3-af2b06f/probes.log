@@ -1,0 +1,80 @@
+390 plain [
+  'GET http://localhost:8790/assets/editorial/v9-header.js',
+  'GET http://localhost:8790/assets/editorial/cart-count.js',
+  'GET http://localhost:8790/assets/editorial/v9-menu.js',
+  'GET http://localhost:8790/assets/track.js?v=1'
+] - banner:
+  - link "NORX หน้าแรก":
+    - /url: /
+    - img "NORX Crafting Movement"
+  - link "ตะกร้า":
+    - /url: ../cart/
+  - button "เมนู"
+390 down [[[3223,680]],"hdr bar ink hfx hfx-hide",-80,"0"]
+390 slow [[[3764,668],[3820,656],[3921,644],[4003,632],[4103,620],[4187,608]],"hdr bar ink hfx hfx-hide",-80,"0"]
+390 fast [[[4987,428]],"hdr bar ink hfx hfx-solid",0,"1"]
+390 down [[[5550,828]],"hdr bar ink hfx hfx-solid hfx-hide",-80,"1"]
+390 spaced [[[6090,798],[6284,768],[6503,738],[6691,708]],"hdr bar ink hfx hfx-solid",0,"1"]
+390 tagged [
+  'GET http://localhost:8790/assets/editorial/v9-header.js',
+  'GET http://localhost:8790/assets/editorial/cart-count.js',
+  'GET http://localhost:8790/assets/editorial/v9-menu.js',
+  'GET http://localhost:8790/assets/track.js?v=1',
+  'POST http://localhost:8790/api/events/click'
+]
+320 plain [
+  'GET http://localhost:8790/assets/editorial/v9-header.js',
+  'GET http://localhost:8790/assets/editorial/cart-count.js',
+  'GET http://localhost:8790/assets/editorial/v9-menu.js',
+  'GET http://localhost:8790/assets/track.js?v=1'
+] - banner:
+  - link "NORX หน้าแรก":
+    - /url: /
+    - img "NORX Crafting Movement"
+  - link "ตะกร้า":
+    - /url: ../cart/
+  - button "เมนู"
+320 down [[[2181,680]],"hdr bar ink hfx hfx-hide",-80,"0"]
+320 slow [[[2696,668],[2795,656],[2880,644],[2966,632],[3062,620],[3166,608]],"hdr bar ink hfx hfx-hide",-80,"0"]
+320 fast [[[3979,428]],"hdr bar ink hfx hfx-solid",0,"1"]
+320 down [[[4745,828]],"hdr bar ink hfx hfx-solid hfx-hide",-80,"1"]
+320 spaced [[[5280,798],[5478,768],[5679,738],[5863,708]],"hdr bar ink hfx hfx-solid",0,"1"]
+320 tagged [
+  'GET http://localhost:8790/assets/editorial/v9-header.js',
+  'GET http://localhost:8790/assets/editorial/cart-count.js',
+  'GET http://localhost:8790/assets/editorial/v9-menu.js',
+  'GET http://localhost:8790/assets/track.js?v=1',
+  'POST http://localhost:8790/api/events/click'
+]
+1280 plain [
+  'GET http://localhost:8790/assets/editorial/v9-header.js',
+  'GET http://localhost:8790/assets/editorial/cart-count.js',
+  'GET http://localhost:8790/assets/editorial/v9-menu.js',
+  'GET http://localhost:8790/assets/track.js?v=1'
+] - banner:
+  - link "NORX หน้าแรก":
+    - /url: /
+    - img "NORX Crafting Movement"
+  - navigation "เมนูหลัก":
+    - link "Shop":
+      - /url: /#shop
+    - link "Events":
+      - /url: /events/
+    - link "Community":
+      - /url: /community/
+    - link "About":
+      - /url: /story/
+  - link "ตะกร้า":
+    - /url: ../cart/
+1280 down [[[2809,680]],"hdr bar ink hfx hfx-hide",-96,"0"]
+1280 slow [[[3394,668],[3528,656],[3622,644],[3726,632],[3843,620],[3982,608]],"hdr bar ink hfx hfx-hide",-96,"0"]
+1280 fast [[[4785,428]],"hdr bar ink hfx hfx-solid",0,"1"]
+1280 down [[[5402,828]],"hdr bar ink hfx hfx-solid hfx-hide",-96,"1"]
+1280 spaced [[[5918,798],[6119,768],[6318,738],[6502,708]],"hdr bar ink hfx hfx-solid",0,"1"]
+1280 tagged [
+  'GET http://localhost:8790/assets/editorial/v9-header.js',
+  'GET http://localhost:8790/assets/editorial/cart-count.js',
+  'GET http://localhost:8790/assets/editorial/v9-menu.js',
+  'GET http://localhost:8790/assets/track.js?v=1',
+  'POST http://localhost:8790/api/events/click'
+]

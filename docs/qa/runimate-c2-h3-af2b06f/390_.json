@@ -1,0 +1,59 @@
+{
+ "over": 0,
+ "words": [
+  "ินค้าและจัดส่ง",
+  " หรือให้จัดส่ง คิดค่า"
+ ],
+ "curves": [],
+ "icons": [
+  [
+   "ตะกร้า\n(\n2\n)",
+   44,
+   44,
+   "rgb(238, 234, 225)",
+   true
+  ],
+  [
+   "เมนู",
+   44,
+   44,
+   "rgb(238, 234, 225)",
+   true
+  ]
+ ],
+ "logo": "none",
+ "story": [],
+ "folio": [
+  "ROOTED IN CHIANG RAI\nNORX · 2026",
+  "(01)  LOCAL RUN CLUBS\nNORX · 2026",
+  "(02)  PREORDER\nNORX · 2026",
+  "(03)  FIELD NOTES\nNORX · 2026"
+ ],
+ "arrows": [],
+ "status": 200,
+ "noindex": false,
+ "ax": "- banner:\n  - link \"NORX หน้าแรก\":\n    - /url: /\n    - img \"NORX Crafting Movement\"\n  - link \"ตะกร้า ( 2 )\":\n    - /url: /cart/\n  - button \"เมนู\"",
+ "enter": [
+  "ปิด",
+  true,
+  true,
+  "rgb(168, 88, 41) solid 2px",
+  true
+ ],
+ "wrap": [
+  "ทักแชทเพจ NORX",
+  true,
+  true,
+  "rgb(168, 88, 41) solid 2px",
+  true
+ ],
+ "esc": [
+  "เมนู",
+  true,
+  true,
+  "rgb(168, 88, 41) solid 2px",
+  false
+ ],
+ "closed": true,
+ "errors": []
+}

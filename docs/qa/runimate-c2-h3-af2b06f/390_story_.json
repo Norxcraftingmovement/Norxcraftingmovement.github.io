@@ -1,0 +1,62 @@
+{
+ "over": 0,
+ "words": null,
+ "curves": [],
+ "icons": [
+  [
+   "ตะกร้า\n(\n2\n)",
+   44,
+   44,
+   "rgb(238, 234, 225)",
+   true
+  ],
+  [
+   "เมนู",
+   44,
+   44,
+   "rgb(238, 234, 225)",
+   true
+  ]
+ ],
+ "logo": "none",
+ "story": [
+  [
+   170,
+   48,
+   "1px solid rgba(0, 0, 0, 0)"
+  ],
+  [
+   170,
+   48,
+   "1px solid rgb(22, 21, 18)"
+  ]
+ ],
+ "folio": [],
+ "arrows": [],
+ "status": 200,
+ "noindex": false,
+ "ax": "- banner:\n  - link \"NORX หน้าแรก\":\n    - /url: /\n    - img \"NORX Crafting Movement\"\n  - link \"ตะกร้า ( 2 )\":\n    - /url: /cart/\n  - button \"เมนู\"",
+ "enter": [
+  "ปิด",
+  true,
+  true,
+  "rgb(168, 88, 41) solid 2px",
+  true
+ ],
+ "wrap": [
+  "ทักแชทเพจ NORX",
+  true,
+  true,
+  "rgb(168, 88, 41) solid 2px",
+  true
+ ],
+ "esc": [
+  "เมนู",
+  true,
+  true,
+  "rgb(168, 88, 41) solid 2px",
+  false
+ ],
+ "closed": true,
+ "errors": []
+}

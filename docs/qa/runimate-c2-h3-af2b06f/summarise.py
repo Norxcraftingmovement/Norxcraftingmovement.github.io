@@ -1,0 +1,19 @@
+import json,glob,pathlib
+from pathlib import Path
+s=sorted(glob.glob('*_.json'))
+print(len(s),'pages')
+for f in s:
+ d=json.load(open(f));w=int(f.split('_')[0]);m=w<800
+ bad=[k for k in ['over','curves','words','arrows','errors','noindex','axe'] if d.get(k) and (k!='words' or any('จัดส่ง' not in l for l in d[k]))]
+ if d['status']!=200:bad.append('HTTP')
+ if 'ตะกร้า' not in d['ax'] or '2' not in d['ax'] or (m and 'เมนู' not in d['ax']):bad.append('AX')
+ if len(d['icons'])!=1+m or not all(i[1:3]==[44,44] and i[-1] for i in d['icons']):bad.append('icons')
+ if m:
+  if not d['closed'] or not all(d[k][1] and d[k][2] and d[k][4]==(k!='esc') for k in ['enter','wrap','esc']):bad.append('focus')
+ else:
+  if not all(t[1] and t[2] for t in d['tabs']):bad.append('desktop')
+ print(f,bad or 'ok',d.get('words'),d.get('story'))
+for w in [320,390]:
+ for path in ['help','community','woven-stride']:
+  a,b=[Path(f'{w}-{path}-focus{i}.png') for i in [0,1]]
+  if a.exists() and b.exists():print(a,b,'same pixels' if a.read_bytes()==b.read_bytes() else 'different')

@@ -1,0 +1,81 @@
+{
+ "over": 0,
+ "words": [
+  "จัดส่งคิดค่าส",
+  "เดอร์และจัดส่งเท่านั้"
+ ],
+ "curves": [],
+ "icons": [
+  [
+   "ตะกร้า\n(\n2\n)",
+   44,
+   44,
+   "rgb(22, 21, 18)",
+   true
+  ]
+ ],
+ "logo": "brightness(0)",
+ "story": [],
+ "folio": [],
+ "arrows": [],
+ "status": 200,
+ "noindex": false,
+ "ax": "- banner:\n  - link \"NORX หน้าแรก\":\n    - /url: /\n    - img \"NORX Crafting Movement\"\n  - navigation \"เมนูหลัก\":\n    - link \"Shop\":\n      - /url: /#shop\n    - link \"Events\":\n      - /url: /events/\n    - link \"Community\":\n      - /url: /community/\n    - link \"About\":\n      - /url: /story/\n  - link \"ตะกร้า ( 2 )\":\n    - /url: ../cart/",
+ "tabs": [
+  [
+   "Shop",
+   true,
+   true,
+   "rgb(22, 21, 18) solid 2px",
+   false
+  ],
+  [
+   "Events",
+   true,
+   true,
+   "rgb(22, 21, 18) solid 2px",
+   false
+  ],
+  [
+   "Community",
+   true,
+   true,
+   "rgb(22, 21, 18) solid 2px",
+   false
+  ],
+  [
+   "About",
+   true,
+   true,
+   "rgb(22, 21, 18) solid 2px",
+   false
+  ],
+  [
+   "ตะกร้า\n(\n2\n)",
+   true,
+   true,
+   "rgb(22, 21, 18) solid 2px",
+   false
+  ]
+ ],
+ "requests": [
+  "GET http://localhost:8790/help/",
+  "GET http://localhost:8790/assets/fonts/Arimo-Bold-latin.woff2",
+  "GET http://localhost:8790/assets/editorial/v9-shell.css",
+  "GET http://localhost:8790/assets/editorial/v9-header.css",
+  "GET http://localhost:8790/assets/editorial/v9-buttons.css",
+  "GET http://localhost:8790/assets/editorial/norx-ds.css",
+  "GET http://localhost:8790/assets/editorial/v9-header.js",
+  "GET http://localhost:8790/assets/editorial/cart-count.js",
+  "GET http://localhost:8790/assets/editorial/v9-menu.js",
+  "GET http://localhost:8790/assets/editorial/logo-white.png",
+  "GET http://localhost:8790/assets/fonts/NotoSansThai-Bold-thai.woff2",
+  "GET http://localhost:8790/assets/fonts/NotoSansThai-Bold-latin.woff2",
+  "GET http://localhost:8790/assets/fonts/Cousine-Bold-latin.woff2",
+  "GET http://localhost:8790/assets/fonts/Arimo-Regular-latin.woff2",
+  "GET http://localhost:8790/assets/fonts/NotoSansThai-Regular-thai.woff2",
+  "GET http://localhost:8790/assets/track.js?v=1",
+  "GET http://localhost:8790/assets/icons/favicon-48.png"
+ ],
+ "errors": []
+}
