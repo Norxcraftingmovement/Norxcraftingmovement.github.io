@@ -176,3 +176,13 @@ test("one year style: the payment panel's deadline is in ค.ศ. too (แมน
   assert.match(js, /var baht = function \(n\) \{ return Number\(n\)\.toLocaleString\('th-TH'\) \+ ' บาท'; \};/, "money format unchanged");
   for (const p of ["cart/index.html", "pay/index.html"]) assert.match(read(p), /\/assets\/pay-panel\.js\?v=2"/, p + " cache key");
 });
+
+// [Claude] Codex QA P3-3 (28 Dec 2026): the design doc names the home sections in the order the page shows them.
+test("home section numbers match the page and the design doc", () => {
+  const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
+  const doc = readFileSync(new URL("../docs/DESIGN-SYSTEM.md", import.meta.url), "utf8");
+  const a = html.indexOf("(01)&#160;&#160;Local Run Clubs"), b2 = html.indexOf("(02)&#160;&#160;Preorder"), c = html.indexOf("(03)&#160;&#160;Field Notes");
+  assert.ok(a > 0 && a < b2 && b2 < c, "page order (01) clubs, (02) preorder, (03) field notes");
+  assert.match(doc, /Local Run Clubs \(01\), Preorder \(02\) and Field Notes \(03\)/);
+  assert.doesNotMatch(doc, /Field Notes \(02\)|Preorder \(03\)/);
+});

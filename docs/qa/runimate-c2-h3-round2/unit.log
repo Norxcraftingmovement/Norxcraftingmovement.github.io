@@ -1,0 +1,1240 @@
+TAP version 13
+# Subtest: requires trusted runtime context, exact audience, owner hash; fail closed
+ok 1 - requires trusted runtime context, exact audience, owner hash; fail closed
+  ---
+  duration_ms: 32.940608
+  type: 'test'
+  ...
+# Subtest: only exact admin routes and production host allowed; no writes without auth
+ok 2 - only exact admin routes and production host allowed; no writes without auth
+  ---
+  duration_ms: 5.193782
+  type: 'test'
+  ...
+# Subtest: old console requires verified owner and now sends them to the new events manager
+ok 3 - old console requires verified owner and now sends them to the new events manager
+  ---
+  duration_ms: 3.347612
+  type: 'test'
+  ...
+# Subtest: public worker entry redirects but never serves the private console
+ok 4 - public worker entry redirects but never serves the private console
+  ---
+  duration_ms: 5.185249
+  type: 'test'
+  ...
+# Subtest: bot check stays off without a site key: the cart works exactly as before
+ok 5 - bot check stays off without a site key: the cart works exactly as before
+  ---
+  duration_ms: 1.517823
+  type: 'test'
+  ...
+# Subtest: with a site key: loads Cloudflare once, quiet widget, dark theme
+ok 6 - with a site key: loads Cloudflare once, quiet widget, dark theme
+  ---
+  duration_ms: 2.364706
+  type: 'test'
+  ...
+# Subtest: test keys work only on the workers.dev preview, never on the live site
+ok 7 - test keys work only on the workers.dev preview, never on the live site
+  ---
+  duration_ms: 0.999267
+  type: 'test'
+  ...
+# Subtest: cart page loads bot-check before shop.js and has the widget slot above the confirm button
+ok 8 - cart page loads bot-check before shop.js and has the widget slot above the confirm button
+  ---
+  duration_ms: 0.445013
+  type: 'test'
+  ...
+# Subtest: menu and footer: the same Events ways on every page, วิธีสั่งซื้อ everywhere (MOVE KIDS page left as it is)
+ok 9 - menu and footer: the same Events ways on every page, วิธีสั่งซื้อ everywhere (MOVE KIDS page left as it is)
+  ---
+  duration_ms: 3.222317
+  type: 'test'
+  ...
+# Subtest: homepage: Next Run words, no Next Run button on the photo when NORX has no run, All Runs and the page link stay
+ok 10 - homepage: Next Run words, no Next Run button on the photo when NORX has no run, All Runs and the page link stay
+  ---
+  duration_ms: 0.60676
+  type: 'test'
+  ...
+# Subtest: Group Run: joining words, not practice words; the self-care tick keeps its meaning
+ok 11 - Group Run: joining words, not practice words; the self-care tick keeps its meaning
+  ---
+  duration_ms: 1.873735
+  type: 'test'
+  ...
+# Subtest: Event: details and sign-up words; full, closed and over states say what is true
+ok 12 - Event: details and sign-up words; full, closed and over states say what is true
+  ---
+  duration_ms: 1.969445
+  type: 'test'
+  ...
+# Subtest: Community: Woven Stride, NORX × JONGDEE, new lead; sections and สันกิ้งก่า 36K stay where they were
+ok 13 - Community: Woven Stride, NORX × JONGDEE, new lead; sections and สันกิ้งก่า 36K stay where they were
+  ---
+  duration_ms: 0.325716
+  type: 'test'
+  ...
+# (node:5765) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: catalog: a club run from a group chat needs no post link; a club's post still needs its https link
+ok 14 - catalog: a club run from a group chat needs no post link; a club's post still needs its https link
+  ---
+  duration_ms: 1.823064
+  type: 'test'
+  ...
+# Subtest: card: a group-chat run says it came through NORX, its button opens the NORX page; no จัด, no arrows
+ok 15 - card: a group-chat run says it came through NORX, its button opens the NORX page; no จัด, no arrows
+  ---
+  duration_ms: 0.976857
+  type: 'test'
+  ...
+# Subtest: card: a poster shows as a small picture beside the name; tapping it is a button that names the run
+ok 16 - card: a poster shows as a small picture beside the name; tapping it is a button that names the run
+  ---
+  duration_ms: 1.633379
+  type: 'test'
+  ...
+# Subtest: public views never show who sent a run in, or their contact
+ok 17 - public views never show who sent a run in, or their contact
+  ---
+  duration_ms: 35.57981
+  type: 'test'
+  ...
+# Subtest: submit: saves a Community Run draft with the poster; nothing public until it is published
+ok 18 - submit: saves a Community Run draft with the poster; nothing public until it is published
+  ---
+  duration_ms: 8.031133
+  type: 'test'
+  ...
+# Subtest: submit: locks: other origin, preview site, wrong type, rate limit, the hidden field, missing tick or contact, bad picture, past date, full queue
+ok 19 - submit: locks: other origin, preview site, wrong type, rate limit, the hidden field, missing tick or contact, bad picture, past date, full queue
+  ---
+  duration_ms: 11.922883
+  type: 'test'
+  ...
+# Subtest: submit: Turnstile is checked once both keys are set; GET tells the form the site key only then
+ok 20 - submit: Turnstile is checked once both keys are set; GET tells the form the site key only then
+  ---
+  duration_ms: 4.760747
+  type: 'test'
+  ...
+# Subtest: run page: a database that can't be read answers 503 with plain words, not the 404 page
+ok 21 - run page: a database that can't be read answers 503 with plain words, not the 404 page
+  ---
+  duration_ms: 2.347363
+  type: 'test'
+  ...
+# Subtest: submit: two sends at the same moment can't push the waiting queue past 30 (Codex QA P2)
+ok 22 - submit: two sends at the same moment can't push the waiting queue past 30 (Codex QA P2)
+  ---
+  duration_ms: 3.450213
+  type: 'test'
+  ...
+# Subtest: submit form: once a run is sent, the form is hidden for real and can't send again until ส่งอีกนัด (Codex QA P1)
+ok 23 - submit form: once a run is sent, the form is hidden for real and can't send again until ส่งอีกนัด (Codex QA P1)
+  ---
+  duration_ms: 0.426447
+  type: 'test'
+  ...
+# (node:5774) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: club share page: words and picture for chats, kept out of Google, then on to the card on the Events page
+ok 24 - club share page: words and picture for chats, kept out of Google, then on to the card on the Events page
+  ---
+  duration_ms: 37.635289
+  type: 'test'
+  ...
+# Subtest: club share page: poster only, no picture at all, no slash, a NORX run, unknown, and a database that can't be read
+ok 25 - club share page: poster only, no picture at all, no slash, a NORX run, unknown, and a database that can't be read
+  ---
+  duration_ms: 5.853688
+  type: 'test'
+  ...
+# Subtest: club share page: everything from the back office is escaped, and a past run goes to Local Run Clubs
+ok 26 - club share page: everything from the back office is escaped, and a past run goes to Local Run Clubs
+  ---
+  duration_ms: 0.228528
+  type: 'test'
+  ...
+# Subtest: club share link and picture are not in the sitemap
+ok 27 - club share link and picture are not in the sitemap
+  ---
+  duration_ms: 1.750353
+  type: 'test'
+  ...
+# Subtest: public list: a club run with a poster carries a short poster mark (for its picture); NORX runs and posterless runs don't
+ok 28 - public list: a club run with a poster carries a short poster mark (for its picture); NORX runs and posterless runs don't
+  ---
+  duration_ms: 1.899084
+  type: 'test'
+  ...
+# Subtest: Events card: an id to land on and a share button
+ok 29 - Events card: an id to land on and a share button
+  ---
+  duration_ms: 0.589722
+  type: 'test'
+  ...
+# Subtest: homepage card: the whole card opens the run on the Events page, with a small poster when there is one
+ok 30 - homepage card: the whole card opens the run on the Events page, with a small poster when there is one
+  ---
+  duration_ms: 1.403597
+  type: 'test'
+  ...
+# Subtest: link picture facts (layout A) and story card facts come from the club card only
+ok 31 - link picture facts (layout A) and story card facts come from the club card only
+  ---
+  duration_ms: 0.317468
+  type: 'test'
+  ...
+# Subtest: ส่งนัดวิ่ง: a link at the top of Local Run Clubs, one in its empty line, in every footer, and on the homepage strip
+ok 32 - ส่งนัดวิ่ง: a link at the top of Local Run Clubs, one in its empty line, in every footer, and on the homepage strip
+  ---
+  duration_ms: 1.240425
+  type: 'test'
+  ...
+# Subtest: story card: both sheets open the shared 3-step panel; club band shows the short site address
+ok 33 - story card: both sheets open the shared 3-step panel; club band shows the short site address
+  ---
+  duration_ms: 0.528027
+  type: 'test'
+  ...
+# (node:5782) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: adminSetAfter: saves text, order and captions; card needs a story and a photo, and the meetup to have started
+ok 34 - adminSetAfter: saves text, order and captions; card needs a story and a photo, and the meetup to have started
+  ---
+  duration_ms: 5.848055
+  type: 'test'
+  ...
+# Subtest: adminSetAfter: a photo left out is removed and its file key comes back for deletion; bad ids are refused
+ok 35 - adminSetAfter: a photo left out is removed and its file key comes back for deletion; bad ids are refused
+  ---
+  duration_ms: 2.183234
+  type: 'test'
+  ...
+# Subtest: adminAddAfterPhoto: at most 10 photos; another club's run has no card
+ok 36 - adminAddAfterPhoto: at most 10 photos; another club's run has no card
+  ---
+  duration_ms: 5.042694
+  type: 'test'
+  ...
+# Subtest: saving the main form keeps the after-meetup section
+ok 37 - saving the main form keeps the after-meetup section
+  ---
+  duration_ms: 1.824442
+  type: 'test'
+  ...
+# Subtest: public event data never carries the after-meetup section (photo file keys stay private)
+ok 38 - public event data never carries the after-meetup section (photo file keys stay private)
+  ---
+  duration_ms: 37.317986
+  type: 'test'
+  ...
+# Subtest: publicCommunity: only switched-on cards of published NORX meetups, newest first
+ok 39 - publicCommunity: only switched-on cards of published NORX meetups, newest first
+  ---
+  duration_ms: 3.962166
+  type: 'test'
+  ...
+# Subtest: photo route: serves a photo of a card that is on, 404 once the card is off
+ok 40 - photo route: serves a photo of a card that is on, 404 once the card is off
+  ---
+  duration_ms: 2.741567
+  type: 'test'
+  ...
+# Subtest: card markup matches the hand-written cards (MAE MON MOVEMENT 17K) and escapes text
+ok 41 - card markup matches the hand-written cards (MAE MON MOVEMENT 17K) and escapes text
+  ---
+  duration_ms: 0.623452
+  type: 'test'
+  ...
+# Subtest: card: empty parts are left out; a non-https album link is dropped
+ok 42 - card: empty parts are left out; a non-https album link is dropped
+  ---
+  duration_ms: 0.391451
+  type: 'test'
+  ...
+# Subtest: renderCommunity: cards go first in RUNS WE HOSTED, hand-written cards stay; none = page unchanged
+ok 43 - renderCommunity: cards go first in RUNS WE HOSTED, hand-written cards stay; none = page unchanged
+  ---
+  duration_ms: 0.494312
+  type: 'test'
+  ...
+# Subtest: livePageFetch /community/: writes the cards in; database error or no database = static page
+ok 44 - livePageFetch /community/: writes the cards in; database error or no database = static page
+  ---
+  duration_ms: 7.264114
+  type: 'test'
+  ...
+# Subtest: wrangler: /community/ runs the Worker first so the cards are in the first HTML
+ok 45 - wrangler: /community/ runs the Worker first so the cards are in the first HTML
+  ---
+  duration_ms: 0.138322
+  type: 'test'
+  ...
+# Subtest: desktop grid: leftover photos fill the last row (no empty cell); phones keep the swipe row
+ok 46 - desktop grid: leftover photos fill the last row (no empty cell); phones keep the swipe row
+  ---
+  duration_ms: 0.672738
+  type: 'test'
+  ...
+# (node:5789) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: P0-01: 60 past meetups do not hide the upcoming one
+ok 47 - P0-01: 60 past meetups do not hide the upcoming one
+  ---
+  duration_ms: 39.248925
+  type: 'test'
+  ...
+# Subtest: P0-01: today's run still shows until 23:59 Thai time; yesterday's does not
+ok 48 - P0-01: today's run still shows until 23:59 Thai time; yesterday's does not
+  ---
+  duration_ms: 1.474512
+  type: 'test'
+  ...
+# Subtest: P0-01: soonest first by date and time (Thai), at most 50, ids and slugs kept
+ok 49 - P0-01: soonest first by date and time (Thai), at most 50, ids and slugs kept
+  ---
+  duration_ms: 4.439725
+  type: 'test'
+  ...
+# Subtest: P0-01: drafts stay out; another club's run stays another club's run
+ok 50 - P0-01: drafts stay out; another club's run stays another club's run
+  ---
+  duration_ms: 1.173359
+  type: 'test'
+  ...
+# Subtest: P0-01: Past Runs keep their rule and order
+ok 51 - P0-01: Past Runs keep their rule and order
+  ---
+  duration_ms: 7.754478
+  type: 'test'
+  ...
+# Subtest: P0-02: a database that answers with no run is a good empty list (200)
+ok 52 - P0-02: a database that answers with no run is a good empty list (200)
+  ---
+  duration_ms: 1.5477
+  type: 'test'
+  ...
+# Subtest: P0-02: no binding, no table or a read error answers 503, never an empty list
+ok 53 - P0-02: no binding, no table or a read error answers 503, never an empty list
+  ---
+  duration_ms: 1.841616
+  type: 'test'
+  ...
+# Subtest: P0-02: the list carries no sign-up details
+ok 54 - P0-02: the list carries no sign-up details
+  ---
+  duration_ms: 1.738001
+  type: 'test'
+  ...
+# Subtest: P0-02: homepage and Events page say the list could not load, not that there is no run
+ok 55 - P0-02: homepage and Events page say the list could not load, not that there is no run
+  ---
+  duration_ms: 13.520872
+  type: 'test'
+  ...
+# Subtest: P0-02 browser: only a good answer puts the normal wording back; a failed one keeps the unavailable wording
+ok 56 - P0-02 browser: only a good answer puts the normal wording back; a failed one keeps the unavailable wording
+  ---
+  duration_ms: 0.324014
+  type: 'test'
+  ...
+# Subtest: P0-02 stale snapshot: a failed or unusable refresh marks the page instead of keeping it as current
+ok 57 - P0-02 stale snapshot: a failed or unusable refresh marks the page instead of keeping it as current
+  ---
+  duration_ms: 0.419655
+  type: 'test'
+  ...
+# Subtest: P0-02 SSR: list unreadable, ended hand-written run hidden and the unavailable box shown before any script
+ok 58 - P0-02 SSR: list unreadable, ended hand-written run hidden and the unavailable box shown before any script
+  ---
+  duration_ms: 8.956335
+  type: 'test'
+  ...
+# Subtest: P0-02 SSR: list unreadable, a hand-written run that has not ended still shows, with no box claiming anything
+ok 59 - P0-02 SSR: list unreadable, a hand-written run that has not ended still shows, with no box claiming anything
+  ---
+  duration_ms: 7.985036
+  type: 'test'
+  ...
+# Subtest: P0-02 SSR: good answers for comparison (empty: normal no-run box; one run: that run, no box)
+ok 60 - P0-02 SSR: good answers for comparison (empty: normal no-run box; one run: that run, no box)
+  ---
+  duration_ms: 8.860963
+  type: 'test'
+  ...
+# Subtest: P0-02 Run Clubs SSR: list unreadable, the section says it could not load, never that there are no club runs
+ok 61 - P0-02 Run Clubs SSR: list unreadable, the section says it could not load, never that there are no club runs
+  ---
+  duration_ms: 10.782242
+  type: 'test'
+  ...
+# Subtest: P0-02 Run Clubs SSR: good answers (none: the normal line; one club run: its card, line hidden)
+ok 62 - P0-02 Run Clubs SSR: good answers (none: the normal line; one club run: its card, line hidden)
+  ---
+  duration_ms: 4.965758
+  type: 'test'
+  ...
+# Subtest: P0-02 Run Clubs browser: a failed refresh marks club cards or says the list could not load; a good one puts the line back
+ok 63 - P0-02 Run Clubs browser: a failed refresh marks club cards or says the list could not load; a good one puts the line back
+  ---
+  duration_ms: 0.420886
+  type: 'test'
+  ...
+# Subtest: every public page and the run page template load the shared sheet after the button sheet
+ok 64 - every public page and the run page template load the shared sheet after the button sheet
+  ---
+  duration_ms: 2.597097
+  type: 'test'
+  ...
+# Subtest: tokens: the approved palette and the three repo fonts, no outside font service
+ok 65 - tokens: the approved palette and the three repo fonts, no outside font service
+  ---
+  duration_ms: 0.440103
+  type: 'test'
+  ...
+# Subtest: Thai type roles never get negative or wide tracking
+ok 66 - Thai type roles never get negative or wide tracking
+  ---
+  duration_ms: 0.728004
+  type: 'test'
+  ...
+# Subtest: circled digits (drawn as empty boxes in Chromium) are gone from the shop pages
+ok 67 - circled digits (drawn as empty boxes in Chromium) are gone from the shop pages
+  ---
+  duration_ms: 0.771531
+  type: 'test'
+  ...
+# Subtest: no back links on the shirt pages and the cart (แมน 25 Dec: no back buttons)
+ok 68 - no back links on the shirt pages and the cart (แมน 25 Dec: no back buttons)
+  ---
+  duration_ms: 0.490923
+  type: 'test'
+  ...
+# Subtest: shirt pages: label, name, price, photo, actions, preorder facts, in that order; nothing typed in from the catalog
+ok 69 - shirt pages: label, name, price, photo, actions, preorder facts, in that order; nothing typed in from the catalog
+  ---
+  duration_ms: 1.293873
+  type: 'test'
+  ...
+# Subtest: cart: an empty state with both shirts, the way to all shirts and the delivery line; prices and shipping from the catalog
+ok 70 - cart: an empty state with both shirts, the way to all shirts and the delivery line; prices and shipping from the catalog
+  ---
+  duration_ms: 0.539411
+  type: 'test'
+  ...
+# Subtest: homepage (Mockup V1): one row of shortcuts, a club strip headed by a count link, no organiser words
+ok 71 - homepage (Mockup V1): one row of shortcuts, a club strip headed by a count link, no organiser words
+  ---
+  duration_ms: 0.455732
+  type: 'test'
+  ...
+# Subtest: Community: the gallery edge matches the 18px page edge on phones; the next-run link is 44px tall
+ok 72 - Community: the gallery edge matches the 18px page edge on phones; the next-run link is 44px tall
+  ---
+  duration_ms: 0.475873
+  type: 'test'
+  ...
+# Subtest: P2-01: outline (.alt) buttons keep their own colours; only solid buttons turn orange
+ok 73 - P2-01: outline (.alt) buttons keep their own colours; only solid buttons turn orange
+  ---
+  duration_ms: 0.3757
+  type: 'test'
+  ...
+# Subtest: P2-02: a round list that can't be loaded is not a closed round
+ok 74 - P2-02: a round list that can't be loaded is not a closed round
+  ---
+  duration_ms: 1.472798
+  type: 'test'
+  ...
+# Subtest: P2-03: Community grey text uses Muted Dark (\#524F49, 7.0:1 on Paper), not \#7A756B (3.81:1)
+ok 75 - P2-03: Community grey text uses Muted Dark (\#524F49, 7.0:1 on Paper), not \#7A756B (3.81:1)
+  ---
+  duration_ms: 0.147334
+  type: 'test'
+  ...
+# Subtest: P3-01: homepage reading order matches the screen in every case (SSR)
+ok 76 - P3-01: homepage reading order matches the screen in every case (SSR)
+  ---
+  duration_ms: 4.447869
+  type: 'test'
+  ...
+# Subtest: P3-01: the browser helper uses the same rule (stale or unavailable lists keep Next Run first)
+ok 77 - P3-01: the browser helper uses the same rule (stale or unavailable lists keep Next Run first)
+  ---
+  duration_ms: 0.16728
+  type: 'test'
+  ...
+# Subtest: P3-02: the shirt bar also stays out of the way while the shirt photo is on screen
+ok 78 - P3-02: the shirt bar also stays out of the way while the shirt photo is on screen
+  ---
+  duration_ms: 0.108842
+  type: 'test'
+  ...
+# Subtest: P3-03: below 260px wide the header buttons fit; height and look stay
+ok 79 - P3-03: below 260px wide the header buttons fit; height and look stay
+  ---
+  duration_ms: 0.122878
+  type: 'test'
+  ...
+# Subtest: one year style: ค.ศ. on the club date block and in the shop's dates (แมน, 26 Dec 2026)
+ok 80 - one year style: ค.ศ. on the club date block and in the shop's dates (แมน, 26 Dec 2026)
+  ---
+  duration_ms: 10.988981
+  type: 'test'
+  ...
+# Subtest: one year style: the payment panel's deadline is in ค.ศ. too (แมน, 26 Dec 2026); amounts untouched
+ok 81 - one year style: the payment panel's deadline is in ค.ศ. too (แมน, 26 Dec 2026); amounts untouched
+  ---
+  duration_ms: 0.271009
+  type: 'test'
+  ...
+# Subtest: home section numbers match the page and the design doc
+ok 82 - home section numbers match the page and the design doc
+  ---
+  duration_ms: 0.522284
+  type: 'test'
+  ...
+# (node:5803) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: old page needs the owner's login, then sends them to the new events manager
+ok 83 - old page needs the owner's login, then sends them to the new events manager
+  ---
+  duration_ms: 35.497253
+  type: 'test'
+  ...
+# Subtest: dashboard, QR, roster, check-in and sign-up switch are gone; data is kept
+ok 84 - dashboard, QR, roster, check-in and sign-up switch are gone; data is kept
+  ---
+  duration_ms: 0.80924
+  type: 'test'
+  ...
+# Subtest: CSV privacy headers and spreadsheet formula protection; missing storage fails closed
+ok 85 - CSV privacy headers and spreadsheet formula protection; missing storage fails closed
+  ---
+  duration_ms: 2.225522
+  type: 'test'
+  ...
+# (node:5810) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: draft page: owner only, any status, no form or share, not indexed
+ok 86 - draft page: owner only, any status, no form or share, not indexed
+  ---
+  duration_ms: 64.30577
+  type: 'test'
+  ...
+# Subtest: draft page poster comes from the admin picture address
+ok 87 - draft page poster comes from the admin picture address
+  ---
+  duration_ms: 1.578615
+  type: 'test'
+  ...
+# Subtest: sample draft page only on preview sites
+ok 88 - sample draft page only on preview sites
+  ---
+  duration_ms: 1.427701
+  type: 'test'
+  ...
+# Subtest: post text: Group post and short chat message from the page facts only
+ok 89 - post text: Group post and short chat message from the page facts only
+  ---
+  duration_ms: 0.536142
+  type: 'test'
+  ...
+# Subtest: published page still has share and sign-up; draft option is off by default
+ok 90 - published page still has share and sign-up; draft option is off by default
+  ---
+  duration_ms: 0.478991
+  type: 'test'
+  ...
+# Subtest: batch 4: no time entered means no made-up closing time on the page
+ok 91 - batch 4: no time entered means no made-up closing time on the page
+  ---
+  duration_ms: 0.513691
+  type: 'test'
+  ...
+# Subtest: draft page shows the places แมน added (table 0011), not hidden ones, same as the public page
+ok 92 - draft page shows the places แมน added (table 0011), not hidden ones, same as the public page
+  ---
+  duration_ms: 6.274913
+  type: 'test'
+  ...
+# (node:5817) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: before migration 0006: the run list answers unavailable, static pages as today
+ok 93 - before migration 0006: the run list answers unavailable, static pages as today
+  ---
+  duration_ms: 38.743853
+  type: 'test'
+  ...
+# Subtest: only published events show; list, detail and page
+ok 94 - only published events show; list, detail and page
+  ---
+  duration_ms: 14.615159
+  type: 'test'
+  ...
+# Subtest: road events use road wording; text is escaped
+ok 95 - road events use road wording; text is escaped
+  ---
+  duration_ms: 2.513638
+  type: 'test'
+  ...
+# Subtest: sign-up: works on the real site, safe retry, capacity, closed, preview never writes
+ok 96 - sign-up: works on the real site, safe retry, capacity, closed, preview never writes
+  ---
+  duration_ms: 13.819319
+  type: 'test'
+  ...
+# Subtest: poster is served from the media bucket only for a published event
+ok 97 - poster is served from the media bucket only for a published event
+  ---
+  duration_ms: 1.977787
+  type: 'test'
+  ...
+# Subtest: MOVE KIDS keeps its own page and route
+ok 98 - MOVE KIDS keeps its own page and route
+  ---
+  duration_ms: 1.596034
+  type: 'test'
+  ...
+# Subtest: an ended event drops off the list after its day
+ok 99 - an ended event drops off the list after its day
+  ---
+  duration_ms: 1.596003
+  type: 'test'
+  ...
+# Subtest: closed sign-up: the page still opens, but nothing invites people to sign up
+ok 100 - closed sign-up: the page still opens, but nothing invites people to sign up
+  ---
+  duration_ms: 2.312815
+  type: 'test'
+  ...
+# Subtest: chat room link: shown as a button only when set, https only
+ok 101 - chat room link: shown as a button only when set, https only
+  ---
+  duration_ms: 11.010587
+  type: 'test'
+  ...
+# Subtest: schedule: meet and start times come from their own fields, same times join into one line
+ok 102 - schedule: meet and start times come from their own fields, same times join into one line
+  ---
+  duration_ms: 3.175105
+  type: 'test'
+  ...
+# Subtest: things to bring: ticked items show as a list, the free text follows, unknown items are refused
+ok 103 - things to bring: ticked items show as a list, the free text follows, unknown items are refused
+  ---
+  duration_ms: 3.553579
+  type: 'test'
+  ...
+# Subtest: practice run: short sign-up form, practice wording, no fee; older events stay full events
+ok 104 - practice run: short sign-up form, practice wording, no fee; older events stay full events
+  ---
+  duration_ms: 10.650627
+  type: 'test'
+  ...
+# Subtest: sign-up count: shown on the event page and in the list from the first person (แมน: โชว์ทุกจำนวน)
+ok 105 - sign-up count: shown on the event page and in the list from the first person (แมน: โชว์ทุกจำนวน)
+  ---
+  duration_ms: 7.209885
+  type: 'test'
+  ...
+# Subtest: food and places to stay near the meet point (แมน picked list B): nearest first, straight-line distance, hidden when empty
+ok 106 - food and places to stay near the meet point (แมน picked list B): nearest first, straight-line distance, hidden when empty
+  ---
+  duration_ms: 6.050703
+  type: 'test'
+  ...
+# Subtest: NORX place library (แมน: สร้างตามแบบนี้): open places within 15 km, 4 to stay and 4 to eat, NORX picks first, 3 first on phone
+ok 107 - NORX place library (แมน: สร้างตามแบบนี้): open places within 15 km, 4 to stay and 4 to eat, NORX picks first, 3 first on phone
+  ---
+  duration_ms: 3.205654
+  type: 'test'
+  ...
+# Subtest: place library hide switch (/admin/places/): table 0010, public list, missing table means nothing hidden
+ok 108 - place library hide switch (/admin/places/): table 0010, public list, missing table means nothing hidden
+  ---
+  duration_ms: 2.557824
+  type: 'test'
+  ...
+# Subtest: a Community Run from a local club takes no sign-ups and has no NORX page
+ok 109 - a Community Run from a local club takes no sign-ups and has no NORX page
+  ---
+  duration_ms: 2.381383
+  type: 'test'
+  ...
+# Subtest: places แมน adds in /admin/places/add/ (table 0011) show on the places list and on meetup pages within 15 km
+ok 110 - places แมน adds in /admin/places/add/ (table 0011) show on the places list and on meetup pages within 15 km
+  ---
+  duration_ms: 6.441315
+  type: 'test'
+  ...
+# (node:5828) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: production closed and preview cannot write even if open flag enabled
+ok 111 - production closed and preview cannot write even if open flag enabled
+  ---
+  duration_ms: 36.099401
+  type: 'test'
+  ...
+# Subtest: local test submits with media opt-out; replay returns same ref and one row
+ok 112 - local test submits with media opt-out; replay returns same ref and one row
+  ---
+  duration_ms: 4.364678
+  type: 'test'
+  ...
+# Subtest: media opt-in accepted and never required
+ok 113 - media opt-in accepted and never required
+  ---
+  duration_ms: 2.807353
+  type: 'test'
+  ...
+# Subtest: invalid fields, unapproved guardian/health input, malformed JSON, UUID, size
+ok 114 - invalid fields, unapproved guardian/health input, malformed JSON, UUID, size
+  ---
+  duration_ms: 3.530522
+  type: 'test'
+  ...
+# Subtest: cross origin denied and GET/POST responses are not cacheable
+ok 115 - cross origin denied and GET/POST responses are not cacheable
+  ---
+  duration_ms: 0.658738
+  type: 'test'
+  ...
+# Subtest: missing database/limiter or broken database fail closed
+ok 116 - missing database/limiter or broken database fail closed
+  ---
+  duration_ms: 1.665535
+  type: 'test'
+  ...
+# Subtest: production rate limit rejects without writing, then accepts with allowed limiter (simulated only)
+ok 117 - production rate limit rejects without writing, then accepts with allowed limiter (simulated only)
+  ---
+  duration_ms: 1.136395
+  type: 'test'
+  ...
+# Subtest: unrelated route uses existing static assets; no roster endpoint
+ok 118 - unrelated route uses existing static assets; no roster endpoint
+  ---
+  duration_ms: 0.809524
+  type: 'test'
+  ...
+# Subtest: preview synthetic QA writes only fixed staging fixture; rejects cross-origin and arbitrary submissions
+ok 119 - preview synthetic QA writes only fixed staging fixture; rejects cross-origin and arbitrary submissions
+  ---
+  duration_ms: 4.328032
+  type: 'test'
+  ...
+# Subtest: authorized dashboard roster view projects required columns and media opt-out
+ok 120 - authorized dashboard roster view projects required columns and media opt-out
+  ---
+  duration_ms: 1.030957
+  type: 'test'
+  ...
+# Subtest: closed production GET reads schema without exposing data; no writes
+ok 121 - closed production GET reads schema without exposing data; no writes
+  ---
+  duration_ms: 2.999876
+  type: 'test'
+  ...
+# Subtest: admin-controlled signup is closed by default, opens only by database, hard kill remains effective
+ok 122 - admin-controlled signup is closed by default, opens only by database, hard kill remains effective
+  ---
+  duration_ms: 4.098312
+  type: 'test'
+  ...
+# Subtest: concurrent close prevents writes at atomic insert boundary
+ok 123 - concurrent close prevents writes at atomic insert boundary
+  ---
+  duration_ms: 0.796218
+  type: 'test'
+  ...
+# Subtest: missing control table fails closed
+ok 124 - missing control table fails closed
+  ---
+  duration_ms: 0.572467
+  type: 'test'
+  ...
+# (node:5835) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: over page: a club's Community Run is never its Next Run; a line points to Local Run Clubs instead
+ok 125 - over page: a club's Community Run is never its Next Run; a line points to Local Run Clubs instead
+  ---
+  duration_ms: 43.172888
+  type: 'test'
+  ...
+# Subtest: over page: a NORX run after a sooner club run is the Next Run, and no club line
+ok 126 - over page: a NORX run after a sooner club run is the Next Run, and no club line
+  ---
+  duration_ms: 4.535536
+  type: 'test'
+  ...
+# Subtest: over page with its Community card on: the story is on the page (batch 2); without the card: page as batch 1
+ok 127 - over page with its Community card on: the story is on the page (batch 2); without the card: page as batch 1
+  ---
+  duration_ms: 4.053884
+  type: 'test'
+  ...
+# Subtest: Past Runs row: one button to the meetup page, with or without a card (batch 2)
+ok 128 - Past Runs row: one button to the meetup page, with or without a card (batch 2)
+  ---
+  duration_ms: 8.903444
+  type: 'test'
+  ...
+# Subtest: Community card: a link back to the meetup's own page, only for a NORX page address
+ok 129 - Community card: a link back to the meetup's own page, only for a NORX page address
+  ---
+  duration_ms: 0.602257
+  type: 'test'
+  ...
+# Subtest: Past Runs: the first story photo comes first, only while the card is on Community
+ok 130 - Past Runs: the first story photo comes first, only while the card is on Community
+  ---
+  duration_ms: 2.416163
+  type: 'test'
+  ...
+# (node:5842) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: over page with its card on Community: photos and story first, the day's details (and chat room) folded
+ok 131 - over page with its card on Community: photos and story first, the day's details (and chat room) folded
+  ---
+  duration_ms: 65.44488
+  type: 'test'
+  ...
+# Subtest: over page with its card switched off: no photos leak, page as batch 1
+ok 132 - over page with its card switched off: no photos leak, page as batch 1
+  ---
+  duration_ms: 4.396361
+  type: 'test'
+  ...
+# Subtest: MOVE KIDS link opens the new system's meetup page once the old static page is gone
+ok 133 - MOVE KIDS link opens the new system's meetup page once the old static page is gone
+  ---
+  duration_ms: 3.174827
+  type: 'test'
+  ...
+# Subtest: homepage Field notes: Community cards from /admin and the hand-written ones, newest first, 5 cards
+ok 134 - homepage Field notes: Community cards from /admin and the hand-written ones, newest first, 5 cards
+  ---
+  duration_ms: 7.478289
+  type: 'test'
+  ...
+# Subtest: homepage Local Run Clubs strip: up to 2 club runs, real facts only, hidden when none
+ok 135 - homepage Local Run Clubs strip: up to 2 club runs, real facts only, hidden when none
+  ---
+  duration_ms: 2.178956
+  type: 'test'
+  ...
+# Subtest: Events: Upcoming Runs heading always shows; first-time box moved under Past Runs
+ok 136 - Events: Upcoming Runs heading always shows; first-time box moved under Past Runs
+  ---
+  duration_ms: 0.300407
+  type: 'test'
+  ...
+# Subtest: Community: big heading COMMUNITY., a RUNS WE HOSTED heading the jump lands on, cards right under it
+ok 137 - Community: big heading COMMUNITY., a RUNS WE HOSTED heading the jump lands on, cards right under it
+  ---
+  duration_ms: 0.626875
+  type: 'test'
+  ...
+# Subtest: help page: static, script-free, keeps the order rules from the cart page
+ok 138 - help page: static, script-free, keeps the order rules from the cart page
+  ---
+  duration_ms: 3.54216
+  type: 'test'
+  ...
+# Subtest: help page: linked from the homepage and included in both storefront builds
+ok 139 - help page: linked from the homepage and included in both storefront builds
+  ---
+  duration_ms: 1.956758
+  type: 'test'
+  ...
+# Subtest: home-screen icon files exist at the sizes phones ask for
+ok 140 - home-screen icon files exist at the sizes phones ask for
+  ---
+  duration_ms: 1.222692
+  type: 'test'
+  ...
+# Subtest: manifest lists the icons and the build copies root icon files
+ok 141 - manifest lists the icons and the build copies root icon files
+  ---
+  duration_ms: 0.545065
+  type: 'test'
+  ...
+# Subtest: public pages link the icons once
+ok 142 - public pages link the icons once
+  ---
+  duration_ms: 2.137949
+  type: 'test'
+  ...
+# Subtest: homepage: the static page still has the anchors this code needs
+ok 143 - homepage: the static page still has the anchors this code needs
+  ---
+  duration_ms: 5.43129
+  type: 'test'
+  ...
+# Subtest: homepage: a run with a poster replaces the ended hand-written run in the first HTML
+ok 144 - homepage: a run with a poster replaces the ended hand-written run in the first HTML
+  ---
+  duration_ms: 1.20582
+  type: 'test'
+  ...
+# Subtest: homepage: no poster puts the name above the details; no map link when none is set
+ok 145 - homepage: no poster puts the name above the details; no map link when none is set
+  ---
+  duration_ms: 0.410085
+  type: 'test'
+  ...
+# Subtest: homepage: a link that is not http(s) never goes in
+ok 146 - homepage: a link that is not http(s) never goes in
+  ---
+  duration_ms: 0.28429
+  type: 'test'
+  ...
+# Subtest: homepage: no run on shows the no-next-run message instead of the ended run
+ok 147 - homepage: no run on shows the no-next-run message instead of the ended run
+  ---
+  duration_ms: 0.633915
+  type: 'test'
+  ...
+# Subtest: homepage: before the hand-written run ends, a later back-office run does not replace it
+ok 148 - homepage: before the hand-written run ends, a later back-office run does not replace it
+  ---
+  duration_ms: 0.159235
+  type: 'test'
+  ...
+# Subtest: events page: back-office card first, the ended MOVE KIDS card hidden, no duplicate
+ok 149 - events page: back-office card first, the ended MOVE KIDS card hidden, no duplicate
+  ---
+  duration_ms: 0.244708
+  type: 'test'
+  ...
+# Subtest: events page: nothing on shows the no-run message
+ok 150 - events page: nothing on shows the no-run message
+  ---
+  duration_ms: 1.822449
+  type: 'test'
+  ...
+# Subtest: worker: only / and /events/ are handled; database trouble sends the static page
+ok 151 - worker: only / and /events/ are handled; database trouble sends the static page
+  ---
+  duration_ms: 50.530255
+  type: 'test'
+  ...
+# Subtest: homepage: a long run name gets size numbers so it never breaks mid-word on a computer (19 Dec 2026)
+ok 152 - homepage: a long run name gets size numbers so it never breaks mid-word on a computer (19 Dec 2026)
+  ---
+  duration_ms: 1.048374
+  type: 'test'
+  ...
+# Subtest: JWT requires valid signature, issuer, audience, time, email, and enabled flag
+ok 153 - JWT requires valid signature, issuer, audience, time, email, and enabled flag
+  ---
+  duration_ms: 85.56578
+  type: 'test'
+  ...
+# Subtest: old media page needs the owner login, then sends them to the new events manager; upload is gone
+ok 154 - old media page needs the owner login, then sends them to the new events manager; upload is gone
+  ---
+  duration_ms: 1.09529
+  type: 'test'
+  ...
+# Subtest: public MOVE KIDS poster still served: GET/HEAD, no cache, missing storage fails closed
+ok 155 - public MOVE KIDS poster still served: GET/HEAD, no cache, missing storage fails closed
+  ---
+  duration_ms: 0.830413
+  type: 'test'
+  ...
+# Subtest: catalog: another group's run needs the organiser and a https link to their post
+ok 156 - catalog: another group's run needs the organiser and a https link to their post
+  ---
+  duration_ms: 2.402303
+  type: 'test'
+  ...
+# Subtest: card: Local Run Clubs wording (แมน 22 Dec), the club's own name from its data, short card (แมน 24 Dec), links only to the club
+ok 157 - card: Local Run Clubs wording (แมน 22 Dec), the club's own name from its data, short card (แมน 24 Dec), links only to the club
+  ---
+  duration_ms: 1.935745
+  type: 'test'
+  ...
+# Subtest: events page: NORX runs stay in \#upcoming, other groups go in \#others; homepage ignores other groups
+ok 158 - events page: NORX runs stay in \#upcoming, other groups go in \#others; homepage ignores other groups
+  ---
+  duration_ms: 4.719988
+  type: 'test'
+  ...
+# Subtest: preview sample shows only on a preview host with ?demo=others
+ok 159 - preview sample shows only on a preview host with ?demo=others
+  ---
+  duration_ms: 38.001931
+  type: 'test'
+  ...
+# Subtest: browser refresh: a failed list request keeps the club cards the Worker wrote (Codex review on \#97)
+ok 160 - browser refresh: a failed list request keeps the club cards the Worker wrote (Codex review on \#97)
+  ---
+  duration_ms: 1.510483
+  type: 'test'
+  ...
+# (node:5888) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: over at the end of its day, Thai time: 23:59 still the old page, 00:00 says it is over
+ok 161 - over at the end of its day, Thai time: 23:59 still the old page, 00:00 says it is over
+  ---
+  duration_ms: 46.424699
+  type: 'test'
+  ...
+# Subtest: a page that is over: no sign-up form, button or 'wait for sign-ups' words; details, map and chat stay
+ok 162 - a page that is over: no sign-up form, button or 'wait for sign-ups' words; details, map and chat stay
+  ---
+  duration_ms: 3.506934
+  type: 'test'
+  ...
+# Subtest: the way to the next meetup: the soonest one still on the Events list
+ok 163 - the way to the next meetup: the soonest one still on the Events list
+  ---
+  duration_ms: 2.953004
+  type: 'test'
+  ...
+# Subtest: over wins over full and over a cut-off set after the day; sign-ups are refused
+ok 164 - over wins over full and over a cut-off set after the day; sign-ups are refused
+  ---
+  duration_ms: 5.910555
+  type: 'test'
+  ...
+# Subtest: meetups not over yet keep the same page, and the Events list rule is the same moment
+ok 165 - meetups not over yet keep the same page, and the Events list rule is the same moment
+  ---
+  duration_ms: 18.060048
+  type: 'test'
+  ...
+# Subtest: a page made before the end of the day and read after it: the script says it is over too
+ok 166 - a page made before the end of the day and read after it: the script says it is over too
+  ---
+  duration_ms: 0.180291
+  type: 'test'
+  ...
+# (node:5895) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: publicPast: only published meetups whose day has ended (Thai time), newest first, no counts
+ok 167 - publicPast: only published meetups whose day has ended (Thai time), newest first, no counts
+  ---
+  duration_ms: 12.37936
+  type: 'test'
+  ...
+# Subtest: publicPast: same moment as the Events list, the meetup moves at 23:59:59 +07:00
+ok 168 - publicPast: same moment as the Events list, the meetup moves at 23:59:59 +07:00
+  ---
+  duration_ms: 2.110962
+  type: 'test'
+  ...
+# Subtest: renderPast: no past meetups leaves the section exactly as the static page
+ok 169 - renderPast: no past meetups leaves the section exactly as the static page
+  ---
+  duration_ms: 0.186793
+  type: 'test'
+  ...
+# Subtest: renderPast: one meetup row with picture, date, kind, line and link; Community button kept
+ok 170 - renderPast: one meetup row with picture, date, kind, line and link; Community button kept
+  ---
+  duration_ms: 0.806699
+  type: 'test'
+  ...
+# Subtest: renderPast: a meetup without a picture gets the plain box; an event says Event; missing facts drop out of the line
+ok 171 - renderPast: a meetup without a picture gets the plain box; an event says Event; missing facts drop out of the line
+  ---
+  duration_ms: 0.400037
+  type: 'test'
+  ...
+# Subtest: renderPast: more than 6 shows 6, hides the rest behind one button
+ok 172 - renderPast: more than 6 shows 6, hides the rest behind one button
+  ---
+  duration_ms: 1.821942
+  type: 'test'
+  ...
+# Subtest: Events page first HTML from the Worker carries the past list; a database error leaves the page as the static file
+ok 173 - Events page first HTML from the Worker carries the past list; a database error leaves the page as the static file
+  ---
+  duration_ms: 39.020072
+  type: 'test'
+  ...
+# (node:5902) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: event page: share button, card script and the page's own facts only
+ok 174 - event page: share button, card script and the page's own facts only
+  ---
+  duration_ms: 42.854118
+  type: 'test'
+  ...
+# Subtest: card words: full event with a fee, free event, closed sign-up
+ok 175 - card words: full event with a fee, free event, closed sign-up
+  ---
+  duration_ms: 9.91615
+  type: 'test'
+  ...
+# Subtest: line breaks keep every letter and stay inside the width
+ok 176 - line breaks keep every letter and stay inside the width
+  ---
+  duration_ms: 3.931288
+  type: 'test'
+  ...
+# Subtest: share styles: button follows the dark header, sheet sits at the bottom on phones
+ok 177 - share styles: button follows the dark header, sheet sits at the bottom on phones
+  ---
+  duration_ms: 0.272985
+  type: 'test'
+  ...
+# Subtest: story card copies the event link in the same tap, before the steps open
+ok 178 - story card copies the event link in the same tap, before the steps open
+  ---
+  duration_ms: 0.202095
+  type: 'test'
+  ...
+# Subtest: no orange in the share button, sheet or cards: v9 black and cream only
+ok 179 - no orange in the share button, sheet or cards: v9 black and cream only
+  ---
+  duration_ms: 0.350797
+  type: 'test'
+  ...
+# Subtest: Facebook share button label stays on one centred line
+ok 180 - Facebook share button label stays on one centred line
+  ---
+  duration_ms: 0.257355
+  type: 'test'
+  ...
+# (node:5909) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: public picture: redirect to the poster until one is saved, then the saved one with its version
+ok 181 - public picture: redirect to the poster until one is saved, then the saved one with its version
+  ---
+  duration_ms: 38.575559
+  type: 'test'
+  ...
+# Subtest: public picture: drafts and archived runs are not shown
+ok 182 - public picture: drafts and archived runs are not shown
+  ---
+  duration_ms: 3.84735
+  type: 'test'
+  ...
+# Subtest: public picture: a published club run has one, saved by the owner like a NORX run
+ok 183 - public picture: a published club run has one, saved by the owner like a NORX run
+  ---
+  duration_ms: 3.543
+  type: 'test'
+  ...
+# Subtest: owner save: checks origin, type, version, size and JPEG bytes
+ok 184 - owner save: checks origin, type, version, size and JPEG bytes
+  ---
+  duration_ms: 7.914975
+  type: 'test'
+  ...
+# Subtest: page words: built from facts, no subtitle, past run says it is over
+ok 185 - page words: built from facts, no subtitle, past run says it is over
+  ---
+  duration_ms: 10.164016
+  type: 'test'
+  ...
+# Subtest: page head: link picture address, page address, card size; draft keeps noindex and no picture
+ok 186 - page head: link picture address, page address, card size; draft keeps noindex and no picture
+  ---
+  duration_ms: 1.955919
+  type: 'test'
+  ...
+# Subtest: link picture facts: poster before, first photo after; a new poster file changes the version
+ok 187 - link picture facts: poster before, first photo after; a new poster file changes the version
+  ---
+  duration_ms: 7.943649
+  type: 'test'
+  ...
+# Subtest: browser check: visitors stop at the sign-in, a fresh picture is not drawn again
+ok 188 - browser check: visitors stop at the sign-in, a fresh picture is not drawn again
+  ---
+  duration_ms: 1.79634
+  type: 'test'
+  ...
+# Subtest: review fixes: a picture drawn from a photo that is no longer public is not shown
+ok 189 - review fixes: a picture drawn from a photo that is no longer public is not shown
+  ---
+  duration_ms: 2.275273
+  type: 'test'
+  ...
+# Subtest: review fixes: draft preview only fills a missing picture; a picture that fails to load is not saved
+ok 190 - review fixes: draft preview only fills a missing picture; a picture that fails to load is not saved
+  ---
+  duration_ms: 2.927235
+  type: 'test'
+  ...
+# Subtest: real site stores one count with button, page and link tag only
+ok 191 - real site stores one count with button, page and link tag only
+  ---
+  duration_ms: 40.080358
+  type: 'test'
+  ...
+# Subtest: preview sites, other origins and switched-off tracking store nothing
+ok 192 - preview sites, other origins and switched-off tracking store nothing
+  ---
+  duration_ms: 0.761449
+  type: 'test'
+  ...
+# Subtest: rejects unknown buttons, odd paths, long tags and junk
+ok 193 - rejects unknown buttons, odd paths, long tags and junk
+  ---
+  duration_ms: 2.120358
+  type: 'test'
+  ...
+# Subtest: only POST, and other routes still reach the site files
+ok 194 - only POST, and other routes still reach the site files
+  ---
+  duration_ms: 0.807098
+  type: 'test'
+  ...
+# (node:5923) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: sitemap: site pages plus every published NORX meetup page, upcoming and past, with the day it last changed
+ok 195 - sitemap: site pages plus every published NORX meetup page, upcoming and past, with the day it last changed
+  ---
+  duration_ms: 37.039129
+  type: 'test'
+  ...
+# Subtest: sitemap: an answering database with no meetup still lists the site pages (200)
+ok 196 - sitemap: an answering database with no meetup still lists the site pages (200)
+  ---
+  duration_ms: 2.198379
+  type: 'test'
+  ...
+# Subtest: sitemap: no binding, no table or a read error answers 503 with Retry-After, never a list without the meetups
+ok 197 - sitemap: no binding, no table or a read error answers 503 with Retry-After, never a list without the meetups
+  ---
+  duration_ms: 1.40353
+  type: 'test'
+  ...
+# Subtest: sitemap: HEAD has no body; other methods are refused
+ok 198 - sitemap: HEAD has no body; other methods are refused
+  ---
+  duration_ms: 1.395351
+  type: 'test'
+  ...
+# Subtest: sitemap: only the slug and a date leave the database; nothing private, no sign-up data
+ok 199 - sitemap: only the slug and a date leave the database; nothing private, no sign-up data
+  ---
+  duration_ms: 1.345197
+  type: 'test'
+  ...
+# Subtest: sitemap: the static sitemap.xml is out of the build so /sitemap.xml reaches the Worker; robots still points to it
+ok 200 - sitemap: the static sitemap.xml is out of the build so /sitemap.xml reaches the Worker; robots still points to it
+  ---
+  duration_ms: 0.258701
+  type: 'test'
+  ...
+1..200
+# tests 200
+# suites 0
+# pass 200
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 1109.655815

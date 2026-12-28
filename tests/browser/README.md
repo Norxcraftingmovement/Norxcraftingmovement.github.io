@@ -13,3 +13,4 @@ Before/after pictures from 26 Dec 2026 are in `docs/qa/ds-v1/` (base 1239ffe vs 
 5. `PW_DIR=... AXE_DIR=<folder with node_modules/axe-core> node tests/browser/axe-qa.mjs 8787 [width]` — axe-core WCAG 2 A/AA on 9 page states. axe-core is installed outside the site (`npm i axe-core@4` in a separate folder), never as a site dependency.
 
 Round 2 before/after pictures (596c41a vs round 2) are in `docs/qa/ds-v1/round2/`.
+6. `PW_DIR=... node tests/browser/runimate-qa.mjs 8787` — one check per Codex finding on candidate/runimate-c2-h3 at f31297d, plus the top bar rules (one height, hide on scroll down, black bar only on a quick flick up) on 9 pages at 320/390/1280. Before/after in `docs/qa/runimate-c2-h3-round2/`.

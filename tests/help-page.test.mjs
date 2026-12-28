@@ -12,7 +12,11 @@ test("help page: static, script-free, keeps the order rules from the cart page",
   // [Claude] cart count: a tiny script that only reads the saved cart in this browser (no network)
   const count = '<script src="/assets/editorial/cart-count.js" defer></script>';
   assert.equal(html.split(count).length - 1, 1, "help page should load the cart-count script once");
-  assert.doesNotMatch(html.replace(header, "").replace(count, ""), /<script/i, "help page must not load other scripts or call the API");
+  // [Claude] 28 Dec 2026 (Codex QA P2-4): the shared menu script, so Escape closes the menu and focus stays inside it, like every other page (no network)
+  const menu = '<script src="/assets/editorial/v9-menu.js" defer></script>';
+  assert.equal(html.split(menu).length - 1, 1, "help page should load the shared menu script once");
+  assert.doesNotMatch(read("assets/editorial/v9-menu.js"), /fetch\(|XMLHttpRequest|sendBeacon|\/api\/|import\(/, "menu script must not call the network");
+  assert.doesNotMatch(html.replace(header, "").replace(count, "").replace(menu, ""), /<script/i, "help page must not load other scripts or call the API");
   assert.doesNotMatch(read("assets/editorial/cart-count.js"), /fetch\(|XMLHttpRequest|sendBeacon|\/api\/|import\(/, "cart-count script must not call the network");
   assert.match(html, /data-cart-count/, "help page header should show the cart count");
   assert.doesNotMatch(html, /src="[^"]*shop\.js|NORX_API|fetch\(/, "help page must not load the shop or call the API");

@@ -416,3 +416,11 @@ html body .hdr .hb:hover{background:rgba(238,234,225,.14)!important}
 html body .hdr .hb:active{background:rgba(238,234,225,.28)!important}
 html body .hdr .hr{gap:2px!important}
 html body .hdr.hfx.hfx-solid .hb{border:0!important}
+
+/* ---------- Codex QA round 1 fixes (28 Dec 2026) ---------- */
+/* light-header pages (help, Woven Stride) draw the logo black; on the solid black bar it must be white again */
+html body .hdr.hfx.hfx-solid .logo img{filter:none!important}
+/* the logo sits as a block on every page, so the bar is one height everywhere (story was 8px taller) */
+html body .hdr .logo img{display:block}
+/* end of the story page: both buttons carry a 1px edge, so the pair is one size */
+html body #close-h+div>a{border:1px solid transparent;box-sizing:border-box}

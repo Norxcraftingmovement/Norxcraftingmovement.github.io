@@ -1,0 +1,192 @@
+PASS P3-2 /@320 bar height — 80
+PASS /@320 bar hides on scroll down — {"hidden":true,"solid":false,"h":80,"logo":"none"}
+PASS /@320 slow scroll up keeps the bar hidden — {"hidden":true,"solid":false,"h":80,"logo":"none"}
+FAIL P2-3 /@320 pause then quick flick up shows the black bar — {"hidden":true,"solid":false,"h":80,"logo":"none"}
+PASS /@320 bar height unchanged while solid — 80/80
+PASS P2-1 /@320 logo not darkened on the black bar — none
+PASS P3-2 /events/@320 bar height — 80
+PASS /events/@320 bar hides on scroll down — {"hidden":true,"solid":false,"h":80,"logo":"none"}
+PASS /events/@320 slow scroll up keeps the bar hidden — {"hidden":true,"solid":false,"h":80,"logo":"none"}
+FAIL P2-3 /events/@320 pause then quick flick up shows the black bar — {"hidden":true,"solid":false,"h":80,"logo":"none"}
+PASS /events/@320 bar height unchanged while solid — 80/80
+PASS P2-1 /events/@320 logo not darkened on the black bar — none
+PASS P3-2 /community/@320 bar height — 80
+PASS /community/@320 bar hides on scroll down — {"hidden":true,"solid":false,"h":80,"logo":"none"}
+PASS /community/@320 slow scroll up keeps the bar hidden — {"hidden":true,"solid":false,"h":80,"logo":"none"}
+FAIL P2-3 /community/@320 pause then quick flick up shows the black bar — {"hidden":true,"solid":false,"h":80,"logo":"none"}
+PASS /community/@320 bar height unchanged while solid — 80/80
+PASS P2-1 /community/@320 logo not darkened on the black bar — none
+FAIL P3-2 /story/@320 bar height — 88
+PASS /story/@320 bar hides on scroll down — {"hidden":true,"solid":false,"h":88,"logo":"none"}
+PASS /story/@320 slow scroll up keeps the bar hidden — {"hidden":true,"solid":false,"h":88,"logo":"none"}
+FAIL P2-3 /story/@320 pause then quick flick up shows the black bar — {"hidden":true,"solid":false,"h":88,"logo":"none"}
+PASS /story/@320 bar height unchanged while solid — 88/88
+PASS P2-1 /story/@320 logo not darkened on the black bar — none
+PASS P3-2 /help/@320 bar height — 80
+PASS /help/@320 bar hides on scroll down — {"hidden":true,"solid":false,"h":80,"logo":"brightness(0)"}
+PASS /help/@320 slow scroll up keeps the bar hidden — {"hidden":true,"solid":false,"h":80,"logo":"brightness(0)"}
+FAIL P2-3 /help/@320 pause then quick flick up shows the black bar — {"hidden":true,"solid":false,"h":80,"logo":"brightness(0)"}
+PASS /help/@320 bar height unchanged while solid — 80/80
+FAIL P2-1 /help/@320 logo not darkened on the black bar — brightness(0)
+PASS P3-2 /home-terrain/@320 bar height — 80
+PASS /home-terrain/@320 bar hides on scroll down — {"hidden":true,"solid":false,"h":80,"logo":"none"}
+PASS /home-terrain/@320 slow scroll up keeps the bar hidden — {"hidden":true,"solid":false,"h":80,"logo":"none"}
+FAIL P2-3 /home-terrain/@320 pause then quick flick up shows the black bar — {"hidden":true,"solid":false,"h":80,"logo":"none"}
+PASS /home-terrain/@320 bar height unchanged while solid — 80/80
+PASS P2-1 /home-terrain/@320 logo not darkened on the black bar — none
+PASS P3-2 /woven-stride/@320 bar height — 80
+PASS /woven-stride/@320 bar hides on scroll down — {"hidden":true,"solid":false,"h":80,"logo":"brightness(0)"}
+PASS /woven-stride/@320 slow scroll up keeps the bar hidden — {"hidden":true,"solid":false,"h":80,"logo":"brightness(0)"}
+FAIL P2-3 /woven-stride/@320 pause then quick flick up shows the black bar — {"hidden":true,"solid":false,"h":80,"logo":"brightness(0)"}
+PASS /woven-stride/@320 bar height unchanged while solid — 80/80
+FAIL P2-1 /woven-stride/@320 logo not darkened on the black bar — brightness(0)
+PASS P3-2 /cart/@320 bar height — 80
+PASS /cart/@320 bar hides on scroll down — {"hidden":true,"solid":false,"h":80,"logo":"none"}
+PASS /cart/@320 slow scroll up keeps the bar hidden — {"hidden":true,"solid":false,"h":80,"logo":"none"}
+FAIL P2-3 /cart/@320 pause then quick flick up shows the black bar — {"hidden":true,"solid":false,"h":80,"logo":"none"}
+PASS /cart/@320 bar height unchanged while solid — 80/80
+PASS P2-1 /cart/@320 logo not darkened on the black bar — none
+PASS P3-2 /events/fx-norx-run/@320 bar height — 80
+PASS /events/fx-norx-run/@320 bar hides on scroll down — {"hidden":true,"solid":false,"h":80,"logo":"none"}
+PASS /events/fx-norx-run/@320 slow scroll up keeps the bar hidden — {"hidden":true,"solid":false,"h":80,"logo":"none"}
+FAIL P2-3 /events/fx-norx-run/@320 pause then quick flick up shows the black bar — {"hidden":true,"solid":false,"h":80,"logo":"none"}
+PASS /events/fx-norx-run/@320 bar height unchanged while solid — 80/80
+PASS P2-1 /events/fx-norx-run/@320 logo not darkened on the black bar — none
+PASS P3-2 /@390 bar height — 80
+PASS /@390 bar hides on scroll down — {"hidden":true,"solid":false,"h":80,"logo":"none"}
+PASS /@390 slow scroll up keeps the bar hidden — {"hidden":true,"solid":false,"h":80,"logo":"none"}
+FAIL P2-3 /@390 pause then quick flick up shows the black bar — {"hidden":true,"solid":false,"h":80,"logo":"none"}
+PASS /@390 bar height unchanged while solid — 80/80
+PASS P2-1 /@390 logo not darkened on the black bar — none
+PASS P3-2 /events/@390 bar height — 80
+PASS /events/@390 bar hides on scroll down — {"hidden":true,"solid":false,"h":80,"logo":"none"}
+PASS /events/@390 slow scroll up keeps the bar hidden — {"hidden":true,"solid":false,"h":80,"logo":"none"}
+FAIL P2-3 /events/@390 pause then quick flick up shows the black bar — {"hidden":true,"solid":false,"h":80,"logo":"none"}
+PASS /events/@390 bar height unchanged while solid — 80/80
+PASS P2-1 /events/@390 logo not darkened on the black bar — none
+PASS P3-2 /community/@390 bar height — 80
+PASS /community/@390 bar hides on scroll down — {"hidden":true,"solid":false,"h":80,"logo":"none"}
+PASS /community/@390 slow scroll up keeps the bar hidden — {"hidden":true,"solid":false,"h":80,"logo":"none"}
+FAIL P2-3 /community/@390 pause then quick flick up shows the black bar — {"hidden":true,"solid":false,"h":80,"logo":"none"}
+PASS /community/@390 bar height unchanged while solid — 80/80
+PASS P2-1 /community/@390 logo not darkened on the black bar — none
+FAIL P3-2 /story/@390 bar height — 88
+PASS /story/@390 bar hides on scroll down — {"hidden":true,"solid":false,"h":88,"logo":"none"}
+PASS /story/@390 slow scroll up keeps the bar hidden — {"hidden":true,"solid":false,"h":88,"logo":"none"}
+FAIL P2-3 /story/@390 pause then quick flick up shows the black bar — {"hidden":true,"solid":false,"h":88,"logo":"none"}
+PASS /story/@390 bar height unchanged while solid — 88/88
+PASS P2-1 /story/@390 logo not darkened on the black bar — none
+PASS P3-2 /help/@390 bar height — 80
+PASS /help/@390 bar hides on scroll down — {"hidden":true,"solid":false,"h":80,"logo":"brightness(0)"}
+PASS /help/@390 slow scroll up keeps the bar hidden — {"hidden":true,"solid":false,"h":80,"logo":"brightness(0)"}
+FAIL P2-3 /help/@390 pause then quick flick up shows the black bar — {"hidden":true,"solid":false,"h":80,"logo":"brightness(0)"}
+PASS /help/@390 bar height unchanged while solid — 80/80
+FAIL P2-1 /help/@390 logo not darkened on the black bar — brightness(0)
+PASS P3-2 /home-terrain/@390 bar height — 80
+PASS /home-terrain/@390 bar hides on scroll down — {"hidden":true,"solid":false,"h":80,"logo":"none"}
+PASS /home-terrain/@390 slow scroll up keeps the bar hidden — {"hidden":true,"solid":false,"h":80,"logo":"none"}
+FAIL P2-3 /home-terrain/@390 pause then quick flick up shows the black bar — {"hidden":true,"solid":false,"h":80,"logo":"none"}
+PASS /home-terrain/@390 bar height unchanged while solid — 80/80
+PASS P2-1 /home-terrain/@390 logo not darkened on the black bar — none
+PASS P3-2 /woven-stride/@390 bar height — 80
+PASS /woven-stride/@390 bar hides on scroll down — {"hidden":true,"solid":false,"h":80,"logo":"brightness(0)"}
+PASS /woven-stride/@390 slow scroll up keeps the bar hidden — {"hidden":true,"solid":false,"h":80,"logo":"brightness(0)"}
+FAIL P2-3 /woven-stride/@390 pause then quick flick up shows the black bar — {"hidden":true,"solid":false,"h":80,"logo":"brightness(0)"}
+PASS /woven-stride/@390 bar height unchanged while solid — 80/80
+FAIL P2-1 /woven-stride/@390 logo not darkened on the black bar — brightness(0)
+PASS P3-2 /cart/@390 bar height — 80
+PASS /cart/@390 bar hides on scroll down — {"hidden":true,"solid":false,"h":80,"logo":"none"}
+PASS /cart/@390 slow scroll up keeps the bar hidden — {"hidden":true,"solid":false,"h":80,"logo":"none"}
+FAIL P2-3 /cart/@390 pause then quick flick up shows the black bar — {"hidden":true,"solid":false,"h":80,"logo":"none"}
+PASS /cart/@390 bar height unchanged while solid — 80/80
+PASS P2-1 /cart/@390 logo not darkened on the black bar — none
+PASS P3-2 /events/fx-norx-run/@390 bar height — 80
+PASS /events/fx-norx-run/@390 bar hides on scroll down — {"hidden":true,"solid":false,"h":80,"logo":"none"}
+PASS /events/fx-norx-run/@390 slow scroll up keeps the bar hidden — {"hidden":true,"solid":false,"h":80,"logo":"none"}
+FAIL P2-3 /events/fx-norx-run/@390 pause then quick flick up shows the black bar — {"hidden":true,"solid":false,"h":80,"logo":"none"}
+PASS /events/fx-norx-run/@390 bar height unchanged while solid — 80/80
+PASS P2-1 /events/fx-norx-run/@390 logo not darkened on the black bar — none
+PASS P3-2 /@1280 bar height — 96
+PASS /@1280 bar hides on scroll down — {"hidden":true,"solid":false,"h":96,"logo":"none"}
+PASS /@1280 slow scroll up keeps the bar hidden — {"hidden":true,"solid":false,"h":96,"logo":"none"}
+FAIL P2-3 /@1280 pause then quick flick up shows the black bar — {"hidden":true,"solid":false,"h":96,"logo":"none"}
+PASS /@1280 bar height unchanged while solid — 96/96
+PASS P2-1 /@1280 logo not darkened on the black bar — none
+PASS P3-2 /events/@1280 bar height — 96
+PASS /events/@1280 bar hides on scroll down — {"hidden":true,"solid":false,"h":96,"logo":"none"}
+PASS /events/@1280 slow scroll up keeps the bar hidden — {"hidden":true,"solid":false,"h":96,"logo":"none"}
+FAIL P2-3 /events/@1280 pause then quick flick up shows the black bar — {"hidden":true,"solid":false,"h":96,"logo":"none"}
+PASS /events/@1280 bar height unchanged while solid — 96/96
+PASS P2-1 /events/@1280 logo not darkened on the black bar — none
+PASS P3-2 /community/@1280 bar height — 96
+PASS /community/@1280 bar hides on scroll down — {"hidden":true,"solid":false,"h":96,"logo":"none"}
+PASS /community/@1280 slow scroll up keeps the bar hidden — {"hidden":true,"solid":false,"h":96,"logo":"none"}
+FAIL P2-3 /community/@1280 pause then quick flick up shows the black bar — {"hidden":true,"solid":false,"h":96,"logo":"none"}
+PASS /community/@1280 bar height unchanged while solid — 96/96
+PASS P2-1 /community/@1280 logo not darkened on the black bar — none
+FAIL P3-2 /story/@1280 bar height — 104
+PASS /story/@1280 bar hides on scroll down — {"hidden":true,"solid":false,"h":104,"logo":"none"}
+PASS /story/@1280 slow scroll up keeps the bar hidden — {"hidden":true,"solid":false,"h":104,"logo":"none"}
+FAIL P2-3 /story/@1280 pause then quick flick up shows the black bar — {"hidden":true,"solid":false,"h":104,"logo":"none"}
+PASS /story/@1280 bar height unchanged while solid — 104/104
+PASS P2-1 /story/@1280 logo not darkened on the black bar — none
+PASS P3-2 /help/@1280 bar height — 96
+PASS /help/@1280 bar hides on scroll down — {"hidden":true,"solid":false,"h":96,"logo":"brightness(0)"}
+PASS /help/@1280 slow scroll up keeps the bar hidden — {"hidden":true,"solid":false,"h":96,"logo":"brightness(0)"}
+FAIL P2-3 /help/@1280 pause then quick flick up shows the black bar — {"hidden":true,"solid":false,"h":96,"logo":"brightness(0)"}
+PASS /help/@1280 bar height unchanged while solid — 96/96
+FAIL P2-1 /help/@1280 logo not darkened on the black bar — brightness(0)
+PASS P3-2 /home-terrain/@1280 bar height — 96
+PASS /home-terrain/@1280 bar hides on scroll down — {"hidden":true,"solid":false,"h":96,"logo":"none"}
+PASS /home-terrain/@1280 slow scroll up keeps the bar hidden — {"hidden":true,"solid":false,"h":96,"logo":"none"}
+FAIL P2-3 /home-terrain/@1280 pause then quick flick up shows the black bar — {"hidden":true,"solid":false,"h":96,"logo":"none"}
+PASS /home-terrain/@1280 bar height unchanged while solid — 96/96
+PASS P2-1 /home-terrain/@1280 logo not darkened on the black bar — none
+PASS P3-2 /woven-stride/@1280 bar height — 96
+PASS /woven-stride/@1280 bar hides on scroll down — {"hidden":true,"solid":false,"h":96,"logo":"brightness(0)"}
+PASS /woven-stride/@1280 slow scroll up keeps the bar hidden — {"hidden":true,"solid":false,"h":96,"logo":"brightness(0)"}
+FAIL P2-3 /woven-stride/@1280 pause then quick flick up shows the black bar — {"hidden":true,"solid":false,"h":96,"logo":"brightness(0)"}
+PASS /woven-stride/@1280 bar height unchanged while solid — 96/96
+FAIL P2-1 /woven-stride/@1280 logo not darkened on the black bar — brightness(0)
+PASS P3-2 /cart/@1280 bar height — 96
+PASS /cart/@1280 bar hides on scroll down — {"hidden":true,"solid":false,"h":96,"logo":"none"}
+PASS /cart/@1280 slow scroll up keeps the bar hidden — {"hidden":true,"solid":false,"h":96,"logo":"none"}
+FAIL P2-3 /cart/@1280 pause then quick flick up shows the black bar — {"hidden":true,"solid":false,"h":96,"logo":"none"}
+PASS /cart/@1280 bar height unchanged while solid — 96/96
+PASS P2-1 /cart/@1280 logo not darkened on the black bar — none
+PASS P3-2 /events/fx-norx-run/@1280 bar height — 96
+PASS /events/fx-norx-run/@1280 bar hides on scroll down — {"hidden":true,"solid":false,"h":96,"logo":"none"}
+PASS /events/fx-norx-run/@1280 slow scroll up keeps the bar hidden — {"hidden":true,"solid":false,"h":96,"logo":"none"}
+FAIL P2-3 /events/fx-norx-run/@1280 pause then quick flick up shows the black bar — {"hidden":true,"solid":false,"h":96,"logo":"none"}
+PASS /events/fx-norx-run/@1280 bar height unchanged while solid — 96/96
+PASS P2-1 /events/fx-norx-run/@1280 logo not darkened on the black bar — none
+FAIL P2-2 /@320 tap open, tap close, scroll down hides the bar — {"opened":true,"hidden":false,"solid":true,"h":80,"logo":"none"}
+PASS P2-2 /help/@320 tap open, tap close, scroll down hides the bar — {"opened":true,"hidden":true,"solid":false,"h":80,"logo":"brightness(0)"}
+FAIL P2-2 /story/@320 tap open, tap close, scroll down hides the bar — {"opened":true,"hidden":false,"solid":true,"h":88,"logo":"none"}
+FAIL P2-2 /events/@320 tap open, tap close, scroll down hides the bar — {"opened":true,"hidden":false,"solid":true,"h":80,"logo":"none"}
+FAIL P2-2 /@390 tap open, tap close, scroll down hides the bar — {"opened":true,"hidden":false,"solid":true,"h":80,"logo":"none"}
+PASS P2-2 /help/@390 tap open, tap close, scroll down hides the bar — {"opened":true,"hidden":true,"solid":false,"h":80,"logo":"brightness(0)"}
+FAIL P2-2 /story/@390 tap open, tap close, scroll down hides the bar — {"opened":true,"hidden":false,"solid":true,"h":88,"logo":"none"}
+FAIL P2-2 /events/@390 tap open, tap close, scroll down hides the bar — {"opened":true,"hidden":false,"solid":true,"h":80,"logo":"none"}
+PASS P2-4 /@320 keyboard menu — {"opened":true,"inside":true,"closed":true,"back":true}
+PASS P2-4 /events/@320 keyboard menu — {"opened":true,"inside":true,"closed":true,"back":true}
+PASS P2-4 /community/@320 keyboard menu — {"opened":true,"inside":true,"closed":true,"back":true}
+PASS P2-4 /story/@320 keyboard menu — {"opened":true,"inside":true,"closed":true,"back":true}
+FAIL P2-4 /help/@320 keyboard menu — {"opened":true,"inside":false,"closed":false,"back":false}
+PASS P2-4 /home-terrain/@320 keyboard menu — {"opened":true,"inside":true,"closed":true,"back":true}
+PASS P2-4 /woven-stride/@320 keyboard menu — {"opened":true,"inside":true,"closed":true,"back":true}
+PASS P2-4 /cart/@320 keyboard menu — {"opened":true,"inside":true,"closed":true,"back":true}
+PASS P2-4 /events/fx-norx-run/@320 keyboard menu — {"opened":true,"inside":true,"closed":true,"back":true}
+PASS P2-4 /@390 keyboard menu — {"opened":true,"inside":true,"closed":true,"back":true}
+PASS P2-4 /events/@390 keyboard menu — {"opened":true,"inside":true,"closed":true,"back":true}
+PASS P2-4 /community/@390 keyboard menu — {"opened":true,"inside":true,"closed":true,"back":true}
+PASS P2-4 /story/@390 keyboard menu — {"opened":true,"inside":true,"closed":true,"back":true}
+FAIL P2-4 /help/@390 keyboard menu — {"opened":true,"inside":false,"closed":false,"back":false}
+PASS P2-4 /home-terrain/@390 keyboard menu — {"opened":true,"inside":true,"closed":true,"back":true}
+PASS P2-4 /woven-stride/@390 keyboard menu — {"opened":true,"inside":true,"closed":true,"back":true}
+PASS P2-4 /cart/@390 keyboard menu — {"opened":true,"inside":true,"closed":true,"back":true}
+PASS P2-4 /events/fx-norx-run/@390 keyboard menu — {"opened":true,"inside":true,"closed":true,"back":true}
+PASS P3-1 /story/@320 closing buttons one size — [[280,48],[280,48]]
+PASS P3-1 /story/@390 closing buttons one size — [[170,48],[170,48]]
+FAIL P3-1 /story/@1280 closing buttons one size — [[260,48],[262,50]]
+146 PASS / 45 FAIL
