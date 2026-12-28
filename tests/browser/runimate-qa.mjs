@@ -68,16 +68,22 @@ for (const w of [320, 390]) for (const path of PAGES) {
   await p.ctx.close();
 }
 
-// round 2 P2-02: the keyboard focus ring inside the open menu stands out from the menu (contrast at least 3:1)
+// round 2 P2-02 and round 3: every focus stop inside the open menu (Tab all the way round, both ways) shows a ring of at least 3:1 against the menu
 const lum = (c) => { const m = c.match(/[\d.]+/g).slice(0, 3).map(Number).map((v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }); return 0.2126 * m[0] + 0.7152 * m[1] + 0.0722 * m[2]; };
+const ring = (p) => p.evaluate(() => { const a = document.activeElement, c = getComputedStyle(a); let n = a, bg = "rgba(0, 0, 0, 0)";
+  while (n && n !== document.documentElement) { const b = getComputedStyle(n).backgroundColor; if (!/rgba\(0, 0, 0, 0\)|transparent/.test(b)) { bg = b; break; } n = n.parentElement; }
+  return { inMenu: document.getElementById("norx-menu").contains(a), text: (a.textContent.trim() || a.getAttribute("aria-label") || a.tagName).slice(0, 20), style: c.outlineStyle, width: parseFloat(c.outlineWidth), color: c.outlineColor, bg }; });
 for (const w of [320, 390]) for (const path of PAGES) {
   const tag = `${path}@${w}`; const p = await open(w, path);
-  await p.focus("header.hdr .mbtn"); await p.keyboard.press("Enter"); await p.waitForTimeout(300); await p.keyboard.press("Tab"); await p.waitForTimeout(150);
-  const f = await p.evaluate(() => { const a = document.activeElement, c = getComputedStyle(a); let n = a, bg = "rgba(0, 0, 0, 0)";
-    while (n && n !== document.documentElement) { const b = getComputedStyle(n).backgroundColor; if (!/rgba\(0, 0, 0, 0\)|transparent/.test(b)) { bg = b; break; } n = n.parentElement; }
-    return { inMenu: document.getElementById("norx-menu").contains(a), text: a.textContent.trim().slice(0, 20), style: c.outlineStyle, width: parseFloat(c.outlineWidth), color: c.outlineColor, bg }; });
-  const L1 = lum(f.color), L2 = lum(f.bg), ratio = (Math.max(L1, L2) + 0.05) / (Math.min(L1, L2) + 0.05);
-  R(f.inMenu && f.style !== "none" && f.width >= 2 && ratio >= 3, `R2-P2-02 ${tag} menu focus ring visible`, JSON.stringify({ ...f, ratio: ratio.toFixed(2) }));
+  await p.focus("header.hdr .mbtn"); await p.keyboard.press("Enter"); await p.waitForTimeout(300);
+  const stops = await p.evaluate(() => [...document.getElementById("norx-menu").querySelectorAll("a[href],button:not([disabled])")].filter((n) => n.getClientRects().length).length);
+  const bad = []; let seen = 0;
+  for (const key of ["Tab", "Shift+Tab"]) for (let i = 0; i < stops + 1; i++) {
+    await p.keyboard.press(key); await p.waitForTimeout(40); const f = await ring(p); seen++;
+    const L1 = lum(f.color), L2 = lum(f.bg), ratio = (Math.max(L1, L2) + 0.05) / (Math.min(L1, L2) + 0.05);
+    if (!(f.inMenu && f.style !== "none" && f.width >= 2 && ratio >= 3)) bad.push({ ...f, ratio: ratio.toFixed(2) });
+  }
+  R(bad.length === 0 && stops > 0, `R3-P2-02 ${tag} menu focus ring visible on all ${stops} stops`, bad.length ? JSON.stringify(bad.slice(0, 3)) : `${seen} checks`);
   await p.ctx.close();
 }
 

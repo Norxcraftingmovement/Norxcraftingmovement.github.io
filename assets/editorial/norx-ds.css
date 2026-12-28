@@ -424,5 +424,5 @@ html body .hdr.hfx.hfx-solid .logo img{filter:none!important}
 html body .hdr .logo img{display:block}
 /* end of the story page: both buttons carry a 1px edge, so the pair is one size */
 html body #close-h+div>a{border:1px solid transparent;box-sizing:border-box}
-/* Codex QA round 2, P2-02: inside the open menu the keyboard focus ring takes the link's own colour, so it always shows against the menu */
-html body #norx-menu :is(a,button):focus-visible{outline:2px solid currentColor!important;outline-offset:3px}
+/* Codex QA round 2 P2-02 and round 3: the menu is always the black panel, so its keyboard focus ring is always paper, whatever the link's own colour (the Story logo link is black) */
+html body #norx-menu :is(a,button):focus-visible{outline:2px solid #EEEAE1!important;outline-offset:3px}
