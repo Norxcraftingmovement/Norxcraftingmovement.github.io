@@ -1,0 +1,227 @@
+{
+ "over": 0,
+ "words": null,
+ "curves": [],
+ "icons": [
+  [
+   "ตะกร้า\n(\n2\n)",
+   44,
+   44,
+   "rgb(238, 234, 225)",
+   true
+  ],
+  [
+   "เมนู",
+   44,
+   44,
+   "rgb(238, 234, 225)",
+   true
+  ]
+ ],
+ "logo": "none",
+ "story": [],
+ "folio": [],
+ "arrows": [],
+ "status": 200,
+ "noindex": false,
+ "ax": "- banner:\n  - link \"NORX หน้าแรก\":\n    - /url: /\n    - img \"NORX Crafting Movement\"\n  - link \"ตะกร้า ( 2 )\":\n    - /url: /cart/\n  - button \"เมนู\"",
+ "enter": [
+  "ปิด",
+  true,
+  true,
+  "rgb(238, 234, 225) solid 2px",
+  true
+ ],
+ "menu": [
+  [
+   "SHOP",
+   true,
+   "rgb(238, 234, 225)",
+   "2px",
+   "solid",
+   "rgb(22, 21, 18)",
+   true
+  ],
+  [
+   "Home Terrain",
+   true,
+   "rgb(207, 201, 188)",
+   "2px",
+   "solid",
+   "rgb(22, 21, 18)",
+   true
+  ],
+  [
+   "Woven Stride",
+   true,
+   "rgb(207, 201, 188)",
+   "2px",
+   "solid",
+   "rgb(22, 21, 18)",
+   true
+  ],
+  [
+   "วิธีสั่งซื้อ",
+   true,
+   "rgb(207, 201, 188)",
+   "2px",
+   "solid",
+   "rgb(22, 21, 18)",
+   true
+  ],
+  [
+   "EVENTS",
+   true,
+   "rgb(238, 234, 225)",
+   "2px",
+   "solid",
+   "rgb(22, 21, 18)",
+   true
+  ],
+  [
+   "Upcoming Runs",
+   true,
+   "rgb(207, 201, 188)",
+   "2px",
+   "solid",
+   "rgb(22, 21, 18)",
+   true
+  ],
+  [
+   "Run Clubs",
+   true,
+   "rgb(207, 201, 188)",
+   "2px",
+   "solid",
+   "rgb(22, 21, 18)",
+   true
+  ],
+  [
+   "Past Runs",
+   true,
+   "rgb(207, 201, 188)",
+   "2px",
+   "solid",
+   "rgb(22, 21, 18)",
+   true
+  ],
+  [
+   "COMMUNITY",
+   true,
+   "rgb(238, 234, 225)",
+   "2px",
+   "solid",
+   "rgb(22, 21, 18)",
+   true
+  ],
+  [
+   "Our Runs",
+   true,
+   "rgb(207, 201, 188)",
+   "2px",
+   "solid",
+   "rgb(22, 21, 18)",
+   true
+  ],
+  [
+   "On the Trail",
+   true,
+   "rgb(207, 201, 188)",
+   "2px",
+   "solid",
+   "rgb(22, 21, 18)",
+   true
+  ],
+  [
+   "Behind the Run",
+   true,
+   "rgb(207, 201, 188)",
+   "2px",
+   "solid",
+   "rgb(22, 21, 18)",
+   true
+  ],
+  [
+   "ABOUT",
+   true,
+   "rgb(238, 234, 225)",
+   "2px",
+   "solid",
+   "rgb(22, 21, 18)",
+   true
+  ],
+  [
+   "Our Story",
+   true,
+   "rgb(207, 201, 188)",
+   "2px",
+   "solid",
+   "rgb(22, 21, 18)",
+   true
+  ],
+  [
+   "ตะกร้า (\n2\n)",
+   true,
+   "rgb(238, 234, 225)",
+   "2px",
+   "solid",
+   "rgb(22, 21, 18)",
+   true
+  ],
+  [
+   "ทักแชทเพจ NORX",
+   true,
+   "rgb(238, 234, 225)",
+   "2px",
+   "solid",
+   "rgb(22, 21, 18)",
+   true
+  ],
+  [
+   "",
+   true,
+   "rgb(238, 234, 225)",
+   "2px",
+   "solid",
+   "rgb(22, 21, 18)",
+   true
+  ],
+  [
+   "ปิด",
+   true,
+   "rgb(238, 234, 225)",
+   "2px",
+   "solid",
+   "rgb(22, 21, 18)",
+   true
+  ]
+ ],
+ "wrap": [
+  "ทักแชทเพจ NORX",
+  true,
+  true,
+  "rgb(238, 234, 225) solid 2px",
+  true
+ ],
+ "esc": [
+  "เมนู",
+  true,
+  true,
+  "rgb(224, 138, 98) solid 3px",
+  false
+ ],
+ "closed": true,
+ "requests": [
+  "GET http://localhost:8790/shop.js?v=8",
+  "GET http://localhost:8790/assets/editorial/v9-header.js",
+  "GET http://localhost:8790/assets/editorial/v9-menu.js",
+  "GET http://localhost:8790/assets/editorial/norx-overlay.js",
+  "GET http://localhost:8790/api/orders",
+  "GET http://localhost:8790/assets/track.js?v=1"
+ ],
+ "track": [
+  1,
+  1
+ ],
+ "errors": []
+}

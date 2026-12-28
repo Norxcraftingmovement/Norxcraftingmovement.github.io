@@ -1,0 +1,36 @@
+390_help_ 0 0 2 false [] [ 'ทักแชทเพจ NORX', true, true, 'rgb(238, 234, 225) solid 2px', true ] 
+390_story_ 0 0 2 false [
+  [ 170, 48, '1px solid rgba(0, 0, 0, 0)' ],
+  [ 170, 48, '1px solid rgb(22, 21, 18)' ]
+] [ 'ทักแชทเพจ NORX', true, true, 'rgb(238, 234, 225) solid 2px', true ] 
+390_woven-stride_ 0 0 2 false [] [ 'ทักแชทเพจ NORX', true, true, 'rgb(238, 234, 225) solid 2px', true ] 
+390_ 0 0 2 false [] [ 'ทักแชทเพจ NORX', true, true, 'rgb(238, 234, 225) solid 2px', true ] 
+390_events_fx-norx-run_ 0 0 2 false [] [ 'ทักแชทเพจ NORX', true, true, 'rgb(238, 234, 225) solid 2px', true ] []
+390_events_ 0 0 2 false [] [ 'ทักแชทเพจ NORX', true, true, 'rgb(238, 234, 225) solid 2px', true ] 
+390_community_ 0 0 2 false [] [ 'ทักแชทเพจ NORX', true, true, 'rgb(238, 234, 225) solid 2px', true ] 
+390_cart_ 0 0 2 false [] [ 'ทักแชทเพจ NORX', true, true, 'rgb(238, 234, 225) solid 2px', true ] 
+390_home-terrain_ 0 0 2 false [] [ 'ทักแชทเพจ NORX', true, true, 'rgb(238, 234, 225) solid 2px', true ] 
+1280_help_ 0 0 1 false [] [ true, true, true, true, true ] 
+1280_story_ 0 0 1 false [
+  [ 220, 48, '1px solid rgba(0, 0, 0, 0)' ],
+  [ 220, 48, '1px solid rgb(22, 21, 18)' ]
+] [ true, true, true, true, true ] 
+1280_woven-stride_ 0 0 1 false [] [ true, true, true, true, true ] 
+1280_ 0 0 1 false [] [ true, true, true, true, true ] 
+1280_events_fx-norx-run_ 0 0 1 false [] [ true, true, true, true, true ] []
+1280_events_ 0 0 1 false [] [ true, true, true, true, true ] 
+1280_community_ 0 0 1 false [] [ true, true, true, true, true ] 
+1280_cart_ 0 0 1 false [] [ true, true, true, true, true ] 
+1280_home-terrain_ 0 0 1 false [] [ true, true, true, true, true ] 
+320_help_ 0 0 2 false [] [ 'ทักแชทเพจ NORX', true, true, 'rgb(238, 234, 225) solid 2px', true ] 
+320_story_ 0 0 2 false [
+  [ 280, 48, '1px solid rgba(0, 0, 0, 0)' ],
+  [ 280, 48, '1px solid rgb(22, 21, 18)' ]
+] [ 'ทักแชทเพจ NORX', true, true, 'rgb(238, 234, 225) solid 2px', true ] 
+320_woven-stride_ 0 0 2 false [] [ 'ทักแชทเพจ NORX', true, true, 'rgb(238, 234, 225) solid 2px', true ] 
+320_ 0 0 2 false [] [ 'ทักแชทเพจ NORX', true, true, 'rgb(238, 234, 225) solid 2px', true ] 
+320_events_fx-norx-run_ 0 0 2 false [] [ 'ทักแชทเพจ NORX', true, true, 'rgb(238, 234, 225) solid 2px', true ] []
+320_events_ 0 0 2 false [] [ 'ทักแชทเพจ NORX', true, true, 'rgb(238, 234, 225) solid 2px', true ] 
+320_community_ 0 0 2 false [] [ 'ทักแชทเพจ NORX', true, true, 'rgb(238, 234, 225) solid 2px', true ] 
+320_cart_ 0 0 2 false [] [ 'ทักแชทเพจ NORX', true, true, 'rgb(238, 234, 225) solid 2px', true ] 
+320_home-terrain_ 0 0 2 false [] [ 'ทักแชทเพจ NORX', true, true, 'rgb(238, 234, 225) solid 2px', true ] 

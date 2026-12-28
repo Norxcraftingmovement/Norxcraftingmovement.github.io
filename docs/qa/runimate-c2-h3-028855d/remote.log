@@ -1,0 +1,12 @@
+/story/ ['HTTP/1.1 200 OK', 'HTTP/2 200 ', 'x-robots-tag: noindex'] False True
+/events/ ['HTTP/1.1 200 OK', 'HTTP/2 200 ', 'x-robots-tag: noindex'] False False
+/ ['HTTP/1.1 200 OK', 'HTTP/2 200 ', 'x-robots-tag: noindex'] False False
+/community/ ['HTTP/1.1 200 OK', 'HTTP/2 200 ', 'x-robots-tag: noindex'] False True
+/woven-stride/ ['HTTP/1.1 200 OK', 'HTTP/2 200 ', 'x-robots-tag: noindex'] False True
+/cart/ ['HTTP/1.1 200 OK', 'HTTP/2 200 ', 'x-robots-tag: noindex'] False True
+/home-terrain/ ['HTTP/1.1 200 OK', 'HTTP/2 200 ', 'x-robots-tag: noindex'] False True
+/help/ ['HTTP/1.1 200 OK', 'HTTP/2 200 ', 'x-robots-tag: noindex'] False True
+/assets/editorial/v9-menu.js ['HTTP/1.1 200 OK', 'HTTP/2 200 ', 'x-robots-tag: noindex'] False True
+/assets/editorial/v9-header.css ['HTTP/1.1 200 OK', 'HTTP/2 200 ', 'x-robots-tag: noindex'] False True
+/assets/editorial/v9-header.js ['HTTP/1.1 200 OK', 'HTTP/2 200 ', 'x-robots-tag: noindex'] False True
+/assets/editorial/norx-ds.css ['HTTP/1.1 200 OK', 'HTTP/2 200 ', 'x-robots-tag: noindex'] False True
