@@ -1,0 +1,10 @@
+import {chromium} from 'playwright-core'
+let b=await chromium.launch({executablePath:'/usr/bin/chromium'})
+let p=await b.newPage({viewport:{width:390,height:800},isMobile:true,hasTouch:true})
+await p.goto('http://localhost:8788/')
+let log=async tag=>console.log(tag,await p.evaluate(()=>[scrollY,document.activeElement.className,document.activeElement.matches(':focus-visible'),document.querySelector('.hdr').className,document.querySelector('.hdr').getBoundingClientRect().top]))
+await p.tap('.mbtn');await p.tap('.mclose');await log('close')
+await p.mouse.wheel(0,600);await p.waitForTimeout(520);await log('scroll')
+await p.screenshot({path:'close.png'})
+await p.reload();await p.waitForTimeout(500);await p.mouse.wheel(0,700);await p.waitForTimeout(520);await log('control')
+await b.close()

@@ -1,0 +1,3 @@
+close [ 0, 'hb mbtn', false, 'hdr hfx', 0 ]
+scroll [ 600, 'hb mbtn', false, 'hdr hfx hfx-solid', 0 ]
+control [ 1300, '', false, 'hdr hfx hfx-solid hfx-hide', -80 ]

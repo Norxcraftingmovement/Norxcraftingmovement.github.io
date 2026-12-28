@@ -1,0 +1,100 @@
+{
+ "title": "NORX — Home Terrain (Drop 03) · Preorder",
+ "over": 0,
+ "words": null,
+ "round": [
+  "SPAN.ds-n",
+  "BUTTON.qty-btn",
+  "A."
+ ],
+ "header": [
+  [
+   "ตะกร้า\n(\n2\n)",
+   44,
+   44,
+   "rgb(238, 234, 225)",
+   "0px"
+  ],
+  [
+   "เมนู",
+   44,
+   44,
+   "rgb(238, 234, 225)",
+   "0px"
+  ]
+ ],
+ "label": [],
+ "folio": [],
+ "anton": [
+  "unloaded"
+ ],
+ "sizes": {
+  ".rail>[role=listitem]": [],
+  "#runs .rail button": [],
+  ".hero-actions>a": [
+   [
+    174,
+    48,
+    646
+   ],
+   [
+    174,
+    48,
+    646
+   ]
+  ],
+  "#close-h+div>a": [],
+  ".run-link": [],
+  ".cc-cta": [],
+  ".cd-unit": [
+   [
+    25,
+    26,
+    823
+   ],
+   [
+    38,
+    26,
+    823
+   ],
+   [
+    40,
+    26,
+    823
+   ],
+   [
+    47,
+    26,
+    823
+   ]
+  ]
+ },
+ "ax": "- banner:\n  - link \"NORX หน้าแรก\":\n    - /url: /\n    - img \"NORX Crafting Movement\"\n  - link \"ตะกร้า ( 2 )\":\n    - /url: /cart/\n  - button \"เมนู\"",
+ "scroll": [
+  [
+   0,
+   80,
+   "hdr bar clear hfx"
+  ],
+  [
+   730,
+   80,
+   "hdr bar clear hfx hfx-hide"
+  ],
+  [
+   650,
+   80,
+   "hdr bar clear hfx hfx-hide"
+  ],
+  [
+   550,
+   80,
+   "hdr bar clear hfx hfx-hide"
+  ],
+  [
+   0,
+   80,
+   "hdr bar clear hfx"
+  ]
+ ]
+}

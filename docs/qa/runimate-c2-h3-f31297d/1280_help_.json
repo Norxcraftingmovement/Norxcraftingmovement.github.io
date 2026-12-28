@@ -1,0 +1,62 @@
+{
+ "title": "วิธีสั่งซื้อและเงื่อนไข — NORX : Crafting Movement",
+ "over": 0,
+ "words": [
+  "จัดส่งคิดค่าส",
+  "เดอร์และจัดส่งเท่านั้"
+ ],
+ "round": [
+  "A."
+ ],
+ "header": [
+  [
+   "ตะกร้า\n(\n2\n)",
+   44,
+   44,
+   "rgb(22, 21, 18)",
+   "0px"
+  ]
+ ],
+ "label": [],
+ "folio": [],
+ "anton": [
+  "unloaded"
+ ],
+ "sizes": {
+  ".rail>[role=listitem]": [],
+  "#runs .rail button": [],
+  ".hero-actions>a": [],
+  "#close-h+div>a": [],
+  ".run-link": [],
+  ".cc-cta": [],
+  ".cd-unit": []
+ },
+ "ax": "- banner:\n  - link \"NORX หน้าแรก\":\n    - /url: /\n    - img \"NORX Crafting Movement\"\n  - navigation \"เมนูหลัก\":\n    - link \"Shop\":\n      - /url: /#shop\n    - link \"Events\":\n      - /url: /events/\n    - link \"Community\":\n      - /url: /community/\n    - link \"About\":\n      - /url: /story/\n  - link \"ตะกร้า ( 2 )\":\n    - /url: ../cart/",
+ "scroll": [
+  [
+   0,
+   96,
+   "hdr bar ink hfx"
+  ],
+  [
+   730,
+   96,
+   "hdr bar ink hfx hfx-hide"
+  ],
+  [
+   650,
+   96,
+   "hdr bar ink hfx hfx-hide"
+  ],
+  [
+   550,
+   96,
+   "hdr bar ink hfx hfx-hide"
+  ],
+  [
+   0,
+   96,
+   "hdr bar ink hfx"
+  ]
+ ]
+}

@@ -1,0 +1,66 @@
+- banner:
+  - link "NORX หน้าแรก":
+    - /url: /
+    - img "NORX Crafting Movement"
+  - link "ตะกร้า":
+    - /url: ../cart/
+  - link "เมนู":
+    - /url: "#norx-menu"
+390 down 900|hdr bar ink hfx hfx-hide|-80|80|0|rgb(22, 21, 18)|v9-skin|rgb(22, 21, 18) none 3px|false
+390 60 840|hdr bar ink hfx hfx-solid|0|80|1|rgb(238, 234, 225)|v9-skin|rgb(22, 21, 18) none 3px|false
+390 slow 1068|hdr bar ink hfx hfx-solid hfx-hide|-80|80|1|rgb(238, 234, 225)|v9-skin|rgb(22, 21, 18) none 3px|false
+390 afterPause 888|hdr bar ink hfx hfx-solid hfx-hide|-80|80|1|rgb(238, 234, 225)|v9-skin|rgb(22, 21, 18) none 3px|false
+390 fast 1008|hdr bar ink hfx hfx-solid hfx-snap|0|80|1|rgb(238, 234, 225)|v9-skin|rgb(22, 21, 18) none 3px|false
+390 menu 1008|hdr bar ink hfx hfx-solid|0|80|1|rgb(238, 234, 225)|v9-skin|rgb(22, 21, 18) none 3px|false
+390 wrap 1008|hdr bar ink hfx hfx-solid|0|80|1|rgb(238, 234, 225)|hb mbtn|rgb(238, 234, 225) solid 2px|true
+390 esc 1008|hdr bar ink hfx hfx-solid|0|80|1|rgb(238, 234, 225)|hb mbtn|rgb(238, 234, 225) solid 2px|true
+390 afterCloseDown 1008|hdr bar ink hfx hfx-solid|0|80|1|rgb(238, 234, 225)|hb mbtn|rgb(238, 234, 225) solid 2px|true
+390 tab0 41|hdr bar ink hfx hfx-solid|0|80|1|rgb(238, 234, 225)|skip|rgb(22, 21, 18) solid 2px|true
+390 tab1 0|hdr bar ink hfx|0|80|0.00029|rgb(22, 21, 18)|logo|rgb(22, 21, 18) solid 2px|true
+390 tab2 0|hdr bar ink hfx|0|80|0|rgb(22, 21, 18)|hb is-empty|rgb(22, 21, 18) solid 2px|true
+390 tab3 0|hdr bar ink hfx|0|80|0|rgb(22, 21, 18)|hb mbtn|rgb(22, 21, 18) solid 2px|true
+- banner:
+  - link "NORX หน้าแรก":
+    - /url: /
+    - img "NORX Crafting Movement"
+  - link "ตะกร้า":
+    - /url: ../cart/
+  - link "เมนู":
+    - /url: "#norx-menu"
+320 down 900|hdr bar ink hfx hfx-hide|-80|80|0|rgb(22, 21, 18)|v9-skin|rgb(22, 21, 18) none 3px|false
+320 60 840|hdr bar ink hfx hfx-solid|0|80|1|rgb(238, 234, 225)|v9-skin|rgb(22, 21, 18) none 3px|false
+320 slow 1068|hdr bar ink hfx hfx-solid hfx-hide|-80|80|1|rgb(238, 234, 225)|v9-skin|rgb(22, 21, 18) none 3px|false
+320 afterPause 888|hdr bar ink hfx hfx-solid hfx-hide|-80|80|1|rgb(238, 234, 225)|v9-skin|rgb(22, 21, 18) none 3px|false
+320 fast 1008|hdr bar ink hfx hfx-solid hfx-snap|0|80|1|rgb(238, 234, 225)|v9-skin|rgb(22, 21, 18) none 3px|false
+320 menu 1008|hdr bar ink hfx hfx-solid|0|80|1|rgb(238, 234, 225)|v9-skin|rgb(22, 21, 18) none 3px|false
+320 wrap 1008|hdr bar ink hfx hfx-solid|0|80|1|rgb(238, 234, 225)|hb mbtn|rgb(238, 234, 225) solid 2px|true
+320 esc 1008|hdr bar ink hfx hfx-solid|0|80|1|rgb(238, 234, 225)|hb mbtn|rgb(238, 234, 225) solid 2px|true
+320 afterCloseDown 1008|hdr bar ink hfx hfx-solid|0|80|1|rgb(238, 234, 225)|hb mbtn|rgb(238, 234, 225) solid 2px|true
+320 tab0 32|hdr bar ink hfx hfx-solid|0|80|1|rgb(238, 234, 225)|skip|rgb(22, 21, 18) solid 2px|true
+320 tab1 0|hdr bar ink hfx|0|80|0|rgb(22, 21, 18)|logo|rgb(22, 21, 18) solid 2px|true
+320 tab2 0|hdr bar ink hfx|0|80|0|rgb(22, 21, 18)|hb is-empty|rgb(22, 21, 18) solid 2px|true
+320 tab3 0|hdr bar ink hfx|0|80|0|rgb(22, 21, 18)|hb mbtn|rgb(22, 21, 18) solid 2px|true
+- banner:
+  - link "NORX หน้าแรก":
+    - /url: /
+    - img "NORX Crafting Movement"
+  - navigation "เมนูหลัก":
+    - link "Shop":
+      - /url: /#shop
+    - link "Events":
+      - /url: /events/
+    - link "Community":
+      - /url: /community/
+    - link "About":
+      - /url: /story/
+  - link "ตะกร้า":
+    - /url: ../cart/
+1280 down 900|hdr bar ink hfx hfx-hide|-96|96|0|rgb(22, 21, 18)|v9-skin|rgb(22, 21, 18) none 3px|false
+1280 60 840|hdr bar ink hfx hfx-solid|0|96|1|rgb(238, 234, 225)|v9-skin|rgb(22, 21, 18) none 3px|false
+1280 slow 1021|hdr bar ink hfx hfx-solid hfx-hide|-96|96|1|rgb(238, 234, 225)|v9-skin|rgb(22, 21, 18) none 3px|false
+1280 afterPause 841|hdr bar ink hfx hfx-solid hfx-hide|-96|96|1|rgb(238, 234, 225)|v9-skin|rgb(22, 21, 18) none 3px|false
+1280 fast 913|hdr bar ink hfx hfx-solid hfx-snap|0|96|1|rgb(238, 234, 225)|v9-skin|rgb(22, 21, 18) none 3px|false
+1280 tab0 67|hdr bar ink hfx hfx-solid hfx-snap|-0.3391989767551422|96|1|rgb(238, 234, 225)|skip|rgb(22, 21, 18) solid 2px|true
+1280 tab1 0|hdr bar ink hfx|0|96|0|rgb(22, 21, 18)|logo|rgb(22, 21, 18) solid 2px|true
+1280 tab2 0|hdr bar ink hfx|0|96|0|rgb(22, 21, 18)||rgb(22, 21, 18) solid 2px|true
+1280 tab3 0|hdr bar ink hfx|0|96|0|rgb(22, 21, 18)||rgb(22, 21, 18) solid 2px|true

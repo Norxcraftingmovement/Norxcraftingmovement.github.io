@@ -1,0 +1,170 @@
+{
+ "title": "NORX : Crafting Movement — Rooted in Chiang Rai",
+ "over": 0,
+ "words": [
+  "ินค้าและจัดส่ง",
+  " หรือให้จัดส่ง คิดค่า"
+ ],
+ "round": [
+  "A."
+ ],
+ "header": [
+  [
+   "ตะกร้า\n(\n2\n)",
+   44,
+   44,
+   "rgb(238, 234, 225)",
+   "0px"
+  ],
+  [
+   "เมนู",
+   44,
+   44,
+   "rgb(238, 234, 225)",
+   "0px"
+  ]
+ ],
+ "label": [
+  [
+   "rgb(227, 222, 211)",
+   "0px"
+  ],
+  [
+   "rgb(227, 222, 211)",
+   "0px"
+  ],
+  [
+   "rgb(227, 222, 211)",
+   "0px"
+  ],
+  [
+   "rgb(227, 222, 211)",
+   "0px"
+  ]
+ ],
+ "folio": [
+  "ROOTED IN CHIANG RAI\nNORX · 2026",
+  "(01)  LOCAL RUN CLUBS\nNORX · 2026",
+  "(02)  PREORDER\nNORX · 2026",
+  "(03)  FIELD NOTES\nNORX · 2026"
+ ],
+ "anton": [
+  "loaded"
+ ],
+ "sizes": {
+  ".rail>[role=listitem]": [
+   [
+    213,
+    429,
+    390
+   ],
+   [
+    213,
+    429,
+    390
+   ],
+   [
+    213,
+    429,
+    390
+   ],
+   [
+    213,
+    429,
+    390
+   ],
+   [
+    213,
+    429,
+    390
+   ]
+  ],
+  "#runs .rail button": [
+   [
+    213,
+    429,
+    390
+   ],
+   [
+    213,
+    429,
+    390
+   ],
+   [
+    213,
+    429,
+    390
+   ],
+   [
+    213,
+    429,
+    390
+   ],
+   [
+    213,
+    429,
+    390
+   ]
+  ],
+  ".hero-actions>a": [],
+  "#close-h+div>a": [],
+  ".run-link": [],
+  ".cc-cta": [
+   [
+    280,
+    48,
+    1604
+   ]
+  ],
+  ".cd-unit": [
+   [
+    55,
+    32,
+    2577
+   ],
+   [
+    55,
+    32,
+    2577
+   ],
+   [
+    55,
+    32,
+    2577
+   ],
+   [
+    55,
+    32,
+    2577
+   ]
+  ]
+ },
+ "ax": "- banner:\n  - link \"NORX หน้าแรก\":\n    - /url: /\n    - img \"NORX Crafting Movement\"\n  - link \"ตะกร้า ( 2 )\":\n    - /url: /cart/\n  - button \"เมนู\"",
+ "scroll": [
+  [
+   0,
+   80,
+   "hdr hfx"
+  ],
+  [
+   730,
+   80,
+   "hdr hfx hfx-hide"
+  ],
+  [
+   650,
+   80,
+   "hdr hfx hfx-hide"
+  ],
+  [
+   550,
+   80,
+   "hdr hfx hfx-hide"
+  ],
+  [
+   0,
+   80,
+   "hdr hfx"
+  ]
+ ]
+}
