@@ -23,15 +23,17 @@ const ev = (o = {}) => ({ id: "cr-club-a-20270307", title: "วิ่งเช�
   group: "คลับสมมติ A", venue: "สวนสมมติ", district: "เมืองเชียงราย", meetTime: "05:30", startTime: null, distances: [5, 10], price: "ฟรี",
   eventStatus: "scheduled", evidence: [{ url: "https://www.instagram.com/p/EXAMPLE1/", sourceType: "primary", checkedAt: "2027-03-01T00:00:00Z", note: "โพสต์สมมติ" }], ...o });
 const staging = (events, past = []) => JSON.stringify({ mode: "staging-only", publishable: false, events, past, coverage: [], lastReceipt: { batchId: "scout-test-receipt-1" } });
+// Each row of the mixed paste has its own post link and name, so no two rows look like the same run on the same day.
+const own = (o) => ev({ title: "นัดสมมติ " + o.id, evidence: [{ url: "https://www.instagram.com/p/" + o.id + "/", sourceType: "primary", checkedAt: "2027-03-01T00:00:00Z", note: "n" }], ...o });
 const mixed = () => staging([
   ev(),
-  ev({ id: "race-1", type: "trail_race", title: "เทรลสมมติ 30K" }),
-  ev({ id: "nodate-1", date: null, status: "PARTIAL" }),
-  ev({ id: "conflict-1", status: "CONFLICT" }),
-  ev({ id: "cancel-1", eventStatus: "cancelled" }),
-  ev({ id: "secondary-1", evidence: [{ url: "https://news.example/a", sourceType: "secondary", checkedAt: "2027-03-01T00:00:00Z", note: "ข่าว" }] }),
-  ev({ id: "nogroup-1", group: null }),
-  ev({ id: "gear-1", type: "gear_event" }),
+  own({ id: "race-1", type: "trail_race", title: "เทรลสมมติ 30K" }),
+  own({ id: "nodate-1", date: null, status: "PARTIAL" }),
+  own({ id: "conflict-1", status: "CONFLICT" }),
+  own({ id: "cancel-1", eventStatus: "cancelled" }),
+  own({ id: "secondary-1", evidence: [{ url: "https://news.example/a", sourceType: "secondary", checkedAt: "2027-03-01T00:00:00Z", note: "ข่าว" }] }),
+  own({ id: "nogroup-1", group: null }),
+  own({ id: "gear-1", type: "gear_event" }),
 ], [ev({ id: "past-1", date: "2027-02-01" })]);
 
 test("judge: only run-club candidates with a date, a club and a post of their own become ready; nothing is guessed", () => {
@@ -81,7 +83,6 @@ test("a run already in the queue (same day and same post, or same name) waits fo
   assert.equal(c.made.length, 0); assert.equal(s.prepare("SELECT COUNT(*) n FROM events").get().n, 1);
   const p2 = await plan(db, staging([ev({ evidence: [{ url: "https://www.facebook.com/x/posts/2", sourceType: "owner", checkedAt: "2027-03-01T00:00:00Z", note: "n" }], title: "นัดที่ใส่เอง" })]), NOW);
   assert.equal(p2.items[0].decision, "POSSIBLE_DUPLICATE", "same day + same name");
-  assert.equal((await plan(db, staging([ev(), ev()]), NOW)).items[1].decision, "REPEATED_ID");
 });
 
 test("the Scout queue has its own cap and never takes the public form's places", async () => {
@@ -117,4 +118,38 @@ test("API: owner only, same origin only, bad paste gets a Thai message; tool wra
   await cat.adminSetStatus(E.EVENTS_DB, "owner", id, { status: "published" });
   const pub = (await cat.publicList(E.EVENTS_DB))[0];
   assert.equal(pub.content.scout, undefined); assert.equal(pub.registration.open, false);
+});
+
+// ---- Codex QA round 1 (28 Dec 2026) ----
+test("QA P1-01: two IDs in one paste for the same day and the same post or name both wait; nothing is made", async () => {
+  const s = eventsDb(), db = d1(s);
+  const sameLink = staging([ev({ id: "x1", title: "ชื่อแรก" }), ev({ id: "x2", title: "ชื่อที่สอง" })]);
+  const sameName = staging([ev({ id: "y1" }), ev({ id: "y2", evidence: [{ url: "https://www.facebook.com/x/posts/9", sourceType: "owner", checkedAt: "2027-03-01T00:00:00Z", note: "n" }] })]);
+  for (const text of [sameLink, sameName]) {
+    const p = await plan(db, text, NOW);
+    assert.deepEqual(p.items.map((i) => i.decision), ["BATCH_TWIN", "BATCH_TWIN"]);
+    const c = await commit(db, "owner", { text, ids: p.items.map((i) => i.id) }, NOW);
+    assert.equal(c.made.length, 0);
+  }
+  assert.equal(s.prepare("SELECT COUNT(*) n FROM events").get().n, 0);
+  // a different day is not a twin
+  assert.deepEqual((await plan(db, staging([ev({ id: "z1" }), ev({ id: "z2", date: "2027-03-14" })]), NOW)).items.map((i) => i.decision), ["READY", "READY"]);
+});
+
+test("QA P1-02: one ID on several rows waits whatever the order of the rows", async () => {
+  const s = eventsDb(), db = d1(s);
+  for (const rows of [[ev(), ev({ status: "CONFLICT" })], [ev(), ev({ eventStatus: "cancelled" })], [ev({ eventStatus: "cancelled" }), ev()], [ev(), ev()]]) {
+    const text = staging(rows), p = await plan(db, text, NOW);
+    assert.ok(p.items.every((i) => i.decision === "REPEATED_ID"), JSON.stringify(p.items.map((i) => i.decision)));
+    assert.equal((await commit(db, "owner", { text, ids: [ev().id] }, NOW)).made.length, 0);
+  }
+  assert.equal(s.prepare("SELECT COUNT(*) n FROM events").get().n, 0);
+});
+
+test("QA P3-04: the batch ID outside the packet is kept as the receipt", async () => {
+  const s = eventsDb(), db = d1(s);
+  const text = JSON.stringify({ batch_id: "scout-outer-1", packet: { schema: "norx-community-v1", generatedAt: "2027-03-01T00:00:00Z", events: [ev()], coverage: [] } });
+  assert.equal((await plan(db, text, NOW)).receipt, "scout-outer-1");
+  await commit(db, "owner", { text, ids: [ev().id] }, NOW);
+  assert.equal(JSON.parse(s.prepare("SELECT content FROM events").get().content).scout.receipt, "scout-outer-1");
 });

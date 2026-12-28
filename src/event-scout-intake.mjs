@@ -36,7 +36,8 @@ export const REASONS = {
   NO_PRIMARY: "ไม่มีลิงก์ประกาศจากคลับหรือผู้ประกาศเอง",
   NO_GROUP: "ไม่รู้ชื่อคลับ",
   POSSIBLE_DUPLICATE: "อาจซ้ำกับนัดที่มีอยู่แล้ว",
-  REPEATED_ID: "รหัสซ้ำในข้อมูลที่วาง",
+  REPEATED_ID: "รหัสนี้มีหลายแถวในข้อมูลที่วาง ตรวจต้นทางก่อน",
+  BATCH_TWIN: "อาจซ้ำกับอีกนัดในข้อมูลที่วาง (วันเดียวกัน ลิงก์หรือชื่อเดียวกัน)",
   INVALID: "ข้อมูลไม่ครบหรือรูปแบบไม่ถูกต้อง",
 };
 
@@ -54,13 +55,15 @@ export function parsePaste(text) {
   if (text.length > MAX_TEXT) bad("ข้อมูลยาวเกินไป วางทีละรอบ");
   let d; try { d = JSON.parse(text); } catch { bad("อ่านข้อมูลไม่ได้ ต้องเป็น JSON ที่คัดลอกมาทั้งก้อน"); }
   if (d && typeof d === "object" && d.structuredContent && typeof d.structuredContent === "object") d = d.structuredContent;
+  // {batch_id, packet} (what submit_norx_community_batch takes): keep the outer batch ID before reading the packet.
+  const outer = d && typeof d === "object" ? d.batch_id ?? d.batchId : null;
   if (d && typeof d === "object" && d.packet && typeof d.packet === "object") d = d.packet;
   if (!d || typeof d !== "object" || Array.isArray(d) || !Array.isArray(d.events)) bad("ไม่พบรายการนัดในข้อมูลนี้");
   const past = Array.isArray(d.past) ? d.past : [];
   const list = [...d.events, ...past];
   if (list.length > MAX_CANDIDATES) bad("รายการเกิน " + MAX_CANDIDATES + " นัด วางทีละรอบ");
   const r = d.lastReceipt && typeof d.lastReceipt === "object" ? d.lastReceipt : null;
-  const receipt = str(r?.batchId ?? r?.batch_id ?? d.batch_id, 120);
+  const receipt = str(r?.batchId ?? r?.batch_id ?? d.batch_id ?? d.batchId ?? outer, 120);
   return { candidates: list, receipt };
 }
 
@@ -106,16 +109,32 @@ async function existing(db) {
 /** Decide every pasted candidate against what the queue already holds. Writes nothing. */
 export async function plan(db, text, now = Date.now()) {
   const { candidates, receipt } = parsePaste(text);
-  const rows = await existing(db), seen = new Set();
+  const rows = await existing(db);
+  // Codex QA 28 Dec (P1-02): an ID on more than one row may carry different states; the result must not depend on the
+  // order of the rows, so every row of that ID waits for the owner.
+  const idCount = new Map();
+  for (const e of candidates) if (e && typeof e.id === "string") idCount.set(e.id, (idCount.get(e.id) || 0) + 1);
+  // Codex QA 28 Dec (P1-01): two different IDs in one paste for the same day with the same post link or the same name
+  // are not both made into drafts; both wait for the owner, as they would against a draft already in the queue.
+  const keys = (e) => {
+    if (!e || typeof e.date !== "string" || !DAY.test(e.date)) return [];
+    const urls = (Array.isArray(e.evidence) ? e.evidence : []).map((x) => httpsUrl(x?.url)).filter(Boolean);
+    return [...urls.map((u) => "u|" + e.date + "|" + u), ...(norm(e.title) ? ["t|" + e.date + "|" + norm(e.title)] : [])];
+  };
+  const owners = new Map();
+  for (const e of candidates) for (const k of new Set(keys(e))) { if (!owners.has(k)) owners.set(k, new Set()); owners.get(k).add(e?.id); }
+  const twinOf = (e) => { for (const k of keys(e)) for (const id of owners.get(k) || []) if (id !== e.id) return id; return null; };
   const items = candidates.map((e) => {
     const j = judge(e, now);
-    if (j.id) { if (seen.has(j.id)) return { ...j, decision: "REPEATED_ID", content: undefined }; seen.add(j.id); }
+    if (j.id && idCount.get(j.id) > 1) return { ...j, decision: "REPEATED_ID", content: undefined };
     if (j.decision !== "READY") return j;
     const mine = rows.find((r) => r.c?.scout?.candidateId === j.id || r.slug === slugFor(j));
     if (mine) return { ...j, decision: "ALREADY", match: { id: mine.id, slug: mine.slug, status: mine.status }, content: undefined };
     // Same day and same post, or same day and same name: let the owner decide (never merge by a similar name alone).
     const twin = rows.find((r) => r.c?.date === j.date && ((r.c?.sourceUrl && r.c.sourceUrl === j.sourceUrl) || norm(r.c?.title) === norm(j.title)));
     if (twin) return { ...j, decision: "POSSIBLE_DUPLICATE", match: { id: twin.id, slug: twin.slug, status: twin.status }, content: undefined };
+    const other = twinOf(e);
+    if (other) return { ...j, decision: "BATCH_TWIN", twinId: other, content: undefined };
     return j;
   });
   const count = (d) => items.filter((i) => i.decision === d).length;
