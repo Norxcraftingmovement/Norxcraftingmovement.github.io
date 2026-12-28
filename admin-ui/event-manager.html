@@ -1,7 +1,7 @@
 <!doctype html><html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>NORX | นัดวิ่ง</title><link rel="stylesheet" href="/admin/assets/style.css?v=menu-1218c"><link rel="stylesheet" href="/admin/assets/event-manager.css"></head>
 <body class="em-page" data-site="https://norxcraftingmovement.com"><a class="skip" href="#main">ข้ามไปเนื้อหา</a><!--NAV-->
 <main id="main" class="em-main">
-<div class="em-top"><h1>นัดวิ่ง</h1><button type="button" id="new">สร้างนัดใหม่</button></div>
+<div class="em-top"><h1>นัดวิ่ง</h1><div class="em-top-act"><button type="button" class="secondary em-scout-btn" id="scout-open" aria-expanded="false" aria-controls="scout">นำเข้าจาก Scout</button><button type="button" id="new">สร้างนัดใหม่</button></div></div>
 <div id="notice" class="notice" role="status" aria-live="polite" hidden></div>
 <section class="panel em-pick" id="type-pick" aria-labelledby="h-pick" hidden><h2 id="h-pick">สร้างนัดแบบไหน</h2>
   <div class="em-pick-row">
@@ -10,6 +10,22 @@
     <button type="button" class="em-pick-btn" data-type="other"><strong>Community Run</strong><span>นัดวิ่งของรันคลับหรือคอมมูนิตี้ในเชียงราย ใส่ข้อมูลจากโพสต์ของคลับ ไม่มีหน้าลงชื่อบนเว็บ NORX</span></button>
   </div>
   <button type="button" class="secondary small" id="pick-cancel">ยกเลิก</button>
+</section>
+<section class="panel em-scout" id="scout" aria-labelledby="h-scout" hidden>
+  <div class="em-scout-head"><div><h2 id="h-scout">นำเข้านัดจาก Scout</h2>
+    <p class="muted">คัดลอกผลจาก GPT (Running Together) มาวางทั้งก้อน ระบบจะบอกว่านัดไหนเข้าคิวได้ ยังไม่มีอะไรขึ้นเว็บ</p></div>
+    <button type="button" class="secondary" id="scout-close">ปิด</button></div>
+  <label class="f" for="scout-paste">1. วางข้อมูลจาก Scout</label>
+  <textarea id="scout-paste" spellcheck="false" autocomplete="off" placeholder="วางข้อความที่คัดลอกจาก GPT ตรงนี้"></textarea>
+  <button type="button" id="scout-check" class="em-scout-go">ดูผลก่อน</button>
+  <div id="scout-result" hidden>
+    <h3 id="h-scout-pick">2. เลือกนัดที่จะเข้าคิว</h3>
+    <p id="scout-summary" role="status"></p>
+    <ul id="scout-list" class="em-scout-list" aria-labelledby="h-scout-pick"></ul>
+    <details id="scout-more" hidden><summary id="scout-more-sum"></summary><ul id="scout-rest" class="em-scout-list"></ul></details>
+    <div class="em-scout-foot"><button type="button" id="scout-commit" class="em-scout-go" disabled>เพิ่ม 0 นัดเป็นฉบับร่าง</button>
+      <p class="muted">ฉบับร่างอยู่ในรายการนัดวิ่ง ตรวจแล้วกดขึ้นเว็บทีละนัดเหมือนเดิม กดซ้ำไม่เพิ่มนัดซ้ำ งานแข่งยังไม่เข้าคิวนี้</p></div>
+  </div>
 </section>
 <div class="em-layout">
 <section class="panel em-list-panel" aria-labelledby="h-list"><h2 id="h-list" class="sr">นัดทั้งหมด</h2><p id="count" class="muted" role="status">กำลังโหลด…</p><ul id="list" class="em-list"></ul></section>

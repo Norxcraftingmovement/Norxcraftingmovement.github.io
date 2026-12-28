@@ -106,6 +106,7 @@ function itemFor(ev) {
   if (isSent(ev)) tags.append(el("span", "em-tag sent", "รอตรวจ"));
   if (p) tags.append(el("span", "em-tag practice", "Group Run"));
   if (o) tags.append(el("span", "em-tag club", "Community Run"));
+  if (ev.content?.scout) tags.append(el("span", "em-tag scout", "จาก Scout"));
   if (past) tags.append(el("span", "em-tag ended", "จบแล้ว"));
   else if (ev.registrationOpen) tags.append(el("span", "em-tag open", WORD(p).reg));
   b.append(tags, el("strong", "", ev.content.title), el("span", "em-meta", shortDate(ev.content.date) + " · " + (o ? ev.content.organizer : isMoveKids(ev) ? "รายชื่อคนสมัครเป็นไฟล์ดาวน์โหลด" : (p ? "ลงชื่อ " : "สมัคร ") + ev.registrations + (ev.capacity ? "/" + ev.capacity : "") + " คน")));
@@ -633,3 +634,74 @@ $("pv-close").onclick = () => $("after-preview").close();
 $("after-save").onclick = () => afterSave();
 $("after-show").onclick = () => afterSave(true);
 $("after-hide").onclick = () => afterSave(false);
+
+// ---------- นำเข้าจาก Scout (28 Dec 2026, แมน "ผ่าน" the mockup) ----------
+// The owner pastes what GPT reads from Content Staging. "ดูผลก่อน" asks the server what would happen (nothing saved);
+// the ticked run-club candidates then become Community Run drafts. The server decides again on every press.
+const SCOUT_MAIN = new Set(["READY", "POSSIBLE_DUPLICATE", "ALREADY", "RACE", "NO_DATE"]);
+const SCOUT_TAG = { READY: ["พร้อม", "ready"], POSSIBLE_DUPLICATE: ["รอตรวจ", "check"], ALREADY: ["อยู่ในคิวแล้ว", "archived"] };
+let scoutText = "";
+const scoutDay = (d) => (d ? shortDate(d) : "ไม่ระบุวัน");
+function scoutOpen(show) {
+  $("scout").hidden = !show; $("scout-open").setAttribute("aria-expanded", String(show));
+  if (show) { $("type-pick").hidden = true; $("scout-paste").focus(); } else $("scout-open").focus();
+}
+function scoutCount() {
+  const n = document.querySelectorAll("#scout-list input[type=checkbox]:checked").length;
+  $("scout-commit").textContent = "เพิ่ม " + n + " นัดเป็นฉบับร่าง"; $("scout-commit").disabled = n === 0;
+}
+function scoutRow(it) {
+  const ready = it.decision === "READY", [tag, cls] = SCOUT_TAG[it.decision] || ["ไม่เข้าคิว", "archived"];
+  const li = el("li", "em-scout-row" + (ready || it.decision === "POSSIBLE_DUPLICATE" ? "" : " off"));
+  const body = el(ready ? "label" : "div", "body"), head = el("span");
+  head.append(el("span", "em-tag " + cls, tag), el("strong", "", it.title || it.id));
+  body.append(head, el("span", "meta", (it.group || "ไม่รู้ชื่อคลับ") + " · " + scoutDay(it.date)), el("span", "why", it.reason));
+  if (ready) {
+    const box = el("input"); box.type = "checkbox"; box.checked = true; box.value = it.id; box.id = "sc-" + it.id; body.htmlFor = box.id;
+    box.onchange = scoutCount; li.append(box, body);
+  } else li.append(el("span", "gap"), body);
+  if (it.match) {
+    const b = el("button", "link", it.decision === "ALREADY" ? "เปิดนัดนี้" : "เปิดนัดที่อาจซ้ำ"); b.type = "button";
+    b.onclick = () => { if (!mayLeave()) return; scoutOpen(false); const ev = events.find((e) => e.id === it.match.id); if (ev) open(ev); else load(it.match.id); };
+    body.append(b);
+  }
+  return li;
+}
+function scoutShow(d) {
+  const main = d.items.filter((i) => SCOUT_MAIN.has(i.decision)), rest = d.items.filter((i) => !SCOUT_MAIN.has(i.decision));
+  const by = (k) => d.items.filter((i) => i.decision === k).length;
+  const held = d.items.length - by("READY") - by("ALREADY") - by("POSSIBLE_DUPLICATE");
+  $("scout-summary").textContent = d.items.length + " นัด" + (d.receipt ? "จากรอบ " + d.receipt : "") + " · พร้อม " + by("READY") +
+    " · อยู่ในคิวแล้ว " + by("ALREADY") + " · รอตรวจ " + by("POSSIBLE_DUPLICATE") + " · ไม่เข้าคิว " + held;
+  $("scout-list").replaceChildren(...main.map(scoutRow));
+  if (!main.length) $("scout-list").append(el("li", "em-scout-row off", "ไม่มีนัดวิ่งของคลับในข้อมูลนี้"));
+  $("scout-rest").replaceChildren(...rest.map(scoutRow));
+  $("scout-more").hidden = !rest.length; $("scout-more-sum").textContent = "ดูอีก " + rest.length + " นัดที่ไม่เข้าคิว";
+  $("scout-result").hidden = false; scoutCount();
+}
+async function scoutCheck(quiet) {
+  const text = $("scout-paste").value;
+  if (!text.trim()) { msg("วางข้อมูลจาก Scout ก่อน", true); $("scout-paste").focus(); return; }
+  const b = $("scout-check"); b.disabled = true; b.textContent = "กำลังตรวจ…";
+  try { const d = await api(BASE + "/scout/preview", { method: "POST", body: { text } }); scoutText = text; scoutShow(d); if (!quiet) msg(""); }
+  catch (e) { $("scout-result").hidden = true; fail(e); }
+  finally { b.disabled = false; b.textContent = "ดูผลก่อน"; }
+}
+async function scoutCommit() {
+  const ids = [...document.querySelectorAll("#scout-list input[type=checkbox]:checked")].map((b) => b.value);
+  if (!ids.length || $("scout-paste").value !== scoutText) return;
+  const b = $("scout-commit"); b.disabled = true; b.textContent = "กำลังเพิ่ม…";
+  try {
+    const d = await api(BASE + "/scout/commit", { method: "POST", body: { text: scoutText, ids } });
+    const skip = d.skipped.length ? " · ไม่ได้เพิ่ม " + d.skipped.length + " นัด (" + [...new Set(d.skipped.map((s) => s.reason))].join(", ") + ")" : "";
+    await load(); await scoutCheck(true);
+    msg("เพิ่ม " + d.made.length + " นัดเป็นฉบับร่างแล้ว" + skip, d.made.length === 0);
+  } catch (e) { fail(e); scoutCount(); }
+}
+$("scout-open").onclick = () => scoutOpen($("scout").hidden);
+$("scout-close").onclick = () => scoutOpen(false);
+$("scout-check").onclick = () => scoutCheck(false);
+$("scout-commit").onclick = scoutCommit;
+// Changed text after a check: the old list no longer matches, so it goes until "ดูผลก่อน" again.
+$("scout-paste").oninput = () => { if (!$("scout-result").hidden && $("scout-paste").value !== scoutText) { $("scout-result").hidden = true; } };
+$("new").addEventListener("click", () => { $("scout").hidden = true; $("scout-open").setAttribute("aria-expanded", "false"); });

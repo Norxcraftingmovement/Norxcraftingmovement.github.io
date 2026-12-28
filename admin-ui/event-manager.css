@@ -288,3 +288,34 @@ p.f{display:block;margin:12px 0 4px;font-weight:700}
 .em-sent-row button{width:100%;min-height:48px}
 @media (min-width:560px){.em-sent-row{grid-template-columns:repeat(3,1fr)}}
 @media (max-width:360px){.em-editor .em-radio.em-source{grid-template-columns:1fr}}
+
+/* Scout / Steward intake (28 Dec 2026, mockup approved by แมน "ผ่าน"). Square buttons, phone first. */
+.em-top-act{display:flex;gap:8px;flex-wrap:wrap}
+.em-scout-btn{background:var(--cream);color:var(--ink);box-shadow:inset 0 -3px var(--earth)}
+.em-scout-btn[aria-expanded=true]{background:#fff}
+.em-scout{display:flex;flex-direction:column;gap:12px;margin-bottom:20px}
+.em-scout-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}
+.em-scout-head h2{margin:0}.em-scout-head p{margin:4px 0 0;max-width:60ch}
+.em-scout label.f{font-weight:700;margin:0}
+.em-scout textarea{width:100%;box-sizing:border-box;min-height:110px;font:14px/1.5 ui-monospace,Menlo,monospace;border:1px solid #a4a69a;padding:10px;resize:vertical}
+.em-scout-go{align-self:flex-start}
+#scout-result{display:flex;flex-direction:column;gap:10px}
+#scout-result h3{margin:4px 0 0;font-size:1.05rem}#scout-summary{margin:0}
+.em-scout-list{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.em-scout-row{display:flex;gap:12px;align-items:flex-start;padding:12px;border:1px solid var(--line);background:#fff;min-height:56px;box-sizing:border-box}
+.em-scout-row.off{background:#f6f4ef;color:#3d3d36}
+.em-scout-row input{width:24px;height:24px;margin:0;flex-shrink:0;accent-color:var(--ink)}
+.em-scout-row .gap{width:24px;flex-shrink:0}
+.em-scout-row .body{display:flex;flex-direction:column;gap:4px;min-width:0;flex:1}
+.em-scout-row label{display:flex;flex-direction:column;gap:4px;min-width:0;flex:1;cursor:pointer}
+.em-scout-row strong{overflow-wrap:anywhere}
+.em-scout-row .meta{font-size:14px;color:var(--muted)}
+.em-scout-row .why{font-size:14px}
+.em-scout-row .link{align-self:flex-start;font:inherit;font-size:14px;font-weight:700;color:#98421f;background:none;border:0;padding:0;min-height:32px;text-decoration:underline;cursor:pointer}
+.em-tag.ready{background:#e3f1e5;border-color:#7fa886;color:#245d37}.em-tag.check{background:#fbe8dd;border-color:#d79b7b;color:#7a3315}
+.em-tag.scout{background:#fff;border-color:#98421f;color:#98421f}
+#scout-more summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:700}
+#scout-more ul{margin-top:8px}
+.em-scout-foot{display:flex;flex-direction:column;gap:8px;border-top:1px solid var(--line);padding-top:16px}
+.em-scout-foot p{margin:0;font-size:14px}
+@media (max-width:640px){.em-scout-go{align-self:stretch;justify-content:center}.em-top-act{width:100%}.em-top-act button{flex:1;justify-content:center}}

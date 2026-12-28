@@ -67,7 +67,7 @@ export function parsePaste(text) {
 /** Facts for one staging record, or a reason it can't enter the queue. Pure: no database. */
 export function judge(e, now = Date.now()) {
   if (!e || typeof e !== "object" || !ID.test(e.id || "") || !str(e.title, 300)) return { decision: "INVALID" };
-  const base = { id: e.id, title: e.title.trim().slice(0, 120), type: String(e.type || ""), date: typeof e.date === "string" ? e.date : null, evidenceStatus: String(e.status || "") };
+  const base = { id: e.id, title: e.title.trim().slice(0, 120), type: String(e.type || ""), date: typeof e.date === "string" ? e.date : null, evidenceStatus: String(e.status || ""), group: str(e.group, 80) };
   if (RACE_TYPES.has(base.type)) return { ...base, decision: "RACE" };
   if (!CLUB_TYPES.has(base.type)) return { ...base, decision: "NOT_RUN" };
   if (e.status === "CONFLICT") return { ...base, decision: "CONFLICT" };
@@ -80,7 +80,7 @@ export function judge(e, now = Date.now()) {
     .filter((x) => x.url);
   const primary = evidence.find((x) => PRIMARY.includes(x.sourceType));
   if (!primary) return { ...base, decision: "NO_PRIMARY" };
-  const group = str(e.group, 80);
+  const group = base.group;
   if (!group) return { ...base, decision: "NO_GROUP" };
   const distances = Array.isArray(e.distances) ? e.distances.filter((x) => typeof x === "number" && x > 0 && x <= 300) : [];
   const clock = (v) => (typeof v === "string" && CLOCK.test(v) ? v : "");
