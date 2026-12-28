@@ -112,10 +112,11 @@ test("homepage Local Run Clubs strip: up to 2 club runs, real facts only, hidden
   const out = renderClubs(HOME, [club("a", "2027-01-10"), club("b", "2027-01-17"), club("c", "2027-01-24")]);
   assert.doesNotMatch(sec(out), /<section id="clubs"[^>]*hidden>/);
   assert.equal((sec(out).match(/class="club-card"/g) || []).length, 2);
-  // Design System V1 (Mockup V1): date block, then time · distance · area, the name, the club; link beside the heading counts all club runs.
-  assert.match(sec(out), /<span class="dow">อาทิตย์<\/span><span class="num ds-date-num">10<\/span><span class="mon">ม\.ค\. 2027<\/span><\/span><span class="cc-body"><span class="club-when">06:30 น\. · 5 กม\. · เชียงราย<\/span><h3>วิ่งเช้า a<\/h3><span class="club-name">คลับสมมติ<\/span>/);
-  assert.match(sec(out), /<a class="clubs-all ds-link" href="\/events\/#others" data-internal>ดูทั้ง 3 นัด<\/a>/);
-  assert.match(sec(renderClubs(HOME, [club("a", "2027-01-10")])), /data-internal>ดูนัดวิ่งทั้งหมด<\/a>/, "one run: no count");
+  // C2 (26 Dec 2026): date block, then labelled distance and start, the name, the club with the area; the count moved into
+  // the heading (filled by events-live.mjs), so the link beside it always reads "ดูนัดวิ่งทั้งหมด".
+  assert.match(sec(out), /<span class="dow">อาทิตย์<\/span><span class="num ds-date-num">10<\/span><span class="mon">ม\.ค\. 2027<\/span><\/span><span class="cc-body"><span class="cc-stats"><span class="cc-stat"><span class="l">ระยะ<\/span><span class="v"><span class="n">5<\/span><span class="u">กม\.<\/span><\/span><\/span><span class="cc-stat"><span class="l">เริ่ม<\/span><span class="v"><span class="n">06:30<\/span><span class="u">น\.<\/span><\/span><\/span><\/span><h3>วิ่งเช้า a<\/h3><span class="club-name">คลับสมมติ · <span class="cc-area">เชียงราย<\/span><\/span>/);
+  assert.match(sec(out), /<a class="clubs-all ds-link" href="\/events\/#others" data-internal>ดูนัดวิ่งทั้งหมด<\/a>/);
+  assert.match(sec(renderClubs(HOME, [club("a", "2027-01-10")])), /data-internal>ดูนัดวิ่งทั้งหมด<\/a>/, "one run: same link words");
   assert.ok(!/จัดโดย|สมัคร/.test(sec(out)), "no organiser words, no NORX sign-up");
   const home = renderHome(HOME, [club("a", "2027-01-10")], Date.parse("2027-01-05T09:00:00+07:00"), null);
   // Codex QA round 1 (P3-01, 26 Dec 2026): with no NORX run the strip now comes first in the page itself, so Tab follows

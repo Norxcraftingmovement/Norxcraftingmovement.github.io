@@ -1,0 +1,359 @@
+PASS clubs@320 no sideways scroll — 0
+PASS clubs@320 no text cut off
+PASS clubs@320 hero words clear of the top bar — bar 80 words 225
+PASS clubs@320 headline inside the screen
+PASS clubs@320 Next Run line shown — อังคาร 29 ธ.ค. · 06:30 น. · 6 กม. · เทิง
+PASS clubs@320 button goes to the club run — #clubs อังคาร 29 ธ.ค. · 06:30 น. · 6 กม. · เทิง
+PASS clubs@320 Next Run button near the first screen — 523 / 568
+PASS clubs@320 heading carries the count — นัดวิ่ง 2 นัดจากคลับในเชียงราย
+PASS clubs@320 club card: labelled numbers in Anton — 4 Anton, Arimo, Arial, sans-serif
+PASS clubs@320 Field Notes: 5 framed cards with numbers — วันที่ 1 พ.ย. ระยะ 17 K / วันที่ 17 ต.ค. ที่ อำเภอเทิง / วันที่ 4 ต.ค. ที่ La Malila Coffee / วันที่ 27 ก.ย. ระยะ 7 K / วันที่ 9 ส.ค. ระยะ 14 K
+PASS clubs@320 preorder: 4 steps
+PASS clubs@320 Field Notes frames all the same height — 429,429,429,429,429
+PASS clubs@320 top bar buttons match — "Noto Sans Thai"/700/0px/0px/44 | "Noto Sans Thai"/700/0px/0px/44
+PASS clubs@320 tap targets at least 44px tall
+PASS clubs@320 no script errors
+PASS clubs@320 bar at the top: page look
+PASS clubs@320 bar hides scrolling down — {"hide":true,"solid":false,"top":-80,"h":80,"bg":"0","pill":"rgb(238, 234, 225)"}
+PASS clubs@320 bar back as solid black scrolling up — {"hide":false,"solid":true,"top":0,"h":80,"bg":"1","pill":"rgb(238, 234, 225)"}
+PASS clubs@320 bar height unchanged — 80 / 80
+PASS clubs@320 a 10px wobble keeps the bar hidden — {"hide":true,"solid":true,"top":-80,"h":80,"bg":"1","pill":"rgb(238, 234, 225)"}
+PASS clubs@320 a slow scroll up keeps the bar hidden — {"hide":true,"solid":true,"top":-80,"h":80,"bg":"1","pill":"rgb(238, 234, 225)"}
+PASS clubs@320 bar is already black while it slides back — 1
+PASS clubs@320 bar stays after the menu closes — {"hide":false,"solid":true,"top":0,"h":80,"bg":"1","pill":"rgb(238, 234, 225)"}
+PASS clubs@320 back at the top: page look again — {"hide":false,"solid":false,"top":0,"h":80,"bg":"0","pill":"rgb(238, 234, 225)"}
+PASS clubs@360 no sideways scroll — 0
+PASS clubs@360 no text cut off
+PASS clubs@360 hero words clear of the top bar — bar 80 words 257
+PASS clubs@360 headline inside the screen
+PASS clubs@360 Next Run line shown — อังคาร 29 ธ.ค. · 06:30 น. · 6 กม. · เทิง
+PASS clubs@360 button goes to the club run — #clubs อังคาร 29 ธ.ค. · 06:30 น. · 6 กม. · เทิง
+PASS clubs@360 Next Run button near the first screen — 563 / 740
+PASS clubs@360 heading carries the count — นัดวิ่ง 2 นัดจากคลับในเชียงราย
+PASS clubs@360 club card: labelled numbers in Anton — 4 Anton, Arimo, Arial, sans-serif
+PASS clubs@360 Field Notes: 5 framed cards with numbers — วันที่ 1 พ.ย. ระยะ 17 K / วันที่ 17 ต.ค. ที่ อำเภอเทิง / วันที่ 4 ต.ค. ที่ La Malila Coffee / วันที่ 27 ก.ย. ระยะ 7 K / วันที่ 9 ส.ค. ระยะ 14 K
+PASS clubs@360 preorder: 4 steps
+PASS clubs@360 Field Notes frames all the same height — 459,459,459,459,459
+PASS clubs@360 top bar buttons match — "Noto Sans Thai"/700/0px/0px/44 | "Noto Sans Thai"/700/0px/0px/44
+PASS clubs@360 tap targets at least 44px tall
+PASS clubs@360 no script errors
+PASS clubs@390 no sideways scroll — 0
+PASS clubs@390 no text cut off
+PASS clubs@390 hero words clear of the top bar — bar 80 words 284
+PASS clubs@390 headline inside the screen
+PASS clubs@390 Next Run line shown — อังคาร 29 ธ.ค. · 06:30 น. · 6 กม. · เทิง
+PASS clubs@390 button goes to the club run — #clubs อังคาร 29 ธ.ค. · 06:30 น. · 6 กม. · เทิง
+PASS clubs@390 Next Run button near the first screen — 597 / 844
+PASS clubs@390 heading carries the count — นัดวิ่ง 2 นัดจากคลับในเชียงราย
+PASS clubs@390 club card: labelled numbers in Anton — 4 Anton, Arimo, Arial, sans-serif
+PASS clubs@390 Field Notes: 5 framed cards with numbers — วันที่ 1 พ.ย. ระยะ 17 K / วันที่ 17 ต.ค. ที่ อำเภอเทิง / วันที่ 4 ต.ค. ที่ La Malila Coffee / วันที่ 27 ก.ย. ระยะ 7 K / วันที่ 9 ส.ค. ระยะ 14 K
+PASS clubs@390 preorder: 4 steps
+PASS clubs@390 Field Notes frames all the same height — 456,456,456,456,456
+PASS clubs@390 top bar buttons match — "Noto Sans Thai"/700/0px/0px/44 | "Noto Sans Thai"/700/0px/0px/44
+PASS clubs@390 tap targets at least 44px tall
+PASS clubs@390 no script errors
+PASS clubs@390 bar at the top: page look
+PASS clubs@390 bar hides scrolling down — {"hide":true,"solid":false,"top":-80,"h":80,"bg":"0","pill":"rgb(238, 234, 225)"}
+PASS clubs@390 bar back as solid black scrolling up — {"hide":false,"solid":true,"top":0,"h":80,"bg":"1","pill":"rgb(238, 234, 225)"}
+PASS clubs@390 bar height unchanged — 80 / 80
+PASS clubs@390 a 10px wobble keeps the bar hidden — {"hide":true,"solid":true,"top":-80,"h":80,"bg":"1","pill":"rgb(238, 234, 225)"}
+PASS clubs@390 a slow scroll up keeps the bar hidden — {"hide":true,"solid":true,"top":-80,"h":80,"bg":"1","pill":"rgb(238, 234, 225)"}
+PASS clubs@390 bar is already black while it slides back — 1
+PASS clubs@390 bar stays after the menu closes — {"hide":false,"solid":true,"top":0,"h":80,"bg":"1","pill":"rgb(238, 234, 225)"}
+PASS clubs@390 back at the top: page look again — {"hide":false,"solid":false,"top":0,"h":80,"bg":"0","pill":"rgb(238, 234, 225)"}
+PASS clubs@768 no sideways scroll — 0
+PASS clubs@768 no text cut off
+PASS clubs@768 hero words clear of the top bar — bar 80 words 683
+PASS clubs@768 headline inside the screen
+PASS clubs@768 Next Run line shown — อังคาร 29 ธ.ค. · 06:30 น. · 6 กม. · เทิง
+PASS clubs@768 button goes to the club run — #clubs อังคาร 29 ธ.ค. · 06:30 น. · 6 กม. · เทิง
+PASS clubs@768 Next Run button near the first screen — 961 / 1024
+PASS clubs@768 heading carries the count — นัดวิ่ง 2 นัดจากคลับในเชียงราย
+PASS clubs@768 club card: labelled numbers in Anton — 4 Anton, Arimo, Arial, sans-serif
+PASS clubs@768 Field Notes: 5 framed cards with numbers — วันที่ 1 พ.ย. ระยะ 17 K / วันที่ 17 ต.ค. ที่ อำเภอเทิง / วันที่ 4 ต.ค. ที่ La Malila Coffee / วันที่ 27 ก.ย. ระยะ 7 K / วันที่ 9 ส.ค. ระยะ 14 K
+PASS clubs@768 preorder: 4 steps
+PASS clubs@768 Field Notes frames all the same height — 489,489,489,489,489
+PASS clubs@768 top bar buttons match — "Noto Sans Thai"/700/0px/0px/44 | "Noto Sans Thai"/700/0px/0px/44
+PASS clubs@768 tap targets at least 44px tall
+PASS clubs@768 no script errors
+PASS clubs@1024 no sideways scroll — 0
+PASS clubs@1024 no text cut off
+PASS clubs@1024 hero words clear of the top bar — bar 96 words 196
+PASS clubs@1024 headline inside the screen
+PASS clubs@1024 Next Run line shown — อังคาร 29 ธ.ค. · 06:30 น. · 6 กม. · เทิง
+PASS clubs@1024 button goes to the club run — #clubs อังคาร 29 ธ.ค. · 06:30 น. · 6 กม. · เทิง
+PASS clubs@1024 heading carries the count — นัดวิ่ง 2 นัดจากคลับในเชียงราย
+PASS clubs@1024 club card: labelled numbers in Anton — 4 Anton, Arimo, Arial, sans-serif
+PASS clubs@1024 Field Notes: 5 framed cards with numbers — วันที่ 1 พ.ย. ระยะ 17 K / วันที่ 17 ต.ค. ที่ อำเภอเทิง / วันที่ 4 ต.ค. ที่ La Malila Coffee / วันที่ 27 ก.ย. ระยะ 7 K / วันที่ 9 ส.ค. ระยะ 14 K
+PASS clubs@1024 preorder: 4 steps
+PASS clubs@1024 Field Notes frames all the same height — 386,386,386,386,386
+PASS clubs@1024 top bar buttons match — "Noto Sans Thai"/700/0px/0px/44
+PASS clubs@1024 tap targets at least 44px tall
+PASS clubs@1024 no script errors
+PASS clubs@1280 no sideways scroll — 0
+PASS clubs@1280 no text cut off
+PASS clubs@1280 hero words clear of the top bar — bar 96 words 234
+PASS clubs@1280 headline inside the screen
+PASS clubs@1280 Next Run line shown — อังคาร 29 ธ.ค. · 06:30 น. · 6 กม. · เทิง
+PASS clubs@1280 button goes to the club run — #clubs อังคาร 29 ธ.ค. · 06:30 น. · 6 กม. · เทิง
+PASS clubs@1280 heading carries the count — นัดวิ่ง 2 นัดจากคลับในเชียงราย
+PASS clubs@1280 club card: labelled numbers in Anton — 4 Anton, Arimo, Arial, sans-serif
+PASS clubs@1280 Field Notes: 5 framed cards with numbers — วันที่ 1 พ.ย. ระยะ 17 K / วันที่ 17 ต.ค. ที่ อำเภอเทิง / วันที่ 4 ต.ค. ที่ La Malila Coffee / วันที่ 27 ก.ย. ระยะ 7 K / วันที่ 9 ส.ค. ระยะ 14 K
+PASS clubs@1280 preorder: 4 steps
+PASS clubs@1280 Field Notes frames all the same height — 433,433,433,433,433
+PASS clubs@1280 top bar buttons match — "Noto Sans Thai"/700/0px/0px/44
+PASS clubs@1280 tap targets at least 44px tall
+PASS clubs@1280 no script errors
+PASS clubs@1280 bar at the top: page look
+PASS clubs@1280 bar hides scrolling down — {"hide":true,"solid":false,"top":-96,"h":96,"bg":"0","pill":"rgb(238, 234, 225)"}
+PASS clubs@1280 bar back as solid black scrolling up — {"hide":false,"solid":true,"top":0,"h":96,"bg":"1","pill":"rgb(238, 234, 225)"}
+PASS clubs@1280 bar height unchanged — 96 / 96
+PASS clubs@1280 a 10px wobble keeps the bar hidden — {"hide":true,"solid":true,"top":-96,"h":96,"bg":"1","pill":"rgb(238, 234, 225)"}
+PASS clubs@1280 a slow scroll up keeps the bar hidden — {"hide":true,"solid":true,"top":-96,"h":96,"bg":"1","pill":"rgb(238, 234, 225)"}
+PASS clubs@1280 bar is already black while it slides back — 1
+PASS clubs@1280 back at the top: page look again — {"hide":false,"solid":false,"top":0,"h":96,"bg":"0","pill":"rgb(238, 234, 225)"}
+PASS clubs@1440 no sideways scroll — 0
+PASS clubs@1440 no text cut off
+PASS clubs@1440 hero words clear of the top bar — bar 96 words 270
+PASS clubs@1440 headline inside the screen
+PASS clubs@1440 Next Run line shown — อังคาร 29 ธ.ค. · 06:30 น. · 6 กม. · เทิง
+PASS clubs@1440 button goes to the club run — #clubs อังคาร 29 ธ.ค. · 06:30 น. · 6 กม. · เทิง
+PASS clubs@1440 heading carries the count — นัดวิ่ง 2 นัดจากคลับในเชียงราย
+PASS clubs@1440 club card: labelled numbers in Anton — 4 Anton, Arimo, Arial, sans-serif
+PASS clubs@1440 Field Notes: 5 framed cards with numbers — วันที่ 1 พ.ย. ระยะ 17 K / วันที่ 17 ต.ค. ที่ อำเภอเทิง / วันที่ 4 ต.ค. ที่ La Malila Coffee / วันที่ 27 ก.ย. ระยะ 7 K / วันที่ 9 ส.ค. ระยะ 14 K
+PASS clubs@1440 preorder: 4 steps
+PASS clubs@1440 Field Notes frames all the same height — 463,463,463,463,463
+PASS clubs@1440 top bar buttons match — "Noto Sans Thai"/700/0px/0px/44
+PASS clubs@1440 tap targets at least 44px tall
+PASS clubs@1440 no script errors
+PASS clubs@1440 bar at the top: page look
+PASS clubs@1440 bar hides scrolling down — {"hide":true,"solid":false,"top":-96,"h":96,"bg":"0","pill":"rgb(238, 234, 225)"}
+PASS clubs@1440 bar back as solid black scrolling up — {"hide":false,"solid":true,"top":0,"h":96,"bg":"1","pill":"rgb(238, 234, 225)"}
+PASS clubs@1440 bar height unchanged — 96 / 96
+PASS clubs@1440 a 10px wobble keeps the bar hidden — {"hide":true,"solid":true,"top":-96,"h":96,"bg":"1","pill":"rgb(238, 234, 225)"}
+PASS clubs@1440 a slow scroll up keeps the bar hidden — {"hide":true,"solid":true,"top":-96,"h":96,"bg":"1","pill":"rgb(238, 234, 225)"}
+PASS clubs@1440 bar is already black while it slides back — 1
+PASS clubs@1440 back at the top: page look again — {"hide":false,"solid":false,"top":0,"h":96,"bg":"0","pill":"rgb(238, 234, 225)"}
+PASS clubs@1920 no sideways scroll — 0
+PASS clubs@1920 no text cut off
+PASS clubs@1920 hero words clear of the top bar — bar 96 words 385
+PASS clubs@1920 headline inside the screen
+PASS clubs@1920 Next Run line shown — อังคาร 29 ธ.ค. · 06:30 น. · 6 กม. · เทิง
+PASS clubs@1920 button goes to the club run — #clubs อังคาร 29 ธ.ค. · 06:30 น. · 6 กม. · เทิง
+PASS clubs@1920 heading carries the count — นัดวิ่ง 2 นัดจากคลับในเชียงราย
+PASS clubs@1920 club card: labelled numbers in Anton — 4 Anton, Arimo, Arial, sans-serif
+PASS clubs@1920 Field Notes: 5 framed cards with numbers — วันที่ 1 พ.ย. ระยะ 17 K / วันที่ 17 ต.ค. ที่ อำเภอเทิง / วันที่ 4 ต.ค. ที่ La Malila Coffee / วันที่ 27 ก.ย. ระยะ 7 K / วันที่ 9 ส.ค. ระยะ 14 K
+PASS clubs@1920 preorder: 4 steps
+PASS clubs@1920 Field Notes frames all the same height — 489,489,489,489,489
+PASS clubs@1920 top bar buttons match — "Noto Sans Thai"/700/0px/0px/44
+PASS clubs@1920 tap targets at least 44px tall
+PASS clubs@1920 no script errors
+PASS norx@320 no sideways scroll — 0
+PASS norx@320 no text cut off
+PASS norx@320 hero words clear of the top bar — bar 80 words 225
+PASS norx@320 headline inside the screen
+PASS norx@320 Next Run line shown — อาทิตย์ 17 มกราคม 2027 · ซ้อมวิ่งเทรลปางขอน
+PASS norx@320 button goes to the NORX run — #next
+PASS norx@320 Next Run button near the first screen — 545 / 568
+PASS norx@320 heading carries the count — นัดวิ่ง 2 นัดจากคลับในเชียงราย
+PASS norx@320 club card: labelled numbers in Anton — 4 Anton, Arimo, Arial, sans-serif
+PASS norx@320 Field Notes: 5 framed cards with numbers — วันที่ 1 พ.ย. ระยะ 17 K / วันที่ 17 ต.ค. ที่ อำเภอเทิง / วันที่ 4 ต.ค. ที่ La Malila Coffee / วันที่ 27 ก.ย. ระยะ 7 K / วันที่ 9 ส.ค. ระยะ 14 K
+PASS norx@320 preorder: 4 steps
+PASS norx@320 Field Notes frames all the same height — 429,429,429,429,429
+PASS norx@320 top bar buttons match — "Noto Sans Thai"/700/0px/0px/44 | "Noto Sans Thai"/700/0px/0px/44
+PASS norx@320 tap targets at least 44px tall
+PASS norx@320 no script errors
+PASS norx@360 no sideways scroll — 0
+PASS norx@360 no text cut off
+PASS norx@360 hero words clear of the top bar — bar 80 words 257
+PASS norx@360 headline inside the screen
+PASS norx@360 Next Run line shown — อาทิตย์ 17 มกราคม 2027 · ซ้อมวิ่งเทรลปางขอน
+PASS norx@360 button goes to the NORX run — #next
+PASS norx@360 Next Run button near the first screen — 563 / 740
+PASS norx@360 heading carries the count — นัดวิ่ง 2 นัดจากคลับในเชียงราย
+PASS norx@360 club card: labelled numbers in Anton — 4 Anton, Arimo, Arial, sans-serif
+PASS norx@360 Field Notes: 5 framed cards with numbers — วันที่ 1 พ.ย. ระยะ 17 K / วันที่ 17 ต.ค. ที่ อำเภอเทิง / วันที่ 4 ต.ค. ที่ La Malila Coffee / วันที่ 27 ก.ย. ระยะ 7 K / วันที่ 9 ส.ค. ระยะ 14 K
+PASS norx@360 preorder: 4 steps
+PASS norx@360 Field Notes frames all the same height — 459,459,459,459,459
+PASS norx@360 top bar buttons match — "Noto Sans Thai"/700/0px/0px/44 | "Noto Sans Thai"/700/0px/0px/44
+PASS norx@360 tap targets at least 44px tall
+PASS norx@360 no script errors
+PASS norx@390 no sideways scroll — 0
+PASS norx@390 no text cut off
+PASS norx@390 hero words clear of the top bar — bar 80 words 284
+PASS norx@390 headline inside the screen
+PASS norx@390 Next Run line shown — อาทิตย์ 17 มกราคม 2027 · ซ้อมวิ่งเทรลปางขอน
+PASS norx@390 button goes to the NORX run — #next
+PASS norx@390 Next Run button near the first screen — 597 / 844
+PASS norx@390 heading carries the count — นัดวิ่ง 2 นัดจากคลับในเชียงราย
+PASS norx@390 club card: labelled numbers in Anton — 4 Anton, Arimo, Arial, sans-serif
+PASS norx@390 Field Notes: 5 framed cards with numbers — วันที่ 1 พ.ย. ระยะ 17 K / วันที่ 17 ต.ค. ที่ อำเภอเทิง / วันที่ 4 ต.ค. ที่ La Malila Coffee / วันที่ 27 ก.ย. ระยะ 7 K / วันที่ 9 ส.ค. ระยะ 14 K
+PASS norx@390 preorder: 4 steps
+PASS norx@390 Field Notes frames all the same height — 456,456,456,456,456
+PASS norx@390 top bar buttons match — "Noto Sans Thai"/700/0px/0px/44 | "Noto Sans Thai"/700/0px/0px/44
+PASS norx@390 tap targets at least 44px tall
+PASS norx@390 no script errors
+PASS norx@768 no sideways scroll — 0
+PASS norx@768 no text cut off
+PASS norx@768 hero words clear of the top bar — bar 80 words 683
+PASS norx@768 headline inside the screen
+PASS norx@768 Next Run line shown — อาทิตย์ 17 มกราคม 2027 · ซ้อมวิ่งเทรลปางขอน
+PASS norx@768 button goes to the NORX run — #next
+PASS norx@768 Next Run button near the first screen — 961 / 1024
+PASS norx@768 heading carries the count — นัดวิ่ง 2 นัดจากคลับในเชียงราย
+PASS norx@768 club card: labelled numbers in Anton — 4 Anton, Arimo, Arial, sans-serif
+PASS norx@768 Field Notes: 5 framed cards with numbers — วันที่ 1 พ.ย. ระยะ 17 K / วันที่ 17 ต.ค. ที่ อำเภอเทิง / วันที่ 4 ต.ค. ที่ La Malila Coffee / วันที่ 27 ก.ย. ระยะ 7 K / วันที่ 9 ส.ค. ระยะ 14 K
+PASS norx@768 preorder: 4 steps
+PASS norx@768 Field Notes frames all the same height — 489,489,489,489,489
+PASS norx@768 top bar buttons match — "Noto Sans Thai"/700/0px/0px/44 | "Noto Sans Thai"/700/0px/0px/44
+PASS norx@768 tap targets at least 44px tall
+PASS norx@768 no script errors
+PASS norx@1024 no sideways scroll — 0
+PASS norx@1024 no text cut off
+PASS norx@1024 hero words clear of the top bar — bar 96 words 187
+PASS norx@1024 headline inside the screen
+PASS norx@1024 Next Run line shown — อาทิตย์ 17 มกราคม 2027 · ซ้อมวิ่งเทรลปางขอน
+PASS norx@1024 button goes to the NORX run — #next
+PASS norx@1024 heading carries the count — นัดวิ่ง 2 นัดจากคลับในเชียงราย
+PASS norx@1024 club card: labelled numbers in Anton — 4 Anton, Arimo, Arial, sans-serif
+PASS norx@1024 Field Notes: 5 framed cards with numbers — วันที่ 1 พ.ย. ระยะ 17 K / วันที่ 17 ต.ค. ที่ อำเภอเทิง / วันที่ 4 ต.ค. ที่ La Malila Coffee / วันที่ 27 ก.ย. ระยะ 7 K / วันที่ 9 ส.ค. ระยะ 14 K
+PASS norx@1024 preorder: 4 steps
+PASS norx@1024 Field Notes frames all the same height — 386,386,386,386,386
+PASS norx@1024 top bar buttons match — "Noto Sans Thai"/700/0px/0px/44
+PASS norx@1024 tap targets at least 44px tall
+PASS norx@1024 no script errors
+PASS norx@1280 no sideways scroll — 0
+PASS norx@1280 no text cut off
+PASS norx@1280 hero words clear of the top bar — bar 96 words 234
+PASS norx@1280 headline inside the screen
+PASS norx@1280 Next Run line shown — อาทิตย์ 17 มกราคม 2027 · ซ้อมวิ่งเทรลปางขอน
+PASS norx@1280 button goes to the NORX run — #next
+PASS norx@1280 heading carries the count — นัดวิ่ง 2 นัดจากคลับในเชียงราย
+PASS norx@1280 club card: labelled numbers in Anton — 4 Anton, Arimo, Arial, sans-serif
+PASS norx@1280 Field Notes: 5 framed cards with numbers — วันที่ 1 พ.ย. ระยะ 17 K / วันที่ 17 ต.ค. ที่ อำเภอเทิง / วันที่ 4 ต.ค. ที่ La Malila Coffee / วันที่ 27 ก.ย. ระยะ 7 K / วันที่ 9 ส.ค. ระยะ 14 K
+PASS norx@1280 preorder: 4 steps
+PASS norx@1280 Field Notes frames all the same height — 433,433,433,433,433
+PASS norx@1280 top bar buttons match — "Noto Sans Thai"/700/0px/0px/44
+PASS norx@1280 tap targets at least 44px tall
+PASS norx@1280 no script errors
+PASS norx@1440 no sideways scroll — 0
+PASS norx@1440 no text cut off
+PASS norx@1440 hero words clear of the top bar — bar 96 words 270
+PASS norx@1440 headline inside the screen
+PASS norx@1440 Next Run line shown — อาทิตย์ 17 มกราคม 2027 · ซ้อมวิ่งเทรลปางขอน
+PASS norx@1440 button goes to the NORX run — #next
+PASS norx@1440 heading carries the count — นัดวิ่ง 2 นัดจากคลับในเชียงราย
+PASS norx@1440 club card: labelled numbers in Anton — 4 Anton, Arimo, Arial, sans-serif
+PASS norx@1440 Field Notes: 5 framed cards with numbers — วันที่ 1 พ.ย. ระยะ 17 K / วันที่ 17 ต.ค. ที่ อำเภอเทิง / วันที่ 4 ต.ค. ที่ La Malila Coffee / วันที่ 27 ก.ย. ระยะ 7 K / วันที่ 9 ส.ค. ระยะ 14 K
+PASS norx@1440 preorder: 4 steps
+PASS norx@1440 Field Notes frames all the same height — 463,463,463,463,463
+PASS norx@1440 top bar buttons match — "Noto Sans Thai"/700/0px/0px/44
+PASS norx@1440 tap targets at least 44px tall
+PASS norx@1440 no script errors
+PASS norx@1920 no sideways scroll — 0
+PASS norx@1920 no text cut off
+PASS norx@1920 hero words clear of the top bar — bar 96 words 385
+PASS norx@1920 headline inside the screen
+PASS norx@1920 Next Run line shown — อาทิตย์ 17 มกราคม 2027 · ซ้อมวิ่งเทรลปางขอน
+PASS norx@1920 button goes to the NORX run — #next
+PASS norx@1920 heading carries the count — นัดวิ่ง 2 นัดจากคลับในเชียงราย
+PASS norx@1920 club card: labelled numbers in Anton — 4 Anton, Arimo, Arial, sans-serif
+PASS norx@1920 Field Notes: 5 framed cards with numbers — วันที่ 1 พ.ย. ระยะ 17 K / วันที่ 17 ต.ค. ที่ อำเภอเทิง / วันที่ 4 ต.ค. ที่ La Malila Coffee / วันที่ 27 ก.ย. ระยะ 7 K / วันที่ 9 ส.ค. ระยะ 14 K
+PASS norx@1920 preorder: 4 steps
+PASS norx@1920 Field Notes frames all the same height — 489,489,489,489,489
+PASS norx@1920 top bar buttons match — "Noto Sans Thai"/700/0px/0px/44
+PASS norx@1920 tap targets at least 44px tall
+PASS norx@1920 no script errors
+PASS empty@320 no sideways scroll — 0
+PASS empty@320 no text cut off
+PASS empty@320 hero words clear of the top bar — bar 80 words 225
+PASS empty@320 headline inside the screen
+PASS empty@320 Next Run line hidden
+PASS empty@320 Field Notes: 5 framed cards with numbers — วันที่ 1 พ.ย. ระยะ 17 K / วันที่ 17 ต.ค. ที่ อำเภอเทิง / วันที่ 4 ต.ค. ที่ La Malila Coffee / วันที่ 27 ก.ย. ระยะ 7 K / วันที่ 9 ส.ค. ระยะ 14 K
+PASS empty@320 preorder: 4 steps
+PASS empty@320 Field Notes frames all the same height — 429,429,429,429,429
+PASS empty@320 top bar buttons match — "Noto Sans Thai"/700/0px/0px/44 | "Noto Sans Thai"/700/0px/0px/44
+PASS empty@320 tap targets at least 44px tall
+PASS empty@320 no script errors
+PASS empty@360 no sideways scroll — 0
+PASS empty@360 no text cut off
+PASS empty@360 hero words clear of the top bar — bar 80 words 257
+PASS empty@360 headline inside the screen
+PASS empty@360 Next Run line hidden
+PASS empty@360 Field Notes: 5 framed cards with numbers — วันที่ 1 พ.ย. ระยะ 17 K / วันที่ 17 ต.ค. ที่ อำเภอเทิง / วันที่ 4 ต.ค. ที่ La Malila Coffee / วันที่ 27 ก.ย. ระยะ 7 K / วันที่ 9 ส.ค. ระยะ 14 K
+PASS empty@360 preorder: 4 steps
+PASS empty@360 Field Notes frames all the same height — 459,459,459,459,459
+PASS empty@360 top bar buttons match — "Noto Sans Thai"/700/0px/0px/44 | "Noto Sans Thai"/700/0px/0px/44
+PASS empty@360 tap targets at least 44px tall
+PASS empty@360 no script errors
+PASS empty@390 no sideways scroll — 0
+PASS empty@390 no text cut off
+PASS empty@390 hero words clear of the top bar — bar 80 words 284
+PASS empty@390 headline inside the screen
+PASS empty@390 Next Run line hidden
+PASS empty@390 Field Notes: 5 framed cards with numbers — วันที่ 1 พ.ย. ระยะ 17 K / วันที่ 17 ต.ค. ที่ อำเภอเทิง / วันที่ 4 ต.ค. ที่ La Malila Coffee / วันที่ 27 ก.ย. ระยะ 7 K / วันที่ 9 ส.ค. ระยะ 14 K
+PASS empty@390 preorder: 4 steps
+PASS empty@390 Field Notes frames all the same height — 456,456,456,456,456
+PASS empty@390 top bar buttons match — "Noto Sans Thai"/700/0px/0px/44 | "Noto Sans Thai"/700/0px/0px/44
+PASS empty@390 tap targets at least 44px tall
+PASS empty@390 no script errors
+PASS empty@768 no sideways scroll — 0
+PASS empty@768 no text cut off
+PASS empty@768 hero words clear of the top bar — bar 80 words 683
+PASS empty@768 headline inside the screen
+PASS empty@768 Next Run line hidden
+PASS empty@768 Field Notes: 5 framed cards with numbers — วันที่ 1 พ.ย. ระยะ 17 K / วันที่ 17 ต.ค. ที่ อำเภอเทิง / วันที่ 4 ต.ค. ที่ La Malila Coffee / วันที่ 27 ก.ย. ระยะ 7 K / วันที่ 9 ส.ค. ระยะ 14 K
+PASS empty@768 preorder: 4 steps
+PASS empty@768 Field Notes frames all the same height — 489,489,489,489,489
+PASS empty@768 top bar buttons match — "Noto Sans Thai"/700/0px/0px/44 | "Noto Sans Thai"/700/0px/0px/44
+PASS empty@768 tap targets at least 44px tall
+PASS empty@768 no script errors
+PASS empty@1024 no sideways scroll — 0
+PASS empty@1024 no text cut off
+PASS empty@1024 hero words clear of the top bar — bar 96 words 248
+PASS empty@1024 headline inside the screen
+PASS empty@1024 Next Run line hidden
+PASS empty@1024 Field Notes: 5 framed cards with numbers — วันที่ 1 พ.ย. ระยะ 17 K / วันที่ 17 ต.ค. ที่ อำเภอเทิง / วันที่ 4 ต.ค. ที่ La Malila Coffee / วันที่ 27 ก.ย. ระยะ 7 K / วันที่ 9 ส.ค. ระยะ 14 K
+PASS empty@1024 preorder: 4 steps
+PASS empty@1024 Field Notes frames all the same height — 386,386,386,386,386
+PASS empty@1024 top bar buttons match — "Noto Sans Thai"/700/0px/0px/44
+PASS empty@1024 tap targets at least 44px tall
+PASS empty@1024 no script errors
+PASS empty@1280 no sideways scroll — 0
+PASS empty@1280 no text cut off
+PASS empty@1280 hero words clear of the top bar — bar 96 words 286
+PASS empty@1280 headline inside the screen
+PASS empty@1280 Next Run line hidden
+PASS empty@1280 Field Notes: 5 framed cards with numbers — วันที่ 1 พ.ย. ระยะ 17 K / วันที่ 17 ต.ค. ที่ อำเภอเทิง / วันที่ 4 ต.ค. ที่ La Malila Coffee / วันที่ 27 ก.ย. ระยะ 7 K / วันที่ 9 ส.ค. ระยะ 14 K
+PASS empty@1280 preorder: 4 steps
+PASS empty@1280 Field Notes frames all the same height — 433,433,433,433,433
+PASS empty@1280 top bar buttons match — "Noto Sans Thai"/700/0px/0px/44
+PASS empty@1280 tap targets at least 44px tall
+PASS empty@1280 no script errors
+PASS empty@1440 no sideways scroll — 0
+PASS empty@1440 no text cut off
+PASS empty@1440 hero words clear of the top bar — bar 96 words 322
+PASS empty@1440 headline inside the screen
+PASS empty@1440 Next Run line hidden
+PASS empty@1440 Field Notes: 5 framed cards with numbers — วันที่ 1 พ.ย. ระยะ 17 K / วันที่ 17 ต.ค. ที่ อำเภอเทิง / วันที่ 4 ต.ค. ที่ La Malila Coffee / วันที่ 27 ก.ย. ระยะ 7 K / วันที่ 9 ส.ค. ระยะ 14 K
+PASS empty@1440 preorder: 4 steps
+PASS empty@1440 Field Notes frames all the same height — 463,463,463,463,463
+PASS empty@1440 top bar buttons match — "Noto Sans Thai"/700/0px/0px/44
+PASS empty@1440 tap targets at least 44px tall
+PASS empty@1440 no script errors
+PASS empty@1920 no sideways scroll — 0
+PASS empty@1920 no text cut off
+PASS empty@1920 hero words clear of the top bar — bar 96 words 437
+PASS empty@1920 headline inside the screen
+PASS empty@1920 Next Run line hidden
+PASS empty@1920 Field Notes: 5 framed cards with numbers — วันที่ 1 พ.ย. ระยะ 17 K / วันที่ 17 ต.ค. ที่ อำเภอเทิง / วันที่ 4 ต.ค. ที่ La Malila Coffee / วันที่ 27 ก.ย. ระยะ 7 K / วันที่ 9 ส.ค. ระยะ 14 K
+PASS empty@1920 preorder: 4 steps
+PASS empty@1920 Field Notes frames all the same height — 489,489,489,489,489
+PASS empty@1920 top bar buttons match — "Noto Sans Thai"/700/0px/0px/44
+PASS empty@1920 tap targets at least 44px tall
+PASS empty@1920 no script errors
+PASS hero button changes colour while pressed — rgb(238, 234, 225) -> rgb(210, 206, 197)
+PASS hero button shows a focus ring from the keyboard — h3-go solid rgb(235, 121, 71)
+PASS reduced motion: the bar does not slide — 0s
+
+357 pass, 0 fail

@@ -1,0 +1,16 @@
+const PW="/home/user/pw";const { chromium: pw } = await import(PW + "/node_modules/playwright-core/index.mjs");const ch=(await import(PW + "/node_modules/@sparticuz/chromium/build/index.js")).default;
+const b=await pw.launch({executablePath:await ch.executablePath(),args:ch.args,headless:true});const B="http://localhost:8787";
+await fetch(B+"/__fx?set=norx");const out=[];const R=(ok,n,i="")=>out.push(`${ok?"PASS":"FAIL"} ${n}${i?" — "+i:""}`);
+const pages=["/","/events/","/community/","/story/","/help/","/home-terrain/","/woven-stride/","/cart/","/events/fx-norx-run/"];
+for(const path of pages)for(const [w,h] of [[320,568],[390,844],[768,1024],[1280,800],[1440,900]]){
+ const ctx=await b.newContext({viewport:{width:w,height:h},isMobile:w<800,hasTouch:w<800});const p=await ctx.newPage();const errs=[];p.on("pageerror",e=>errs.push(String(e)));
+ const r=await p.goto(B+path,{waitUntil:"load"});await p.waitForTimeout(700);const tag=`${path}@${w}`;
+ if(!r||r.status()>=400){R(false,tag+" loads",String(r&&r.status()));await ctx.close();continue;}
+ const ov=await p.evaluate(()=>document.documentElement.scrollWidth-document.documentElement.clientWidth);R(ov===0,tag+" no sideways scroll",String(ov));
+ const st=()=>p.evaluate(()=>{const hd=document.querySelector("header.hdr");if(!hd)return null;const r=hd.getBoundingClientRect();return{hfx:hd.classList.contains("hfx"),hide:hd.classList.contains("hfx-hide"),solid:hd.classList.contains("hfx-solid"),top:Math.round(r.top),h:hd.offsetHeight,link:getComputedStyle(hd.querySelector(".hb")).color};});
+ const a=await st();if(!a){R(false,tag+" has the top bar");await ctx.close();continue;}
+ const room=await p.evaluate(()=>document.documentElement.scrollHeight-innerHeight);
+ if(room>400){await p.mouse.wheel(0,800);await p.waitForTimeout(450);const d=await st();await p.mouse.wheel(0,-200);await p.waitForTimeout(450);const u=await st();
+  R(a.hfx&&!a.hide&&!a.solid&&d.hide&&!u.hide&&u.solid&&u.top===0&&/238, 234, 225/.test(u.link)&&u.h===a.h,tag+" bar: top look, hides down, solid black up, same height",JSON.stringify({a,d,u}));}
+ R(!errs.length,tag+" no script errors",errs.join("|"));await ctx.close();}
+await b.close();console.log(out.filter(l=>l.startsWith("FAIL")).join("\n"));console.log(out.filter(l=>l.startsWith("PASS")).length+" pass, "+out.filter(l=>l.startsWith("FAIL")).length+" fail");

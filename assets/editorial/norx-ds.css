@@ -73,15 +73,15 @@ html body .btn:not(.alt),html body .cart .btn:not(.alt),html body .mobile-summar
    ===================================================================================================== */
 /* Shortcuts under the photo: one row of four, no "EXPLORE" label, thin line below. */
 @media (max-width:1023.98px){
-  html body .fl .fh .jump{display:flex;justify-content:space-between;gap:0 8px;padding:4px var(--gutter) 1px;margin:0;border:0;
+  html body .fl :is(.fh,.fh3) .jump{display:flex;justify-content:space-between;gap:0 8px;padding:4px var(--gutter) 1px;margin:0;border:0;
     background:linear-gradient(var(--line),var(--line)) center bottom/calc(100% - 2 * var(--gutter)) 1px no-repeat,var(--paper)}
-  html body .fl .fh .jump::before{content:none;display:none}
-  html body .fl .fh .jump .arrow{border:0;flex:0 1 auto;justify-content:center;min-height:52px;padding:0 2px;
+  html body .fl :is(.fh,.fh3) .jump::before{content:none;display:none}
+  html body .fl :is(.fh,.fh3) .jump .arrow{border:0;flex:0 1 auto;justify-content:center;min-height:52px;padding:0 2px;
     font-family:var(--font-sans);font-size:16px;font-weight:700;line-height:1.3;text-decoration:none;white-space:nowrap}
-  html body .fl .fh .jump .arrow:first-child{justify-content:flex-start}
-  html body .fl .fh .jump .arrow:last-child{justify-content:flex-end}
+  html body .fl :is(.fh,.fh3) .jump .arrow:first-child{justify-content:flex-start}
+  html body .fl :is(.fh,.fh3) .jump .arrow:last-child{justify-content:flex-end}
 }
-@media (max-width:350px){html body .fl .fh .jump .arrow{font-size:15px}}
+@media (max-width:350px){html body .fl :is(.fh,.fh3) .jump .arrow{font-size:15px}}
 
 /* A NORX run without a picture: its name is a normal heading on Paper (it was white with a shadow, made for the photo). */
 html body .fl #next .row>#next-h{color:var(--ink)!important;text-shadow:none!important}
@@ -250,3 +250,179 @@ body.shop-down[data-ds=cart] #order .section-head{display:none!important}
   html body .hdr .hb{padding:0 9px}
   html body .hdr .hb .cc{margin-left:2px}
 }
+
+/* =====================================================================================================
+   C2 + H3 — 26 Dec 2026 (แมน: "สวยเลย" on C2, then "H3 + แถบดำ"). Ideas borrowed from Runimate's share cards, in NORX's own
+   look: a numbered header line on each section, one phrase of the heading in orange, and every number with what it counts.
+   ===================================================================================================== */
+/* Anton for big numbers only (digits and Latin units). OFL, assets/fonts/OFL-Anton.txt. Thai text never uses it. */
+@font-face{font-family:Anton;src:url(/assets/fonts/Anton-latin.woff2) format("woff2");font-weight:400;font-display:swap}
+:root{--font-num:Anton,Arimo,Arial,sans-serif}
+
+/* Section header line: "(01)  LOCAL RUN CLUBS ........ NORX · 2026" with a black rule under it. */
+.ds-folio{display:flex;justify-content:space-between;align-items:baseline;gap:var(--s3);margin:0;padding-bottom:var(--s2);border-bottom:1.5px solid var(--ink);
+  font-family:var(--font-mono);font-size:12px;font-weight:700;line-height:1.5;letter-spacing:.08em;text-transform:uppercase;color:var(--ink);white-space:nowrap}
+.ds-folio.is-dark{border-bottom-color:var(--paper);color:var(--paper)}
+@media (min-width:1024px){.ds-folio{font-size:13px;padding-bottom:10px}}
+.ac{color:var(--orange-text)}
+
+/* ---------- H3 hero: the logo lives in the top bar only; the photo in colour; the line "Find your pace, find your people."
+   and the next run with its button. ---------- */
+html body .fl .fh3{position:relative;display:block;background:var(--ink);color:var(--paper);--ph:clamp(360px,111.3vw,78svh)}
+html body .fl .fh3 .ph{position:relative;height:var(--ph);overflow:hidden}
+html body .fl .fh3 .ph img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:29% 40%}
+html body .fl .fh3 .ph::after{content:"";position:absolute;inset:0;pointer-events:none;
+  background:linear-gradient(180deg,rgba(22,21,18,.5) 0%,rgba(22,21,18,0) 24%,rgba(22,21,18,0) 46%,rgba(22,21,18,.78) 100%)}
+html body .fl .fh3 .h3c{position:absolute;z-index:1;left:var(--gutter);right:var(--gutter);top:var(--ph);transform:translateY(calc(-100% - 24px))}
+html body .fl .fh3 .h3-h{margin:14px 0 0;font-family:var(--font-sans);font-weight:700;font-size:clamp(32px,10.3vw,48px);line-height:1.06;letter-spacing:-.035em;color:var(--paper);text-wrap:balance}
+html body .fl .fh3 .h3-h .ac{color:var(--orange)}
+html body .fl .fh3 .h3-next{padding:var(--s5) var(--gutter) var(--s7)}
+html body .fl .fh3 .h3-next[hidden]{display:none}
+html body .fl .fh3 .jump .arrow{color:var(--ink)}
+html body .fl .fh3 .h3-k{margin:0;font:700 12px/1.5 var(--font-mono);letter-spacing:.1em;text-transform:uppercase;color:var(--muted-light)}
+html body .fl .fh3 .h3-when{margin:2px 0 0;font:700 15px/1.5 var(--font-thai);color:var(--paper)}
+html body .fl .fh3 .h3-go{display:flex;align-items:center;justify-content:center;min-height:52px;margin-top:var(--s4);padding:0 28px;box-sizing:border-box;border-radius:999px;
+  background:var(--paper);color:var(--ink);font:700 16px/1.5 var(--font-thai);text-decoration:none;transition:background-color .15s ease-out,transform .1s ease-out}
+html body .fl .fh3 .h3-go:hover{background:var(--stone)}
+html body .fl .fh3 .h3-go:active{background:var(--muted-light);transform:translateY(1px)}
+html body .fl .fh3 .h3-go:focus-visible{outline:2px solid var(--orange);outline-offset:3px}
+@media (min-width:1024px){
+  html body .fl .fh3{display:grid;grid-template-columns:54.7% minmax(0,1fr) 4.4%;align-content:center;min-height:clamp(620px,56.25vw,100svh);padding:96px 0 56px;box-sizing:border-box}
+  html body .fl .fh3 .ph{position:absolute;inset:0;height:auto}
+  html body .fl .fh3 .ph img{object-position:center}
+  html body .fl .fh3 .ph::after{background:linear-gradient(90deg,rgba(22,21,18,0) 30%,rgba(22,21,18,.6) 68%,rgba(22,21,18,.66) 100%),linear-gradient(180deg,rgba(22,21,18,.5) 0%,rgba(22,21,18,0) 22%)}
+  html body .fl .fh3 .h3c{grid-column:2;position:relative;left:auto;right:auto;top:auto;transform:none}
+  html body .fl .fh3 .h3-h{margin-top:20px;font-size:clamp(56px,5.3vw,96px);line-height:1.02}
+  html body .fl .fh3 .h3-next{grid-column:2;position:relative;z-index:1;display:flex;align-items:flex-end;justify-content:space-between;gap:var(--s6);
+    margin-top:var(--s7);padding:18px 0 0;border-top:1px solid rgba(238,234,225,.4)}
+  html body .fl .fh3 .h3-when{font-size:17px}
+  html body .fl .fh3 .h3-go{display:inline-flex;margin-top:0;flex:none}
+  html body .fl .fh3 .jump{display:none}
+}
+@media (prefers-reduced-motion:reduce){html body .fl .fh3 .h3-go{transition:none}}
+
+/* ---------- (01) Local Run Clubs: the count in the heading, big date, two labelled numbers ---------- */
+html body .fl #clubs .ds-folio{margin-bottom:var(--s4)}
+html body .fl #clubs .clubs-top{flex-wrap:wrap;align-items:baseline;row-gap:0}
+html body .fl #clubs .clubs-top .c2-h{flex:1 1 100%;margin:0;color:var(--ink);font-family:var(--font-thai);font-weight:700;font-size:clamp(24px,6.7vw,28px);line-height:1.35;letter-spacing:normal}
+html body .fl #clubs .clubs-top .clubs-all{min-height:var(--tap);display:inline-flex;align-items:center}
+html body .fl #clubs .cc-date .num{font-family:var(--font-num);font-weight:400;font-size:64px;line-height:1;letter-spacing:.01em}
+html body .fl #clubs .cc-body{border-left-color:var(--ink)}
+html body .fl #clubs .cc-stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--s2);margin:0 0 var(--s2)}
+html body .fl #clubs .cc-stat{display:block;min-width:0}
+html body .fl #clubs .cc-stat .l{display:block;font:400 12px/1.4 var(--font-thai);color:var(--muted-dark)}
+html body .fl #clubs .cc-stat .v{display:flex;align-items:baseline;gap:4px;margin-top:2px;white-space:nowrap}
+html body .fl #clubs .cc-stat .n{font-family:var(--font-num);font-size:36px;line-height:1;color:var(--ink)}
+html body .fl #clubs .cc-stat .u{font:700 13px/1 var(--font-thai);color:var(--ink)}
+html body .fl #clubs .club-name .cc-area{color:var(--orange-text);font-weight:700}
+@media (max-width:359.98px){html body .fl #clubs .cc-date .num{font-size:56px}html body .fl #clubs .cc-stat .n{font-size:30px}}
+@media (min-width:1024px){
+  html body .fl #clubs .clubs-top .c2-h{flex:1 1 auto;font-size:clamp(28px,2.6vw,40px)}
+  html body .fl #clubs .cc-date .num{font-size:72px}
+  html body .fl #clubs .cc-stat .n{font-size:44px}
+}
+
+/* ---------- (02) Field Notes: framed cards, colour photo, numbers with what they mean ---------- */
+html body .fl #runs .head .ds-folio{margin-bottom:var(--s4)}
+html body .fl #runs .c2-en,html body .fl #how .c2-en{margin:0;font-family:var(--font-sans);font-weight:700;font-size:clamp(32px,9vw,64px);line-height:1.05;letter-spacing:-.035em;color:var(--ink)}
+html body .fl #runs .rail{align-items:stretch!important}
+html body .fl #runs .rail>[role=listitem]{display:flex}
+/* every card in the row has the same frame height (27 Dec 2026, แมน "กรอบไม่เท่ากัน") */
+html body .fl #runs .rc.c2{border:1.5px solid var(--ink);background:var(--paper);display:flex;flex-direction:column;height:100%;box-sizing:border-box}
+html body .fl #runs .rc.c2 .rc-stats{align-items:stretch}
+html body .fl #runs .rc.c2 .im{border-bottom:1.5px solid var(--ink)}
+html body .fl #runs .rc-stats{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);border-bottom:1.5px solid var(--ink)}
+html body .fl #runs .rc-stats .st{display:block;min-width:0;padding:10px 12px}
+html body .fl #runs .rc-stats .st+.st{border-left:1px solid var(--ink)}
+html body .fl #runs .rc-stats .l{display:block;font:400 12px/1.4 var(--font-thai);color:var(--muted-dark);white-space:nowrap}
+html body .fl #runs .rc-stats .v{display:flex;align-items:baseline;gap:3px;margin-top:4px;white-space:nowrap}
+html body .fl #runs .rc-stats .n{font-family:var(--font-num);font-size:30px;line-height:.95;color:var(--ink)}
+html body .fl #runs .rc-stats .u{font:700 13px/1 var(--font-thai);color:var(--ink)}
+html body .fl #runs .rc-stats .st.th .n{font:700 15px/1.3 var(--font-thai);white-space:normal}
+html body .fl #runs .rc.c2 .d{margin:12px 14px 0;color:var(--orange-text)!important;font-weight:700}
+html body .fl #runs .rc.c2 .t{margin:2px 14px 0}
+html body .fl #runs .rc.c2.no-d .t{margin-top:12px}
+html body .fl #runs .rc.c2 .f{margin:2px 14px 14px}
+html body .fl #runs .rc.c2 .t:last-child{margin-bottom:14px}
+
+/* ---------- (03) Preorder: four steps numbered 01/04 to 04/04 ---------- */
+html body .fl #how.c2-how{background:var(--paper);color:var(--ink);padding:clamp(40px,4.5vw,64px) 0}
+html body .fl #how .c2-wrap{max-width:var(--maxw,1200px);margin:0 auto;padding:0 var(--gutter);box-sizing:border-box}
+html body .fl #how .c2-en{margin:var(--s4) 0 var(--s5)}
+html body .fl #how .c2-steps{list-style:none;margin:0;padding:0;border-top:1px solid var(--ink)}
+html body .fl #how .c2-steps li{display:grid;grid-template-columns:64px minmax(0,1fr);gap:var(--s3);padding:var(--s4) 0;border-bottom:1px solid var(--ink)}
+html body .fl #how .st-n{display:flex;align-items:baseline;gap:2px}
+html body .fl #how .st-n .n{font-family:var(--font-num);font-size:40px;line-height:1}
+html body .fl #how .st-n .of{font-family:var(--font-num);font-size:14px;line-height:1;color:var(--muted-dark)}
+html body .fl #how .c2-steps h3{margin:0;font:700 17px/1.45 var(--font-thai);letter-spacing:normal}
+html body .fl #how .c2-steps p{margin:4px 0 0;font:400 15px/1.6 var(--font-thai);color:var(--muted-dark)}
+html body .fl #how .c2-more{display:inline-flex;align-items:center;min-height:var(--tap);margin-top:var(--s4);padding:0;border:0;border-radius:0;color:var(--ink);font:700 15px/1.6 var(--font-thai);text-decoration:underline!important;text-underline-offset:4px}
+html body .fl #how .c2-more:hover{color:var(--orange-text)}
+@media (min-width:1024px){
+  html body .fl #how .c2-wrap{padding:0 var(--edge,40px)}
+  html body .fl #how .c2-steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));column-gap:var(--s6);border-top:0}
+  html body .fl #how .c2-steps li{display:block;padding:var(--s5) var(--s6) var(--s2) 0;border-top:1px solid var(--ink);border-bottom:0}
+  html body .fl #how .st-n .n{font-size:56px}
+  html body .fl #how .st-n .of{font-size:18px}
+  html body .fl #how .c2-steps h3{margin-top:14px;font-size:18px}
+}
+
+/* ---------- V1.1 consistency pass (27 Dec 2026, แมน on iPhone: "ปุ่มไม่เข้ากัน กรอบไม่เท่ากัน หลายๆที่ หน้าอื่นๆอีก") ----------
+   Rule: a button is always a pill; a square frame is only ever a label (tags, status, countdown cells).
+   Buttons that sit together share one width; boxes that sit in one row share one size. */
+/* footer contact: the same on every page, no frame, the chat link is a pill */
+html body .ft .cbox{border:0!important;padding:0!important;margin-top:40px;max-width:30rem}
+html body .ft .cbox a{border-radius:999px!important;min-height:48px;padding:0 22px!important;justify-content:center!important;font-family:"Noto Sans Thai",Arimo,Arial,sans-serif;font-size:15px!important;font-weight:700}
+/* countdown cells on the home page: four equal boxes */
+html body .fl .cd-row{display:inline-grid!important;grid-template-columns:repeat(4,1fr);gap:4px}
+html body .fl .cd-unit{justify-content:center;white-space:nowrap}
+/* shirt pages: the two buttons under the photo are one width; Woven Stride's buttons are pills like every other page */
+html body[data-ds=product] .hero .hero-actions{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+html body.theme-paper .btn,html body.theme-paper .hero-actions .btn,html body.theme-paper .cart .btn{border-radius:999px!important}
+/* two buttons side by side (shirt pages, end of the story page): one width each; stacked full width on the narrowest phones */
+@media (max-width:780px){
+  html body .hero-actions,html body #close-h+div{display:grid!important;grid-template-columns:1fr 1fr;gap:10px!important}
+  html body .hero-actions>a,html body #close-h+div>a{width:100%;justify-content:center;text-align:center;padding-left:10px!important;padding-right:10px!important;box-sizing:border-box}
+  /* community run cards: every button in a card is full width, so a pair never shows two widths */
+  html body .community a.run-link{display:flex!important;width:100%;box-sizing:border-box}
+}
+@media (max-width:359.98px){html body .hero-actions,html body #close-h+div,html body[data-ds=product] .hero .hero-actions{grid-template-columns:1fr}}
+/* larger screens: buttons that sit together keep one width too */
+@media (min-width:780.02px){
+  html body .community a.run-link{min-width:300px;justify-content:center}
+  html body #close-h+div>a{min-width:220px;justify-content:center}
+}
+/* club cards side by side: the "ดูรายละเอียดนัดนี้" buttons line up at the bottom of the row (27 Dec 2026) */
+html body .fl #clubs .clubs-list{align-items:stretch}
+html body .fl #clubs .club-card{grid-template-rows:1fr auto}
+html body .fl #clubs .cc-cta{align-self:end}
+
+/* ---------- V1.2 square system + icon top bar (27 Dec 2026, แมน chose "เหลี่ยมดีกว่า" and menu "แบบ C ไอคอนขวา") ----------
+   Every corner is square. Only true circles stay round: social icons, numbered step dots, + and - quantity buttons, radio choices. */
+html body *:not(.fsoc a):not(.ds-n):not(.qty-btn):not(input[type=radio]):not(input[type=checkbox]){border-radius:0!important}
+/* labels you cannot press: flat fill, no outline, so they never look like a square button */
+html body :is(.run-facts li,.fl .cd-unit,p.ev-status){border:0!important;background:#E3DED3!important;color:#161512!important}
+/* top bar: logo left; on the right a bag icon with a count (only when something is in the cart) and, on phones, a menu icon.
+   The words stay in the page for screen readers and when icons cannot load. Bar height is unchanged. */
+html body .hdr a.hb:not(.mbtn),html body .hdr .mbtn{position:relative;width:44px;min-width:44px;height:44px;min-height:44px;padding:0!important;border:0!important;background:transparent!important;justify-content:center;font-size:0!important;line-height:0!important}
+html body .hdr a.hb:not(.mbtn)::before,html body .hdr .mbtn::before{content:"";display:block;width:24px;height:24px;background:currentColor;
+  -webkit-mask:var(--ic) center/24px 24px no-repeat;mask:var(--ic) center/24px 24px no-repeat}
+html body .hdr a.hb:not(.mbtn){--ic:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8'%3E%3Cpath d='M5 8h14l-1 12H6z'/%3E%3Cpath d='M9 8V6a3 3 0 0 1 6 0v2'/%3E%3C/svg%3E")}
+html body .hdr .mbtn{--ic:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8'%3E%3Cpath d='M4 7h16M4 12h16M4 17h16'/%3E%3C/svg%3E")}
+html body .hdr a.hb .cc{position:absolute;top:5px;right:2px;margin:0!important;font-size:0}
+html body .hdr a.hb .cc [data-cart-count]{display:block;min-width:18px;height:18px;padding:0 4px;background:#EB7947;color:#161512;font:700 11px/18px Arimo,Arial,sans-serif;text-align:center}
+html body .hdr a.hb.is-empty .cc{display:none}
+html body .hdr .hb:hover{background:rgba(238,234,225,.14)!important}
+html body .hdr .hb:active{background:rgba(238,234,225,.28)!important}
+html body .hdr .hr{gap:2px!important}
+html body .hdr.hfx.hfx-solid .hb{border:0!important}
+
+/* ---------- Codex QA round 1 fixes (28 Dec 2026) ---------- */
+/* light-header pages (help, Woven Stride) draw the logo black; on the solid black bar it must be white again */
+html body .hdr.hfx.hfx-solid .logo img{filter:none!important}
+/* the logo sits as a block on every page, so the bar is one height everywhere (story was 8px taller) */
+html body .hdr .logo img{display:block}
+/* end of the story page: both buttons carry a 1px edge, so the pair is one size */
+html body #close-h+div>a{border:1px solid transparent;box-sizing:border-box}
+/* Codex QA round 2 P2-02 and round 3: the menu is always the black panel, so its keyboard focus ring is always paper, whatever the link's own colour (the Story logo link is black) */
+html body #norx-menu :is(a,button):focus-visible{outline:2px solid #EEEAE1!important;outline-offset:3px}

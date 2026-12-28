@@ -1,0 +1,95 @@
+// C2 + H3 + header QA on the local server (synthetic data). node c2h3.mjs
+const PW = "/home/user/pw";
+const { chromium: pw } = await import(PW + "/node_modules/playwright-core/index.mjs");
+const ch = (await import(PW + "/node_modules/@sparticuz/chromium/build/index.js")).default;
+const b = await pw.launch({ executablePath: await ch.executablePath(), args: ch.args, headless: true });
+const B = "http://localhost:8787", OUT = "/mnt/project-files/norx-runimate-study/qa/";
+const out = []; const R = (ok, name, info = "") => out.push(`${ok ? "PASS" : "FAIL"} ${name}${info ? " — " + info : ""}`);
+async function page(w, h, set) {
+  await fetch(B + "/__fx?set=" + set);
+  const ctx = await b.newContext({ viewport: { width: w, height: h }, isMobile: w < 800, hasTouch: w < 800, deviceScaleFactor: w < 800 ? 2 : 1 });
+  const p = await ctx.newPage(); p.errs = []; p.on("pageerror", (e) => p.errs.push(String(e)));
+  p.on("console", (m) => { if (m.type() === "error" && !/404|Failed to load resource/.test(m.text())) p.errs.push(m.text()); });
+  await p.goto(B + "/", { waitUntil: "load" }); await p.waitForTimeout(1200); return p;
+}
+const overflow = (p) => p.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+const clipped = (p, sel) => p.evaluate((sel) => [...document.querySelectorAll(sel)].filter((e) => e.getClientRects().length && e.scrollWidth > e.clientWidth + 1).map((e) => e.className + ":" + e.textContent.trim().slice(0, 24)), sel);
+const sizes = [[320, 568], [360, 740], [390, 844], [768, 1024], [1024, 768], [1280, 800], [1440, 900], [1920, 1080]];
+for (const set of ["clubs", "norx", "empty"]) for (const [w, h] of sizes) {
+  const p = await page(w, h, set), tag = `${set}@${w}`;
+  R((await overflow(p)) === 0, `${tag} no sideways scroll`, String(await overflow(p)));
+  const cl = await clipped(p, ".ds-folio, .ds-folio span, .h3-h, .h3-when, .cc-stat, .cc-stat .v, .rc-stats .st, .c2-steps h3, .c2-h");
+  R(!cl.length, `${tag} no text cut off`, cl.join(" | "));
+  const hero = await p.evaluate(() => { const hd = document.querySelector("header.hdr").getBoundingClientRect(), c = document.querySelector(".h3c").getBoundingClientRect(), hh = document.querySelector(".h3-h").getBoundingClientRect(), nx = document.querySelector(".h3-next");
+    return { hdrB: hd.bottom, cTop: c.top, hRight: hh.right, vw: innerWidth, next: !nx.hidden, when: nx.querySelector(".h3-when").textContent, href: nx.querySelector(".h3-go").getAttribute("href"), font: getComputedStyle(document.querySelector(".h3-h")).fontFamily, nextB: nx.getBoundingClientRect().bottom, vh: innerHeight }; });
+  R(hero.cTop >= hero.hdrB - 1, `${tag} hero words clear of the top bar`, `bar ${Math.round(hero.hdrB)} words ${Math.round(hero.cTop)}`);
+  R(hero.hRight <= hero.vw, `${tag} headline inside the screen`);
+  const wantNext = set !== "empty";
+  R(hero.next === wantNext, `${tag} Next Run line ${wantNext ? "shown" : "hidden"}`, hero.when);
+  if (set === "norx") R(hero.href === "#next", `${tag} button goes to the NORX run`, hero.href);
+  if (set === "clubs") R(hero.href === "#clubs" && /06:30 น\. · 6 กม\. · เทิง/.test(hero.when), `${tag} button goes to the club run`, hero.href + " " + hero.when);
+  if (wantNext && w < 800) R(hero.nextB <= hero.vh + 120, `${tag} Next Run button near the first screen`, `${Math.round(hero.nextB)} / ${hero.vh}`);
+  if (set !== "empty") {
+    const c = await p.evaluate(() => ({ n: document.querySelector(".clubs-n").textContent, h: document.querySelector("#clubs-h").textContent, stats: document.querySelectorAll("#clubs .club-card .cc-stat").length, num: getComputedStyle(document.querySelector("#clubs .cc-date .num")).fontFamily }));
+    R(/^\d+ นัด$/.test(c.n), `${tag} heading carries the count`, c.h);
+    R(c.stats >= 2 && /Anton/.test(c.num), `${tag} club card: labelled numbers in Anton`, c.stats + " " + c.num);
+  }
+  const fn = await p.evaluate(() => ({ cards: document.querySelectorAll("#runs .rc.c2").length, stats: [...document.querySelectorAll("#runs .rc-stats")].map((s) => s.textContent.replace(/\s+/g, " ").trim()) }));
+  R(fn.cards === 5, `${tag} Field Notes: 5 framed cards with numbers`, fn.stats.join(" / "));
+  R((await p.evaluate(() => document.querySelectorAll("#how .c2-steps li").length)) === 4, `${tag} preorder: 4 steps`);
+  const hts = await p.evaluate(() => [...document.querySelectorAll("#runs .rc.c2")].map((e) => Math.round(e.getBoundingClientRect().height)));
+  R(Math.max(...hts) - Math.min(...hts) <= 1, `${tag} Field Notes frames all the same height`, hts.join(","));
+  const btns = await p.evaluate(() => [...document.querySelectorAll("header.hdr .hb")].filter((e) => e.getClientRects().length && getComputedStyle(e).display !== "none").map((e) => { const c = getComputedStyle(e); return [c.fontFamily.split(",")[0], c.fontWeight, c.fontSize, c.borderTopWidth, Math.round(e.getBoundingClientRect().height)].join("/"); }));
+  R(new Set(btns).size === 1, `${tag} top bar buttons match`, btns.join(" | "));
+  // tap targets
+  const small = await p.evaluate(() => [...document.querySelectorAll(".h3-go, #clubs .clubs-all, #how .c2-more, header.hdr a, header.hdr button, .fh3 .jump a")].filter((e) => e.getClientRects().length && getComputedStyle(e).display !== "none").filter((e) => e.getBoundingClientRect().height < 44).map((e) => e.className + ":" + e.textContent.trim()));
+  R(!small.length, `${tag} tap targets at least 44px tall`, small.join(" | "));
+  R(!p.errs.length, `${tag} no script errors`, p.errs.join(" | "));
+  if (set === "clubs" && [320, 390, 1280].includes(w)) {
+    await p.screenshot({ path: OUT + `hero-${w}.png` });
+    for (const [id, name] of [["clubs", "clubs"], ["runs", "fieldnotes"], ["how", "preorder"]]) { const el = await p.$("#" + id); await el.screenshot({ path: OUT + `${name}-${w}.png` }); }
+  }
+  if (set === "clubs" && [320, 390, 1280, 1440].includes(w)) {
+    // header: hide on the way down, solid black bar on the way up, page look at the top
+    const st = () => p.evaluate(() => { const hd = document.querySelector("header.hdr"); return { hide: hd.classList.contains("hfx-hide"), solid: hd.classList.contains("hfx-solid"), top: Math.round(hd.getBoundingClientRect().top), h: hd.offsetHeight, bg: getComputedStyle(hd, "::before").opacity, pill: getComputedStyle(hd.querySelector(".hb")).color }; });
+    await p.evaluate(() => window.scrollTo(0, 0)); await p.waitForTimeout(500); const h0 = await st();
+    await p.mouse.wheel(0, 900); await p.waitForTimeout(500); const down = await st();
+    await p.mouse.wheel(0, -200); await p.waitForTimeout(500); const up = await st();
+    R(!h0.hide && !h0.solid, `${tag} bar at the top: page look`);
+    R(down.hide && down.top <= -down.h + 1, `${tag} bar hides scrolling down`, JSON.stringify(down));
+    R(!up.hide && up.solid && up.top === 0 && +up.bg === 1 && /238, 234, 225/.test(up.pill), `${tag} bar back as solid black scrolling up`, JSON.stringify(up));
+    R(up.h === h0.h, `${tag} bar height unchanged`, h0.h + " / " + up.h);
+    // small wobbles do nothing; a short swipe up of 10px keeps the bar hidden
+    await p.mouse.wheel(0, 600); await p.waitForTimeout(450); await p.mouse.wheel(0, -10); await p.waitForTimeout(400); const wob = await st();
+    R(wob.hide, `${tag} a 10px wobble keeps the bar hidden`, JSON.stringify(wob));
+    // like Facebook: a slow scroll up keeps the bar hidden; the quick flick below brings it back
+    for (let i = 0; i < 25; i++) { await p.mouse.wheel(0, -6); await p.waitForTimeout(70); }
+    await p.waitForTimeout(300); const slow = await st();
+    R(slow.hide, `${tag} a slow scroll up keeps the bar hidden`, JSON.stringify(slow));
+    await p.mouse.wheel(0, -60); await p.waitForTimeout(60); const snap = await p.evaluate(() => getComputedStyle(document.querySelector("header.hdr"), "::before").opacity);
+    R(+snap === 1, `${tag} bar is already black while it slides back`, snap);
+    await p.screenshot({ path: OUT + `bar-up-${w}.png` });
+    await p.mouse.wheel(0, 400); await p.waitForTimeout(500); await p.screenshot({ path: OUT + `bar-down-${w}.png` });
+    // menu open keeps the bar
+    if (w < 1024) { await p.mouse.wheel(0, -100); await p.waitForTimeout(400); await p.click(".mbtn"); await p.waitForTimeout(300); await p.keyboard.press("Escape"); await p.waitForTimeout(200);
+      const k = await st(); R(!k.hide, `${tag} bar stays after the menu closes`, JSON.stringify(k)); }
+    await p.evaluate(() => window.scrollTo(0, 0)); await p.waitForTimeout(500); const back = await st();
+    R(!back.hide && !back.solid, `${tag} back at the top: page look again`, JSON.stringify(back));
+  }
+  await p.context().close();
+}
+// tap states on the hero button and the solid bar's pills (phone)
+{ const p = await page(390, 844, "clubs");
+  const bg = () => p.evaluate(() => getComputedStyle(document.querySelector(".h3-go")).backgroundColor);
+  const rest = await bg(); const r = await (await p.$(".h3-go")).boundingBox();
+  await p.mouse.move(r.x + r.width / 2, r.y + r.height / 2); await p.mouse.down(); await p.waitForTimeout(250); const pressed = await bg(); await p.mouse.up();
+  R(rest !== pressed, "hero button changes colour while pressed", rest + " -> " + pressed);
+  await p.focus(".mbtn"); await p.keyboard.press("Tab"); for (let i = 0; i < 12; i++) { const f = await p.evaluate(() => document.activeElement && document.activeElement.className); if (f === "h3-go") break; await p.keyboard.press("Tab"); }
+  const ring = await p.evaluate(() => { const e = document.activeElement; return e.className + " " + getComputedStyle(e).outlineStyle + " " + getComputedStyle(e).outlineColor; });
+  R(/h3-go solid/.test(ring), "hero button shows a focus ring from the keyboard", ring);
+  await p.context().close(); }
+// reduced motion: no slide
+{ await fetch(B + "/__fx?set=clubs"); const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, reducedMotion: "reduce", isMobile: true, hasTouch: true }); const p = await ctx.newPage(); await p.goto(B + "/"); await p.waitForTimeout(800);
+  const tr = await p.evaluate(() => getComputedStyle(document.querySelector("header.hdr")).transitionDuration); R(/^0s/.test(tr), "reduced motion: the bar does not slide", tr); await ctx.close(); }
+await b.close();
+console.log(out.join("\n")); console.log(`\n${out.filter((l) => l.startsWith("PASS")).length} pass, ${out.filter((l) => l.startsWith("FAIL")).length} fail`);

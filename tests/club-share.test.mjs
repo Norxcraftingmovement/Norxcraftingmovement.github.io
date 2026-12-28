@@ -109,10 +109,12 @@ test("Events card: an id to land on and a share button", () => {
 test("homepage card: the whole card opens the run on the Events page, with a small poster when there is one", () => {
   const html = clubCard(view(), hs).html;
   assert.match(html, /^<a class="club-card has-poster" href="\/events\/#club-club-a" data-slug="club-a"/);
-  // Design System V1 (26 Dec 2026, Mockup V1): date block on the left with the poster under it, then time · distance · area,
-  // the run's name and the club's name (no "จัดโดย"); the last line looks like the black button.
+  // C2 (26 Dec 2026): date block on the left with the poster under it, then two labelled numbers (distance, start),
+  // the run's name and the club with the area (no "จัดโดย"); the last line looks like the black button.
   assert.match(html, /<span class="cc-date ds-date"><span class="dow">อาทิตย์<\/span><span class="num ds-date-num">10<\/span><span class="mon">ม\.ค\. 2027<\/span><img class="club-thumb" src="\/media\/events\/e\/club-a\/poster" alt=""/);
-  assert.match(html, /<span class="cc-body"><span class="club-when">06:30 น\. · 6 กม\. · เทิง<\/span><h3>ซ้อมดันเนินสมมติ<\/h3><span class="club-name">ทีมวิ่งสมมติ<\/span><\/span>/);
+  assert.match(html, /<span class="cc-body"><span class="cc-stats"><span class="cc-stat"><span class="l">ระยะ<\/span><span class="v"><span class="n">6<\/span><span class="u">กม\.<\/span><\/span><\/span><span class="cc-stat"><span class="l">เริ่ม<\/span><span class="v"><span class="n">06:30<\/span><span class="u">น\.<\/span><\/span><\/span><\/span><h3>ซ้อมดันเนินสมมติ<\/h3><span class="club-name">ทีมวิ่งสมมติ · <span class="cc-area">เทิง<\/span><\/span><\/span>/);
+  // the homepage hero's "Next Run" line comes from the same facts
+  assert.match(html, /data-when="อาทิตย์ 10 ม\.ค\. · 06:30 น\. · 6 กม\. · เทิง"/);
   assert.match(html, /<span class="cc-cta ds-btn is-block">ดูรายละเอียดนัดนี้<\/span><\/a>$/);
   assert.doesNotMatch(html, /จัดโดย/);
   const none = clubCard(view({}, null), hs).html;
