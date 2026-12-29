@@ -113,7 +113,8 @@ export async function plan(db, text, now = Date.now()) {
   // Codex QA 28 Dec (P1-02): an ID on more than one row may carry different states; the result must not depend on the
   // order of the rows, so every row of that ID waits for the owner.
   const idCount = new Map();
-  for (const e of candidates) if (e && typeof e.id === "string") idCount.set(e.id, (idCount.get(e.id) || 0) + 1);
+  const validId = (e) => !!e && typeof e.id === "string" && ID.test(e.id);
+  for (const e of candidates) if (validId(e)) idCount.set(e.id, (idCount.get(e.id) || 0) + 1);
   // Codex QA 28 Dec (P1-01): two different IDs in one paste for the same day with the same post link or the same name
   // are not both made into drafts; both wait for the owner, as they would against a draft already in the queue.
   const keys = (e) => {
@@ -122,11 +123,15 @@ export async function plan(db, text, now = Date.now()) {
     return [...urls.map((u) => "u|" + e.date + "|" + u), ...(norm(e.title) ? ["t|" + e.date + "|" + norm(e.title)] : [])];
   };
   const owners = new Map();
-  for (const e of candidates) for (const k of new Set(keys(e))) { if (!owners.has(k)) owners.set(k, new Set()); owners.get(k).add(e?.id); }
+  // Codex QA round 2 (P1-01): rows without a valid ID are not twins of anything, and the search looks at every key,
+  // so the order of the rows can't change the result.
+  for (const e of candidates) if (validId(e)) for (const k of new Set(keys(e))) { if (!owners.has(k)) owners.set(k, new Set()); owners.get(k).add(e.id); }
   const twinOf = (e) => { for (const k of keys(e)) for (const id of owners.get(k) || []) if (id !== e.id) return id; return null; };
   const items = candidates.map((e) => {
+    // Codex QA round 2 (P3): every row of a repeated ID says so, even a row that is incomplete in other ways.
+    if (validId(e) && idCount.get(e.id) > 1) return { id: e.id, title: str(e.title, 300)?.slice(0, 120) || e.id, type: String(e.type || ""),
+      date: typeof e.date === "string" ? e.date : null, group: str(e.group, 80), decision: "REPEATED_ID" };
     const j = judge(e, now);
-    if (j.id && idCount.get(j.id) > 1) return { ...j, decision: "REPEATED_ID", content: undefined };
     if (j.decision !== "READY") return j;
     const mine = rows.find((r) => r.c?.scout?.candidateId === j.id || r.slug === slugFor(j));
     if (mine) return { ...j, decision: "ALREADY", match: { id: mine.id, slug: mine.slug, status: mine.status }, content: undefined };

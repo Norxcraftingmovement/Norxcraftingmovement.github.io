@@ -153,3 +153,29 @@ test("QA P3-04: the batch ID outside the packet is kept as the receipt", async (
   await commit(db, "owner", { text, ids: [ev().id] }, NOW);
   assert.equal(JSON.parse(s.prepare("SELECT content FROM events").get().content).scout.receipt, "scout-outer-1");
 });
+
+// ---- Codex QA round 2 (29 Dec 2026) ----
+test("QA r2 P1-01: a row with no ID anywhere in the paste never lets twins through, in any order", async () => {
+  const s = eventsDb(), db = d1(s);
+  const noId = { title: "แถวที่ไม่มีรหัส", type: "social_run", date: "2027-03-07", status: "SUPPORTED", evidence: [] };
+  const link = [ev({ id: "a1", title: "ชื่อแรก" }), ev({ id: "b1", title: "ชื่อที่สอง" })];
+  const name = [ev({ id: "a2" }), ev({ id: "b2", evidence: [{ url: "https://www.facebook.com/x/posts/9", sourceType: "owner", checkedAt: "2027-03-01T00:00:00Z", note: "n" }] })];
+  const noIdSameName = { ...noId, title: ev().title };
+  for (const pair of [link, name]) for (const blank of [noId, noIdSameName]) {
+    for (const rows of [[blank, ...pair], [...pair, blank], [pair[1], blank, pair[0]], [pair[1], pair[0], blank]]) {
+      const text = staging(rows), p = await plan(db, text, NOW);
+      assert.deepEqual(p.items.filter((i) => i.id).map((i) => i.decision), ["BATCH_TWIN", "BATCH_TWIN"], JSON.stringify(rows.map((r) => r.id ?? "none")));
+      assert.equal((await commit(db, "owner", { text, ids: pair.map((x) => x.id) }, NOW)).made.length, 0);
+    }
+  }
+  assert.equal(s.prepare("SELECT COUNT(*) n FROM events").get().n, 0);
+});
+
+test("QA r2 P3: every row of a repeated ID is REPEATED_ID, also a row with no name", async () => {
+  const s = eventsDb(), db = d1(s);
+  for (const rows of [[ev(), ev({ title: "" })], [ev({ title: "" }), ev()], [ev({ title: null }), ev({ type: "trail_race" })]]) {
+    const p = await plan(db, staging(rows), NOW);
+    assert.deepEqual(p.items.map((i) => i.decision), ["REPEATED_ID", "REPEATED_ID"]);
+    assert.ok(p.items.every((i) => i.reason && i.title));
+  }
+});
