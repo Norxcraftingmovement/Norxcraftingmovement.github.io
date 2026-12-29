@@ -179,3 +179,23 @@ test("QA r2 P3: every row of a repeated ID is REPEATED_ID, also a row with no na
     assert.ok(p.items.every((i) => i.reason && i.title));
   }
 });
+
+// ---- Codex QA round 3 (29 Dec 2026) ----
+test("QA r3 P1-02: a number ID is not a text ID; ticking one run never saves another", async () => {
+  const s = eventsDb(), db = d1(s);
+  const rows = [own({ id: 123, title: "นัดรหัสตัวเลข" }), own({ id: "123", title: "นัดรหัสข้อความ" })];
+  rows[0].id = 123; rows[0].evidence[0].url = "https://www.instagram.com/p/num123/";
+  for (const order of [rows, [rows[1], rows[0]]]) {
+    const p = await plan(db, staging(order), NOW);
+    const byTitle = Object.fromEntries(p.items.map((i) => [i.title || "none", i.decision]));
+    assert.equal(byTitle["นัดรหัสข้อความ"], "READY");
+    assert.ok(p.items.filter((i) => i.decision === "READY").length === 1, JSON.stringify(p.items));
+    assert.ok(p.items.some((i) => i.decision === "INVALID"));
+  }
+  // Ticking "123" saves only the run whose ID is the text "123".
+  const c = await commit(db, "owner", { text: staging(rows), ids: ["123"] }, NOW);
+  assert.equal(c.made.length, 1);
+  assert.equal(JSON.parse(s.prepare("SELECT content FROM events").get().content).title, "นัดรหัสข้อความ");
+  // A number in ids is ignored.
+  assert.equal((await commit(db, "owner", { text: staging([own({ id: "n2", date: "2027-03-14" })]), ids: [123] }, NOW).catch((e) => e)).message, "เลือกนัดที่จะเข้าคิวก่อน");
+});

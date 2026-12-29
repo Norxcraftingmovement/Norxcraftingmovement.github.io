@@ -69,7 +69,9 @@ export function parsePaste(text) {
 
 /** Facts for one staging record, or a reason it can't enter the queue. Pure: no database. */
 export function judge(e, now = Date.now()) {
-  if (!e || typeof e !== "object" || !ID.test(e.id || "") || !str(e.title, 300)) return { decision: "INVALID" };
+  // Codex QA round 3 (P1-02): only a text ID counts. A number like 123 would give the same tick-box value as the text "123",
+  // so the owner's tick could save the other run. A row without a text ID can't be ticked.
+  if (!e || typeof e !== "object" || typeof e.id !== "string" || !ID.test(e.id) || !str(e.title, 300)) return { decision: "INVALID" };
   const base = { id: e.id, title: e.title.trim().slice(0, 120), type: String(e.type || ""), date: typeof e.date === "string" ? e.date : null, evidenceStatus: String(e.status || ""), group: str(e.group, 80) };
   if (RACE_TYPES.has(base.type)) return { ...base, decision: "RACE" };
   if (!CLUB_TYPES.has(base.type)) return { ...base, decision: "NOT_RUN" };
@@ -162,7 +164,7 @@ export async function commit(db, actor, body, now = Date.now()) {
   const p = await plan(db, body?.text, now);
   const t = new Date(now).toISOString(), made = [], skipped = [];
   for (const id of picked) {
-    const j = p._ready.find((i) => i.id === id);
+    const hits = p._ready.filter((i) => i.id === id), j = hits.length === 1 ? hits[0] : null;
     if (!j) { skipped.push({ id, reason: (p.items.find((i) => i.id === id)?.reason) || REASONS.INVALID }); continue; }
     const content = { ...j.content, checked: cat.thaiDay(now), scout: { ...j.content.scout, receipt: p.receipt, importedAt: t } };
     // One statement: insert only if no draft has this candidate or link yet, and only under the waiting cap.
