@@ -2,7 +2,7 @@
 // system only). Renders ONE config: the existing staging admin Worker norx-orders-staging, plus the events test
 // database norx-events-staging and the intake settings. Run by Cloudflare Workers Builds on branch claude/scout-pipeline:
 //   build:  node scripts/build-orders-admin-assets.mjs && node scripts/render-events-staging.mjs
-//   deploy: npx wrangler deploy -c .staging/wrangler.events-staging.jsonc
+//   deploy: npx -y wrangler@4 deploy -c .staging/wrangler.events-staging.jsonc
 // Build variables (none is a secret; the service token's secret is kept by Access and GPT, never here):
 //   NORX_STAGING_D1_ID, NORX_STAGING_ACCESS_AUD, NORX_OWNER_EMAIL_HASH, NORX_EVENTS_STAGING_D1_ID,
 //   NORX_INTAKE_ACCESS_AUD, NORX_ACCESS_TEAM (the part before .cloudflareaccess.com), NORX_INTAKE_CLIENT_ID
