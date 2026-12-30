@@ -1,0 +1,57 @@
+import chromium from "/home/user/tools/node_modules/@sparticuz/chromium/build/index.js";
+import { chromium as pw } from "/home/user/tools/node_modules/playwright-core/index.mjs";
+const [port, w, h, tag] = process.argv.slice(2); const B = "http://127.0.0.1:" + port;
+const b = await pw.launch({ executablePath: await chromium.executablePath(), args: chromium.args, headless: true });
+const p = await b.newPage({ viewport: { width: +w, height: +h } });
+const errs = []; p.on("pageerror", (e) => errs.push(e.message)); p.on("console", (m) => m.type() === "error" && errs.push(m.text()));
+let fails = 0; const ok = (c, m) => { if (!c) { fails++; console.log("FAIL " + tag + ": " + m); } };
+const over = () => p.evaluate(() => document.documentElement.scrollWidth > innerWidth);
+const small = () => p.evaluate(() => [...document.querySelectorAll("main a, main button, main input:not([type=checkbox]):not([type=file]), main select, main label.cl-file")].filter((e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0 && r.height < 44; }).map((e) => e.id || e.textContent.trim().slice(0, 20)));
+await p.goto(B + "/admin/event-manager/clubs/"); await p.waitForSelector("#list li");
+ok((await p.locator("#list li").count()) === 2, "two clubs listed");
+ok(!(await over()), "no sideways scroll (list)");
+ok((await p.textContent("#count")).includes("2 คลับ"), "count");
+ok((await p.locator(".cl-switch a[aria-current=page]").textContent()) === "คลับ", "คลับ tab current");
+// add a club with a schedule row, kinds, logo refused without tick
+await p.click("#add"); ok(await p.isVisible("#editor"), "editor opens");
+ok(!(await over()), "no sideways scroll (form)"); let sm = await small(); ok(!sm.length, "44px: " + JSON.stringify(sm));
+await p.click("#save"); ok(await p.isVisible("#form-err"), "empty name refused");
+await p.fill("#name", "คลับทดสอบใหม่"); await p.fill("#slug", "test-new");
+await p.selectOption("#district", "พาน"); await p.click("[data-kind=trail]");
+ok((await p.getAttribute("[data-kind=trail]", "aria-pressed")) === "true", "trail chip on");
+await p.click("[data-kind=trail]"); ok((await p.getAttribute("[data-kind=trail]", "aria-pressed")) === "false", "trail chip off again");
+await p.click("[data-kind=road]");
+await p.click("#add-day"); await p.click("#add-day");
+ok((await p.locator("#sched li").count()) === 2, "two day rows");
+await p.locator("#sched li").nth(1).locator("button").click(); ok((await p.locator("#sched li").count()) === 1, "row removed");
+await p.locator("#sched li select").selectOption("wed"); await p.locator("#sched li input[type=time]").fill("17:30"); await p.locator("#sched li input").nth(1).fill("จุดทดสอบ");
+sm = await small(); ok(!sm.length, "44px with rows: " + JSON.stringify(sm));
+const jpg = Buffer.from([255, 216, 255, 224, 0, 16, 1, 2, 255, 217]);
+await p.setInputFiles("#logo-file", { name: "logo.jpg", mimeType: "image/jpeg", buffer: jpg });
+ok(await p.isVisible("#logo-remove"), "remove shows after picking");
+await p.click("#save"); ok((await p.textContent("#form-err")).includes("อนุญาต"), "logo needs the tick");
+await p.check("#logoOk"); await p.fill("#facebook", "https://www.facebook.com/test-club");
+await p.click("#save"); await p.waitForSelector("#editor", { state: "hidden" });
+ok((await p.textContent("#notice")).includes("คลับทดสอบใหม่"), "saved notice");
+ok((await p.locator("#list li").count()) === 3, "three clubs");
+// edit it: slug locked, logo there, then remove logo
+await p.locator("#list li", { hasText: "คลับทดสอบใหม่" }).locator("button").click();
+ok(await p.locator("#slug").evaluate((e) => e.readOnly), "slug locked on edit");
+ok((await p.locator("#sched li").count()) === 1, "schedule kept");
+ok((await p.inputValue("#sched li input[type=time]")) === "17:30", "time kept");
+ok(await p.isVisible("#logo-img"), "logo shown");
+await p.click("#logo-remove"); ok(!(await p.isVisible("#logo-img")), "logo hidden after remove");
+ok((await p.textContent("#logo-none")) === "ค", "first letter instead");
+await p.click("#save"); await p.waitForSelector("#editor", { state: "hidden" });
+// bad link refused by the server
+await p.locator("#list li", { hasText: "คลับตัวอย่าง A" }).locator("button").click();
+await p.fill("#facebook", "https://evil.example/www.facebook.com"); await p.click("#save");
+await p.waitForSelector("#form-err:not([hidden])"); ok((await p.textContent("#form-err")).includes("Facebook"), "bad FB link refused");
+await p.click("#cancel"); ok(!(await p.isVisible("#editor")), "cancel closes");
+await p.screenshot({ path: "/home/user/shots/clubs-admin-" + tag + ".png", fullPage: true });
+// the event manager page shows the switch
+await p.goto(B + "/admin/event-manager/"); await p.waitForTimeout(300);
+ok((await p.locator(".cl-switch a").count()) === 2, "switch on event manager");
+ok(!(await over()), "no sideways scroll (event manager)");
+ok(!errs.filter((e) => !e.includes("status of 400")).length, "js errors " + JSON.stringify(errs));
+console.log(fails ? tag + " fails " + fails : tag + " ALL OK"); await b.close();

@@ -128,3 +128,41 @@ export const fileImport = ready(intakeWrap(async (r, env, a) => {
 export const applyNews = ready(wrap(async (r, env, a, m) => json({ ok: true, ...(await intake.applyPending(db(env), a, +m[1])) })));
 export const skipNews = ready(wrap(async (r, env, a, m) => json({ ok: true, ...(await intake.dismissPending(db(env), a, +m[1])) })));
 export const dismissHeld = ready(wrap(async (r, env) => { const b = await readJson(r, 4096); return json({ ok: true, ...(await intake.dismissHeld(db(env), b?.kind, b?.candidateId)) }); }));
+
+// [Claude] 30 Dec 2026: Run Clubs directory (/events/clubs/), typed in by the owner under the "คลับ" tab.
+import * as clubs from "./run-clubs.mjs";
+const clubsReady = (fn) => async (r, env, a, m) => {
+  try { return await fn(r, env, a, m); }
+  catch (e) { if (/no such table: run_clubs/i.test(String(e?.message))) throw new UserError("ฐานข้อมูลกิจกรรมยังไม่ได้ตั้งตารางคลับ (รอติดตั้ง 0013)"); throw e; }
+};
+const club = (fn) => clubsReady(wrap(fn));
+export const clubList = club(async (r, env) => json({ ok: true, clubs: await clubs.adminList(db(env)), districts: clubs.DISTRICTS, logoReady: !!env.EVENT_MEDIA }));
+export const clubCreate = club(async (r, env, a) => json({ ok: true, club: await clubs.adminSave(db(env), a, await body(r), null) }));
+export const clubUpdate = club(async (r, env, a, m) => json({ ok: true, club: await clubs.adminSave(db(env), a, await body(r), m[1]) }));
+export const clubLogoUpload = club(async (r, env, a, m) => {
+  if (!env.EVENT_MEDIA) throw new UserError("ยังไม่ได้เชื่อมพื้นที่เก็บรูปกิจกรรม บันทึกข้อมูลอื่นได้ก่อน");
+  const slug = m[1];
+  if ((await clubs.adminGet(db(env), slug)).logoOk !== true) throw new UserError("ติ๊กว่าคลับอนุญาตให้ใช้โลโก้แล้ว และบันทึกก่อน จึงใส่โลโก้ได้");
+  const type = (r.headers.get("content-type") || "").split(";")[0].trim();
+  const bytes = await boundedBody(r), ext = imageType(bytes, type);
+  if (bytes.byteLength > 2 * 1024 * 1024) throw new UserError("โลโก้ใหญ่เกิน 2 MB");
+  const key = "run-clubs/" + slug + "/logo-" + crypto.randomUUID() + "." + ext;
+  await env.EVENT_MEDIA.put(key, bytes, { httpMetadata: { contentType: type }, customMetadata: { purpose: "club-logo" } });
+  let old;
+  try { old = await clubs.adminSetLogo(db(env), slug, key); }
+  catch (e) { try { await env.EVENT_MEDIA.delete(key); } catch { /* keep rather than fail twice */ } throw e; }
+  if (old && old !== key && old.startsWith("run-clubs/")) { try { await env.EVENT_MEDIA.delete(old); } catch { /* orphan is harmless */ } }
+  return json({ ok: true, club: await clubs.adminGet(db(env), slug) });
+});
+export const clubLogoRemove = club(async (r, env, a, m) => {
+  const old = await clubs.adminSetLogo(db(env), m[1], null);
+  if (env.EVENT_MEDIA && old && old.startsWith("run-clubs/")) { try { await env.EVENT_MEDIA.delete(old); } catch { /* orphan is harmless */ } }
+  return json({ ok: true, club: await clubs.adminGet(db(env), m[1]) });
+});
+export const clubLogo = clubsReady(async (r, env, a, m) => {
+  const h = { ...headers, "Cache-Control": "private, no-store", "Content-Security-Policy": "default-src 'none'; sandbox" };
+  const key = env.EVENT_MEDIA && (await clubs.logoKey(db(env), m[1]));
+  const obj = key && (await env.EVENT_MEDIA.get(key));
+  if (!obj) return new Response(null, { status: 404, headers: h });
+  return new Response(obj.body, { headers: { ...h, "Content-Type": obj.httpMetadata?.contentType || "image/png" } });
+});

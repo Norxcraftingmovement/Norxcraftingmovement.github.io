@@ -1,0 +1,46 @@
+<!doctype html><html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>NORX | คลับ</title><link rel="stylesheet" href="/admin/assets/style.css?v=menu-1218c"><link rel="stylesheet" href="/admin/assets/clubs.css"></head>
+<body class="cl-page"><a class="skip" href="#main">ข้ามไปเนื้อหา</a><!--NAV-->
+<main id="main" class="cl-main">
+<!-- [Claude] 30 Dec 2026, layout approved by แมน ("ผ่าน", 30 Dec 16:24): the clubs shown on /events/clubs/. Every field is typed by the owner. -->
+<h1>นัดวิ่ง</h1>
+<nav class="cl-switch" aria-label="นัดวิ่งหรือคลับ"><a class="btn secondary" href="/admin/event-manager/">นัดวิ่ง</a><a class="btn" href="/admin/event-manager/clubs/" aria-current="page">คลับ</a></nav>
+<div id="notice" class="notice" role="status" aria-live="polite" hidden></div>
+<div class="cl-layout">
+<section class="panel cl-list" aria-labelledby="list-h">
+  <div class="cl-list-head"><h2 id="list-h">คลับ</h2><button type="button" id="add">เพิ่มคลับ</button></div>
+  <p id="count" class="muted" role="status">กำลังโหลด…</p>
+  <ul id="list" class="cl-items"></ul>
+</section>
+<section class="panel cl-form" aria-labelledby="form-h" id="editor" hidden>
+  <h2 id="form-h">แก้ข้อมูลคลับ</h2>
+  <form id="form" novalidate autocomplete="off">
+  <fieldset class="cl-logo"><legend>โลโก้</legend>
+    <div class="cl-logo-row"><div class="cl-logo-box"><img id="logo-img" alt="โลโก้คลับ" hidden><span id="logo-none" aria-hidden="true"></span></div>
+      <div class="cl-logo-acts"><label class="btn secondary cl-file" for="logo-file">เลือกรูปโลโก้</label><input id="logo-file" type="file" accept="image/jpeg,image/png,image/webp" class="sr">
+        <button type="button" class="secondary" id="logo-remove" hidden>เอาโลโก้ออก</button>
+        <span class="muted small-note">JPG หรือ PNG ไม่เกิน 2 MB ไม่มีโลโก้ก็ได้ เว็บขึ้นตัวอักษรแรกแทน</span></div></div>
+    <label class="em-check cl-check"><input type="checkbox" id="logoOk"> <span>คลับอนุญาตให้ NORX ใช้โลโก้นี้แล้ว</span></label>
+  </fieldset>
+  <label class="f" for="name">ชื่อคลับ</label><input id="name" maxlength="80" required>
+  <label class="f" for="slug">ชื่อในลิงก์ (a-z 0-9 และ -)</label><input id="slug" maxlength="60" placeholder="เช่น good2runn" pattern="[a-z0-9][a-z0-9-]{1,59}">
+  <p class="muted small-note" id="slug-note">ตั้งครั้งเดียว เปลี่ยนภายหลังไม่ได้</p>
+  <label class="f" for="district">อำเภอ</label><select id="district"><option value="">ไม่ระบุ</option></select>
+  <p class="f" id="kinds-h">วิ่งแบบไหน</p><div class="cl-chips" role="group" aria-labelledby="kinds-h"><button type="button" class="secondary" data-kind="road" aria-pressed="false">ถนน</button><button type="button" class="secondary" data-kind="trail" aria-pressed="false">เทรล</button></div>
+  <label class="em-check cl-check"><input type="checkbox" id="beginners"> <span>คลับบอกไว้ว่ามือใหม่มาได้</span></label>
+  <fieldset class="cl-sched"><legend>วันวิ่งประจำ</legend>
+    <ol id="sched" class="cl-sched-list"></ol>
+    <button type="button" class="secondary" id="add-day">เพิ่มวันวิ่ง</button>
+    <p class="muted small-note">ไม่รู้วันวิ่งประจำ ปล่อยว่างได้ เว็บจะบอกว่ายังไม่ได้เช็ก</p>
+  </fieldset>
+  <label class="f" for="facebook">ลิงก์ Facebook <span class="opt">ถ้ามี</span></label><input id="facebook" type="url" maxlength="300" placeholder="https://www.facebook.com/...">
+  <label class="f" for="instagram">ลิงก์ Instagram <span class="opt">ถ้ามี</span></label><input id="instagram" type="url" maxlength="300" placeholder="https://www.instagram.com/...">
+  <label class="f" for="checkedOn">เช็กจากเพจของคลับวันไหน</label><input id="checkedOn" type="date">
+  <label class="em-check cl-check"><input type="checkbox" id="visible"> <span>แสดงคลับนี้บนเว็บ</span></label>
+  <p id="form-err" class="cl-err" role="alert" hidden></p>
+  <div class="cl-acts"><button type="submit" id="save">บันทึก</button><button type="button" class="secondary" id="cancel">ยกเลิก</button></div>
+  </form>
+</section>
+</div>
+</main>
+<script type="module" src="/admin/assets/clubs-app.mjs"></script>
+</body></html>

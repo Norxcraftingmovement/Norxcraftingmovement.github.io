@@ -58,6 +58,7 @@ const routes = [
   ["GET", /^\/admin\/stats\/link\/?$/, "page", () => page("stats-link.html")],
   // Event system round 1 (test setup). Deliberately NOT /admin/events* — that path belongs to the older admin worker.
   ["GET", /^\/admin\/event-manager\/?$/, "page", () => page("event-manager.html")],
+  ["GET", /^\/admin\/event-manager\/clubs\/?$/, "page", () => page("clubs.html")],
   // Review inbox (30 Dec 2026, แมน "ผ่าน"): everything that came in by itself, waiting for the owner.
   ["GET", /^\/admin\/inbox\/?$/, "page", () => page("inbox.html")],
   // NORX place library (18 Dec 2026): list comes from the site's /api/events/places, the hide switch is here.
@@ -79,6 +80,12 @@ const routes = [
   ["POST", /^\/api\/admin\/event-manager\/(\d{1,12})\/scout-apply$/, "write", eventManager.applyNews],
   ["POST", /^\/api\/admin\/event-manager\/(\d{1,12})\/scout-dismiss$/, "write", eventManager.skipNews],
   ["POST", /^\/api\/admin\/event-manager\/held\/dismiss$/, "write", eventManager.dismissHeld],
+  ["GET", /^\/api\/admin\/event-manager\/clubs$/, "api", eventManager.clubList],
+  ["POST", /^\/api\/admin\/event-manager\/clubs$/, "write", eventManager.clubCreate],
+  ["PUT", /^\/api\/admin\/event-manager\/clubs\/([a-z0-9][a-z0-9-]{1,59})$/, "write", eventManager.clubUpdate],
+  ["GET", /^\/api\/admin\/event-manager\/clubs\/([a-z0-9][a-z0-9-]{1,59})\/logo$/, "api", eventManager.clubLogo],
+  ["POST", /^\/api\/admin\/event-manager\/clubs\/([a-z0-9][a-z0-9-]{1,59})\/logo$/, "write", eventManager.clubLogoUpload],
+  ["DELETE", /^\/api\/admin\/event-manager\/clubs\/([a-z0-9][a-z0-9-]{1,59})\/logo$/, "write", eventManager.clubLogoRemove],
   ["GET", /^\/api\/admin\/event-manager\/(\d{1,12})$/, "api", eventManager.get],
   ["PUT", /^\/api\/admin\/event-manager\/(\d{1,12})$/, "write", eventManager.update],
   ["POST", /^\/api\/admin\/event-manager\/(\d{1,12})\/status$/, "write", eventManager.status],

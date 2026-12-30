@@ -151,5 +151,22 @@ export const EVENTS_SCHEMA = [
     "name": "intake_held"
    }
   ]
+ },
+ {
+  "name": "0013_run_clubs.sql",
+  "statements": [
+   "CREATE TABLE IF NOT EXISTS run_clubs (\n  slug TEXT PRIMARY KEY,\n  name TEXT NOT NULL,\n  data TEXT NOT NULL CHECK (json_valid(data)),\n  visible INTEGER NOT NULL DEFAULT 0 CHECK (visible IN (0, 1)),\n  logo_key TEXT,\n  sort_name TEXT NOT NULL,\n  created_at TEXT NOT NULL,\n  updated_at TEXT NOT NULL,\n  updated_by TEXT\n)",
+   "CREATE INDEX IF NOT EXISTS run_clubs_visible ON run_clubs (visible, sort_name)"
+  ],
+  "objects": [
+   {
+    "type": "table",
+    "name": "run_clubs"
+   },
+   {
+    "type": "index",
+    "name": "run_clubs_visible"
+   }
+  ]
  }
 ];
