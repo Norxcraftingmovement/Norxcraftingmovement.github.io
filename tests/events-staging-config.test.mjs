@@ -11,7 +11,7 @@ const ok = { NORX_STAGING_D1_ID: "11111111-2222-3333-4444-555555555555", NORX_EV
 test("renders the staging admin Worker with the intake on and the events tables in the same test database, and nothing else", () => {
   const c = renderEventsStaging(ok);
   assert.equal(c.name, "norx-orders-staging"); assert.equal(c.workers_dev, false); assert.equal(c.preview_urls, false);
-  assert.equal(c.vars.ENVIRONMENT, "staging"); assert.equal(c.vars.INTAKE_ENABLED, "1");
+  assert.equal(c.vars.ENVIRONMENT, "staging"); assert.equal(c.vars.INTAKE_ENABLED, "1"); assert.equal(c.vars.EVENTS_DB_LABEL, "staging", "review P0: events database labelled staging");
   assert.deepEqual(c.d1_databases.map((d) => [d.binding, d.database_name, d.database_id]),
     [["ORDERS_DB", "norx-orders-staging", ok.NORX_STAGING_D1_ID], ["EVENTS_DB", "norx-orders-staging", ok.NORX_STAGING_D1_ID]]);
   assert.ok(!("routes" in c) && !("send_email" in c));

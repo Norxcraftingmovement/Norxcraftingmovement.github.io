@@ -41,7 +41,7 @@ export function renderEventsStaging(v, root = new URL("../", import.meta.url)) {
       MEDIA_ADMIN_ENABLED: "1", MEDIA_ACCESS_AUD: v.NORX_STAGING_ACCESS_AUD, MEDIA_ADMIN_EMAIL_HASH: v.NORX_OWNER_EMAIL_HASH,
       WEBSITE_MANAGEMENT_ENABLED: "1",
       ...(print ? { ORDERS_PRINT_ACCESS_AUD: v.NORX_PRINT_ACCESS_AUD, ORDERS_PRINTER_EMAIL_HASHES: v.NORX_PRINTER_EMAIL_HASHES } : {}),
-      INTAKE_ENABLED: "1",
+      INTAKE_ENABLED: "1", EVENTS_DB_LABEL: "staging",
     },
     // Race posters on the test system (30 Dec 2026) go to the same staging bucket, under event-system/. Never the live
     // poster bucket norx-event-media, which the check below refuses.

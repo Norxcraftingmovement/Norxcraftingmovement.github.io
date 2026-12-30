@@ -7,3 +7,15 @@ export async function environmentGuard(env) {
     return row?.value === e;
   } catch { return false; }
 }
+
+// Test-system events tables (30 Dec 2026, review P0): before the events tables are created or any intake or events write,
+// the Worker must say it is staging, the events database must be labelled staging, the orders guard must pass, and the
+// events database itself must carry the staging marker. Fails closed on anything else, production included.
+export async function eventsStagingGuard(env) {
+  if (env.ENVIRONMENT !== "staging" || env.EVENTS_DB_LABEL !== "staging" || !env.EVENTS_DB) return false;
+  if (!(await environmentGuard(env))) return false;
+  try {
+    const row = await env.EVENTS_DB.prepare("SELECT value FROM meta WHERE key='environment'").first();
+    return row?.value === "staging";
+  } catch { return false; }
+}

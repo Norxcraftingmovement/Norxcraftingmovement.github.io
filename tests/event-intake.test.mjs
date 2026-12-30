@@ -193,7 +193,7 @@ async function jwt(k, claims) {
   const sig = await crypto.subtle.sign("RSASSA-PKCS1-v1_5", k.privateKey, new TextEncoder().encode(h + "." + p));
   return h + "." + p + "." + b64u(new Uint8Array(sig));
 }
-const intakeEnv = (o = {}) => ({ ENVIRONMENT: "staging", INTAKE_ENABLED: "1", ...o });
+const intakeEnv = (o = {}) => ({ ENVIRONMENT: "staging", INTAKE_ENABLED: "1", EVENTS_DB_LABEL: "staging", ...o });
 const claims = (o = {}) => ({ iss: GITHUB_ISSUER, aud: INTAKE_AUDIENCE, exp: Math.floor(Date.now() / 1000) + 300, repository_id: INTAKE_REPO_ID,
   repository: "Norxcraftingmovement/Norxcraftingmovement.github.io", ref: INTAKE_REF, event_name: "push",
   workflow_ref: "Norxcraftingmovement/Norxcraftingmovement.github.io" + INTAKE_WORKFLOW, runner_environment: "github-hosted", ...o });
@@ -236,6 +236,7 @@ test("intake route: hidden where off, owner sign-in does not open it, a valid Gi
   try {
     resetIntakeKeys();
     const E = await setup(); const s = eventsDb(); E.env.EVENTS_DB = d1(s);
+    s.exec("CREATE TABLE meta(key TEXT PRIMARY KEY, value TEXT); INSERT INTO meta VALUES ('environment','staging')"); // the staging marker
     const post = (env, t, body = batch([race({ date: "2099-04-18" })])) => worker.fetch(new Request(origin + "/api/admin/event-manager/intake",
       { method: "POST", headers: { "Content-Type": "application/json", ...(t ? { Authorization: "Bearer " + t } : {}) }, body: JSON.stringify(body) }), env, E.ctx);
     assert.equal((await post(E.env, null)).status, 404, "production-like config: no such path");
@@ -305,4 +306,37 @@ test("Steward rule: a race listing site is never first-hand evidence or a regist
   const r = row(s, res(out, "race-mixed").eventId);
   assert.equal(r.c.scout.evidence.find((x) => x.url.includes("runlah")).sourceType, "secondary", "kept as a note, marked secondary");
   assert.ok(intake.isAggregator("https://sub.runlah.com/x") && !intake.isAggregator("https://www.regis.run/race/x/"));
+});
+
+test("review P0: no events tables and no intake write unless the events database proves it is the staging one", async () => {
+  const { k, jwk } = await keys();
+  const realFetch = globalThis.fetch;
+  globalThis.fetch = async (u, i) => (String(u).startsWith(GITHUB_ISSUER) ? github(jwk)(u) : realFetch(u, i));
+  try {
+    resetIntakeKeys();
+    const t = await jwt(k, claims());
+    const post = (env, ctx) => worker.fetch(new Request(origin + "/api/admin/event-manager/intake",
+      { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + t }, body: JSON.stringify(batch([race({ date: "2099-04-18" })])) }), env, ctx);
+    const cases = [
+      ["no staging marker in the events database", (s) => {}, {}],
+      ["events database marked production", (s) => s.exec("CREATE TABLE meta(key TEXT PRIMARY KEY, value TEXT); INSERT INTO meta VALUES ('environment','production')"), {}],
+      ["events database not labelled staging", (s) => s.exec("CREATE TABLE meta(key TEXT PRIMARY KEY, value TEXT); INSERT INTO meta VALUES ('environment','staging')"), { EVENTS_DB_LABEL: "production" }],
+    ];
+    for (const [name, prep, extra] of cases) {
+      resetEventsSchemaFlag();
+      const E = await setup(); const s = new DatabaseSync(":memory:"); prep(s);
+      const env = { ...E.env, ...intakeEnv(extra), EVENTS_DB: d1(s) };
+      let r = await post(env, E.ctx);
+      assert.equal(r.status, 503, name + ": intake refused");
+      r = await call(worker, env, E.ctx, "/api/admin/event-manager/inbox");
+      assert.equal(r.status, 503, name + ": events pages refused");
+      assert.equal(s.prepare("SELECT COUNT(*) n FROM sqlite_master WHERE name IN ('events','events_schema_applied')").get().n, 0, name + ": nothing created");
+    }
+    // Orders guard failing (staging Worker, orders database not marked) also stops it.
+    resetEventsSchemaFlag();
+    const E = await setup({ seed: false });
+    const env = { ...E.env, ...intakeEnv(), EVENTS_DB: E.env.ORDERS_DB };
+    assert.equal((await post(env, E.ctx)).status, 503);
+    assert.equal(E.sqlite.prepare("SELECT COUNT(*) n FROM sqlite_master WHERE name='events'").get().n, 0);
+  } finally { globalThis.fetch = realFetch; resetEventsSchemaFlag(); }
 });

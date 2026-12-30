@@ -1,6 +1,6 @@
 import { verifiedCheckinRole, verifiedOwner, verifiedPrintRole } from "./orders-access.mjs";
 import * as printApi from "./orders-print-api.mjs";
-import { environmentGuard } from "./orders-guard.mjs";
+import { environmentGuard, eventsStagingGuard } from "./orders-guard.mjs";
 import { assets } from "./generated/orders-admin-assets.mjs";
 import * as api from "./orders-admin-api.mjs";
 import * as svc from "./orders-service.mjs";
@@ -225,6 +225,9 @@ async function intakeRoute(request, env) {
   if (!(await intakeCaller(request, env))) return reply(env.INTAKE_ENABLED === "1" && env.ENVIRONMENT === "staging" ? "ACCESS_REQUIRED" : "NOT_FOUND", env.INTAKE_ENABLED === "1" && env.ENVIRONMENT === "staging" ? 403 : 404);
   if (request.method !== "POST") return reply("METHOD", 405);
   if (!env.EVENTS_DB) return reply("NOT_CONFIGURED", 503);
+  // Review P0 (30 Dec 2026): prove this is the staging database before the tables are made or anything is written.
+  if (!(await eventsStagingGuard(env))) return reply("ENVIRONMENT_MISMATCH", 503);
+  try { await ensureEventsSchema(env.EVENTS_DB); } catch { return reply("SETUP_FAILED", 503); }
   // At most 30 batches a minute per Worker instance: enough for a daily job, small enough to stop a loop.
   const minute = Math.floor(Date.now() / 60000);
   for (const k of intakeHits.keys()) if (k !== minute) intakeHits.delete(k);
@@ -251,8 +254,6 @@ export default {
     if (u.origin !== env.ORDERS_ALLOWED_ORIGIN) return reply("NOT_FOUND", 404);
     // Machine intake (test system only, 30 Dec 2026): its own Access app (Bypass on that one path) and GitHub's signed token, never the owner's sign-in.
     // Answers 404 wherever it is not switched on, so production shows no such path.
-    // Test system only: create the events tables on first use (no database step for the owner).
-    if (intakeConfigured(env) && env.EVENTS_DB) { try { await ensureEventsSchema(env.EVENTS_DB); } catch { return reply("SETUP_FAILED", 503); } }
     if (u.pathname === "/api/admin/event-manager/intake") return intakeRoute(request, env);
     const print = printRoutes.some((r) => r[1].test(u.pathname)), desk = !print && checkinRoutes.some((r) => r[1].test(u.pathname));
     const hits = (print ? printRoutes : desk ? checkinRoutes : routes).map((r) => [r, u.pathname.match(r[1])]).filter(([, m]) => m);
@@ -272,6 +273,11 @@ export default {
     if (kind === "api" || kind === "write") {
       if (!(await environmentGuard(env))) return reply("ENVIRONMENT_MISMATCH", 503);
       if (kind === "write" && request.headers.get("Origin") !== env.ORDERS_ALLOWED_ORIGIN) return reply("CROSS_ORIGIN", 403);
+      // Test system only: the events tables are made on first use, after the staging database proves who it is (review P0).
+      if (intakeConfigured(env) && u.pathname.startsWith("/api/admin/event")) {
+        if (!(await eventsStagingGuard(env))) return reply("ENVIRONMENT_MISMATCH", 503);
+        try { await ensureEventsSchema(env.EVENTS_DB); } catch { return reply("SETUP_FAILED", 503); }
+      }
     }
     try { return await handler(request, env, actor, m); } catch (e) { return e instanceof UserError ? Response.json({ ok: false, error: "USER_ERROR", message: e.message }, { status: 400, headers }) : reply("SERVER_ERROR", 500); }
   },
