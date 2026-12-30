@@ -376,3 +376,7 @@ body.overview-page .overview .more-panel h2::before { display: none; }
 /* 25 Dec 2026: orders page keeps one row of step tabs; the money-status filter folds under one line. */
 .more-filter{margin:8px 0 0}.more-filter summary{min-height:44px;display:inline-flex;align-items:center;font-weight:700;cursor:pointer}
 .more-filter .row{margin-top:4px}
+/* [Claude] 30 Dec 2026: count on the รอตรวจ menu item (filled by inbox-count.mjs). */
+.nav-count{display:inline-block;margin-left:6px;min-width:22px;padding:0 6px;font-size:13px;font-weight:700;background:var(--earth);color:#fff;text-align:center;border-radius:3px}
+/* 30 Dec 2026: five tabs on the meetup bar (รอตรวจ added); long labels wrap inside their own tab. */
+.daily-nav a{text-align:center;line-height:1.2;overflow-wrap:anywhere}.daily-nav .nav-count{margin-left:3px;min-width:18px;padding:0 4px;font-size:12px}

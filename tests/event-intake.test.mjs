@@ -110,6 +110,8 @@ test("changes: new facts wait beside the item; the website does not change until
     "the same news again is not news");
   const inbox = await intake.inbox(db);
   assert.equal(inbox.length, 1); assert.equal(inbox[0].change.changes.length, 2);
+  assert.equal(inbox[0].content.title, r.c.title, "the card has the item's facts");
+  assert.ok(!("scout" in inbox[0].content) && !("submission" in inbox[0].content), "no Scout notes or sender contact in the card content");
   const applied = await intake.applyPending(db, "owner", id, NOW);
   assert.deepEqual(applied.changed.sort(), ["priceNote", "startTime"]);
   const after = row(s, id);

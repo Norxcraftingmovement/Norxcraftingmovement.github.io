@@ -1,0 +1,37 @@
+/* [Claude] 30 Dec 2026. Review inbox (approved mockup "หลังบ้าน: กล่องรอตรวจ"). Uses the admin's colours from style.css. */
+.ib-main{max-width:880px}
+.ib-top{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-start;justify-content:space-between;margin-bottom:12px}
+.ib-top h1{margin:0}.ib-top p{margin:4px 0 0}
+.ib-count{display:inline-block;font-size:18px;min-width:32px;padding:0 8px;background:var(--earth);color:#fff;text-align:center;vertical-align:middle}
+.ib-chips{display:flex;gap:8px;overflow-x:auto;padding:4px 0 8px;margin:8px 0 4px;-webkit-overflow-scrolling:touch}
+.ib-chip{background:var(--paper);color:var(--ink);border:1px solid var(--ink);white-space:nowrap;flex:0 0 auto}
+.ib-chip[aria-pressed=true]{background:var(--ink);color:var(--cream)}
+.ib-chip:disabled{border-color:var(--line);color:#8a8a80;opacity:1}
+.ib-summary{font-weight:700;margin:8px 0 12px}
+.ib-list{display:flex;flex-direction:column;gap:12px}
+.ib-card{background:var(--paper);border:1px solid var(--line);border-radius:8px;padding:16px;display:flex;flex-direction:column;gap:12px}
+.ib-card.live{border-left:4px solid var(--earth)}
+.ib-tags{display:flex;flex-wrap:wrap;gap:6px}
+.ib-tag{font-size:13px;font-weight:700;padding:2px 8px;border:1px solid var(--ink);white-space:nowrap}
+.ib-tag.warn{background:var(--earth);border-color:var(--earth);color:#fff}
+.ib-tag.quiet{border-color:var(--line);color:var(--muted)}
+.ib-title{font-size:18px;margin:0;line-height:1.4;overflow-wrap:anywhere}
+.ib-meta{margin:2px 0 0;color:var(--muted);overflow-wrap:anywhere}
+.ib-note{margin:0}.ib-warn{margin:0;font-weight:700;color:#8c2f23}
+.ib-cmp{width:100%;min-width:0;border-collapse:collapse;font-size:15px}
+.ib-cmp th,.ib-cmp td{text-align:left;padding:8px;border-bottom:1px solid #e3ded3;vertical-align:top;overflow-wrap:anywhere}
+.ib-cmp thead th{font-size:13px;color:var(--muted);background:transparent;position:static}
+.ib-cmp td.new{font-weight:700}
+.ib-src{font-size:14px;color:var(--muted);border-top:1px solid #e3ded3;padding-top:10px;margin:0;overflow-wrap:anywhere}
+.ib-src a{color:#98421f}
+.ib-acts{display:flex;flex-wrap:wrap;gap:8px}
+.ib-acts .danger-text{color:#8c2f23}
+.ib-edit{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:4px 12px;border-top:1px solid #e3ded3;padding-top:8px}
+.ib-edit label.f{margin:8px 0 2px}
+.ib-edit .full{grid-column:1/-1}
+.ib-empty{text-align:center;color:var(--muted)}
+.ib-file h2{margin-top:0}.ib-file-list{margin:8px 0 12px;padding-left:20px}
+.ib-file-list li{overflow-wrap:anywhere}
+@media (max-width:560px){.ib-cmp thead{display:none}.ib-cmp tr{display:block;border-bottom:1px solid #e3ded3;padding:6px 0}.ib-cmp th,.ib-cmp td{display:block;border:0;padding:2px 0}.ib-cmp td::before{content:attr(data-h) " ";font-size:13px;color:var(--muted);font-weight:400}}
+.ib-acts a.btn.secondary{background:var(--paper);color:var(--ink);border-color:#a7a397}
+.ib-acts a.btn.secondary:hover{background:#efede5;border-color:#68685e}

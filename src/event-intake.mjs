@@ -21,7 +21,7 @@ export const isAggregator = (url) => { try { const h = new URL(url).hostname.toL
 const RACE_KINDS = { road: "road", trail: "trail" };
 
 export const REASONS = {
-  CONFLICT: "ข้อมูลขัดกันระหว่างแหล่ง ให้ GPT เช็กก่อน",
+  CONFLICT: "ข้อมูลขัดกันระหว่างแหล่ง ต้องเช็กหลักฐานก่อน",
   UNKNOWN: "ยังยืนยันข้อมูลไม่ได้",
   NO_PRIMARY: "ไม่มีลิงก์จากหน้าของงานหรือคลับเอง",
   PAST: "วันที่ผ่านไปแล้ว",
@@ -255,11 +255,15 @@ export async function dismissPending(db, actor, id, now = Date.now()) {
 }
 
 /** The review inbox: drafts from Scout or from the public form, and published items with news from Scout. */
+const inboxContent = (c) => { const { scout, submission, after, ...rest } = c || {}; return rest; };
 export async function inbox(db) {
   const rows = await existing(db);
   return rows.filter((r) => (r.status === "draft" && (r.c?.scout || r.c?.submission)) || r.c?.scout?.pending)
     .map((r) => ({ id: r.id, slug: r.slug, status: r.status, type: cat.typeOf(r.c), title: r.c.title, date: r.c.date,
       from: r.c.scout ? "scout" : "form", change: pendingDiff(r.c), checkedAt: r.c.scout?.pending?.checkedAt || r.c.scout?.checkedAt || null,
-      evidence: r.c.scout?.pending?.evidence || r.c.scout?.evidence || [], evidenceStatus: r.c.scout?.evidenceStatus || null }))
+      evidence: r.c.scout?.pending?.evidence || r.c.scout?.evidence || [], evidenceStatus: r.c.scout?.evidenceStatus || null,
+      // The card's facts, and the whole content for the race editor on the inbox page (owner only). Scout's own notes
+      // and the sender's contact stay out: the inbox shows evidence above, and contact is in the Event Manager.
+      content: inboxContent(r.c) }))
     .sort((a, b) => String(a.date).localeCompare(String(b.date)));
 }
