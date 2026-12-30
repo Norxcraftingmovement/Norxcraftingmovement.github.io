@@ -1,43 +1,51 @@
-// [Claude] 30 Dec 2026. Who may send drafts to /api/admin/event-manager/intake: only the Access service token that
-// แมน made for the TEST system (his Direction Lock: "อนุมัติให้สร้าง Credential สำหรับนำเข้า Draft ในระบบทดสอบเท่านั้น").
-// Cloudflare Access checks the token at the edge and hands this Worker a signed JWT; this file checks that JWT again:
-// issuer, audience (the intake Access app), time, RS256 signature, and that common_name is the one service token.
-// Off unless INTAKE_ENABLED is "1" AND ENVIRONMENT is "staging", so the production config cannot turn it on by accident.
+// [Claude] 30 Dec 2026. Who may send drafts to /api/admin/event-manager/intake on the TEST system: only the GitHub
+// Actions workflow .github/workflows/scout-intake.yml running on branch claude/scout-inbox of this repository.
+// It proves that with a GitHub OIDC token (signed by GitHub, valid a few minutes); no secret is stored anywhere.
+// แมน: "ทำให้ผมทำขั้นตอนน้อยที่สุด" (30 Dec 2026) — this replaced the Access service token and its two secrets.
+// Off unless INTAKE_ENABLED is "1" AND ENVIRONMENT is "staging", so the production config cannot turn it on.
+export const GITHUB_ISSUER = "https://token.actions.githubusercontent.com";
+export const INTAKE_AUDIENCE = "norx-intake-staging";
+export const INTAKE_REPO_ID = "1472680060";                // Norxcraftingmovement/Norxcraftingmovement.github.io
+export const INTAKE_REF = "refs/heads/claude/scout-inbox";
+export const INTAKE_WORKFLOW = "/.github/workflows/scout-intake.yml@" + INTAKE_REF;
 let keyCache = null;
 const b64 = (s) => Uint8Array.from(atob(s.replace(/-/g, "+").replace(/_/g, "/").padEnd(Math.ceil(s.length / 4) * 4, "=")), (c) => c.charCodeAt(0));
 const parse = (s) => JSON.parse(new TextDecoder().decode(b64(s)));
 
-export function intakeConfigured(env) {
-  return env.INTAKE_ENABLED === "1" && env.ENVIRONMENT === "staging" && /^[a-f0-9]{64}$/.test(env.INTAKE_ACCESS_AUD ?? "")
-    && /^https:\/\/[a-z0-9-]+\.cloudflareaccess\.com$/.test(env.INTAKE_ACCESS_ISSUER ?? "") && /^[a-z0-9]{20,64}\.access$/.test(env.INTAKE_CLIENT_ID ?? "");
+export const intakeConfigured = (env) => env.INTAKE_ENABLED === "1" && env.ENVIRONMENT === "staging";
+
+async function keys(fetchImpl, now) {
+  if (keyCache && keyCache.until > now) return keyCache.keys;
+  const conf = await (await fetchImpl(GITHUB_ISSUER + "/.well-known/openid-configuration", { redirect: "error" })).json();
+  if (typeof conf.jwks_uri !== "string" || !conf.jwks_uri.startsWith(GITHUB_ISSUER + "/")) throw new Error("JWKS");
+  const data = await (await fetchImpl(conf.jwks_uri, { redirect: "error" })).json();
+  if (!Array.isArray(data.keys)) throw new Error("JWKS");
+  keyCache = { keys: data.keys, until: now + 300000 };
+  return data.keys;
 }
 
-/** true only for a valid service-token JWT of the configured intake app and client. Never throws. */
-export async function intakeCaller(request, env, fetchKeys = (...a) => globalThis.fetch(...a), now = Date.now()) {
+/** true only for a valid GitHub OIDC token of this repo's intake workflow on the inbox branch. Never throws. */
+export async function intakeCaller(request, env, fetchImpl = (...a) => globalThis.fetch(...a), now = Date.now()) {
   try {
     if (!intakeConfigured(env)) return false;
-    const token = request.headers.get("CF-Access-Jwt-Assertion");
+    const auth = request.headers.get("Authorization") || "";
+    const token = auth.startsWith("Bearer ") ? auth.slice(7) : "";
     if (!token || token.length > 8192) return false;
     const parts = token.split(".");
     if (parts.length !== 3) return false;
-    const [h, p, s] = parts, header = parse(h), claims = parse(p), t = Math.floor(now / 1000);
+    const [h, p, s] = parts, header = parse(h), c = parse(p), t = Math.floor(now / 1000);
     if (header.alg !== "RS256" || typeof header.kid !== "string") return false;
-    if (claims.iss !== env.INTAKE_ACCESS_ISSUER) return false;
-    if (!(Array.isArray(claims.aud) ? claims.aud : [claims.aud]).includes(env.INTAKE_ACCESS_AUD)) return false;
-    if (!Number.isFinite(claims.exp) || claims.exp <= t || (claims.nbf !== undefined && (!Number.isFinite(claims.nbf) || claims.nbf > t))) return false;
-    // A service token carries common_name (its client ID) and no email. A person's sign-in never passes here.
-    if (claims.common_name !== env.INTAKE_CLIENT_ID || claims.email !== undefined) return false;
-    const issuer = env.INTAKE_ACCESS_ISSUER;
-    if (!keyCache || keyCache.issuer !== issuer || keyCache.until < now || !keyCache.keys.some((k) => k.kid === header.kid)) {
-      const res = await fetchKeys(issuer + "/cdn-cgi/access/certs", { redirect: "error" });
-      if (!res.ok) return false;
-      const data = await res.json();
-      if (!Array.isArray(data.keys)) return false;
-      keyCache = { issuer, keys: data.keys, until: now + 300000 };
-    }
-    const jwk = keyCache.keys.find((k) => k.kid === header.kid && k.kty === "RSA");
+    if (c.iss !== GITHUB_ISSUER) return false;
+    if (!(Array.isArray(c.aud) ? c.aud : [c.aud]).includes(INTAKE_AUDIENCE)) return false;
+    if (!Number.isFinite(c.exp) || c.exp <= t || (c.nbf !== undefined && (!Number.isFinite(c.nbf) || c.nbf > t + 60))) return false;
+    if (String(c.repository_id) !== INTAKE_REPO_ID || c.ref !== INTAKE_REF || c.event_name !== "push") return false;
+    if (typeof c.workflow_ref !== "string" || !c.workflow_ref.endsWith(INTAKE_WORKFLOW)) return false;
+    if (c.runner_environment !== undefined && c.runner_environment !== "github-hosted") return false;
+    let list = await keys(fetchImpl, now);
+    if (!list.some((k) => k.kid === header.kid)) { keyCache = null; list = await keys(fetchImpl, now); }
+    const jwk = list.find((k) => k.kid === header.kid && k.kty === "RSA");
     if (!jwk) return false;
-    const key = await crypto.subtle.importKey("jwk", jwk, { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" }, false, ["verify"]);
+    const key = await crypto.subtle.importKey("jwk", { kty: jwk.kty, n: jwk.n, e: jwk.e, alg: "RS256", ext: true }, { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" }, false, ["verify"]);
     return await crypto.subtle.verify("RSASSA-PKCS1-v1_5", key, b64(s), new TextEncoder().encode(h + "." + p));
   } catch { return false; }
 }

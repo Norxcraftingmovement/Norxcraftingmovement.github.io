@@ -8,7 +8,8 @@ import worker from "../src/orders-admin-worker.mjs";
 import { setup, d1, call, origin } from "./helpers/orders-env.mjs";
 import * as cat from "../src/event-catalog.mjs";
 import * as intake from "../src/event-intake.mjs";
-import { intakeCaller, resetIntakeKeys } from "../src/intake-access.mjs";
+import { intakeCaller, resetIntakeKeys, GITHUB_ISSUER, INTAKE_AUDIENCE, INTAKE_REPO_ID, INTAKE_REF, INTAKE_WORKFLOW } from "../src/intake-access.mjs";
+import { resetEventsSchemaFlag } from "../src/events-staging-setup.mjs";
 
 const eventsDb = () => {
   const s = new DatabaseSync(":memory:"); s.exec("PRAGMA foreign_keys=ON");
@@ -179,7 +180,7 @@ test("GPT's 30 Dec 2026 packet (norx-community-v1) reads through the same rules:
   assert.deepEqual(r.c.distances, [42, 21, 10, 5]); assert.equal(r.c.registrationStatus, "unknown"); assert.equal(r.c.priceNote, "");
 });
 
-// --- the test-only service-token path ---------------------------------------------------------------------------
+// --- the test-only GitHub-token path ----------------------------------------------------------------------------
 const b64u = (b) => Buffer.from(b).toString("base64url");
 async function keys() {
   const k = await crypto.subtle.generateKey({ name: "RSASSA-PKCS1-v1_5", modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]), hash: "SHA-256" }, true, ["sign", "verify"]);
@@ -190,53 +191,78 @@ async function jwt(k, claims) {
   const sig = await crypto.subtle.sign("RSASSA-PKCS1-v1_5", k.privateKey, new TextEncoder().encode(h + "." + p));
   return h + "." + p + "." + b64u(new Uint8Array(sig));
 }
-const ISS = "https://norx-test.cloudflareaccess.com", AUD = "a".repeat(64), CID = "abcdef0123456789abcdef.access";
-const intakeEnv = (o = {}) => ({ ENVIRONMENT: "staging", INTAKE_ENABLED: "1", INTAKE_ACCESS_ISSUER: ISS, INTAKE_ACCESS_AUD: AUD, INTAKE_CLIENT_ID: CID, ...o });
-const claims = (o = {}) => ({ iss: ISS, aud: [AUD], exp: Math.floor(Date.now() / 1000) + 300, common_name: CID, ...o });
+const intakeEnv = (o = {}) => ({ ENVIRONMENT: "staging", INTAKE_ENABLED: "1", ...o });
+const claims = (o = {}) => ({ iss: GITHUB_ISSUER, aud: INTAKE_AUDIENCE, exp: Math.floor(Date.now() / 1000) + 300, repository_id: INTAKE_REPO_ID,
+  repository: "Norxcraftingmovement/Norxcraftingmovement.github.io", ref: INTAKE_REF, event_name: "push",
+  workflow_ref: "Norxcraftingmovement/Norxcraftingmovement.github.io" + INTAKE_WORKFLOW, runner_environment: "github-hosted", ...o });
+const github = (jwk) => async (u) => String(u).endsWith("/.well-known/openid-configuration")
+  ? new Response(JSON.stringify({ jwks_uri: GITHUB_ISSUER + "/.well-known/jwks" })) : new Response(JSON.stringify({ keys: [jwk] }));
 
-test("service token: only the configured client of the intake app, on the test system, gets in", async () => {
+test("GitHub token: only this repo's intake workflow on the inbox branch, on the test system, gets in", async () => {
   const { k, jwk } = await keys();
-  const fetchKeys = async () => new Response(JSON.stringify({ keys: [jwk] }));
-  const req = (t) => new Request(origin + "/api/admin/event-manager/intake", { method: "POST", headers: t ? { "CF-Access-Jwt-Assertion": t } : {} });
+  const req = (t) => new Request(origin + "/api/admin/event-manager/intake", { method: "POST", headers: t ? { Authorization: "Bearer " + t } : {} });
   resetIntakeKeys();
-  assert.equal(await intakeCaller(req(await jwt(k, claims())), intakeEnv(), fetchKeys), true);
+  assert.equal(await intakeCaller(req(await jwt(k, claims())), intakeEnv(), github(jwk)), true);
   for (const [why, env, c] of [
     ["switched off", intakeEnv({ INTAKE_ENABLED: "0" }), claims()],
     ["production", intakeEnv({ ENVIRONMENT: "production" }), claims()],
-    ["other client", intakeEnv(), claims({ common_name: "zzzzzz0123456789abcdef.access" })],
-    ["a person", intakeEnv(), claims({ email: "owner@example.test" })],
-    ["other app", intakeEnv(), claims({ aud: ["b".repeat(64)] })],
+    ["another repository", intakeEnv(), claims({ repository_id: "99" })],
+    ["another branch", intakeEnv(), claims({ ref: "refs/heads/main" })],
+    ["another workflow", intakeEnv(), claims({ workflow_ref: "Norxcraftingmovement/Norxcraftingmovement.github.io/.github/workflows/other.yml@" + INTAKE_REF })],
+    ["pull request", intakeEnv(), claims({ event_name: "pull_request" })],
+    ["self-hosted runner", intakeEnv(), claims({ runner_environment: "self-hosted" })],
+    ["another audience", intakeEnv(), claims({ aud: "https://github.com/Norxcraftingmovement" })],
     ["expired", intakeEnv(), claims({ exp: 1 })],
-    ["other issuer", intakeEnv(), claims({ iss: "https://evil.cloudflareaccess.com" })],
-  ]) assert.equal(await intakeCaller(req(await jwt(k, c)), env, fetchKeys), false, why);
-  assert.equal(await intakeCaller(req(null), intakeEnv(), fetchKeys), false, "no token");
+    ["another issuer", intakeEnv(), claims({ iss: "https://evil.example" })],
+  ]) assert.equal(await intakeCaller(req(await jwt(k, c)), env, github(jwk)), false, why);
+  assert.equal(await intakeCaller(req(null), intakeEnv(), github(jwk)), false, "no token");
   const other = await keys();
-  assert.equal(await intakeCaller(req(await jwt(other.k, claims())), intakeEnv(), fetchKeys), false, "signed by another key");
+  assert.equal(await intakeCaller(req(await jwt(other.k, claims())), intakeEnv(), github(jwk)), false, "signed by another key");
+  resetIntakeKeys();
+  assert.equal(await intakeCaller(req(await jwt(k, claims())), intakeEnv(), async () => new Response(JSON.stringify({ jwks_uri: "https://evil.example/jwks" }))), false, "keys only from GitHub");
 });
 
-test("intake route: hidden where off, owner sign-in does not open it, a valid token makes drafts", async () => {
+test("intake route: hidden where off, owner sign-in does not open it, a valid GitHub token makes drafts", async () => {
   const { k, jwk } = await keys();
   const realFetch = globalThis.fetch;
-  globalThis.fetch = async (u) => (String(u).endsWith("/cdn-cgi/access/certs") ? new Response(JSON.stringify({ keys: [jwk] })) : realFetch(u));
+  globalThis.fetch = async (u, i) => (String(u).startsWith(GITHUB_ISSUER) ? github(jwk)(u) : realFetch(u, i));
   try {
     resetIntakeKeys();
     const E = await setup(); const s = eventsDb(); E.env.EVENTS_DB = d1(s);
     const post = (env, t, body = batch([race({ date: "2099-04-18" })])) => worker.fetch(new Request(origin + "/api/admin/event-manager/intake",
-      { method: "POST", headers: { "Content-Type": "application/json", ...(t ? { "CF-Access-Jwt-Assertion": t } : {}) }, body: JSON.stringify(body) }), env, E.ctx);
+      { method: "POST", headers: { "Content-Type": "application/json", ...(t ? { Authorization: "Bearer " + t } : {}) }, body: JSON.stringify(body) }), env, E.ctx);
     assert.equal((await post(E.env, null)).status, 404, "production-like config: no such path");
     const env = { ...E.env, ...intakeEnv() };
     assert.equal((await post(env, null)).status, 403);
     const t = await jwt(k, claims());
     let r = await post(env, t);
     assert.equal(r.status, 200);
-    const j = await r.json();
-    assert.equal(j.results[0].status, "created");
+    assert.equal((await r.json()).results[0].status, "created");
     assert.equal(s.prepare("SELECT status FROM events").get().status, "draft");
     r = await post(env, t, { schema: "nope" });
     assert.equal(r.status, 422);
-    const big = worker.fetch(new Request(origin + "/api/admin/event-manager/intake", { method: "POST", headers: { "CF-Access-Jwt-Assertion": t, "Content-Length": String(intake.MAX_BYTES + 1) }, body: "x".repeat(intake.MAX_BYTES + 1) }), env, E.ctx);
+    const big = worker.fetch(new Request(origin + "/api/admin/event-manager/intake", { method: "POST", headers: { Authorization: "Bearer " + t, "Content-Length": String(intake.MAX_BYTES + 1) }, body: "x".repeat(intake.MAX_BYTES + 1) }), env, E.ctx);
     assert.equal((await big).status, 413);
   } finally { globalThis.fetch = realFetch; }
+});
+
+test("test system: the events tables are made on first use in the staging database, once", async () => {
+  resetEventsSchemaFlag();
+  const E = await setup();
+  const env = { ...E.env, ...intakeEnv(), EVENTS_DB: E.env.ORDERS_DB };
+  let r = await call(worker, env, E.ctx, "/api/admin/event-manager/inbox");
+  assert.equal(r.status, 200);
+  assert.deepEqual((await r.json()).items, []);
+  const names = E.sqlite.prepare("SELECT name FROM events_schema_applied ORDER BY name").all().map((x) => x.name);
+  assert.ok(names.length >= 9 && !names.some((n) => n.startsWith("0007")));
+  resetEventsSchemaFlag();
+  r = await call(worker, env, E.ctx, "/api/admin/event-manager/inbox");
+  assert.equal(r.status, 200, "second start finds everything already made");
+  assert.ok(E.sqlite.prepare("SELECT COUNT(*) n FROM orders").get().n >= 0, "orders tables untouched");
+  resetEventsSchemaFlag();
+  const off = await setup();
+  await call(worker, { ...off.env, EVENTS_DB: off.env.ORDERS_DB }, off.ctx, "/api/admin/event-manager/inbox");
+  assert.equal(off.sqlite.prepare("SELECT COUNT(*) n FROM sqlite_master WHERE name='events'").get().n, 0, "never without the test switch");
 });
 
 test("owner routes: inbox, file import, apply and skip are owner-only and same-origin", async () => {

@@ -14,18 +14,19 @@ Owners of each side
 ## 1. Endpoint
 
 ```
-POST https://<test admin host>/api/admin/event-manager/intake
+POST https://staging.norxcraftingmovement.com/api/admin/event-manager/intake
 Content-Type: application/json
-CF-Access-Client-Id: <service token client id>
-CF-Access-Client-Secret: <service token client secret>
+Authorization: Bearer <GitHub Actions OIDC token, audience norx-intake-staging>
 ```
 
-- The host is the test system's admin host. Claude sends the exact host once the test system exists.
-- Auth is a Cloudflare Access service token made for this one use. Both values live only in GitHub Actions secrets
-  `NORX_INTAKE_CLIENT_ID` and `NORX_INTAKE_CLIENT_SECRET`. Never put them in code, prompts, memory, chat, Trello or files.
-- The Worker accepts the service token on this path only. It can add drafts and record changes. It cannot publish,
-  edit a published event, read sign-ups or reach Orders.
-- The endpoint is off unless the test system sets `INTAKE_ENABLED=1`.
+- Only the workflow `.github/workflows/scout-intake.yml`, run by a push to branch `claude/scout-inbox` of this
+  repository on a GitHub-hosted runner, can call it. The Worker checks GitHub's signature, the repository id, the
+  branch, the workflow and the audience. There is no stored secret or service token (30 Dec 2026, owner: fewest steps).
+- Cloudflare Access lets this one path through (a Bypass app on the path only); the rest of the staging host stays
+  owner-only. The Worker's own check above is what guards the path.
+- It can add drafts and record changes. It cannot publish, edit what the website shows, read sign-ups or reach Orders.
+- It answers 404 unless the test system sets `INTAKE_ENABLED=1` with `ENVIRONMENT=staging`.
+- On the test system the events tables live in the staging database and are created on first use.
 
 ## 2. Request
 

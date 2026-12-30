@@ -12,7 +12,8 @@ import { siteStats, runStats, runList } from "./site-stats.mjs";
 import * as eventManager from "./event-manager.mjs";
 import { checkinEvents, checkinGift, checkinList, checkinSet, walkinAdd, walkinRemove } from "./event-checkin.mjs";
 import * as places from "./admin-places.mjs";
-import { intakeCaller } from "./intake-access.mjs";
+import { intakeCaller, intakeConfigured } from "./intake-access.mjs";
+import { ensureEventsSchema } from "./events-staging-setup.mjs";
 import { runIntake, IntakeError } from "./event-intake.mjs";
 
 import { productPublicationState, reviewProduct, publishProduct } from "./product-publication.mjs";
@@ -229,7 +230,7 @@ async function intakeRoute(request, env) {
   try {
     const body = await eventManager.readJson(request);
     const dryRun = new URL(request.url).searchParams.get("dry") === "1";
-    return Response.json({ ok: true, ...(await runIntake(env.EVENTS_DB, body, { actor: "intake:" + env.INTAKE_CLIENT_ID.slice(0, 8), dryRun, via: "api" })) }, { headers });
+    return Response.json({ ok: true, ...(await runIntake(env.EVENTS_DB, body, { actor: "intake:github", dryRun, via: "api" })) }, { headers });
   } catch (e) {
     if (e instanceof IntakeError) return Response.json({ ok: false, error: e.code }, { status: e.status, headers });
     return reply("SERVER_ERROR", 500);
@@ -247,6 +248,8 @@ export default {
     if (u.origin !== env.ORDERS_ALLOWED_ORIGIN) return reply("NOT_FOUND", 404);
     // Machine intake (test system only, 30 Dec 2026): its own Access app and service token, never the owner's sign-in.
     // Answers 404 wherever it is not switched on, so production shows no such path.
+    // Test system only: create the events tables on first use (no database step for the owner).
+    if (intakeConfigured(env) && env.EVENTS_DB) { try { await ensureEventsSchema(env.EVENTS_DB); } catch { return reply("SETUP_FAILED", 503); } }
     if (u.pathname === "/api/admin/event-manager/intake") return intakeRoute(request, env);
     const print = printRoutes.some((r) => r[1].test(u.pathname)), desk = !print && checkinRoutes.some((r) => r[1].test(u.pathname));
     const hits = (print ? printRoutes : desk ? checkinRoutes : routes).map((r) => [r, u.pathname.match(r[1])]).filter(([, m]) => m);
