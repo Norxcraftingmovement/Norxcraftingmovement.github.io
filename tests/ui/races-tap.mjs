@@ -46,7 +46,7 @@ const chip = (t) => p.locator(".rc-chip", { hasText: new RegExp("^" + t + "$") }
 await tap(chip("เทรล")); ok((await p.locator(".rc-card").count()) === 2, "trail 2");
 ok((await chip("เทรล").getAttribute("aria-pressed")) === "true" && (await chip("ทั้งหมด").getAttribute("aria-pressed")) === "false", "trail pressed");
 await tap(chip("42K ขึ้นไป")); ok((await p.locator(".rc-card").count()) === 2, "trail+42 = 2 (50K and 100K)");
-await tap(chip("21K")); ok((await p.locator(".rc-card").count()) === 1, "trail+21K = 1 (25K) " + await p.locator(".rc-card").count());
+await tap(chip("21K")); ok((await p.locator(".rc-card").count()) === 0, "trail+21K = 0 (25K is not 21K) " + await p.locator(".rc-card").count());
 await tap(chip("ถนน")); await tap(chip("21K")); ok((await p.locator(".rc-card").count()) === 3, "road+21 = 3 " + await p.locator(".rc-card").count());
 await tap(chip("เทรล")); await tap(chip("ไม่เกิน 10K"));
 ok(await p.locator("#rc-state").isVisible() && (await p.locator("#rc-state").textContent()).includes("ไม่มีงานที่ตรงกับตัวกรองนี้"), "empty filter");

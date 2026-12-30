@@ -1,6 +1,7 @@
 // [Claude] 30 Dec 2026: Race Calendar page. Reads /api/events/races (published races only, checked by แมน in /admin) and
 // draws them by month, with the type and distance chips from the approved mockup. No sign-up here: every card sends the
 // runner to the race's own registration page. A poster shows only when the owner ticked that its race owner allowed it.
+import { matchesDistance } from "./race-filters.mjs";
 const $ = (id) => document.getElementById(id);
 const list = $("rc-list"), state = $("rc-state"), filters = $("rc-filters");
 const MONTHS = ["มกราคม", "กุมภาพันธ์", "มีนาคม", "เมษายน", "พฤษภาคม", "มิถุนายน", "กรกฎาคม", "สิงหาคม", "กันยายน", "ตุลาคม", "พฤศจิกายน", "ธันวาคม"];
@@ -8,7 +9,6 @@ const MON = ["ม.ค.", "ก.พ.", "มี.ค.", "เม.ย.", "พ.ค.", "
 const DAYS = ["อาทิตย์", "จันทร์", "อังคาร", "พุธ", "พฤหัสบดี", "ศุกร์", "เสาร์"];
 const KIND = { road: "Road", trail: "Trail" };
 const SOURCE = { "organizer-page": "เพจของงาน" }; // anything else came from the race's registration page
-const BUCKET = { short: (d) => d <= 11, half: (d) => d >= 20 && d <= 25, full: (d) => d >= 40 };
 let races = [], pick = { type: "", dist: "" };
 
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
@@ -74,7 +74,7 @@ function card(r, withPh) {
   return a;
 }
 
-const fits = (r) => (!pick.type || r.raceType === pick.type) && (!pick.dist || r.distances.some(BUCKET[pick.dist]));
+const fits = (r) => (!pick.type || r.raceType === pick.type) && matchesDistance(r.distances, pick.dist);
 
 function draw() {
   list.replaceChildren();

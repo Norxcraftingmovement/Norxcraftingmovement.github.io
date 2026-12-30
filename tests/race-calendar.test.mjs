@@ -7,6 +7,7 @@ import { readFileSync, readdirSync } from "node:fs";
 import * as cat from "../src/event-catalog.mjs";
 import { eventPublicFetch } from "../src/event-public.mjs";
 import { shareMediaFetch, shareAdminFetch, shareKey } from "../src/event-share-image.mjs";
+import { matchesDistance } from "../events/races/race-filters.mjs";
 
 function d1(s) {
   const stmt = (sql, a = []) => ({ bind: (...b) => stmt(sql, b), first: async () => s.prepare(sql).get(...a) ?? null,
@@ -100,4 +101,17 @@ test("review P1: no picture of a race goes out without the owner's tick, on any 
   const put = await shareAdminFetch(new Request("https://norxcraftingmovement.com/admin/events/share-image/race-a", { method: "PUT",
     headers: { Origin: "https://norxcraftingmovement.com", "X-Share-V": "a".repeat(64), "Content-Type": "image/jpeg" }, body: new Uint8Array([0xff, 0xd8, 0xff, 0]) }), { ...env, MEDIA_BUCKET: { ...env.MEDIA_BUCKET, put: async () => { throw new Error("must not save"); } } });
   assert.equal(put.status, 404);
+});
+
+test("review P2: distance chips match their labels at the edges", () => {
+  const t = (d, k) => matchesDistance([d], k);
+  for (const d of [3, 5, 9.9, 10]) assert.ok(t(d, "short"), d + " is ไม่เกิน 10K");
+  for (const d of [10.1, 10.5, 12]) assert.ok(!t(d, "short"), d + " is not ไม่เกิน 10K");
+  for (const d of [21, 21.0975, 21.1]) assert.ok(t(d, "half"), d + " is 21K");
+  for (const d of [20, 20.9, 22, 25]) assert.ok(!t(d, "half"), d + " is not 21K");
+  for (const d of [42, 42.195, 50, 100]) assert.ok(t(d, "full"), d + " is 42K ขึ้นไป");
+  for (const d of [41.9, 40, 30]) assert.ok(!t(d, "full"), d + " is not 42K ขึ้นไป");
+  assert.ok(matchesDistance([50, 25, 12], "") && matchesDistance([], ""), "ทุกระยะ shows everything");
+  assert.ok(!matchesDistance([], "half") && !matchesDistance(null, "half"));
+  assert.ok(matchesDistance([42.195, 21.1, 10, 5], "short") && matchesDistance([42.195, 21.1, 10, 5], "half"), "a race matches when any distance does");
 });
