@@ -18,4 +18,6 @@ export const RACES_DEMO = Object.freeze([
   R({ slug: "demo-race-6", title: "เทรลสองวันตัวอย่าง", raceType: "trail", date: "2027-03-06", endDate: "2027-03-07", distances: [100, 70], registrationUrl: "https://example.com/" }),
 ]);
 /** True on a preview (workers.dev / localhost) asked for the sample; never on the real site. */
-export const wantsRacesDemo = (url) => url.searchParams.get("demo") === "races" && url.origin !== "https://norxcraftingmovement.com";
+// Codex r3: sample data only on a preview link (*.workers.dev) or a test server on this computer, never on
+// norxcraftingmovement.com, www., staging. or any other host.
+export const wantsRacesDemo = (url) => url.searchParams.get("demo") === "races" && (url.hostname.endsWith(".workers.dev") || url.hostname === "localhost" || url.hostname === "127.0.0.1");

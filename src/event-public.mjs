@@ -93,7 +93,11 @@ export async function eventPublicFetch(request, env, now = Date.now()) {
       const key = env.EVENTS_DB && (await publicLogoKey(env.EVENTS_DB, m[1]));
       const obj = key && env.MEDIA_BUCKET && (await env.MEDIA_BUCKET.get(key));
       if (!obj) return new Response(null, { status: 404, headers: { "Cache-Control": "no-store" } });
-      return new Response(obj.body, { headers: { "Content-Type": obj.httpMetadata?.contentType || "image/png", "Cache-Control": "public, max-age=300", "X-Content-Type-Options": "nosniff" } });
+      // Codex r3: no-cache, so browsers and Cloudflare ask again each time and a withdrawn logo stops showing at once.
+      const etag = obj.httpEtag || (obj.etag ? '"' + obj.etag + '"' : "");
+      const h = { "Content-Type": obj.httpMetadata?.contentType || "image/png", "Cache-Control": "no-cache", "X-Content-Type-Options": "nosniff", ...(etag ? { ETag: etag } : {}) };
+      if (etag && request.headers.get("If-None-Match") === etag) return new Response(null, { status: 304, headers: h });
+      return new Response(request.method === "HEAD" ? null : obj.body, { headers: h });
     } catch { return new Response(null, { status: 404 }); }
   }
   if ((m = ONE.exec(p))) {

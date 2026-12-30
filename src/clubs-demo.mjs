@@ -11,4 +11,6 @@ export const CLUBS_DEMO = Object.freeze([
     schedule: [{ day: "sat", time: "06:00", place: "จุดนัดตัวอย่าง" }], facebook: "https://example.com/club-b" }),
   C({ slug: "demo-club-c", name: "คลับตัวอย่าง C", district: "แม่สาย", kinds: ["road", "trail"], instagram: "https://example.com/club-c" }),
 ]);
-export const wantsClubsDemo = (url) => url.searchParams.get("demo") === "clubs" && url.origin !== "https://norxcraftingmovement.com";
+// Codex r3: sample data only on a preview link (*.workers.dev) or a test server on this computer, never on
+// norxcraftingmovement.com, www., staging. or any other host.
+export const wantsClubsDemo = (url) => url.searchParams.get("demo") === "clubs" && (url.hostname.endsWith(".workers.dev") || url.hostname === "localhost" || url.hostname === "127.0.0.1");

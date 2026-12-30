@@ -1,5 +1,5 @@
 // [Claude] 30 Dec 2026: Run Clubs page (/events/clubs/). Only clubs the owner ticked to show; a logo only with the
-// club's permission tick; the next club run is matched by club name. Everything here is made up.
+// club's permission tick; the next club run is matched by the club's page link (Codex r3). Everything here is made up.
 import test from "node:test";
 import assert from "node:assert/strict";
 import { DatabaseSync } from "node:sqlite";
@@ -25,14 +25,14 @@ function setup() {
   club("club-hidden", "คลับซ่อน", { logoOk: true }, 0, "run-clubs/club-hidden/logo-1.png");
   const add = (slug, content) => s.prepare("INSERT INTO events(slug,status,registration_open,starts_at,content,created_at,updated_at) VALUES (?,'published',0,?,?,'t','t')")
     .run(slug, content.date + "T06:00:00+07:00", JSON.stringify(content));
-  add("club-run-1", { type: "other", source: "post", title: "เทรลเช้าวันเสาร์", organizer: " คลับสมมติ  A ", sourceUrl: "https://example.com/p", date: "2027-01-09" });
+  add("club-run-1", { type: "other", source: "post", title: "เทรลเช้าวันเสาร์", organizer: " คลับสมมติ  A ", organizerUrl: "https://m.facebook.com/A/", sourceUrl: "https://example.com/p", date: "2027-01-09" });
   add("club-run-old", { type: "other", source: "post", title: "ผ่านไปแล้ว", organizer: "คลับสมมติ A", sourceUrl: "https://example.com/p", date: "2027-01-01" });
   const files = new Map([["run-clubs/club-a/logo-1.png", "A"], ["run-clubs/club-b/logo-1.png", "B"], ["run-clubs/club-hidden/logo-1.png", "H"]]);
   return { s, env: { EVENTS_DB: d1(s), MEDIA_BUCKET: { get: async (k) => files.has(k) ? { body: files.get(k), httpMetadata: { contentType: "image/png" } } : null } } };
 }
 const get = (env, path, origin = "https://norxcraftingmovement.com") => eventPublicFetch(new Request(origin + path), env, NOW);
 
-test("clubs list: shown clubs only, logo only with permission, next run matched by name", async () => {
+test("clubs list: shown clubs only, logo only with permission, next run matched by page link", async () => {
   const { env } = setup();
   const r = await get(env, "/api/events/clubs"); assert.equal(r.status, 200);
   const { clubs } = await r.json();
@@ -73,5 +73,44 @@ test("menus: every page's Run Clubs link goes to /events/clubs/", () => {
     const t = readFileSync(new URL("../" + f, import.meta.url), "utf8");
     assert.ok(!t.includes('href="/events/#others" data-internal>Run Clubs'), f);
     assert.ok(t.includes('href="/events/clubs/" data-internal>Run Clubs'), f);
+  }
+});
+
+// Codex r3 (30 Dec): two clubs with near-identical names never share a run; logos revalidate; samples only on previews.
+test("clubs r3: Synthetic Trail and SyntheticTrail are different clubs; a run belongs only to the club whose page it links", async () => {
+  const { s, env } = setup();
+  const club = (slug, name, fb) => s.prepare("INSERT INTO run_clubs (slug,name,data,visible,logo_key,sort_name,created_at,updated_at) VALUES (?,?,?,1,NULL,?,'t','t')")
+    .run(slug, name, JSON.stringify({ facebook: fb, instagram: "" }), name);
+  club("synthetic-trail", "Synthetic Trail", "https://www.facebook.com/synthetic.trail");
+  club("synthetictrail", "SyntheticTrail", "https://www.facebook.com/synthetictrail.cr");
+  const add = (slug, content) => s.prepare("INSERT INTO events(slug,status,registration_open,starts_at,content,created_at,updated_at) VALUES (?,'published',0,?,?,'t','t')")
+    .run(slug, content.date + "T06:00:00+07:00", JSON.stringify(content));
+  add("st-run", { type: "other", source: "post", title: "นัดสมมติ", organizer: "Synthetic Trail", organizerUrl: "https://www.facebook.com/synthetic.trail", sourceUrl: "https://example.com/q", date: "2027-01-10" });
+  add("no-link-run", { type: "other", source: "chat", title: "ไม่มีลิงก์เพจ", organizer: "SyntheticTrail", date: "2027-01-11" });
+  const { clubs } = await (await get(env, "/api/events/clubs")).json();
+  const by = Object.fromEntries(clubs.map((c) => [c.slug, c]));
+  assert.equal(by["synthetic-trail"].next?.url, "/events/c/st-run/");
+  assert.equal(by["synthetictrail"].next, null, "same letters, different club: no shared run, and a run with no page link matches no club");
+});
+test("clubs r3: a logo answers no-cache with an ETag, so a withdrawn permission shows at once", async () => {
+  const { s, env } = setup();
+  env.MEDIA_BUCKET = { get: async (k) => (k === "run-clubs/club-a/logo-1.png" ? { body: "A", httpEtag: '"v1"', httpMetadata: { contentType: "image/png" } } : null) };
+  let r = await get(env, "/media/events/clubs/club-a/logo");
+  assert.equal(r.status, 200); assert.equal(r.headers.get("Cache-Control"), "no-cache"); assert.equal(r.headers.get("ETag"), '"v1"');
+  r = await eventPublicFetch(new Request("https://norxcraftingmovement.com/media/events/clubs/club-a/logo", { headers: { "If-None-Match": '"v1"' } }), env, NOW);
+  assert.equal(r.status, 304);
+  const d = JSON.parse(s.prepare("SELECT data FROM run_clubs WHERE slug='club-a'").get().data); d.logoOk = false;
+  s.prepare("UPDATE run_clubs SET data=? WHERE slug='club-a'").run(JSON.stringify(d));
+  r = await eventPublicFetch(new Request("https://norxcraftingmovement.com/media/events/clubs/club-a/logo", { headers: { "If-None-Match": '"v1"' } }), env, NOW);
+  assert.equal(r.status, 404, "withdrawn: no 304, no picture");
+});
+test("clubs r3: samples only on *.workers.dev previews and this computer, never on www. or staging.", async () => {
+  for (const o of ["https://norxcraftingmovement.com", "https://www.norxcraftingmovement.com", "https://staging.norxcraftingmovement.com", "https://evil.example"]) {
+    assert.equal((await get({}, "/api/events/clubs?demo=clubs", o)).status, 503, o);
+    assert.equal((await get({}, "/api/events/races?demo=races", o)).status, 503, o);
+  }
+  for (const o of ["https://claude-race-calendar-web-x.workers.dev", "http://127.0.0.1:8777"]) {
+    assert.equal((await get({}, "/api/events/clubs?demo=clubs", o)).status, 200, o);
+    assert.equal((await get({}, "/api/events/races?demo=races", o)).status, 200, o);
   }
 });

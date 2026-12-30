@@ -3,18 +3,34 @@
 // A logo is offered only while the owner's tick says the club allowed NORX to use it.
 import * as cat from "./event-catalog.mjs";
 
-const norm = (s) => String(s || "").toLowerCase().replace(/\s+/g, "");
+// Codex r3 P1: "Synthetic Trail" and "SyntheticTrail" are two clubs, so names never decide which runs are a club's.
+// A run counts as the club's only when its club page link (the run's organizerUrl, typed by the owner) is the
+// same Facebook or Instagram page that the owner saved for the club. No link, no "นัดที่จะถึง".
+const FB = new Set(["facebook.com", "www.facebook.com", "m.facebook.com", "web.facebook.com", "fb.com", "www.fb.com"]);
+const IG = new Set(["instagram.com", "www.instagram.com"]);
+export function pageKey(v) {
+  let u; try { u = new URL(String(v || "")); } catch { return null; }
+  if (u.protocol !== "https:") return null;
+  const h = u.hostname.toLowerCase(), parts = u.pathname.split("/").filter(Boolean).map((x) => x.toLowerCase());
+  if (FB.has(h)) {
+    if (parts.length === 1 && parts[0] === "profile.php") { const id = u.searchParams.get("id"); return id && /^\d+$/.test(id) ? "fb:id:" + id : null; }
+    return parts.length ? "fb:" + parts.join("/") : null;
+  }
+  if (IG.has(h)) return parts.length === 1 ? "ig:" + parts[0] : null;
+  return null;
+}
 const SLUG = /^[a-z0-9][a-z0-9-]{1,59}$/;
 export const CLUBS_MAX = 200;
 
-/** The clubs on the website, with each one's next club run (a published Community Run whose club name matches). */
+/** The clubs on the website, with each one's next club run (a published Community Run whose club page link is the club's own page). */
 export async function publicClubs(db, now = Date.now()) {
   const { results } = await db.prepare("SELECT slug,name,data,logo_key FROM run_clubs WHERE visible=1 ORDER BY sort_name LIMIT ?1").bind(CLUBS_MAX).all();
   let runs = [];
   try { runs = (await cat.publicList(db, now)).filter((e) => e.content?.type === "other"); } catch { runs = []; }
   return results.map((r) => {
     let d = {}; try { d = JSON.parse(r.data); } catch { d = {}; }
-    const mine = runs.filter((e) => norm(e.content?.organizer || e.organizer) === norm(r.name));
+    const keys = new Set([pageKey(d.facebook), pageKey(d.instagram)].filter(Boolean));
+    const mine = keys.size ? runs.filter((e) => keys.has(pageKey(e.content?.organizerUrl))) : [];
     const next = mine[0];
     return {
       slug: r.slug, name: r.name, district: d.district || "", kinds: Array.isArray(d.kinds) ? d.kinds : [], beginners: d.beginners === true,
