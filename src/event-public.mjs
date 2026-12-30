@@ -14,6 +14,8 @@ import { renderEventPage } from "./event-page.mjs";
 import { PLACES } from "./places-library.mjs";
 import { OTHERS_DEMO, wantsOthersDemo } from "./others-demo.mjs";
 import { RACES_DEMO, wantsRacesDemo } from "./races-demo.mjs";
+import { publicClubs, publicLogoKey } from "./run-clubs-public.mjs";
+import { CLUBS_DEMO, wantsClubsDemo } from "./clubs-demo.mjs";
 import { shareKey } from "./event-share-image.mjs";
 import { longDate, clubShareUrl, clubAnchor } from "../events/event-view.mjs";
 
@@ -27,6 +29,7 @@ const PHOTO = /^\/media\/events\/e\/([a-z0-9-]{3,60})\/p\/([a-f0-9]{32})$/;
 const POSTER = /^\/media\/events\/e\/([a-z0-9-]{3,60})\/(poster|cover)$/, PAGE = /^\/events\/([a-z0-9-]{3,60})\/?$/;
 const CLUB = /^\/events\/c\/([a-z0-9-]{3,60})\/?$/;
 const RACES = /^\/api\/events\/races$/; // Race Calendar list (30 Dec 2026)
+const CLUBS_LIST = /^\/api\/events\/clubs$/, CLUB_LOGO = /^\/media\/events\/clubs\/([a-z0-9][a-z0-9-]{1,59})\/logo$/; // Run Clubs directory (30 Dec 2026)
 
 /** Who may write sign-ups: the real site (with rate limiter), or localhost in explicit test mode. */
 export function writeMode(url, env) {
@@ -74,6 +77,24 @@ export async function eventPublicFetch(request, env, now = Date.now()) {
     if (!env.EVENTS_DB) return unavailable();
     try { return json({ races: await cat.publicRaces(env.EVENTS_DB, now) }, 200, { "Cache-Control": "public, max-age=60" }); }
     catch { return unavailable(); }
+  }
+  if (CLUBS_LIST.test(p)) {
+    if (request.method !== "GET" && request.method !== "HEAD") return json({ error: "METHOD" }, 405);
+    if (wantsClubsDemo(url)) return json({ clubs: CLUBS_DEMO }, 200, { "Cache-Control": "no-store" }); // preview only
+    // Same contract as the run list: only a database that answered may say "no clubs" (200, empty list).
+    if (!env.EVENTS_DB) return unavailable();
+    try { return json({ clubs: await publicClubs(env.EVENTS_DB, now) }, 200, { "Cache-Control": "public, max-age=60" }); }
+    catch { return unavailable(); }
+  }
+  if ((m = CLUB_LOGO.exec(p))) {
+    if (request.method !== "GET" && request.method !== "HEAD") return json({ error: "METHOD" }, 405);
+    try {
+      // A club's logo is theirs: served only while the owner's tick says the club allowed NORX to use it.
+      const key = env.EVENTS_DB && (await publicLogoKey(env.EVENTS_DB, m[1]));
+      const obj = key && env.MEDIA_BUCKET && (await env.MEDIA_BUCKET.get(key));
+      if (!obj) return new Response(null, { status: 404, headers: { "Cache-Control": "no-store" } });
+      return new Response(obj.body, { headers: { "Content-Type": obj.httpMetadata?.contentType || "image/png", "Cache-Control": "public, max-age=300", "X-Content-Type-Options": "nosniff" } });
+    } catch { return new Response(null, { status: 404 }); }
   }
   if ((m = ONE.exec(p))) {
     if (request.method !== "GET" && request.method !== "HEAD") return json({ error: "METHOD" }, 405);

@@ -1,0 +1,77 @@
+// [Claude] 30 Dec 2026: Run Clubs page (/events/clubs/). Only clubs the owner ticked to show; a logo only with the
+// club's permission tick; the next club run is matched by club name. Everything here is made up.
+import test from "node:test";
+import assert from "node:assert/strict";
+import { DatabaseSync } from "node:sqlite";
+import { readFileSync, readdirSync } from "node:fs";
+import { eventPublicFetch } from "../src/event-public.mjs";
+import { SITE_PAGES } from "../src/event-sitemap.mjs";
+import * as cat from "../src/event-catalog.mjs";
+
+function d1(s) {
+  const stmt = (sql, a = []) => ({ bind: (...b) => stmt(sql, b), first: async () => s.prepare(sql).get(...a) ?? null,
+    all: async () => ({ results: s.prepare(sql).all(...a) }), run: async () => ({ success: true, meta: { changes: s.prepare(sql).run(...a).changes } }) });
+  return { prepare: (sql) => stmt(sql) };
+}
+const NOW = Date.parse("2027-01-05T10:00:00+07:00");
+function setup() {
+  const s = new DatabaseSync(":memory:");
+  for (const f of readdirSync(new URL("../migrations/events/", import.meta.url)).filter((f) => f.endsWith(".sql") && !f.startsWith("0007")).sort())
+    s.exec(readFileSync(new URL("../migrations/events/" + f, import.meta.url), "utf8"));
+  const club = (slug, name, data, visible, logo = null) => s.prepare("INSERT INTO run_clubs (slug,name,data,visible,logo_key,sort_name,created_at,updated_at) VALUES (?,?,?,?,?,?,'t','t')")
+    .run(slug, name, JSON.stringify(data), visible, logo, name);
+  club("club-a", "คลับสมมติ A", { district: "เทิง", kinds: ["trail"], beginners: true, schedule: [{ day: "sat", time: "06:00", place: "จุดสมมติ" }], facebook: "https://www.facebook.com/a", instagram: "", checkedOn: "2026-12-28", logoOk: true }, 1, "run-clubs/club-a/logo-1.png");
+  club("club-b", "คลับสมมติ B", { kinds: ["road"], schedule: [], logoOk: false }, 1, "run-clubs/club-b/logo-1.png");
+  club("club-hidden", "คลับซ่อน", { logoOk: true }, 0, "run-clubs/club-hidden/logo-1.png");
+  const add = (slug, content) => s.prepare("INSERT INTO events(slug,status,registration_open,starts_at,content,created_at,updated_at) VALUES (?,'published',0,?,?,'t','t')")
+    .run(slug, content.date + "T06:00:00+07:00", JSON.stringify(content));
+  add("club-run-1", { type: "other", source: "post", title: "เทรลเช้าวันเสาร์", organizer: " คลับสมมติ  A ", sourceUrl: "https://example.com/p", date: "2027-01-09" });
+  add("club-run-old", { type: "other", source: "post", title: "ผ่านไปแล้ว", organizer: "คลับสมมติ A", sourceUrl: "https://example.com/p", date: "2027-01-01" });
+  const files = new Map([["run-clubs/club-a/logo-1.png", "A"], ["run-clubs/club-b/logo-1.png", "B"], ["run-clubs/club-hidden/logo-1.png", "H"]]);
+  return { s, env: { EVENTS_DB: d1(s), MEDIA_BUCKET: { get: async (k) => files.has(k) ? { body: files.get(k), httpMetadata: { contentType: "image/png" } } : null } } };
+}
+const get = (env, path, origin = "https://norxcraftingmovement.com") => eventPublicFetch(new Request(origin + path), env, NOW);
+
+test("clubs list: shown clubs only, logo only with permission, next run matched by name", async () => {
+  const { env } = setup();
+  const r = await get(env, "/api/events/clubs"); assert.equal(r.status, 200);
+  const { clubs } = await r.json();
+  assert.deepEqual(clubs.map((c) => c.slug), ["club-a", "club-b"], "hidden club left out");
+  const a = clubs[0], b = clubs[1];
+  assert.equal(a.logo, "/media/events/clubs/club-a/logo"); assert.equal(b.logo, null, "no permission, no logo");
+  assert.deepEqual(a.next, { date: "2027-01-09", title: "เทรลเช้าวันเสาร์", url: "/events/c/club-run-1/" });
+  assert.equal(b.next, null);
+  assert.equal(a.schedule[0].day, "sat"); assert.equal(a.beginners, true);
+  assert.ok(!("logoOk" in a) && !("visible" in a), "no admin fields leak");
+});
+
+test("club logo: served for a shown club with permission only", async () => {
+  const { env } = setup();
+  let r = await get(env, "/media/events/clubs/club-a/logo"); assert.equal(r.status, 200); assert.equal(await r.text(), "A");
+  r = await get(env, "/media/events/clubs/club-b/logo"); assert.equal(r.status, 404, "no permission");
+  r = await get(env, "/media/events/clubs/club-hidden/logo"); assert.equal(r.status, 404, "hidden club");
+  r = await get(env, "/media/events/clubs/nope/logo"); assert.equal(r.status, 404);
+  r = await eventPublicFetch(new Request("https://norxcraftingmovement.com/media/events/clubs/club-a/logo", { method: "POST" }), env, NOW); assert.equal(r.status, 405);
+});
+
+test("clubs list: no database or no table answers 503, never an empty page", async () => {
+  assert.equal((await get({}, "/api/events/clubs")).status, 503);
+  const { s, env } = setup(); s.exec("DROP TABLE run_clubs");
+  assert.equal((await get(env, "/api/events/clubs")).status, 503);
+});
+
+test("clubs: sample clubs only on previews, the page is in the sitemap, and no run can take the name", async () => {
+  const real = await (await get({}, "/api/events/clubs?demo=clubs")).status; assert.equal(real, 503, "no sample on the real site");
+  const prev = await get({}, "/api/events/clubs?demo=clubs", "https://x.workers.dev"); assert.equal(prev.status, 200);
+  const d = await prev.json(); assert.ok(d.clubs.length >= 2 && d.clubs.every((c) => /ตัวอย่าง/.test(c.name)));
+  assert.ok(SITE_PAGES.includes("/events/clubs/"));
+  assert.ok(cat.RESERVED_SLUGS.has("clubs"));
+});
+
+test("menus: every page's Run Clubs link goes to /events/clubs/", () => {
+  for (const f of ["index.html", "events/index.html", "events/races/index.html", "events/clubs/index.html", "community/index.html", "story/index.html", "help/index.html", "home-terrain/index.html", "woven-stride/index.html", "cart/index.html", "src/event-page.mjs"]) {
+    const t = readFileSync(new URL("../" + f, import.meta.url), "utf8");
+    assert.ok(!t.includes('href="/events/#others" data-internal>Run Clubs'), f);
+    assert.ok(t.includes('href="/events/clubs/" data-internal>Run Clubs'), f);
+  }
+});

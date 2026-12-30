@@ -18,7 +18,7 @@ export const isOther = (c) => c?.type === "other";
 export const isRace = (c) => c?.type === "race";
 export const STATUSES = ["draft", "published", "archived"];
 // Paths that already exist as static pages on the website. An event may not take one of these slugs.
-export const RESERVED_SLUGS = new Set(["move-kids-2026", "new", "list", "e", "admin", "community", "events", "races"]); // races: the Race Calendar page (30 Dec 2026)
+export const RESERVED_SLUGS = new Set(["move-kids-2026", "new", "list", "e", "admin", "community", "events", "races", "clubs"]); // races: Race Calendar, clubs: Run Clubs (30 Dec 2026)
 const SLUG = /^[a-z0-9](?:[a-z0-9-]{1,58}[a-z0-9])$/;
 const DATE = /^(\d{4})-(\d{2})-(\d{2})$/;
 const TIME = /^([01]\d|2[0-3]):([0-5]\d)$/;
