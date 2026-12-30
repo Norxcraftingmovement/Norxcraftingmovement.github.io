@@ -115,3 +115,9 @@ A held item is not stored. Send it again once it is fixed.
 The owner can download the same JSON from GPT and choose it in /admin, "นำเข้าจาก Scout". Same rules, same results.
 The file import also reads GPT's current daily packet (`norx-community-v1`, the 30 Dec 2026 format): road, trail, fun
 and charity races become `race` items, club runs become `club_run` items, coverage leads are left out.
+
+## 5. Test system setup (30 Dec 2026)
+
+- Cloudflare Access app `NORX intake test` covers only `staging.norxcraftingmovement.com/api/admin/event-manager/intake` with a Bypass policy. The Worker checks the GitHub signature on every call (section 1). The rest of the staging host stays behind `NORX Owner Only`.
+- Worker `norx-orders-staging` builds from branch `claude/scout-pipeline` (preview builds off). Build: `node scripts/build-orders-admin-assets.mjs && node scripts/render-events-staging.mjs`. Deploy: `npx -y wrangler@4 deploy -c .staging/wrangler.events-staging.jsonc`.
+- Build variables: `NORX_STAGING_D1_ID`, `NORX_STAGING_ACCESS_AUD`, `NORX_OWNER_EMAIL_HASH`, `NORX_PRINT_ACCESS_AUD`, `NORX_PRINTER_EMAIL_HASHES`. No secret is stored anywhere.
