@@ -246,7 +246,7 @@ export default {
   async fetch(request, env, ctx) {
     const u = new URL(request.url);
     if (u.origin !== env.ORDERS_ALLOWED_ORIGIN) return reply("NOT_FOUND", 404);
-    // Machine intake (test system only, 30 Dec 2026): its own Access app and service token, never the owner's sign-in.
+    // Machine intake (test system only, 30 Dec 2026): its own Access app (Bypass on that one path) and GitHub's signed token, never the owner's sign-in.
     // Answers 404 wherever it is not switched on, so production shows no such path.
     // Test system only: create the events tables on first use (no database step for the owner).
     if (intakeConfigured(env) && env.EVENTS_DB) { try { await ensureEventsSchema(env.EVENTS_DB); } catch { return reply("SETUP_FAILED", 503); } }

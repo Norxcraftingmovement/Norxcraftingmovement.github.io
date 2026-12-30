@@ -220,6 +220,11 @@ test("GitHub token: only this repo's intake workflow on the inbox branch, on the
   assert.equal(await intakeCaller(req(await jwt(other.k, claims())), intakeEnv(), github(jwk)), false, "signed by another key");
   resetIntakeKeys();
   assert.equal(await intakeCaller(req(await jwt(k, claims())), intakeEnv(), async () => new Response(JSON.stringify({ jwks_uri: "https://evil.example/jwks" }))), false, "keys only from GitHub");
+  resetIntakeKeys();
+  const asked = [];
+  const redirecting = async (u, o) => { asked.push(o && o.redirect); return new Response(null, { status: 302, headers: { Location: "https://evil.example/" } }); };
+  assert.equal(await intakeCaller(req(await jwt(k, claims())), intakeEnv(), redirecting), false, "a redirect from GitHub is refused");
+  assert.ok(asked.length && asked.every((r) => r === "manual"), "Workers only take redirect manual or follow");
 });
 
 test("intake route: hidden where off, owner sign-in does not open it, a valid GitHub token makes drafts", async () => {

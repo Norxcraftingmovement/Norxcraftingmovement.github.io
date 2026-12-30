@@ -14,11 +14,18 @@ const parse = (s) => JSON.parse(new TextDecoder().decode(b64(s)));
 
 export const intakeConfigured = (env) => env.INTAKE_ENABLED === "1" && env.ENVIRONMENT === "staging";
 
+// Workers' fetch does not take redirect "error", so take "manual" and accept only a plain 200 (a redirect is refused).
+async function getJson(fetchImpl, url) {
+  const res = await fetchImpl(url, { redirect: "manual" });
+  if (res.status !== 200) throw new Error("JWKS");
+  return res.json();
+}
+
 async function keys(fetchImpl, now) {
   if (keyCache && keyCache.until > now) return keyCache.keys;
-  const conf = await (await fetchImpl(GITHUB_ISSUER + "/.well-known/openid-configuration", { redirect: "error" })).json();
+  const conf = await getJson(fetchImpl, GITHUB_ISSUER + "/.well-known/openid-configuration");
   if (typeof conf.jwks_uri !== "string" || !conf.jwks_uri.startsWith(GITHUB_ISSUER + "/")) throw new Error("JWKS");
-  const data = await (await fetchImpl(conf.jwks_uri, { redirect: "error" })).json();
+  const data = await getJson(fetchImpl, conf.jwks_uri);
   if (!Array.isArray(data.keys)) throw new Error("JWKS");
   keyCache = { keys: data.keys, until: now + 300000 };
   return data.keys;
