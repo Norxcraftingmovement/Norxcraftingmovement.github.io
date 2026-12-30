@@ -198,8 +198,8 @@ async function jwt(k, claims) {
 }
 const intakeEnv = (o = {}) => ({ ENVIRONMENT: "staging", INTAKE_ENABLED: "1", EVENTS_DB_LABEL: "staging", ...o });
 const claims = (o = {}) => ({ iss: GITHUB_ISSUER, aud: INTAKE_AUDIENCE, exp: Math.floor(Date.now() / 1000) + 300, repository_id: INTAKE_REPO_ID,
-  repository: "Norxcraftingmovement/Norxcraftingmovement.github.io", ref: INTAKE_REF, event_name: "push",
-  workflow_ref: "Norxcraftingmovement/Norxcraftingmovement.github.io" + INTAKE_WORKFLOW, runner_environment: "github-hosted", ...o });
+  repository: "Norxcraftingmovement/norx-community-collector", ref: INTAKE_REF, event_name: "push",
+  workflow_ref: "Norxcraftingmovement/norx-community-collector" + INTAKE_WORKFLOW, runner_environment: "github-hosted", ...o });
 const github = (jwk) => async (u) => String(u).endsWith("/.well-known/openid-configuration")
   ? new Response(JSON.stringify({ jwks_uri: GITHUB_ISSUER + "/.well-known/jwks" })) : new Response(JSON.stringify({ keys: [jwk] }));
 
@@ -213,7 +213,9 @@ test("GitHub token: only this repo's intake workflow on the inbox branch, on the
     ["production", intakeEnv({ ENVIRONMENT: "production" }), claims()],
     ["another repository", intakeEnv(), claims({ repository_id: "99" })],
     ["another branch", intakeEnv(), claims({ ref: "refs/heads/main" })],
-    ["another workflow", intakeEnv(), claims({ workflow_ref: "Norxcraftingmovement/Norxcraftingmovement.github.io/.github/workflows/other.yml@" + INTAKE_REF })],
+    ["another workflow", intakeEnv(), claims({ workflow_ref: "Norxcraftingmovement/norx-community-collector/.github/workflows/other.yml@" + INTAKE_REF })],
+    ["the public website repository (review P1: intake moved to the private repository)", intakeEnv(), claims({ repository_id: "1472680060", repository: "Norxcraftingmovement/Norxcraftingmovement.github.io",
+      workflow_ref: "Norxcraftingmovement/Norxcraftingmovement.github.io" + INTAKE_WORKFLOW })],
     ["pull request", intakeEnv(), claims({ event_name: "pull_request" })],
     ["self-hosted runner", intakeEnv(), claims({ runner_environment: "self-hosted" })],
     ["another audience", intakeEnv(), claims({ aud: "https://github.com/Norxcraftingmovement" })],

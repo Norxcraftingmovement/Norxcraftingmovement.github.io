@@ -1,11 +1,13 @@
 // [Claude] 30 Dec 2026. Who may send drafts to /api/admin/event-manager/intake on the TEST system: only the GitHub
-// Actions workflow .github/workflows/scout-intake.yml running on branch claude/scout-inbox of this repository.
+// Actions workflow .github/workflows/scout-intake.yml running on branch claude/scout-inbox of the PRIVATE repository
+// Norxcraftingmovement/norx-community-collector (moved there from this public repository after the 30 Dec review, P1,
+// so intake files are not public).
 // It proves that with a GitHub OIDC token (signed by GitHub, valid a few minutes); no secret is stored anywhere.
 // แมน: "ทำให้ผมทำขั้นตอนน้อยที่สุด" (30 Dec 2026) — this replaced the Access service token and its two secrets.
 // Off unless INTAKE_ENABLED is "1" AND ENVIRONMENT is "staging", so the production config cannot turn it on.
 export const GITHUB_ISSUER = "https://token.actions.githubusercontent.com";
 export const INTAKE_AUDIENCE = "norx-intake-staging";
-export const INTAKE_REPO_ID = "1472680060";                // Norxcraftingmovement/Norxcraftingmovement.github.io
+export const INTAKE_REPO_ID = "1486555488";                // Norxcraftingmovement/norx-community-collector (private)
 export const INTAKE_REF = "refs/heads/claude/scout-inbox";
 export const INTAKE_WORKFLOW = "/.github/workflows/scout-intake.yml@" + INTAKE_REF;
 let keyCache = null;

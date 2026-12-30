@@ -8,7 +8,7 @@ Owners of each side
 - Website (/admin, review inbox, Race Calendar, Journal pages), the daily race scout (docs/SCOUT_ROUTINE.md),
   Journal drafts and the courier (scripts/intake-send.mjs, .github/workflows/scout-intake.yml): Claude, single writer.
 - Club posts from Instagram: the Collector (norx-community-collector), wired in a later step.
-- GPT: reviews the daily files in branch claude/scout-inbox and reports mistakes. Writes nothing.
+- GPT: reviews the daily files in branch claude/scout-inbox of norx-community-collector (private) and reports mistakes. Writes nothing.
 - Publishing: the owner only, by pressing "แสดงบนเว็บ" in /admin.
 
 ## 1. Endpoint
@@ -19,8 +19,9 @@ Content-Type: application/json
 Authorization: Bearer <GitHub Actions OIDC token, audience norx-intake-staging>
 ```
 
-- Only the workflow `.github/workflows/scout-intake.yml`, run by a push to branch `claude/scout-inbox` of this
-  repository on a GitHub-hosted runner, can call it. The Worker checks GitHub's signature, the repository id, the
+- Only the workflow `.github/workflows/scout-intake.yml`, run by a push to branch `claude/scout-inbox` of the PRIVATE repository
+  Norxcraftingmovement/norx-community-collector (moved out of this public repository after the 30 Dec review, P1), on a
+  GitHub-hosted runner, can call it. The Worker checks GitHub's signature, the repository id, the
   branch, the workflow and the audience. There is no stored secret or service token (30 Dec 2026, owner: fewest steps).
 - Cloudflare Access lets this one path through (a Bypass app on the path only); the rest of the staging host stays
   owner-only. The Worker's own check above is what guards the path.

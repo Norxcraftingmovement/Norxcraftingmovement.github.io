@@ -7,7 +7,7 @@ This file is the job description the daily run reads. It changes nothing by itse
 1. Find running races (road and trail) in Chiang Rai province from today to 120 days ahead.
 2. Check each one again on the race's own page: date, distances, place, start time, registration open or closed,
    registration deadline, postponed or cancelled.
-3. Write ONE file in `norx-intake-v1` (see `docs/SCOUT_INTAKE_API.md`) to branch `claude/scout-inbox`, path
+3. Write ONE file in `norx-intake-v1` (see `docs/SCOUT_INTAKE_API.md`) to branch `claude/scout-inbox` of the PRIVATE repository Norxcraftingmovement/norx-community-collector, path
    `intake/claude-YYYYMMDD-HHMM.json` (Bangkok time). The GitHub workflow checks it and sends it to the test system's
    review inbox. Nothing is published: แมน reviews every item in /admin.
 
