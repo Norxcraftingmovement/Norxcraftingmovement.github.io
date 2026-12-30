@@ -55,7 +55,9 @@ const thaiToday = (now) => new Date(now + 7 * 3600e3).toISOString().slice(0, 10)
 /** Stable JSON (sorted keys) so two fact sets compare by value. */
 export const canon = (v) => (Array.isArray(v) ? "[" + v.map(canon).join(",") + "]"
   : v && typeof v === "object" ? "{" + Object.keys(v).sort().map((k) => JSON.stringify(k) + ":" + canon(v[k])).join(",") + "}" : JSON.stringify(v ?? null));
-const same = (a, b) => canon(a) === canon(b);
+const OWNER_ONLY = ["posterCredit", "posterOk"];
+const scoutFacts = (f) => { if (!f || typeof f !== "object") return f; const o = { ...f }; for (const k of OWNER_ONLY) delete o[k]; return o; };
+const same = (a, b) => canon(scoutFacts(a)) === canon(scoutFacts(b));
 
 const RACE_FROM_COMMUNITY = { road_race: "road", trail_race: "trail", fun_run: "road", charity_run: "road" };
 const CLUB_FROM_COMMUNITY = new Set(["social_run", "training", "community_run", "coffee_run"]);
@@ -130,6 +132,8 @@ export function readItem(item, now = Date.now()) {
       priceNote: item.priceNote, eventStatus, previousDate: item.previousDate, note: "" });
   } catch (e) { if (e instanceof cat.EventInputError) return { ...base, decision: "INVALID", detail: e.message }; throw e; }
   delete facts.checked;
+  // The poster and its credit are the owner's (added in /admin after the race owner agrees), never Scout's facts.
+  delete facts.posterCredit; delete facts.posterOk;
   if (isAggregator(facts.registrationUrl)) return { ...base, decision: "NO_PRIMARY" };
   return { ...base, date: facts.date, eventStatus, facts, primaryUrl: facts.registrationUrl };
 }
@@ -173,7 +177,7 @@ export async function runIntake(db, body, { actor = "intake", now = Date.now(), 
     const facts = factsOf(r);
     if (mine) {
       const sc = mine.c.scout || {};
-      if (same(facts, sc.facts) || (sc.pending && same(facts, sc.pending.facts)) || sc.dismissed === canon(facts)) {
+      if (same(facts, sc.facts) || (sc.pending && same(facts, sc.pending.facts)) || sc.dismissed === canon(scoutFacts(facts)) || sc.dismissed === canon(facts)) {
         // Nothing new. Review P1 (30 Dec 2026): only the record that matches is touched. Approved evidence (what the website
         // shows) changes only when the owner applies; a resent pending batch refreshes the pending record and nothing else.
         if (!dryRun) await refresh(db, mine, r, batchId, t, same(facts, sc.facts) ? "approved" : sc.pending && same(facts, sc.pending.facts) ? "pending" : "dismissed");
@@ -262,6 +266,7 @@ export function pendingDiff(c) {
   if (!p) return null;
   const changes = [], kept = [];
   for (const k of new Set([...Object.keys(p.facts), ...Object.keys(sc.facts || {})])) {
+    if (OWNER_ONLY.includes(k)) continue;
     if (same(p.facts[k], sc.facts?.[k])) continue;
     const now = k === "_eventStatus" ? sc.facts?._eventStatus : c[k];
     const ownerEdited = k !== "_eventStatus" && !same(c[k], sc.facts?.[k]);
@@ -302,7 +307,7 @@ export async function dismissPending(db, actor, id, now = Date.now()) {
   const c = JSON.parse(row.content);
   if (!c.scout?.pending) throw new cat.EventInputError("งานนี้ไม่มีข้อมูลใหม่รออยู่");
   const { pending, ...sc } = c.scout;
-  const content = { ...c, scout: { ...sc, dismissed: canon(pending.facts) } };
+  const content = { ...c, scout: { ...sc, dismissed: canon(scoutFacts(pending.facts)) } };
   const t = new Date(now).toISOString();
   const res = await db.prepare("UPDATE events SET content=?2, updated_at=?3, updated_by=?4 WHERE id=?1 AND updated_at=?5").bind(id, JSON.stringify(content), t, actor || null, row.updated_at).run();
   if (!res.meta?.changes) throw new cat.EventInputError("งานนี้เพิ่งถูกแก้ ลองเปิดใหม่อีกครั้ง");

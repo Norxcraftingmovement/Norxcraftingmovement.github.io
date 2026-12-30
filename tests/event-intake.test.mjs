@@ -429,3 +429,15 @@ test("review P2: dismissing a held item is owner-only and same-origin", async ()
   r = await call(worker, E.env, E.ctx, "/api/admin/event-manager/held/dismiss", { method: "POST", body });
   assert.equal(r.status, 400, "nothing left to dismiss");
 });
+
+test("the owner's poster fields are never Scout news: a race saved before the poster fields came is unchanged", async () => {
+  const { s, db } = fresh();
+  const id = res(await intake.runIntake(db, batch([race()]), { now: NOW }), "race-sample-2027").eventId;
+  const c = JSON.parse(s.prepare("SELECT content FROM events WHERE id=?").get(id).content);
+  assert.ok(!("posterOk" in c.scout.facts) && !("posterCredit" in c.scout.facts), "Scout's facts hold no poster fields");
+  // an older row whose snapshot had no such keys, and the owner has since set a poster credit
+  c.scout.facts = { ...c.scout.facts }; c.posterCredit = "ทีมสมมติ"; c.posterOk = true;
+  s.prepare("UPDATE events SET content=? WHERE id=?").run(JSON.stringify(c), id);
+  assert.equal(res(await intake.runIntake(db, batch([race()], "b-0002"), { now: NOW }), "race-sample-2027").status, "unchanged");
+  assert.equal(intake.pendingDiff(JSON.parse(s.prepare("SELECT content FROM events WHERE id=?").get(id).content)), null);
+});
