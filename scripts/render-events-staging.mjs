@@ -5,8 +5,10 @@
 // claude/scout-pipeline:
 //   build:  node scripts/build-orders-admin-assets.mjs && node scripts/render-events-staging.mjs
 //   deploy: npx -y wrangler@4 deploy -c .staging/wrangler.events-staging.jsonc
-// Build variables (none is a secret; all three are what norx-orders-staging already uses):
-//   NORX_STAGING_D1_ID, NORX_STAGING_ACCESS_AUD, NORX_OWNER_EMAIL_HASH
+// Build variables (none is a secret; all are what norx-orders-staging already uses, so nothing it has today is lost):
+//   NORX_STAGING_D1_ID, NORX_STAGING_ACCESS_AUD, NORX_OWNER_EMAIL_HASH, and optionally
+//   NORX_PRINT_ACCESS_AUD + NORX_PRINTER_EMAIL_HASHES (print page). The staging product pictures bucket and the website
+//   rehearsal switch are kept as they are deployed today (30 Dec 2026).
 // Fails (and nothing is deployed) on anything missing, any production identifier, or any route or workers.dev URL.
 import { mkdirSync, writeFileSync, readFileSync } from "node:fs";
 import { productionIdentifiers, STAGING_HOST, STAGING_DB } from "./staging-lib.mjs";
@@ -23,6 +25,9 @@ export function renderEventsStaging(v, root = new URL("../", import.meta.url)) {
   if (prod.has(v.NORX_STAGING_D1_ID)) errors.push("NORX_STAGING_D1_ID is a production database");
   if (!HEX64.test(v.NORX_STAGING_ACCESS_AUD ?? "")) errors.push("NORX_STAGING_ACCESS_AUD must be the staging Access AUD tag");
   if (!HEX64.test(v.NORX_OWNER_EMAIL_HASH ?? "")) errors.push("NORX_OWNER_EMAIL_HASH must be the same owner hash staging uses");
+  const print = v.NORX_PRINT_ACCESS_AUD || v.NORX_PRINTER_EMAIL_HASHES;
+  if (print && (!HEX64.test(v.NORX_PRINT_ACCESS_AUD ?? "") || v.NORX_PRINT_ACCESS_AUD === v.NORX_STAGING_ACCESS_AUD)) errors.push("NORX_PRINT_ACCESS_AUD must be the print Access app's own AUD tag");
+  if (print && !String(v.NORX_PRINTER_EMAIL_HASHES ?? "").split(",").every((h) => HEX64.test(h.trim()))) errors.push("NORX_PRINTER_EMAIL_HASHES must be hashes separated by commas");
   if (errors.length) throw new Error("events staging config not rendered:\n - " + errors.join("\n - "));
   const config = {
     name: "norx-orders-staging",
@@ -34,8 +39,11 @@ export function renderEventsStaging(v, root = new URL("../", import.meta.url)) {
     vars: {
       ENVIRONMENT: "staging", ORDERS_DB_LABEL: "staging", ORDERS_ALLOWED_ORIGIN: "https://" + STAGING_HOST,
       MEDIA_ADMIN_ENABLED: "1", MEDIA_ACCESS_AUD: v.NORX_STAGING_ACCESS_AUD, MEDIA_ADMIN_EMAIL_HASH: v.NORX_OWNER_EMAIL_HASH,
+      WEBSITE_MANAGEMENT_ENABLED: "1",
+      ...(print ? { ORDERS_PRINT_ACCESS_AUD: v.NORX_PRINT_ACCESS_AUD, ORDERS_PRINTER_EMAIL_HASHES: v.NORX_PRINTER_EMAIL_HASHES } : {}),
       INTAKE_ENABLED: "1",
     },
+    r2_buckets: [{ binding: "PRODUCT_MEDIA", bucket_name: "norx-product-content-staging" }],
     d1_databases: [
       { binding: "ORDERS_DB", database_name: STAGING_DB, database_id: v.NORX_STAGING_D1_ID, migrations_dir: "../migrations/orders" },
       // Same test database: the events tables sit beside the orders test tables (no name is shared).
@@ -44,7 +52,8 @@ export function renderEventsStaging(v, root = new URL("../", import.meta.url)) {
   };
   const text = JSON.stringify(config);
   for (const d of config.d1_databases) if (prod.has(d.database_id) || prod.has(d.database_name)) throw new Error("production database in config: " + d.database_name);
-  if (/"routes?"|r2_buckets|send_email|norx-event-media/.test(text)) throw new Error("routes, R2 or e-mail must not be in the test config");
+  if (/"routes?"|send_email|norx-event-media/.test(text)) throw new Error("routes, e-mail or the live poster bucket must not be in the test config");
+  if (config.r2_buckets.some((b) => !b.bucket_name.endsWith("-staging"))) throw new Error("only staging buckets");
   return config;
 }
 

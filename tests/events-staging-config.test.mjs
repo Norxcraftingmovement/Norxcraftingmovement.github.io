@@ -14,7 +14,13 @@ test("renders the staging admin Worker with the intake on and the events tables 
   assert.equal(c.vars.ENVIRONMENT, "staging"); assert.equal(c.vars.INTAKE_ENABLED, "1");
   assert.deepEqual(c.d1_databases.map((d) => [d.binding, d.database_name, d.database_id]),
     [["ORDERS_DB", "norx-orders-staging", ok.NORX_STAGING_D1_ID], ["EVENTS_DB", "norx-orders-staging", ok.NORX_STAGING_D1_ID]]);
-  assert.ok(!("routes" in c) && !("r2_buckets" in c) && !("send_email" in c));
+  assert.ok(!("routes" in c) && !("send_email" in c));
+  assert.deepEqual(c.r2_buckets, [{ binding: "PRODUCT_MEDIA", bucket_name: "norx-product-content-staging" }], "keeps the staging pictures bucket it has today");
+  assert.equal(c.vars.WEBSITE_MANAGEMENT_ENABLED, "1");
+  assert.ok(!("ORDERS_PRINT_ACCESS_AUD" in c.vars));
+  const p = renderEventsStaging({ ...ok, NORX_PRINT_ACCESS_AUD: "d".repeat(64), NORX_PRINTER_EMAIL_HASHES: "e".repeat(64) });
+  assert.equal(p.vars.ORDERS_PRINT_ACCESS_AUD, "d".repeat(64)); assert.equal(p.vars.ORDERS_PRINTER_EMAIL_HASHES, "e".repeat(64));
+  assert.throws(() => renderEventsStaging({ ...ok, NORX_PRINT_ACCESS_AUD: ok.NORX_STAGING_ACCESS_AUD, NORX_PRINTER_EMAIL_HASHES: "e".repeat(64) }), /own AUD/);
 });
 
 test("refuses anything missing, shared or production", () => {
