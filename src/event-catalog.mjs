@@ -35,11 +35,12 @@ const text = (v, max, label, required = false) => {
   return v;
 };
 const line = (v, max, label, required) => text(v, max, label, required).replace(/\s+/g, " ");
-const num = (v, min, max, label, int = false) => {
+const num = (v, min, max, label, int = false, places = 1) => {
   if (v === undefined || v === null || v === "") return null;
   const n = typeof v === "number" ? v : Number(String(v).replace(/,/g, ""));
   if (!Number.isFinite(n) || n < min || n > max || (int && !Number.isInteger(n))) bad(label + " ต้องเป็นตัวเลข " + min + "–" + max);
-  return int ? n : Math.round(n * 10) / 10;
+  const f = 10 ** places;
+  return int ? n : Math.round(n * f) / f;
 };
 const realDate = (s) => { const m = DATE.exec(s); if (!m) return false; const d = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3])); return d.getUTCFullYear() === +m[1] && d.getUTCMonth() === +m[2] - 1 && d.getUTCDate() === +m[3]; };
 
@@ -143,7 +144,8 @@ function cleanRace(raw, c) {
   if (c.startTime && !TIME.test(c.startTime)) bad("เวลาปล่อยตัวใช้รูปแบบ 06:00");
   const d = raw.distances ?? [];
   if (!Array.isArray(d) || d.length > 12) bad("ระยะใส่ได้ไม่เกิน 12 ระยะ");
-  c.distances = [...new Set(d.map((v) => num(v, 0.1, 300, "ระยะ (กม.)")).filter((v) => v !== null))].sort((a, b) => b - a);
+  // Review P2 (30 Dec 2026): every distance as published (42.195 stays 42.195), not rounded to one decimal.
+  c.distances = [...new Set(d.map((v) => num(v, 0.1, 300, "ระยะ (กม.)", false, 3)).filter((v) => v !== null))].sort((a, b) => b - a);
   c.distanceBasis = raw.distanceBasis === undefined || raw.distanceBasis === null || raw.distanceBasis === "" ? "exact" : raw.distanceBasis;
   if (!["exact", "category", "approximate"].includes(c.distanceBasis)) bad("แบบของระยะไม่ถูกต้อง");
   c.place = line(raw.place, 160, "สถานที่");

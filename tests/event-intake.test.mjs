@@ -28,7 +28,10 @@ const race = (o = {}) => ({ kind: "race", id: "race-sample-2027", title: "เช
 const club = (o = {}) => ({ kind: "club_run", id: "club-a-20270307", title: "วิ่งเช้าคลับสมมติ", type: "social_run", date: "2027-03-07", group: "คลับสมมติ A",
   venue: "สวนสมมติ", district: "เมืองเชียงราย", meetTime: "05:30", startTime: null, distances: [5, 10], price: null, eventStatus: "scheduled",
   checkedAt: "2027-03-01T00:00:00Z", evidenceStatus: "SUPPORTED", evidence: ev("https://www.instagram.com/p/SAMPLEA/", undefined, "organizer-page"), ...o });
-const batch = (items, id = "b-0001") => ({ schema: "norx-intake-v1", batchId: id, generatedAt: "2027-03-01T00:00:00Z", items });
+const batch = (items, id = "b-0001") => ({ schema: "norx-intake-v1", batchId: id, generatedAt: "2026-12-01T00:00:00Z", items });
+// The worker runs at the real time, so files sent through it carry check times in the past.
+const PAST = "2026-12-01T00:00:00Z";
+const wrace = (o = {}) => race({ date: "2099-04-18", checkedAt: PAST, evidence: ev("https://race.example/sample-2027", PAST), ...o });
 const fresh = () => { const s = eventsDb(); return { s, db: d1(s) }; };
 const row = (s, id) => { const r = s.prepare("SELECT * FROM events WHERE id=?").get(id); return { ...r, c: JSON.parse(r.content) }; };
 const res = (out, id) => out.results.find((r) => r.id === id);
@@ -52,7 +55,7 @@ test("race: a multi-distance race becomes one draft with every distance and its 
   assert.equal(r.c.type, "race"); assert.deepEqual(r.c.distances, [42, 21, 10, 5]);
   assert.equal(r.c.registrationUrl, "https://race.example/sample-2027");
   assert.equal(r.c.startTime, "", "unknown start time stays unknown");
-  assert.equal(r.c.scout.receipt, "b-0001"); assert.equal(r.c.scout.checkedAt, "2027-03-01T00:00:00Z");
+  assert.equal(r.c.scout.receipt, "b-0001"); assert.equal(r.c.scout.checkedAt, "2027-03-01T00:00:00.000Z", "kept in one UTC form");
   assert.equal(r.c.scout.evidence[0].url, "https://race.example/sample-2027");
   assert.equal((await intake.runIntake(db, batch([race()], "b-0002"), { now: NOW })).results[0].status, "unchanged");
   assert.equal(s.prepare("SELECT COUNT(*) n FROM events").get().n, 1, "sending again never makes a second draft");
@@ -237,7 +240,7 @@ test("intake route: hidden where off, owner sign-in does not open it, a valid Gi
     resetIntakeKeys();
     const E = await setup(); const s = eventsDb(); E.env.EVENTS_DB = d1(s);
     s.exec("CREATE TABLE meta(key TEXT PRIMARY KEY, value TEXT); INSERT INTO meta VALUES ('environment','staging')"); // the staging marker
-    const post = (env, t, body = batch([race({ date: "2099-04-18" })])) => worker.fetch(new Request(origin + "/api/admin/event-manager/intake",
+    const post = (env, t, body = batch([wrace()])) => worker.fetch(new Request(origin + "/api/admin/event-manager/intake",
       { method: "POST", headers: { "Content-Type": "application/json", ...(t ? { Authorization: "Bearer " + t } : {}) }, body: JSON.stringify(body) }), env, E.ctx);
     assert.equal((await post(E.env, null)).status, 404, "production-like config: no such path");
     const env = { ...E.env, ...intakeEnv() };
@@ -275,7 +278,7 @@ test("test system: the events tables are made on first use in the staging databa
 
 test("owner routes: inbox, file import, apply and skip are owner-only and same-origin", async () => {
   const E = await setup(); const s = eventsDb(); E.env.EVENTS_DB = d1(s);
-  const file = batch([race({ date: "2099-04-18" })]);
+  const file = batch([wrace()]);
   let r = await call(worker, E.env, E.ctx, "/api/admin/event-manager/import?dry=1", { method: "POST", body: file });
   assert.equal(r.status, 200); assert.equal((await r.json()).results[0].status, "created");
   assert.equal(s.prepare("SELECT COUNT(*) n FROM events").get().n, 0);
@@ -316,7 +319,7 @@ test("review P0: no events tables and no intake write unless the events database
     resetIntakeKeys();
     const t = await jwt(k, claims());
     const post = (env, ctx) => worker.fetch(new Request(origin + "/api/admin/event-manager/intake",
-      { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + t }, body: JSON.stringify(batch([race({ date: "2099-04-18" })])) }), env, ctx);
+      { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + t }, body: JSON.stringify(batch([wrace()])) }), env, ctx);
     const cases = [
       ["no staging marker in the events database", (s) => {}, {}],
       ["events database marked production", (s) => s.exec("CREATE TABLE meta(key TEXT PRIMARY KEY, value TEXT); INSERT INTO meta VALUES ('environment','production')"), {}],
@@ -348,7 +351,7 @@ test("review P1: a resent pending batch never changes the approved evidence the 
   const shown = (c) => JSON.stringify({ evidence: c.scout.evidence, checkedAt: c.scout.checkedAt, evidenceStatus: c.scout.evidenceStatus, receipt: c.scout.receipt });
   const approved = shown(row(s, id).c);
   await intake.runIntake(db, batch([race({ startTime: "05:00" })], "b-0002"), { now: NOW });
-  const moved = { checkedAt: "2027-03-02T00:00:00Z", evidence: ev("https://race.example/other-page", "2027-03-02T00:00:00Z") };
+  const moved = { checkedAt: "2027-03-01T00:10:00Z", evidence: ev("https://race.example/other-page", "2027-03-01T00:10:00Z") };
   assert.equal(res(await intake.runIntake(db, batch([race({ startTime: "05:00", ...moved })], "b-0003"), { now: NOW }), "race-sample-2027").status, "unchanged");
   let c = row(s, id).c;
   assert.equal(shown(c), approved, "approved evidence untouched by the resent pending batch");
@@ -358,8 +361,26 @@ test("review P1: a resent pending batch never changes the approved evidence the 
   c = row(s, id).c;
   assert.equal(c.scout.pending, undefined, "Scout took the change back");
   assert.equal(shown({ scout: { ...c.scout } }), approved, "another page does not replace the approved evidence");
-  await intake.runIntake(db, batch([race({ checkedAt: "2027-03-03T00:00:00Z", evidence: ev("https://race.example/sample-2027", "2027-03-03T00:00:00Z") })], "b-0005"), { now: NOW });
+  await intake.runIntake(db, batch([race({ checkedAt: "2027-03-01T00:30:00Z", evidence: ev("https://race.example/sample-2027", "2027-03-01T00:30:00Z") })], "b-0005"), { now: NOW });
   c = row(s, id).c;
-  assert.equal(c.scout.checkedAt, "2027-03-03T00:00:00Z", "same page read again: the checked time moves");
+  assert.equal(c.scout.checkedAt, "2027-03-01T00:30:00.000Z", "same page read again: the checked time moves");
   assert.equal(c.scout.evidence[0].url, "https://race.example/sample-2027"); assert.equal(c.scout.receipt, "b-0001");
+});
+
+test("review P2: times must be real (no 30 February), not far in the future, and are kept in one UTC form", () => {
+  const N = Date.parse("2027-03-01T00:00:00Z");
+  assert.equal(intake.realTime("2027-02-30T00:00:00Z", N), null, "30 February is refused, not rolled into March");
+  assert.equal(intake.realTime("2027-13-01T00:00:00Z", N), null);
+  assert.equal(intake.realTime("2027-03-05T00:00:00Z", N), null, "more than a day ahead");
+  assert.equal(intake.realTime("2027-03-01T07:00:00+07:00", N), "2027-03-01T00:00:00.000Z", "one form");
+  assert.equal(intake.readItem(race({ checkedAt: "2027-02-30T10:00:00Z" }), NOW).decision, "INVALID", "an item checked on an impossible day is not taken");
+  assert.throws(() => intake.parseEnvelope({ ...batch([]), generatedAt: "2027-02-29T00:00:00Z" }, NOW), intake.IntakeError);
+});
+test("review P2: every distance as published, and the packet's registration status and deadline are kept", () => {
+  const r = intake.readItem(race({ distances: [42.195, 21.0975, 10, 5] }), NOW);
+  assert.deepEqual(r.facts.distances, [42.195, 21.098, 10, 5]);
+  const b = intake.parseEnvelope({ packet: { schema: "norx-community-v1", generatedAt: "2027-03-01T00:00:00Z", events: [{ id: "race-x-2027", type: "road_race", title: "x", date: "2027-04-18",
+    registrationUrl: "https://race.example/x", registrationStatus: "closed", registrationDeadline: "2027-04-01", status: "SUPPORTED", distances: [21.1],
+    evidence: [{ url: "https://race.example/x", sourceType: "official-registration", checkedAt: "2027-03-01T00:00:00Z" }] }] } }, NOW);
+  assert.equal(b.items[0].registrationStatus, "closed"); assert.equal(b.items[0].registrationDeadline, "2027-04-01");
 });

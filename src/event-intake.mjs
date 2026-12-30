@@ -12,6 +12,16 @@ export const MAX_ITEMS = 100;
 const ID = /^[a-z0-9][a-z0-9_-]{2,99}$/;
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 const ISO = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d{1,3})?)?(Z|[+-]\d{2}:\d{2})$/;
+// Review P2 (30 Dec 2026): a time must be a real one (no 30 February, which Date.parse quietly rolls into March), not more
+// than a day ahead of now, and is kept in one form (UTC, toISOString) so times compare and sort correctly.
+export function realTime(v, now = Date.now()) {
+  if (typeof v !== "string" || !ISO.test(v)) return null;
+  const t = Date.parse(v);
+  if (!Number.isFinite(t) || t > now + 864e5) return null;
+  const [y, m, d] = v.slice(0, 10).split("-").map(Number), day = new Date(Date.UTC(y, m - 1, d));
+  if (day.getUTCFullYear() !== y || day.getUTCMonth() !== m - 1 || day.getUTCDate() !== d) return null;
+  return new Date(t).toISOString();
+}
 const SOURCE_TYPES = new Set(["official-registration", "organizer-page", "primary", "owner", "secondary"]);
 // Data Steward rule kept from GPT's race-sync (curated mode): a race calendar or listing site is never first-hand
 // evidence, whatever sourceType the sender gives it. Such links stay as secondary notes only.
@@ -51,39 +61,39 @@ const RACE_FROM_COMMUNITY = { road_race: "road", trail_race: "trail", fun_run: "
 const CLUB_FROM_COMMUNITY = new Set(["social_run", "training", "community_run", "coffee_run"]);
 /** GPT's current daily packet (norx-community-v1, as in the 30 Dec 2026 file) in intake-v1 form. Coverage leads are
  *  not items: they stay with GPT until checked. Fields the packet does not have stay unknown (null). */
-export function fromCommunityV1(body) {
+export function fromCommunityV1(body, now = Date.now()) {
   const p = body?.packet && typeof body.packet === "object" ? body.packet : body;
   if (!p || p.schema !== "norx-community-v1" || !Array.isArray(p.events)) return null;
   const rawId = String(body.batch_id ?? p.batch_id ?? p.lastReceipt?.batchId ?? "").toLowerCase();
   const batchId = ID.test(rawId) ? rawId : "community-" + mark(canon(p.events));
   const items = p.events.slice(0, MAX_ITEMS + 1).map((e) => {
-    const checked = (Array.isArray(e?.evidence) ? e.evidence : []).map((x) => x?.checkedAt).filter((x) => typeof x === "string" && ISO.test(x)).sort().pop() ?? null;
+    const checked = (Array.isArray(e?.evidence) ? e.evidence : []).map((x) => realTime(x?.checkedAt, now)).filter(Boolean).sort().pop() ?? null;
     const common = { id: typeof e?.id === "string" ? e.id.toLowerCase() : e?.id, title: e?.title, date: e?.date, evidenceStatus: e?.status,
       checkedAt: checked, evidence: e?.evidence, eventStatus: e?.eventStatus };
     if (RACE_FROM_COMMUNITY[e?.type]) return { ...common, kind: "race", organizer: e.group ?? null, raceType: RACE_FROM_COMMUNITY[e.type], endDate: e.endDate ?? null,
       startTime: e.startTime ?? null, distances: e.distances ?? [], venue: e.venue ?? null, district: e.district ?? null, province: e.province ?? null,
-      registrationUrl: e.registrationUrl ?? null, registrationStatus: null, registrationDeadline: null, priceNote: typeof e.price === "string" ? e.price : null, previousDate: e.previousDate ?? null };
+      registrationUrl: e.registrationUrl ?? null, registrationStatus: e.registrationStatus ?? null, registrationDeadline: e.registrationDeadline ?? null, priceNote: typeof e.price === "string" ? e.price : null, previousDate: e.previousDate ?? null };
     if (CLUB_FROM_COMMUNITY.has(e?.type)) return { ...common, kind: "club_run", type: e.type, group: e.group, venue: e.venue, district: e.district,
       meetTime: e.meetTime, startTime: e.startTime, distances: e.distances, price: e.price };
     return { ...common, kind: "other_" + String(e?.type || "") };
   });
-  return { schema: SCHEMA, batchId, generatedAt: typeof p.generatedAt === "string" && ISO.test(p.generatedAt) ? p.generatedAt : new Date(0).toISOString(), items };
+  return { schema: SCHEMA, batchId, generatedAt: realTime(p.generatedAt, now) || new Date(0).toISOString(), items };
 }
 
 /** Envelope check. Throws IntakeError (422) for anything that is not norx-intake-v1 (or GPT's norx-community-v1 packet). */
-export function parseEnvelope(body) {
-  if (body?.schema !== SCHEMA) body = fromCommunityV1(body) ?? body;
+export function parseEnvelope(body, now = Date.now()) {
+  if (body?.schema !== SCHEMA) body = fromCommunityV1(body, now) ?? body;
   if (!body || typeof body !== "object" || Array.isArray(body) || body.schema !== SCHEMA) fail("NOT_INTAKE_V1");
   const batchId = typeof body.batchId === "string" && ID.test(body.batchId) ? body.batchId : fail("BAD_BATCH_ID");
-  if (typeof body.generatedAt !== "string" || !ISO.test(body.generatedAt) || !Number.isFinite(Date.parse(body.generatedAt))) fail("BAD_GENERATED_AT");
+  if (!realTime(body.generatedAt, now)) fail("BAD_GENERATED_AT");
   if (!Array.isArray(body.items) || body.items.length > MAX_ITEMS) fail("BAD_ITEMS");
   return { batchId, generatedAt: body.generatedAt, items: body.items };
 }
 
-function evidenceOf(item) {
+function evidenceOf(item, now) {
   const list = Array.isArray(item.evidence) ? item.evidence.slice(0, 6) : [];
   return list.map((x) => ({ url: httpsUrl(x?.url), sourceType: SOURCE_TYPES.has(x?.sourceType) && !isAggregator(x?.url) ? x.sourceType : "secondary",
-    checkedAt: typeof x?.checkedAt === "string" && ISO.test(x.checkedAt) ? x.checkedAt : null, note: str(x?.note, 300) || "" })).filter((x) => x.url);
+    checkedAt: realTime(x?.checkedAt, now), note: str(x?.note, 300) || "" })).filter((x) => x.url);
 }
 
 /** One item into { kind, id, checkedAt, evidence, evidenceStatus, content | decision }. Pure. */
@@ -93,7 +103,7 @@ export function readItem(item, now = Date.now()) {
   if (id && typeof kind === "string" && kind.startsWith("other_")) return { kind, id, decision: "NOT_RUN" };
   if (!id || !["club_run", "race", "article"].includes(kind)) return { kind: String(kind || ""), id, decision: "INVALID" };
   const base = { kind, id, title: str(item.title, 300) || id, evidenceStatus: String(item.evidenceStatus || ""),
-    checkedAt: typeof item.checkedAt === "string" && ISO.test(item.checkedAt) ? item.checkedAt : null, evidence: evidenceOf(item) };
+    checkedAt: realTime(item.checkedAt, now), evidence: evidenceOf(item, now) };
   if (kind === "article") return { ...base, decision: "JOURNAL_NOT_READY" };
   if (!base.checkedAt) return { ...base, decision: "INVALID" };
   if (base.evidenceStatus === "CONFLICT") return { ...base, decision: "CONFLICT" };
@@ -140,7 +150,7 @@ const factsOf = (r) => (r.kind === "club_run" ? { ...r.facts, _eventStatus: r.ev
  * status: created | changed | cancelled | unchanged | held | rejected.
  */
 export async function runIntake(db, body, { actor = "intake", now = Date.now(), dryRun = false, via = "api" } = {}) {
-  const { batchId, items } = parseEnvelope(body);
+  const { batchId, items } = parseEnvelope(body, now);
   const rows = await existing(db);
   const t = new Date(now).toISOString(), today = thaiToday(now);
   const keyCount = new Map();
