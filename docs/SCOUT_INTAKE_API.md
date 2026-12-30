@@ -88,9 +88,26 @@ Leads (coverage rows that are not checked) are not sent. They stay in Content St
 | `held` | not drafted, with `reason` (CONFLICT, UNKNOWN, PAST, NO_DATE, POSSIBLE_DUPLICATE, ...) |
 | `rejected` | broken item, with `reason` |
 
-Sending the same batch again gives `unchanged` for every item. HTTP errors: 401/403 auth, 413 too big,
-422 not norx-intake-v1, 429 too many requests (try again in a minute), 503 endpoint off.
+Sending the same batch again gives `unchanged` for every item. HTTP errors: 403 the service token was not accepted,
+404 intake is switched off on this system, 413 too big, 422 not norx-intake-v1 (`error` says which part),
+429 more than 30 batches in a minute (try again in a minute), 503 the test database is not connected.
+
+Add `?dry=1` to the URL to get the same results without writing anything. Use it for the first run.
+
+Held reasons in this version: `CONFLICT`, `UNKNOWN`, `NO_PRIMARY` (no first-hand source in `evidence`), `PAST`,
+`NO_DATE`, `NOT_RUN`, `CANCELLED_NEW` (cancelled or postponed but never sent before), `POSSIBLE_DUPLICATE`,
+`REPEATED_ID` (the same `kind`+`id` twice in one batch), `QUEUE_FULL` (60 drafts already wait), `JOURNAL_NOT_READY`.
+A held item is not stored. Send it again once it is fixed.
+
+### What stays the same between batches
+
+- `kind` + `id` names one item for good. Keep the id when the date moves. A new id makes a new draft.
+- A changed date, time, place, distance, registration detail or status is a change (`changed`, or `cancelled` for
+  `eventStatus` cancelled or postponed). For a postponed race, send the new `date` and the old one in `previousDate`.
+- `checkedAt` and `evidence` alone are not a change: they update the item's "checked" date quietly.
 
 ## 4. Fallback
 
 The owner can download the same JSON from GPT and choose it in /admin, "นำเข้าจาก Scout". Same rules, same results.
+The file import also reads GPT's current daily packet (`norx-community-v1`, the 30 Dec 2026 format): road, trail, fun
+and charity races become `race` items, club runs become `club_run` items, coverage leads are left out.

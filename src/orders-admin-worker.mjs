@@ -12,6 +12,8 @@ import { siteStats, runStats, runList } from "./site-stats.mjs";
 import * as eventManager from "./event-manager.mjs";
 import { checkinEvents, checkinGift, checkinList, checkinSet, walkinAdd, walkinRemove } from "./event-checkin.mjs";
 import * as places from "./admin-places.mjs";
+import { intakeCaller } from "./intake-access.mjs";
+import { runIntake, IntakeError } from "./event-intake.mjs";
 
 import { productPublicationState, reviewProduct, publishProduct } from "./product-publication.mjs";
 import { saveContentRequest } from "./product-content-request.mjs";
@@ -69,6 +71,10 @@ const routes = [
   ["POST", /^\/api\/admin\/event-manager\/move-kids$/, "write", eventManager.addMoveKids],
   ["POST", /^\/api\/admin\/event-manager\/scout\/preview$/, "write", eventManager.scoutPreview],
   ["POST", /^\/api\/admin\/event-manager\/scout\/commit$/, "write", eventManager.scoutCommit],
+  ["GET", /^\/api\/admin\/event-manager\/inbox$/, "api", eventManager.inbox],
+  ["POST", /^\/api\/admin\/event-manager\/import$/, "write", eventManager.fileImport],
+  ["POST", /^\/api\/admin\/event-manager\/(\d{1,12})\/scout-apply$/, "write", eventManager.applyNews],
+  ["POST", /^\/api\/admin\/event-manager\/(\d{1,12})\/scout-dismiss$/, "write", eventManager.skipNews],
   ["GET", /^\/api\/admin\/event-manager\/(\d{1,12})$/, "api", eventManager.get],
   ["PUT", /^\/api\/admin\/event-manager\/(\d{1,12})$/, "write", eventManager.update],
   ["POST", /^\/api\/admin\/event-manager\/(\d{1,12})\/status$/, "write", eventManager.status],
@@ -210,6 +216,25 @@ const printRoutes = [
   ["POST", /^\/api\/admin\/print\/labels$/, "write", (r, env) => printApi.printLabels(r, env)],
   ["POST", /^\/api\/admin\/print\/printed$/, "write", (r, env, a) => printApi.printMarked(r, env, a)],
 ];
+const intakeHits = new Map();
+async function intakeRoute(request, env) {
+  if (!(await intakeCaller(request, env))) return reply(env.INTAKE_ENABLED === "1" && env.ENVIRONMENT === "staging" ? "ACCESS_REQUIRED" : "NOT_FOUND", env.INTAKE_ENABLED === "1" && env.ENVIRONMENT === "staging" ? 403 : 404);
+  if (request.method !== "POST") return reply("METHOD", 405);
+  if (!env.EVENTS_DB) return reply("NOT_CONFIGURED", 503);
+  // At most 30 batches a minute per Worker instance: enough for a daily job, small enough to stop a loop.
+  const minute = Math.floor(Date.now() / 60000);
+  for (const k of intakeHits.keys()) if (k !== minute) intakeHits.delete(k);
+  const n = (intakeHits.get(minute) || 0) + 1; intakeHits.set(minute, n);
+  if (n > 30) return reply("RATE_LIMITED", 429);
+  try {
+    const body = await eventManager.readJson(request);
+    const dryRun = new URL(request.url).searchParams.get("dry") === "1";
+    return Response.json({ ok: true, ...(await runIntake(env.EVENTS_DB, body, { actor: "intake:" + env.INTAKE_CLIENT_ID.slice(0, 8), dryRun, via: "api" })) }, { headers });
+  } catch (e) {
+    if (e instanceof IntakeError) return Response.json({ ok: false, error: e.code }, { status: e.status, headers });
+    return reply("SERVER_ERROR", 500);
+  }
+}
 // Read-only description of both tables for tests (method, pattern, kind).
 export const ROUTE_TABLE = { owner: routes.map(([m, p, k]) => [m, p, k]), print: printRoutes.map(([m, p, k]) => [m, p, k]), checkin: checkinRoutes.map(([m, p, k]) => [m, p, k]) };
 
@@ -220,6 +245,9 @@ export default {
   async fetch(request, env, ctx) {
     const u = new URL(request.url);
     if (u.origin !== env.ORDERS_ALLOWED_ORIGIN) return reply("NOT_FOUND", 404);
+    // Machine intake (test system only, 30 Dec 2026): its own Access app and service token, never the owner's sign-in.
+    // Answers 404 wherever it is not switched on, so production shows no such path.
+    if (u.pathname === "/api/admin/event-manager/intake") return intakeRoute(request, env);
     const print = printRoutes.some((r) => r[1].test(u.pathname)), desk = !print && checkinRoutes.some((r) => r[1].test(u.pathname));
     const hits = (print ? printRoutes : desk ? checkinRoutes : routes).map((r) => [r, u.pathname.match(r[1])]).filter(([, m]) => m);
     if (!hits.length) return reply("NOT_FOUND", 404);

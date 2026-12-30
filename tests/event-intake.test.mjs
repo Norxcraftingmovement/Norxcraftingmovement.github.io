@@ -1,0 +1,260 @@
+// [Claude] NORX intake v1 (30 Dec 2026): races, changes, cancellations, evidence, the review inbox and the test-only
+// service-token path. Every race, club and link here is made up except the one GPT packet fixture noted below.
+import test from "node:test";
+import assert from "node:assert/strict";
+import { DatabaseSync } from "node:sqlite";
+import { readFileSync, readdirSync } from "node:fs";
+import worker from "../src/orders-admin-worker.mjs";
+import { setup, d1, call, origin } from "./helpers/orders-env.mjs";
+import * as cat from "../src/event-catalog.mjs";
+import * as intake from "../src/event-intake.mjs";
+import { intakeCaller, resetIntakeKeys } from "../src/intake-access.mjs";
+
+const eventsDb = () => {
+  const s = new DatabaseSync(":memory:"); s.exec("PRAGMA foreign_keys=ON");
+  for (const f of readdirSync(new URL("../migrations/events/", import.meta.url)).filter((f) => f.endsWith(".sql")).sort()) {
+    if (f.startsWith("0007")) continue;
+    s.exec(readFileSync(new URL("../migrations/events/" + f, import.meta.url), "utf8"));
+  }
+  return s;
+};
+const NOW = Date.parse("2027-03-01T08:00:00+07:00");
+const ev = (url, at = "2027-03-01T00:00:00Z", sourceType = "official-registration") => [{ url, sourceType, checkedAt: at, note: "หน้าสมมติ" }];
+const race = (o = {}) => ({ kind: "race", id: "race-sample-2027", title: "เชียงรายรันสมมติ 2027", organizer: "ทีมสมมติ", raceType: "road",
+  date: "2027-04-18", startTime: null, distances: [42, 21, 10, 5], venue: "สนามสมมติ", district: "เมืองเชียงราย", province: "เชียงราย",
+  registrationUrl: "https://race.example/sample-2027", registrationStatus: "open", registrationDeadline: null, priceNote: null, eventStatus: "scheduled",
+  previousDate: null, checkedAt: "2027-03-01T00:00:00Z", evidenceStatus: "SUPPORTED", evidence: ev("https://race.example/sample-2027"), ...o });
+const club = (o = {}) => ({ kind: "club_run", id: "club-a-20270307", title: "วิ่งเช้าคลับสมมติ", type: "social_run", date: "2027-03-07", group: "คลับสมมติ A",
+  venue: "สวนสมมติ", district: "เมืองเชียงราย", meetTime: "05:30", startTime: null, distances: [5, 10], price: null, eventStatus: "scheduled",
+  checkedAt: "2027-03-01T00:00:00Z", evidenceStatus: "SUPPORTED", evidence: ev("https://www.instagram.com/p/SAMPLEA/", undefined, "organizer-page"), ...o });
+const batch = (items, id = "b-0001") => ({ schema: "norx-intake-v1", batchId: id, generatedAt: "2027-03-01T00:00:00Z", items });
+const fresh = () => { const s = eventsDb(); return { s, db: d1(s) }; };
+const row = (s, id) => { const r = s.prepare("SELECT * FROM events WHERE id=?").get(id); return { ...r, c: JSON.parse(r.content) }; };
+const res = (out, id) => out.results.find((r) => r.id === id);
+
+test("envelope: anything that is not intake v1 (or GPT's community packet) is refused before any write", async () => {
+  const { s, db } = fresh();
+  for (const bad of [null, [], { schema: "x" }, { ...batch([]), batchId: "BAD ID" }, { ...batch([]), generatedAt: "yesterday" },
+    { ...batch([]), items: Array.from({ length: intake.MAX_ITEMS + 1 }, () => race()) }])
+    await assert.rejects(intake.runIntake(db, bad, { now: NOW }), intake.IntakeError);
+  assert.equal(s.prepare("SELECT COUNT(*) n FROM events").get().n, 0);
+});
+
+test("race: a multi-distance race becomes one draft with every distance and its registration page; nothing is published", async () => {
+  const { s, db } = fresh();
+  const dry = await intake.runIntake(db, batch([race()]), { now: NOW, dryRun: true });
+  assert.equal(res(dry, "race-sample-2027").status, "created");
+  assert.equal(s.prepare("SELECT COUNT(*) n FROM events").get().n, 0, "a dry run writes nothing");
+  const out = await intake.runIntake(db, batch([race()]), { now: NOW });
+  const r = row(s, res(out, "race-sample-2027").eventId);
+  assert.equal(r.status, "draft"); assert.equal(r.registration_open, 0);
+  assert.equal(r.c.type, "race"); assert.deepEqual(r.c.distances, [42, 21, 10, 5]);
+  assert.equal(r.c.registrationUrl, "https://race.example/sample-2027");
+  assert.equal(r.c.startTime, "", "unknown start time stays unknown");
+  assert.equal(r.c.scout.receipt, "b-0001"); assert.equal(r.c.scout.checkedAt, "2027-03-01T00:00:00Z");
+  assert.equal(r.c.scout.evidence[0].url, "https://race.example/sample-2027");
+  assert.equal((await intake.runIntake(db, batch([race()], "b-0002"), { now: NOW })).results[0].status, "unchanged");
+  assert.equal(s.prepare("SELECT COUNT(*) n FROM events").get().n, 1, "sending again never makes a second draft");
+  assert.equal(row(s, r.id).c.scout.receipt, "b-0002", "the latest check is kept");
+});
+
+test("public: races are on the Race Calendar list only, never on the runs list, and drafts are on neither", async () => {
+  const { s, db } = fresh();
+  const out = await intake.runIntake(db, batch([race()]), { now: NOW });
+  const id = res(out, "race-sample-2027").eventId;
+  assert.equal((await cat.publicRaces(db, NOW)).length, 0);
+  s.prepare("UPDATE events SET status='published' WHERE id=?").run(id);
+  const races = await cat.publicRaces(db, NOW);
+  assert.equal(races.length, 1); assert.equal(races[0].url, "https://race.example/sample-2027");
+  assert.ok(!JSON.stringify(races).includes("scout"), "Scout's notes never reach the public list");
+  assert.equal((await cat.publicList(db, NOW)).length, 0);
+});
+
+test("held, not queued: conflict, unknown, no first-hand source, past, cancelled-but-new, possible duplicate, repeated id, articles, other kinds", async () => {
+  const { s, db } = fresh();
+  await intake.runIntake(db, batch([race()]), { now: NOW });
+  const out = await intake.runIntake(db, batch([
+    race({ id: "race-conflict", title: "a", evidenceStatus: "CONFLICT" }),
+    race({ id: "race-unknown", title: "b", evidenceStatus: "UNKNOWN" }),
+    race({ id: "race-secondary", title: "c", registrationUrl: "https://race.example/c", evidence: ev("https://news.example/c", undefined, "secondary") }),
+    race({ id: "race-past", title: "d", date: "2027-02-01", registrationUrl: "https://race.example/d" }),
+    race({ id: "race-off", title: "e", eventStatus: "cancelled", registrationUrl: "https://race.example/e" }),
+    race({ id: "race-twin", title: "อีกชื่อ", registrationUrl: "https://race.example/sample-2027" }),
+    race({ id: "race-dup", title: "f", registrationUrl: "https://race.example/f" }), race({ id: "race-dup", title: "g", registrationUrl: "https://race.example/g" }),
+    { kind: "article", id: "article-1", title: "บทความ", checkedAt: "2027-03-01T00:00:00Z" },
+    { kind: "gear", id: "gear-1" },
+  ], "b-0002"), { now: NOW });
+  const want = { "race-conflict": "CONFLICT", "race-unknown": "UNKNOWN", "race-secondary": "NO_PRIMARY", "race-past": "PAST", "race-off": "CANCELLED_NEW",
+    "race-twin": "POSSIBLE_DUPLICATE", "race-dup": "REPEATED_ID", "article-1": "JOURNAL_NOT_READY" };
+  for (const [id, reason] of Object.entries(want)) {
+    for (const r of out.results.filter((x) => x.id === id)) { assert.equal(r.status, "held", id); assert.equal(r.reason, reason, id); }
+  }
+  assert.equal(res(out, "gear-1").status, "rejected");
+  assert.equal(s.prepare("SELECT COUNT(*) n FROM events").get().n, 1, "nothing held became a draft");
+});
+
+test("changes: new facts wait beside the item; the website does not change until the owner applies them", async () => {
+  const { s, db } = fresh();
+  const id = res(await intake.runIntake(db, batch([race()]), { now: NOW }), "race-sample-2027").eventId;
+  s.prepare("UPDATE events SET status='published' WHERE id=?").run(id);
+  const before = row(s, id);
+  const out = await intake.runIntake(db, batch([race({ startTime: "05:00", priceNote: "800 บาท" })], "b-0002"), { now: NOW });
+  assert.equal(res(out, "race-sample-2027").status, "changed");
+  const r = row(s, id);
+  assert.equal(r.c.startTime, before.c.startTime, "nothing the public sees has changed");
+  assert.equal(r.status, "published");
+  const d = intake.pendingDiff(r.c);
+  assert.deepEqual(d.changes.map((x) => x.field).sort(), ["priceNote", "startTime"]);
+  assert.equal((await intake.runIntake(db, batch([race({ startTime: "05:00", priceNote: "800 บาท" })], "b-0003"), { now: NOW })).results[0].status, "unchanged",
+    "the same news again is not news");
+  const inbox = await intake.inbox(db);
+  assert.equal(inbox.length, 1); assert.equal(inbox[0].change.changes.length, 2);
+  const applied = await intake.applyPending(db, "owner", id, NOW);
+  assert.deepEqual(applied.changed.sort(), ["priceNote", "startTime"]);
+  const after = row(s, id);
+  assert.equal(after.c.startTime, "05:00"); assert.equal(after.c.priceNote, "800 บาท"); assert.equal(after.status, "published");
+  assert.equal(after.c.scout.pending, undefined); assert.equal(after.c.scout.receipt, "b-0002");
+  assert.equal((await intake.inbox(db)).length, 0);
+});
+
+test("changes never overwrite a field the owner edited; skipping keeps the same news quiet", async () => {
+  const { s, db } = fresh();
+  const id = res(await intake.runIntake(db, batch([race()]), { now: NOW }), "race-sample-2027").eventId;
+  const c = row(s, id).c; c.place = "ลานหน้าสนามสมมติ (แมนแก้)";
+  s.prepare("UPDATE events SET content=? WHERE id=?").run(JSON.stringify(c), id);
+  await intake.runIntake(db, batch([race({ venue: "สนามใหม่สมมติ", startTime: "05:30" })], "b-0002"), { now: NOW });
+  const d = intake.pendingDiff(row(s, id).c);
+  assert.deepEqual(d.kept.map((x) => x.field), ["place"]); assert.deepEqual(d.changes.map((x) => x.field), ["startTime"]);
+  await intake.applyPending(db, "owner", id, NOW);
+  assert.equal(row(s, id).c.place, "ลานหน้าสนามสมมติ (แมนแก้)"); assert.equal(row(s, id).c.startTime, "05:30");
+  await intake.runIntake(db, batch([race({ venue: "สนามใหม่สมมติ", startTime: "06:00" })], "b-0003"), { now: NOW });
+  await intake.dismissPending(db, "owner", id, NOW);
+  assert.equal(row(s, id).c.startTime, "05:30");
+  assert.equal((await intake.runIntake(db, batch([race({ venue: "สนามใหม่สมมติ", startTime: "06:00" })], "b-0004"), { now: NOW })).results[0].status, "unchanged");
+  assert.equal((await intake.inbox(db)).length, 1, "only the still-unpublished draft is in the inbox");
+});
+
+test("postponed and cancelled: a race shows the old date and its status once applied; a club run leaves the website", async () => {
+  const { s, db } = fresh();
+  const out = await intake.runIntake(db, batch([race(), club()]), { now: NOW });
+  const rid = res(out, "race-sample-2027").eventId, cid = res(out, "club-a-20270307").eventId;
+  s.prepare("UPDATE events SET status='published'").run();
+  const moved = await intake.runIntake(db, batch([race({ eventStatus: "postponed", date: "2027-05-02", previousDate: "2027-04-18" }),
+    club({ eventStatus: "cancelled" })], "b-0002"), { now: NOW });
+  assert.equal(res(moved, "race-sample-2027").status, "cancelled");
+  assert.equal(res(moved, "club-a-20270307").status, "cancelled");
+  assert.equal(row(s, rid).c.date, "2027-04-18", "still the old date on the website until applied");
+  await intake.applyPending(db, "owner", rid, NOW);
+  const r = row(s, rid);
+  assert.equal(r.c.date, "2027-05-02"); assert.equal(r.c.previousDate, "2027-04-18"); assert.equal(r.c.eventStatus, "postponed"); assert.equal(r.status, "published");
+  await intake.applyPending(db, "owner", cid, NOW);
+  assert.equal(row(s, cid).status, "archived", "a cancelled club run is taken off the website");
+});
+
+test("club runs follow the paste rules that passed QA, and the review cap still holds", async () => {
+  const { s, db } = fresh();
+  const out = await intake.runIntake(db, batch([club(), club({ id: "club-race", type: "trail_race", title: "x" }), club({ id: "club-nogroup", group: null, title: "y" })]), { now: NOW });
+  assert.equal(res(out, "club-a-20270307").status, "created");
+  assert.equal(row(s, res(out, "club-a-20270307").eventId).c.type, "other");
+  assert.equal(res(out, "club-race").status, "held");
+  assert.equal(res(out, "club-nogroup").status, "held");
+  const many = Array.from({ length: 70 }, (_, i) => race({ id: "race-cap-" + i, title: "งาน " + i, registrationUrl: "https://race.example/cap-" + i }));
+  const capped = await intake.runIntake(db, batch(many.slice(0, 70), "b-0002"), { now: NOW });
+  assert.equal(capped.results.filter((r) => r.status === "created").length, 59);
+  assert.ok(capped.results.some((r) => r.reason === "QUEUE_FULL"));
+});
+
+test("GPT's 30 Dec 2026 packet (norx-community-v1) reads through the same rules: one race draft, leads stay out", async () => {
+  const pkt = { batch_id: "scout-20261230-daily-v2-handoff-review", packet: { schema: "norx-community-v1", generatedAt: "2026-12-30T02:57:02Z", events: [
+    { id: "amazing-chiang-rai-marathon-2027", title: "Amazing Chiang Rai Marathon 2027", type: "road_race", date: "2027-01-31", endDate: null, status: "SUPPORTED",
+      group: "Route Map Co.,Ltd", venue: "ศาลากลางหลังเก่า เชียงราย", district: "เมืองเชียงราย", meetTime: null, startTime: null, distances: [5, 10, 21, 42], price: null,
+      registrationUrl: "https://www.regis.run/race/chiangraimarathon2027/", eventStatus: "scheduled",
+      evidence: [{ url: "https://www.regis.run/race/chiangraimarathon2027/", sourceType: "official-registration", checkedAt: "2026-12-30T02:57:02Z", note: "n" }] }],
+    coverage: [{ name: "lead", status: "LEAD" }] } };
+  const { s, db } = fresh();
+  const out = await intake.runIntake(db, pkt, { now: Date.parse("2026-12-30T12:00:00+07:00") });
+  assert.equal(out.batchId, "scout-20261230-daily-v2-handoff-review");
+  assert.deepEqual(out.results.map((r) => r.status), ["created"]);
+  const r = row(s, out.results[0].eventId);
+  assert.deepEqual(r.c.distances, [42, 21, 10, 5]); assert.equal(r.c.registrationStatus, "unknown"); assert.equal(r.c.priceNote, "");
+});
+
+// --- the test-only service-token path ---------------------------------------------------------------------------
+const b64u = (b) => Buffer.from(b).toString("base64url");
+async function keys() {
+  const k = await crypto.subtle.generateKey({ name: "RSASSA-PKCS1-v1_5", modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]), hash: "SHA-256" }, true, ["sign", "verify"]);
+  return { k, jwk: { ...(await crypto.subtle.exportKey("jwk", k.publicKey)), kid: "kid-1" } };
+}
+async function jwt(k, claims) {
+  const h = b64u(JSON.stringify({ alg: "RS256", kid: "kid-1" })), p = b64u(JSON.stringify(claims));
+  const sig = await crypto.subtle.sign("RSASSA-PKCS1-v1_5", k.privateKey, new TextEncoder().encode(h + "." + p));
+  return h + "." + p + "." + b64u(new Uint8Array(sig));
+}
+const ISS = "https://norx-test.cloudflareaccess.com", AUD = "a".repeat(64), CID = "abcdef0123456789abcdef.access";
+const intakeEnv = (o = {}) => ({ ENVIRONMENT: "staging", INTAKE_ENABLED: "1", INTAKE_ACCESS_ISSUER: ISS, INTAKE_ACCESS_AUD: AUD, INTAKE_CLIENT_ID: CID, ...o });
+const claims = (o = {}) => ({ iss: ISS, aud: [AUD], exp: Math.floor(Date.now() / 1000) + 300, common_name: CID, ...o });
+
+test("service token: only the configured client of the intake app, on the test system, gets in", async () => {
+  const { k, jwk } = await keys();
+  const fetchKeys = async () => new Response(JSON.stringify({ keys: [jwk] }));
+  const req = (t) => new Request(origin + "/api/admin/event-manager/intake", { method: "POST", headers: t ? { "CF-Access-Jwt-Assertion": t } : {} });
+  resetIntakeKeys();
+  assert.equal(await intakeCaller(req(await jwt(k, claims())), intakeEnv(), fetchKeys), true);
+  for (const [why, env, c] of [
+    ["switched off", intakeEnv({ INTAKE_ENABLED: "0" }), claims()],
+    ["production", intakeEnv({ ENVIRONMENT: "production" }), claims()],
+    ["other client", intakeEnv(), claims({ common_name: "zzzzzz0123456789abcdef.access" })],
+    ["a person", intakeEnv(), claims({ email: "owner@example.test" })],
+    ["other app", intakeEnv(), claims({ aud: ["b".repeat(64)] })],
+    ["expired", intakeEnv(), claims({ exp: 1 })],
+    ["other issuer", intakeEnv(), claims({ iss: "https://evil.cloudflareaccess.com" })],
+  ]) assert.equal(await intakeCaller(req(await jwt(k, c)), env, fetchKeys), false, why);
+  assert.equal(await intakeCaller(req(null), intakeEnv(), fetchKeys), false, "no token");
+  const other = await keys();
+  assert.equal(await intakeCaller(req(await jwt(other.k, claims())), intakeEnv(), fetchKeys), false, "signed by another key");
+});
+
+test("intake route: hidden where off, owner sign-in does not open it, a valid token makes drafts", async () => {
+  const { k, jwk } = await keys();
+  const realFetch = globalThis.fetch;
+  globalThis.fetch = async (u) => (String(u).endsWith("/cdn-cgi/access/certs") ? new Response(JSON.stringify({ keys: [jwk] })) : realFetch(u));
+  try {
+    resetIntakeKeys();
+    const E = await setup(); const s = eventsDb(); E.env.EVENTS_DB = d1(s);
+    const post = (env, t, body = batch([race({ date: "2099-04-18" })])) => worker.fetch(new Request(origin + "/api/admin/event-manager/intake",
+      { method: "POST", headers: { "Content-Type": "application/json", ...(t ? { "CF-Access-Jwt-Assertion": t } : {}) }, body: JSON.stringify(body) }), env, E.ctx);
+    assert.equal((await post(E.env, null)).status, 404, "production-like config: no such path");
+    const env = { ...E.env, ...intakeEnv() };
+    assert.equal((await post(env, null)).status, 403);
+    const t = await jwt(k, claims());
+    let r = await post(env, t);
+    assert.equal(r.status, 200);
+    const j = await r.json();
+    assert.equal(j.results[0].status, "created");
+    assert.equal(s.prepare("SELECT status FROM events").get().status, "draft");
+    r = await post(env, t, { schema: "nope" });
+    assert.equal(r.status, 422);
+    const big = worker.fetch(new Request(origin + "/api/admin/event-manager/intake", { method: "POST", headers: { "CF-Access-Jwt-Assertion": t, "Content-Length": String(intake.MAX_BYTES + 1) }, body: "x".repeat(intake.MAX_BYTES + 1) }), env, E.ctx);
+    assert.equal((await big).status, 413);
+  } finally { globalThis.fetch = realFetch; }
+});
+
+test("owner routes: inbox, file import, apply and skip are owner-only and same-origin", async () => {
+  const E = await setup(); const s = eventsDb(); E.env.EVENTS_DB = d1(s);
+  const file = batch([race({ date: "2099-04-18" })]);
+  let r = await call(worker, E.env, E.ctx, "/api/admin/event-manager/import?dry=1", { method: "POST", body: file });
+  assert.equal(r.status, 200); assert.equal((await r.json()).results[0].status, "created");
+  assert.equal(s.prepare("SELECT COUNT(*) n FROM events").get().n, 0);
+  r = await call(worker, E.env, E.ctx, "/api/admin/event-manager/import", { method: "POST", body: file });
+  const id = (await r.json()).results[0].eventId;
+  r = await call(worker, E.env, E.ctx, "/api/admin/event-manager/inbox");
+  assert.equal((await r.json()).items.length, 1);
+  r = await call(worker, E.env, { access: { aud: "aud", getIdentity: async () => ({ email: "someone@example.test" }) } }, "/api/admin/event-manager/inbox");
+  assert.equal(r.status, 403);
+  r = await call(worker, E.env, E.ctx, "/api/admin/event-manager/import", { method: "POST", body: file, headers: { Origin: "https://evil.example" } });
+  assert.equal(r.status, 403);
+  r = await call(worker, E.env, E.ctx, "/api/admin/event-manager/" + id + "/scout-apply", { method: "POST", body: {} });
+  assert.equal(r.status, 400, "nothing pending to apply");
+  r = await call(worker, E.env, E.ctx, "/api/admin/event-manager/import", { method: "POST", body: { schema: "x" } });
+  assert.equal(r.status, 400); assert.match((await r.json()).message, /norx-intake-v1/);
+});

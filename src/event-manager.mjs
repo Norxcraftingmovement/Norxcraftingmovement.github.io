@@ -6,6 +6,7 @@ import { imageType, boundedBody } from "./product-images.mjs";
 import * as cat from "./event-catalog.mjs";
 import { resolvePoint } from "./map-point.mjs";
 import * as scout from "./event-scout-intake.mjs";
+import * as intake from "./event-intake.mjs";
 
 const headers = { "Cache-Control": "no-store", "X-Robots-Tag": "noindex, nofollow", "X-Content-Type-Options": "nosniff" };
 const json = (d, s = 200) => Response.json(d, { status: s, headers });
@@ -96,3 +97,23 @@ export const saveAfter = ready(wrap(async (r, env, a, m) => {
 const scoutBody = async (r) => { const b = await body(r); if (!b || typeof b.text !== "string") throw new UserError("วางข้อมูลจาก Scout ก่อน"); return b; };
 export const scoutPreview = ready(wrap(async (r, env) => { const { _ready, ...p } = await scout.plan(db(env), (await scoutBody(r)).text); return json({ ok: true, ...p }); }));
 export const scoutCommit = ready(wrap(async (r, env, a) => json({ ok: true, ...(await scout.commit(db(env), a, await scoutBody(r))) })));
+
+// [Claude] 30 Dec 2026 intake v1: one review inbox, owner apply/skip of Scout's news, and the JSON file import (fallback).
+/** Reads at most `max` bytes of a JSON body; anything larger is refused before it is parsed. */
+export async function readJson(r, max = intake.MAX_BYTES) {
+  if (!r.body || Number(r.headers.get("content-length")) > max) throw new intake.IntakeError("TOO_LARGE", 413);
+  const reader = r.body.getReader(), chunks = []; let size = 0;
+  for (;;) { const { done, value } = await reader.read(); if (done) break; size += value.length; if (size > max) { await reader.cancel(); throw new intake.IntakeError("TOO_LARGE", 413); } chunks.push(value); }
+  const all = new Uint8Array(size); let o = 0; for (const c of chunks) { all.set(c, o); o += c.length; }
+  try { return JSON.parse(new TextDecoder().decode(all)); } catch { throw new intake.IntakeError("NOT_JSON"); }
+}
+const intakeJson = readJson;
+const intakeWrap = (fn) => wrap(async (...a) => { try { return await fn(...a); } catch (e) { if (e instanceof intake.IntakeError) throw new UserError(e.code === "TOO_LARGE" ? "ไฟล์ใหญ่เกิน 512 KB" : e.code === "NOT_JSON" ? "ไฟล์นี้ไม่ใช่ JSON" : "ไฟล์ไม่ตรงรูปแบบ norx-intake-v1 (" + e.code + ")"); throw e; } });
+export const inbox = ready(async (r, env) => json({ ok: true, items: await intake.inbox(db(env)) }));
+export const fileImport = ready(intakeWrap(async (r, env, a) => {
+  const b = await intakeJson(r);
+  const dryRun = new URL(r.url).searchParams.get("dry") === "1";
+  return json({ ok: true, ...(await intake.runIntake(db(env), b, { actor: a, dryRun, via: "file" })) });
+}));
+export const applyNews = ready(wrap(async (r, env, a, m) => json({ ok: true, ...(await intake.applyPending(db(env), a, +m[1])) })));
+export const skipNews = ready(wrap(async (r, env, a, m) => json({ ok: true, ...(await intake.dismissPending(db(env), a, +m[1])) })));

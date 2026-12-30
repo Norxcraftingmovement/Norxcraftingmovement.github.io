@@ -1,0 +1,131 @@
+-- [Claude] 30 Dec 2026. Schema for the TEST database norx-events-staging only (never norx-events).
+-- = migrations/events/*.sql in order, without 0007 (that one copies real MOVE KIDS data). Paste once in the D1 console.
+
+-- 0001_move_kids.sql
+CREATE TABLE move_kids_registrations (
+  request_key TEXT PRIMARY KEY,
+  reference TEXT NOT NULL UNIQUE,
+  payload TEXT NOT NULL CHECK (json_valid(payload)),
+  created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+) STRICT;
+
+-- 0002_move_kids_roster.sql
+-- Read-only roster for authorized D1 dashboard users. Never expose via a public API.
+CREATE VIEW IF NOT EXISTS move_kids_roster AS
+SELECT
+  reference,
+  created_at,
+  json_extract(payload, '$.fullName') AS full_name,
+  json_extract(payload, '$.nickname') AS nickname,
+  json_extract(payload, '$.age') AS age,
+  json_extract(payload, '$.phone') AS phone,
+  json_extract(payload, '$.emergencyName') AS emergency_name,
+  json_extract(payload, '$.emergencyPhone') AS emergency_phone,
+  json_extract(payload, '$.emergencyRelationship') AS emergency_relationship,
+  json_extract(payload, '$.experience') AS experience,
+  json_extract(payload, '$.mediaConsent') AS media_consent
+FROM move_kids_registrations;
+
+-- 0003_move_kids_checkins.sql
+-- Additive only; existing registration payloads are untouched.
+CREATE TABLE IF NOT EXISTS move_kids_checkins (
+  reference TEXT PRIMARY KEY REFERENCES move_kids_registrations(reference),
+  checked_in_at TEXT,
+  updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+) STRICT;
+
+-- 0004_move_kids_registration_control.sql
+-- Owner controls registration from the dashboard; default is closed.
+CREATE TABLE IF NOT EXISTS event_registration_control (
+  slug TEXT PRIMARY KEY,
+  registration_open INTEGER NOT NULL DEFAULT 0 CHECK (registration_open IN (0,1)),
+  updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+) STRICT;
+INSERT INTO event_registration_control (slug, registration_open)
+VALUES ('move-kids-2026', 0) ON CONFLICT(slug) DO NOTHING;
+
+-- 0006_events_core.sql
+-- NORX event system, round 1 (additive only). Central tables for every event after MOVE KIDS.
+-- MOVE KIDS tables (0001–0004) are untouched; its live sign-up keeps using move_kids_registrations.
+CREATE TABLE IF NOT EXISTS events (
+  id INTEGER PRIMARY KEY,
+  slug TEXT NOT NULL UNIQUE CHECK (length(slug) BETWEEN 3 AND 60),
+  status TEXT NOT NULL DEFAULT 'draft' CHECK (status IN ('draft','published','archived')),
+  registration_open INTEGER NOT NULL DEFAULT 0 CHECK (registration_open IN (0,1)),
+  starts_at TEXT NOT NULL,
+  content TEXT NOT NULL CHECK (json_valid(content)),
+  poster_key TEXT,
+  capacity INTEGER CHECK (capacity IS NULL OR capacity BETWEEN 1 AND 5000),
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL,
+  updated_by TEXT
+) STRICT;
+CREATE INDEX IF NOT EXISTS events_status_start ON events(status, starts_at);
+CREATE TABLE IF NOT EXISTS event_registrations (
+  request_key TEXT PRIMARY KEY,
+  event_id INTEGER NOT NULL REFERENCES events(id),
+  reference TEXT NOT NULL UNIQUE,
+  payload TEXT NOT NULL CHECK (json_valid(payload)),
+  source TEXT NOT NULL DEFAULT 'web' CHECK (source IN ('web','copy-move-kids')),
+  created_at TEXT NOT NULL
+) STRICT;
+CREATE INDEX IF NOT EXISTS event_registrations_event ON event_registrations(event_id, created_at);
+
+-- 0008_events_cover.sql
+-- NORX event system, round 1 (additive only). A second picture for the homepage card ("รูปหน้าแรก"),
+-- separate from the poster on the event page. Empty = the homepage uses the poster.
+ALTER TABLE events ADD COLUMN cover_key TEXT;
+
+-- 0009_event_checkins.sql
+-- NORX event system, check-in (additive only; nothing existing is changed or removed). Needs its own approval before it is applied.
+-- Arrival ticks for online sign-ups of any event in `events` (event_registrations). One row per sign-up reference.
+-- MOVE KIDS 2026 keeps its own move_kids_checkins table and older page; nothing here touches it.
+CREATE TABLE IF NOT EXISTS event_checkins (
+  reference TEXT PRIMARY KEY,
+  event_id INTEGER NOT NULL REFERENCES events(id),
+  checked_in_at TEXT,
+  gift_at TEXT,
+  -- who made the arrival tick: 'desk' (staff at the table) or 'self' (the person checked in themselves)
+  checked_in_via TEXT CHECK (checked_in_via IS NULL OR checked_in_via IN ('desk','self')),
+  updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+) STRICT;
+CREATE INDEX IF NOT EXISTS event_checkins_event ON event_checkins(event_id);
+-- People registered at the venue on the day. Kept apart from online sign-ups so web sign-up numbers stay true.
+CREATE TABLE IF NOT EXISTS event_walkins (
+  reference TEXT PRIMARY KEY CHECK (reference GLOB 'WK-[0-9A-F][0-9A-F][0-9A-F][0-9A-F][0-9A-F][0-9A-F][0-9A-F][0-9A-F][0-9A-F][0-9A-F][0-9A-F][0-9A-F]'),
+  event_id INTEGER NOT NULL REFERENCES events(id),
+  full_name TEXT NOT NULL CHECK (length(full_name) BETWEEN 1 AND 120),
+  nickname TEXT NOT NULL DEFAULT '' CHECK (length(nickname) <= 60),
+  created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  checked_in_at TEXT,
+  gift_at TEXT,
+  updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+) STRICT;
+CREATE INDEX IF NOT EXISTS event_walkins_event ON event_walkins(event_id, created_at);
+
+-- 0010_place_hidden.sql
+-- NORX place library: places แมน hides from meetup pages in /admin/places/ (18 Dec 2026).
+-- The places themselves live in src/places-library.mjs; this table only keeps the hide switch.
+-- Until this table exists, every place counts as shown and the hide button says the table is not ready.
+CREATE TABLE IF NOT EXISTS place_hidden (
+  place_id   TEXT PRIMARY KEY CHECK (length(place_id) BETWEEN 1 AND 60),
+  hidden_at  TEXT NOT NULL,
+  hidden_by  TEXT NOT NULL
+);
+
+-- 0011_places_added.sql
+-- NORX place library, places แมน adds himself in /admin/places/add/ (25 Dec 2026: "โอเคเลยนะ" on the mockup).
+-- He pastes a Google Maps link and picks the kind; the pin (and the name, when the link carries it) is read from
+-- the link, free, with no Maps API. These join src/places-library.mjs on every meetup page within 15 km.
+-- Until this table exists, the add button says the table is not ready and nothing else changes.
+CREATE TABLE IF NOT EXISTS places_added (
+  id        TEXT PRIMARY KEY CHECK (id GLOB 'a-*' AND length(id) BETWEEN 3 AND 40),
+  kind      TEXT NOT NULL CHECK (kind IN ('stay','food','cafe')),
+  name      TEXT NOT NULL CHECK (length(name) BETWEEN 1 AND 80),
+  point     TEXT NOT NULL CHECK (length(point) BETWEEN 3 AND 40),
+  map_url   TEXT NOT NULL CHECK (length(map_url) BETWEEN 10 AND 500),
+  note      TEXT NOT NULL DEFAULT '' CHECK (length(note) <= 160),
+  norx      INTEGER NOT NULL DEFAULT 0 CHECK (norx IN (0,1)),
+  added_at  TEXT NOT NULL,
+  added_by  TEXT NOT NULL
+);

@@ -24,7 +24,7 @@ async function findEvent(db, slug) {
   const row = await db.prepare("SELECT id, slug, status, starts_at, content FROM events WHERE slug=?1 AND status IN ('published','archived')").bind(slug).first();
   if (!row) throw new UserError("ไม่พบกิจกรรมนี้");
   const c = parse(row.content);
-  if (c.type === "other") throw new UserError("ไม่พบกิจกรรมนี้");
+  if (c.type === "other" || c.type === "race") throw new UserError("ไม่พบกิจกรรมนี้");
   return { id: row.id, slug: row.slug, title: text(c.title, 120) || row.slug, date: text(c.date, 10) || String(row.starts_at).slice(0, 10), startsAt: row.starts_at, type: c.type === "practice" ? "practice" : "event", gift: text(c.gift, 40) || null };
 }
 

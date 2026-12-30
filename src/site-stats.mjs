@@ -192,7 +192,7 @@ const RUN_SQL_BASIC = `SELECT e.id, e.slug, e.starts_at, e.created_at, e.content
   FROM events e WHERE e.status='published'`;
 const runRow = (x) => {
   let c = {}; try { c = JSON.parse(x.content); } catch {}
-  if (c.type === "other") return null;
+  if (c.type === "other" || c.type === "race") return null;
   return { id: num(x.id), slug: String(x.slug), title: String(c.title ?? x.slug).slice(0, 120), date: String(c.date ?? String(x.starts_at).slice(0, 10)),
     type: c.type === "practice" ? "practice" : "event", startsAt: String(x.starts_at), createdAt: String(x.created_at),
     signups: num(x.signups), checkins: num(x.checkins), walkins: num(x.walkins) };

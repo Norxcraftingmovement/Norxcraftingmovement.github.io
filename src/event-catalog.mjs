@@ -10,9 +10,14 @@ export const KINDS = { trail: "เทรล", road: "ถนน" };
 // Events made before this have no type and count as "event".
 // A third kind (แมน picked layout A, 21 Dec 2026, Jira KAN-20 / LM-1): a run another Chiang Rai group organises.
 // NORX only lists it with a link back to the organiser's own post: no NORX page, no sign-up, no fee guess.
-export const TYPES = { event: "Event", practice: "Group Run", other: "Community Run" };
-export const typeOf = (c) => (c?.type === "practice" ? "practice" : c?.type === "other" ? "other" : "event");
-export const isOther = (c) => c?.type === "other";
+// A fourth kind (แมน, 30 Dec 2026, "Race Calendar"): a race another organiser runs, listed on its own page with every
+// distance it offers and a link to its own registration page. Like a Community Run: no NORX page, no sign-up, no guess.
+export const TYPES = { event: "Event", practice: "Group Run", other: "Community Run", race: "Race" };
+export const typeOf = (c) => (c?.type === "practice" ? "practice" : c?.type === "other" ? "other" : c?.type === "race" ? "race" : "event");
+/** Not a NORX meetup: another group's run or a race. Neither takes sign-ups here nor has a NORX page. */
+export const isOther = (c) => c?.type === "other" || c?.type === "race";
+export const isRace = (c) => c?.type === "race";
+export const EVENT_STATUSES = ["scheduled", "postponed", "cancelled"];
 export const STATUSES = ["draft", "published", "archived"];
 // Paths that already exist as static pages on the website. An event may not take one of these slugs.
 export const RESERVED_SLUGS = new Set(["move-kids-2026", "new", "list", "e", "admin", "community", "events"]);
@@ -55,6 +60,7 @@ export function cleanContent(raw) {
   c.type = raw.type === undefined || raw.type === null || raw.type === "" ? "event" : raw.type;
   if (!(c.type in TYPES)) bad("เลือกแบบของนัด: Event, Group Run หรือ Community Run");
   if (c.type === "other") return cleanOther(raw, c);
+  if (c.type === "race") return cleanRace(raw, c);
   c.title = line(raw.title, 120, "ชื่อกิจกรรม", true);
   c.subtitle = line(raw.subtitle, 160, "คำโปรย");
   if (!(raw.kind in KINDS)) bad("เลือกประเภทวิ่ง: เทรล หรือ ถนน");
@@ -122,6 +128,41 @@ const httpsUrl = (v, max, label, required = false) => {
   if (u.protocol !== "https:" || u.username || u.password) bad(label + " ต้องขึ้นต้นด้วย https://");
   return u.href;
 };
+/** A race on the Race Calendar. Every fact comes from its registration page (registrationUrl, required); unknown stays
+ *  empty (null for numbers and dates), never 0 or "free". Every distance it offers is kept, exactly as published. */
+function cleanRace(raw, c) {
+  c.title = line(raw.title, 120, "ชื่องาน", true);
+  c.organizer = line(raw.organizer, 120, "เจ้าของงาน");
+  c.raceType = raw.raceType === undefined || raw.raceType === null ? "" : raw.raceType;
+  if (c.raceType && !(c.raceType in KINDS)) bad("ประเภทงานได้: ถนน หรือ เทรล");
+  c.date = line(raw.date, 10, "วันที่", true);
+  if (!realDate(c.date)) bad("วันที่ไม่ถูกต้อง");
+  c.endDate = line(raw.endDate, 10, "วันจบ");
+  if (c.endDate && (!realDate(c.endDate) || c.endDate < c.date)) bad("วันจบต้องไม่ก่อนวันเริ่ม");
+  c.startTime = line(raw.startTime, 5, "เวลาปล่อยตัว");
+  if (c.startTime && !TIME.test(c.startTime)) bad("เวลาปล่อยตัวใช้รูปแบบ 06:00");
+  const d = raw.distances ?? [];
+  if (!Array.isArray(d) || d.length > 12) bad("ระยะใส่ได้ไม่เกิน 12 ระยะ");
+  c.distances = [...new Set(d.map((v) => num(v, 0.1, 300, "ระยะ (กม.)")).filter((v) => v !== null))].sort((a, b) => b - a);
+  c.distanceBasis = raw.distanceBasis === undefined || raw.distanceBasis === null || raw.distanceBasis === "" ? "exact" : raw.distanceBasis;
+  if (!["exact", "category", "approximate"].includes(c.distanceBasis)) bad("แบบของระยะไม่ถูกต้อง");
+  c.place = line(raw.place, 160, "สถานที่");
+  c.area = line(raw.area, 80, "อำเภอ");
+  c.province = line(raw.province, 80, "จังหวัด");
+  c.registrationUrl = httpsUrl(raw.registrationUrl, 500, "ลิงก์หน้าสมัคร", true);
+  c.registrationStatus = raw.registrationStatus === undefined || raw.registrationStatus === null || raw.registrationStatus === "" ? "unknown" : raw.registrationStatus;
+  if (!["open", "closed", "unknown"].includes(c.registrationStatus)) bad("สถานะรับสมัครไม่ถูกต้อง");
+  c.registrationDeadline = line(raw.registrationDeadline, 10, "วันปิดรับสมัคร");
+  if (c.registrationDeadline && !realDate(c.registrationDeadline)) bad("วันปิดรับสมัครใช้รูปแบบ 2027-01-15");
+  c.priceNote = line(raw.priceNote, 150, "ค่าสมัคร");
+  c.eventStatus = raw.eventStatus === undefined || raw.eventStatus === null || raw.eventStatus === "" ? "scheduled" : raw.eventStatus;
+  if (!EVENT_STATUSES.includes(c.eventStatus)) bad("สถานะงานไม่ถูกต้อง");
+  c.previousDate = line(raw.previousDate, 10, "วันเดิม");
+  if (c.previousDate && !realDate(c.previousDate)) bad("วันเดิมไม่ถูกต้อง");
+  if (c.eventStatus !== "postponed") c.previousDate = "";
+  c.note = line(raw.note, 200, "หมายเหตุ");
+  return c;
+}
 /** Another group's run. Every fact comes from the organiser's post (sourceUrl, required). A box the post does not
  *  answer stays empty, and the page says "ไม่ระบุในประกาศ" instead of a guess (Lock 7 Dec: "ไม่เดา"). */
 function cleanOther(raw, c) {
@@ -170,7 +211,7 @@ export const startsAt = (c) => c.date + "T" + (c.startTime || c.meetTime || "06:
 /** Registration closes at the cutoff if set, else when the run starts. */
 export const closesAt = (c) => (c.cutoff ? c.cutoff + ":00+07:00" : startsAt(c));
 /** The event shows as "next run" until the end of its day, Thai time. */
-export const showUntil = (c) => c.date + "T23:59:59+07:00";
+export const showUntil = (c) => (c.endDate && c.endDate > c.date ? c.endDate : c.date) + "T23:59:59+07:00";
 
 const parse = (row) => (row ? { ...row, content: JSON.parse(row.content) } : null);
 const isoNow = (now) => new Date(now).toISOString();
@@ -343,7 +384,7 @@ const publicView = (r, now) => {
   const c = r.content, full = r.capacity !== null && r.registrations >= r.capacity;
   const other = isOther(c);
   const open = !other && r.status === "published" && r.registration_open === 1 && !full && Date.parse(closesAt(c)) > now;
-  return { slug: r.slug, url: other ? c.sourceUrl : "/events/" + r.slug + "/", poster: r.poster_key ? "/media/events/e/" + r.slug + "/poster" : null,
+  return { slug: r.slug, url: isRace(c) ? c.registrationUrl : other ? c.sourceUrl : "/events/" + r.slug + "/", poster: r.poster_key ? "/media/events/e/" + r.slug + "/poster" : null,
     cover: r.cover_key ? "/media/events/e/" + r.slug + "/cover" : null, content: withoutAfter(c),
     startsAt: r.starts_at, showUntil: showUntil(c), registration: { open, full, closesAt: closesAt(c), spotsLeft: r.capacity === null ? null : Math.max(0, r.capacity - r.registrations) } };
 };
@@ -351,7 +392,12 @@ const withoutAfter = (c) => { if (!c || !("after" in c || "scout" in c)) return 
 const PUBLIC_SQL = `SELECT e.*,(SELECT COUNT(*) FROM event_registrations r WHERE r.event_id=e.id) AS registrations FROM events e WHERE e.status='published'`;
 /** Published events whose day has not ended yet, soonest first. */
 export async function publicList(db, now = Date.now()) {
-  const { results } = await db.prepare(PUBLIC_SQL + " ORDER BY e.starts_at, e.id LIMIT 50").all();
+  const { results } = await db.prepare(PUBLIC_SQL + " ORDER BY e.starts_at, e.id LIMIT 80").all();
+  return results.map(parse).filter((r) => !isRace(r.content) && Date.parse(showUntil(r.content)) > now).slice(0, 50).map((r) => publicView(r, now));
+}
+/** Race Calendar (30 Dec 2026): published races whose day has not ended yet, soonest first. Never on the runs list. */
+export async function publicRaces(db, now = Date.now()) {
+  const { results } = await db.prepare(PUBLIC_SQL + " AND json_extract(e.content,'$.type')='race' ORDER BY e.starts_at, e.id LIMIT 200").all();
   return results.map(parse).filter((r) => Date.parse(showUntil(r.content)) > now).map((r) => publicView(r, now));
 }
 /** Community page cards (round 3): published NORX meetups whose card is switched on, newest first, at most 50. */
