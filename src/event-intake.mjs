@@ -164,7 +164,12 @@ export async function runIntake(db, body, { actor = "intake", now = Date.now(), 
     const out = (status, reason, extra) => results.push({ kind: r.kind, id: r.id, status, ...(reason ? { reason, message: REASONS[reason] || r.detail || REASONS.INVALID } : {}), ...extra });
     if (r.decision === "INVALID") { out("rejected", "INVALID", r.detail ? { message: r.detail } : undefined); continue; }
     const mine = rows.find((x) => x.c?.scout?.candidateId === r.id && kindOf(x.c) === r.kind && x.c?.type === typeFor(r.kind));
-    if (r.decision) { out("held", r.decision); continue; }
+    if (r.decision) {
+      // Review P2 (30 Dec 2026): two first-hand pages disagree. Keep it for the owner to look at in the inbox.
+      if (r.decision === "CONFLICT" && !dryRun) await holdConflict(db, it, r, batchId, t);
+      out("held", r.decision); continue;
+    }
+    if (!dryRun) await clearHeld(db, r.kind, r.id);
     const facts = factsOf(r);
     if (mine) {
       const sc = mine.c.scout || {};
@@ -196,6 +201,38 @@ export async function runIntake(db, body, { actor = "intake", now = Date.now(), 
     else out("unchanged");
   }
   return { batchId, results };
+}
+
+// Held conflicts (table intake_held, events migration 0012). Where the table is not there yet (production before its
+// migration), nothing is kept and nothing breaks: the batch reply still says "held".
+async function holdConflict(db, it, r, batchId, t) {
+  const item = JSON.stringify({ title: r.title, date: typeof it.date === "string" ? it.date.slice(0, 10) : null, evidence: r.evidence, checkedAt: r.checkedAt,
+    note: str(it.conflictNote ?? it.note, 500) });
+  const fp = mark(item);
+  try {
+    await db.prepare(`INSERT INTO intake_held(kind,candidate_id,reason,title,date,item,fingerprint,receipt,received_at) VALUES (?1,?2,'CONFLICT',?3,?4,?5,?6,?7,?8)
+      ON CONFLICT(kind,candidate_id,reason) DO UPDATE SET title=?3, date=?4, item=?5, receipt=?7, received_at=?8,
+        dismissed_at=CASE WHEN fingerprint=?6 THEN dismissed_at ELSE NULL END, fingerprint=?6`)
+      .bind(r.kind, r.id, r.title, typeof it.date === "string" ? it.date.slice(0, 10) : null, item, fp, batchId, t).run();
+  } catch { /* table not there: keep going */ }
+}
+async function clearHeld(db, kind, id) {
+  try { await db.prepare("DELETE FROM intake_held WHERE kind=?1 AND candidate_id=?2").bind(kind, id).run(); } catch { /* table not there */ }
+}
+export async function heldItems(db) {
+  try {
+    const { results } = await db.prepare("SELECT kind,candidate_id,reason,title,date,item,received_at FROM intake_held WHERE dismissed_at IS NULL ORDER BY date, candidate_id LIMIT 50").all();
+    return results.map((h) => { let x = {}; try { x = JSON.parse(h.item); } catch { /* shown without detail */ }
+      return { id: "held:" + h.kind + ":" + h.candidate_id, held: true, kind: h.kind, candidateId: h.candidate_id, reason: h.reason, type: h.kind === "race" ? "race" : "other",
+        title: h.title || h.candidate_id, date: h.date, evidence: Array.isArray(x.evidence) ? x.evidence : [], checkedAt: x.checkedAt || null, note: x.note || "", receivedAt: h.received_at }; });
+  } catch { return []; }
+}
+/** Owner looked at a held conflict and does not want it: it stays out of the inbox until Scout sends something different. */
+export async function dismissHeld(db, kind, id, now = Date.now()) {
+  if (!["race", "club_run"].includes(kind) || typeof id !== "string" || !ID.test(id)) throw new cat.EventInputError("ไม่พบรายการนี้");
+  const res = await db.prepare("UPDATE intake_held SET dismissed_at=?3 WHERE kind=?1 AND candidate_id=?2 AND dismissed_at IS NULL").bind(kind, id, new Date(now).toISOString()).run();
+  if (!res.meta?.changes) throw new cat.EventInputError("ไม่พบรายการนี้");
+  return { dismissed: true };
 }
 
 async function write(db, mine, scout, t) {
@@ -283,5 +320,6 @@ export async function inbox(db) {
       // The card's facts, and the whole content for the race editor on the inbox page (owner only). Scout's own notes
       // and the sender's contact stay out: the inbox shows evidence above, and contact is in the Event Manager.
       content: inboxContent(r.c), hasPoster: r.hasPoster }))
-    .sort((a, b) => String(a.date).localeCompare(String(b.date)));
+    .sort((a, b) => String(a.date).localeCompare(String(b.date)))
+    .concat(await heldItems(db));
 }

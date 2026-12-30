@@ -60,5 +60,11 @@ export const EVENTS_SCHEMA = [
   "statements": [
    "CREATE TABLE IF NOT EXISTS places_added (\n  id        TEXT PRIMARY KEY CHECK (id GLOB 'a-*' AND length(id) BETWEEN 3 AND 40),\n  kind      TEXT NOT NULL CHECK (kind IN ('stay','food','cafe')),\n  name      TEXT NOT NULL CHECK (length(name) BETWEEN 1 AND 80),\n  point     TEXT NOT NULL CHECK (length(point) BETWEEN 3 AND 40),\n  map_url   TEXT NOT NULL CHECK (length(map_url) BETWEEN 10 AND 500),\n  note      TEXT NOT NULL DEFAULT '' CHECK (length(note) <= 160),\n  norx      INTEGER NOT NULL DEFAULT 0 CHECK (norx IN (0,1)),\n  added_at  TEXT NOT NULL,\n  added_by  TEXT NOT NULL\n)"
   ]
+ },
+ {
+  "name": "0012_intake_held.sql",
+  "statements": [
+   "CREATE TABLE IF NOT EXISTS intake_held (\n  kind TEXT NOT NULL,\n  candidate_id TEXT NOT NULL,\n  reason TEXT NOT NULL,\n  title TEXT,\n  date TEXT,\n  item TEXT NOT NULL CHECK (json_valid(item)),\n  fingerprint TEXT NOT NULL,\n  receipt TEXT,\n  received_at TEXT NOT NULL,\n  dismissed_at TEXT,\n  PRIMARY KEY (kind, candidate_id, reason)\n)"
+  ]
  }
 ];

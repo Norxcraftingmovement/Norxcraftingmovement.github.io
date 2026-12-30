@@ -78,6 +78,7 @@ const routes = [
   ["POST", /^\/api\/admin\/event-manager\/import$/, "write", eventManager.fileImport],
   ["POST", /^\/api\/admin\/event-manager\/(\d{1,12})\/scout-apply$/, "write", eventManager.applyNews],
   ["POST", /^\/api\/admin\/event-manager\/(\d{1,12})\/scout-dismiss$/, "write", eventManager.skipNews],
+  ["POST", /^\/api\/admin\/event-manager\/held\/dismiss$/, "write", eventManager.dismissHeld],
   ["GET", /^\/api\/admin\/event-manager\/(\d{1,12})$/, "api", eventManager.get],
   ["PUT", /^\/api\/admin\/event-manager\/(\d{1,12})$/, "write", eventManager.update],
   ["POST", /^\/api\/admin\/event-manager\/(\d{1,12})\/status$/, "write", eventManager.status],

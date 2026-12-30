@@ -39,6 +39,10 @@ await intake.runIntake(env.EVENTS_DB, batch([
 // a run sent in from the public form
 const f = await cat.adminCreate(env.EVENTS_DB, "public", { slug: "group-2027-01-20", content: { type: "other", source: "post", kind: "", title: "วิ่งริมน้ำจากฟอร์ม", date: "2027-01-20", startTime: "17:30", organizer: "คลับจากฟอร์ม", sourceUrl: "https://www.facebook.com/groups/x/posts/1" } });
 { const c = JSON.parse(s.prepare("SELECT content FROM events WHERE id=?").get(f.id).content); c.submission = { contact: "line: test", at: new Date(NOW).toISOString() }; s.prepare("UPDATE events SET content=? WHERE id=?").run(JSON.stringify(c), f.id); }
+// HELD=1: also one race held because its two pages disagree (review P2), shown look-only in the inbox.
+if (process.env.HELD === "1") await intake.runIntake(env.EVENTS_DB, batch([race({ id: "race-held", title: "งานแข่งตัวอย่างที่หน้าไม่ตรงกัน", date: "2027-02-14", evidenceStatus: "CONFLICT",
+  conflictNote: "หน้าสมัครบอก 14 ก.พ. เพจบอก 15 ก.พ.", registrationUrl: "https://example.com/race-h",
+  evidence: [...ev("https://example.com/race-h"), { url: "https://www.facebook.com/example.race/", sourceType: "organizer-page", checkedAt: iso(1), note: "โพสต์บอก 15 ก.พ." }] })], "seed-3"), { now: NOW });
 http.createServer(async (req, res) => {
   const chunks = []; for await (const c of req) chunks.push(c);
   const body = chunks.length ? Buffer.concat(chunks) : undefined;

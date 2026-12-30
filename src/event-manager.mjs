@@ -127,3 +127,4 @@ export const fileImport = ready(intakeWrap(async (r, env, a) => {
 }));
 export const applyNews = ready(wrap(async (r, env, a, m) => json({ ok: true, ...(await intake.applyPending(db(env), a, +m[1])) })));
 export const skipNews = ready(wrap(async (r, env, a, m) => json({ ok: true, ...(await intake.dismissPending(db(env), a, +m[1])) })));
+export const dismissHeld = ready(wrap(async (r, env) => { const b = await readJson(r, 4096); return json({ ok: true, ...(await intake.dismissHeld(db(env), b?.kind, b?.candidateId)) }); }));

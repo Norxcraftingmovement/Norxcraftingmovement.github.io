@@ -45,3 +45,8 @@
 .ib-ok-note{margin:0}
 .ib-solo{margin:0 0 16px}.ib-solo h2{font-size:18px;margin:0 0 8px}
 .ib-main [hidden]{display:none!important}
+
+/* review P2: held conflict card */
+.ib-card.held{border-style:dashed}
+.ib-ev{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:6px;font-size:14px;line-height:1.5}
+.ib-ev a{display:inline-flex;align-items:center;min-height:44px;color:#98421f}

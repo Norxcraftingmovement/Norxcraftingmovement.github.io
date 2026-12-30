@@ -58,6 +58,26 @@ const apply = (card, it, done) => act(card, it, () => api(BASE + "/" + it.id + "
 const skip = (card, it) => act(card, it, () => api(BASE + "/" + it.id + "/scout-dismiss", { method: "POST" }), "ข้ามข้อมูลใหม่แล้ว");
 
 /** "ไม่ใช้" asks once more on the card itself (no pop-up), because the item leaves the inbox. */
+// Review P2 (30 Dec 2026): an item held because two first-hand pages disagree. Look only: nothing here goes on the website.
+const dismissHeld = (card, it) => act(card, it, () => api(BASE + "/held/dismiss", { method: "POST", body: { kind: it.kind, candidateId: it.candidateId } }), "ไม่ใช้รายการนี้แล้ว");
+function heldCard(it) {
+  const card = el("article", "ib-card held"); card.dataset.id = it.id;
+  const tags = el("div", "ib-tags"); tags.append(el("span", "ib-tag warn", "พักไว้"), el("span", "ib-tag", typeName(it)));
+  const head = el("div"); head.append(el("h2", "ib-title", it.title), el("p", "ib-meta", dateText(it.date) || "ยังไม่รู้วัน"));
+  card.append(tags, head, el("p", "ib-note", "หน้าของงานบอกข้อมูลไม่ตรงกัน ระบบเลยยังไม่ทำเป็นร่าง" + (it.note ? ": " + it.note : "")));
+  const ul = el("ul", "ib-ev");
+  for (const e of it.evidence.slice(0, 6)) { const li = el("li"), a = el("a", "", SRC[e.sourceType] || "ลิงก์ต้นทาง"); a.href = e.url; a.target = "_blank"; a.rel = "noopener noreferrer";
+    li.append(a); if (e.note) li.append(" · " + e.note); ul.append(li); }
+  if (ul.childElementCount) card.append(ul);
+  card.append(el("p", "ib-note muted", "เปิดหน้าของงานดูเองได้ ถ้ารอบหน้าหน้าตรงกัน งานจะเข้ามาเป็นร่าง หรือเพิ่มเองที่นัดวิ่งก็ได้"));
+  const row = el("div", "ib-acts");
+  row.append(Object.assign(el("a", "btn secondary", "เพิ่มเองที่นัดวิ่ง"), { href: "/admin/event-manager/" }),
+    btn("ไม่ใช้", "secondary danger-text", () => { row.replaceChildren(el("p", "ib-note", "ไม่ใช้รายการนี้ใช่ไหม จะไม่กลับมาจนกว่าหน้าของงานจะเปลี่ยน"),
+      btn("ไม่ใช้", "danger", () => dismissHeld(card, it)), btn("ยกเลิก", "secondary", () => render())); row.querySelector("button").focus(); }));
+  card.append(row, sourceLine(it));
+  return card;
+}
+
 function confirmArchive(card, it, row) {
   row.replaceChildren(el("p", "ib-note", "ไม่ใช้งานนี้ใช่ไหม งานจะออกจากกล่องรอตรวจ และไม่ขึ้นเว็บ"),
     btn("ไม่ใช้", "danger", () => archive(card, it)), btn("ยกเลิก", "secondary", () => render()));
@@ -127,6 +147,7 @@ function metaLine(it) {
 }
 
 export function cardFor(it, now = Date.now()) {
+  if (it.held) return heldCard(it);
   const live = it.status === "published", card = el("article", "ib-card" + (it.change && live ? " live" : "")); card.dataset.id = it.id;
   const tags = el("div", "ib-tags"), cancel = cancelNews(it), postpone = postponeNews(it);
   if (it.standalone) tags.append(el("span", "ib-tag", it.status === "published" ? "บนเว็บ" : it.status === "archived" ? "เก็บแล้ว" : "ร่าง"));
@@ -175,11 +196,11 @@ export function cardFor(it, now = Date.now()) {
 }
 
 /** Changes to things already on the website first (they affect what people see now), then the rest by date. */
-export const order = (list) => [...list].sort((a, b) => (b.change && b.status === "published" ? 1 : 0) - (a.change && a.status === "published" ? 1 : 0) || String(a.date).localeCompare(String(b.date)));
+export const order = (list) => [...list].sort((a, b) => (a.held ? 1 : 0) - (b.held ? 1 : 0) || (b.change && b.status === "published" ? 1 : 0) - (a.change && a.status === "published" ? 1 : 0) || String(a.date).localeCompare(String(b.date)));
 export function summaryText(list) {
-  const live = list.filter((x) => x.change && x.status === "published").length, fresh = list.length - live;
+  const live = list.filter((x) => x.change && x.status === "published").length, held = list.filter((x) => x.held).length, fresh = list.length - live - held;
   if (!list.length) return "";
-  return [live && live + " งานบนเว็บมีข้อมูลใหม่", fresh && fresh + " งานใหม่รอตรวจ"].filter(Boolean).join(" และ ");
+  return [live && live + " งานบนเว็บมีข้อมูลใหม่", fresh && fresh + " งานใหม่รอตรวจ", held && held + " รายการพักไว้เพราะข้อมูลไม่ตรงกัน"].filter(Boolean).join(" และ ");
 }
 
 function chips() {

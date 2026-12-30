@@ -384,3 +384,46 @@ test("review P2: every distance as published, and the packet's registration stat
     evidence: [{ url: "https://race.example/x", sourceType: "official-registration", checkedAt: "2027-03-01T00:00:00Z" }] }] } }, NOW);
   assert.equal(b.items[0].registrationStatus, "closed"); assert.equal(b.items[0].registrationDeadline, "2027-04-01");
 });
+
+test("review P2: a conflict that is held can be looked at in the inbox, dismissed, and comes back only when it changes", async () => {
+  const { s, db } = fresh();
+  const conflict = (o = {}) => race({ evidenceStatus: "CONFLICT", conflictNote: "หน้าสมัครบอก 18 เม.ย. เพจบอก 19 เม.ย.",
+    evidence: [...ev("https://race.example/sample-2027"), ...ev("https://www.facebook.com/sample.race/", undefined, "organizer-page")], ...o });
+  let out = await intake.runIntake(db, batch([conflict()]), { now: NOW });
+  assert.equal(out.results[0].status, "held"); assert.equal(out.results[0].reason, "CONFLICT");
+  let list = await intake.inbox(db);
+  assert.equal(list.length, 1); assert.equal(list[0].held, true); assert.equal(list[0].reason, "CONFLICT");
+  assert.equal(list[0].evidence.length, 2); assert.match(list[0].note, /18 เม.ย./);
+  assert.equal(s.prepare("SELECT COUNT(*) n FROM events").get().n, 0, "nothing becomes a draft");
+  await intake.runIntake(db, batch([conflict()], "b-0002"), { now: NOW });
+  assert.equal((await intake.inbox(db)).length, 1, "the same conflict again is one card");
+  await intake.dismissHeld(db, "race", "race-sample-2027", NOW);
+  assert.equal((await intake.inbox(db)).length, 0);
+  await intake.runIntake(db, batch([conflict()], "b-0003"), { now: NOW });
+  assert.equal((await intake.inbox(db)).length, 0, "dismissed and unchanged: stays away");
+  await intake.runIntake(db, batch([conflict({ conflictNote: "เพจเปลี่ยนเป็น 20 เม.ย." })], "b-0004"), { now: NOW });
+  assert.equal((await intake.inbox(db)).length, 1, "something new about it: back in the inbox");
+  out = await intake.runIntake(db, batch([race()], "b-0005"), { now: NOW });
+  assert.equal(out.results[0].status, "created");
+  list = await intake.inbox(db);
+  assert.equal(list.length, 1); assert.ok(!list[0].held, "once the pages agree, the held card goes and the draft is there");
+  await assert.rejects(intake.dismissHeld(db, "race", "race-sample-2027", NOW), cat.EventInputError);
+  // Production before its migration: no table, nothing breaks.
+  const bare = d1(new DatabaseSync(":memory:"));
+  assert.deepEqual(await intake.heldItems(bare), []);
+});
+
+test("review P2: dismissing a held item is owner-only and same-origin", async () => {
+  const E = await setup(); const s = eventsDb(); E.env.EVENTS_DB = d1(s);
+  await intake.runIntake(E.env.EVENTS_DB, batch([race({ evidenceStatus: "CONFLICT" })]), { now: NOW });
+  const body = { kind: "race", candidateId: "race-sample-2027" };
+  let r = await call(worker, E.env, E.ctx, "/api/admin/event-manager/held/dismiss", { method: "POST", body, headers: { Origin: "https://evil.example" } });
+  assert.equal(r.status, 403);
+  r = await call(worker, E.env, { access: { aud: "aud", getIdentity: async () => ({ email: "someone@example.test" }) } }, "/api/admin/event-manager/held/dismiss", { method: "POST", body });
+  assert.equal(r.status, 403);
+  r = await call(worker, E.env, E.ctx, "/api/admin/event-manager/held/dismiss", { method: "POST", body });
+  assert.equal(r.status, 200);
+  assert.equal(s.prepare("SELECT COUNT(*) n FROM intake_held WHERE dismissed_at IS NOT NULL").get().n, 1);
+  r = await call(worker, E.env, E.ctx, "/api/admin/event-manager/held/dismiss", { method: "POST", body });
+  assert.equal(r.status, 400, "nothing left to dismiss");
+});
