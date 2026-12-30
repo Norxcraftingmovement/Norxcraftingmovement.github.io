@@ -159,8 +159,9 @@ export async function runIntake(db, body, { actor = "intake", now = Date.now(), 
     if (mine) {
       const sc = mine.c.scout || {};
       if (same(facts, sc.facts) || (sc.pending && same(facts, sc.pending.facts)) || sc.dismissed === canon(facts)) {
-        // Nothing new: keep the "checked" date and evidence fresh, clear a pending change that Scout has taken back.
-        if (!dryRun) await refresh(db, mine, r, batchId, t, same(facts, sc.facts));
+        // Nothing new. Review P1 (30 Dec 2026): only the record that matches is touched. Approved evidence (what the website
+        // shows) changes only when the owner applies; a resent pending batch refreshes the pending record and nothing else.
+        if (!dryRun) await refresh(db, mine, r, batchId, t, same(facts, sc.facts) ? "approved" : sc.pending && same(facts, sc.pending.facts) ? "pending" : "dismissed");
         out("unchanged", undefined, { eventId: mine.id }); continue;
       }
       await recordPending(db, mine, facts, r, batchId, t, dryRun, via);
@@ -192,9 +193,16 @@ async function write(db, mine, scout, t) {
   await db.prepare("UPDATE events SET content=?2, updated_at=?3 WHERE id=?1 AND updated_at=?4").bind(mine.id, JSON.stringify(content), t, mine.updatedAt).run();
   mine.c = content; mine.updatedAt = t;
 }
-async function refresh(db, mine, r, batchId, t, clearPending) {
+async function refresh(db, mine, r, batchId, t, which) {
   const { pending, ...sc } = mine.c.scout;
-  await write(db, mine, { ...sc, ...(clearPending ? {} : pending ? { pending } : {}), checkedAt: r.checkedAt, evidence: r.evidence, evidenceStatus: r.evidenceStatus, receipt: batchId }, t);
+  const seen = { lastSeen: { checkedAt: r.checkedAt, receipt: batchId, at: t } };
+  if (which === "pending") return write(db, mine, { ...sc, ...seen, pending: { ...pending, checkedAt: r.checkedAt, evidence: r.evidence, evidenceStatus: r.evidenceStatus, receipt: batchId } }, t);
+  if (which === "dismissed") return write(db, mine, { ...sc, ...(pending ? { pending } : {}), ...seen }, t);
+  // Same facts as approved: Scout has taken a pending change back, so that change goes. The approved evidence stays as
+  // the owner approved it; only its "checked" time moves, and only when the same first-hand page was read again.
+  const firstHand = (ev) => (ev || []).filter((x) => x.sourceType !== "secondary").map((x) => x.url).sort().join(" ");
+  const again = firstHand(r.evidence) === firstHand(sc.evidence) && r.checkedAt && (!sc.checkedAt || r.checkedAt > sc.checkedAt);
+  return write(db, mine, { ...sc, ...seen, ...(again ? { checkedAt: r.checkedAt } : {}) }, t);
 }
 async function recordPending(db, mine, facts, r, batchId, t, dryRun, via) {
   if (dryRun) return;

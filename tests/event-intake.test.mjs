@@ -56,7 +56,7 @@ test("race: a multi-distance race becomes one draft with every distance and its 
   assert.equal(r.c.scout.evidence[0].url, "https://race.example/sample-2027");
   assert.equal((await intake.runIntake(db, batch([race()], "b-0002"), { now: NOW })).results[0].status, "unchanged");
   assert.equal(s.prepare("SELECT COUNT(*) n FROM events").get().n, 1, "sending again never makes a second draft");
-  assert.equal(row(s, r.id).c.scout.receipt, "b-0002", "the latest check is kept");
+  assert.equal(row(s, r.id).c.scout.lastSeen.receipt, "b-0002", "the latest check is kept"); assert.equal(row(s, r.id).c.scout.receipt, "b-0001", "the approved record stays as it was");
 });
 
 test("public: races are on the Race Calendar list only, never on the runs list, and drafts are on neither", async () => {
@@ -116,7 +116,7 @@ test("changes: new facts wait beside the item; the website does not change until
   assert.deepEqual(applied.changed.sort(), ["priceNote", "startTime"]);
   const after = row(s, id);
   assert.equal(after.c.startTime, "05:00"); assert.equal(after.c.priceNote, "800 บาท"); assert.equal(after.status, "published");
-  assert.equal(after.c.scout.pending, undefined); assert.equal(after.c.scout.receipt, "b-0002");
+  assert.equal(after.c.scout.pending, undefined); assert.equal(after.c.scout.receipt, "b-0003", "applies the latest check of the same pending facts");
   assert.equal((await intake.inbox(db)).length, 0);
 });
 
@@ -339,4 +339,27 @@ test("review P0: no events tables and no intake write unless the events database
     assert.equal((await post(env, E.ctx)).status, 503);
     assert.equal(E.sqlite.prepare("SELECT COUNT(*) n FROM sqlite_master WHERE name='events'").get().n, 0);
   } finally { globalThis.fetch = realFetch; resetEventsSchemaFlag(); }
+});
+
+test("review P1: a resent pending batch never changes the approved evidence the website shows", async () => {
+  const { s, db } = fresh();
+  const id = res(await intake.runIntake(db, batch([race()]), { now: NOW }), "race-sample-2027").eventId;
+  s.prepare("UPDATE events SET status='published' WHERE id=?").run(id);
+  const shown = (c) => JSON.stringify({ evidence: c.scout.evidence, checkedAt: c.scout.checkedAt, evidenceStatus: c.scout.evidenceStatus, receipt: c.scout.receipt });
+  const approved = shown(row(s, id).c);
+  await intake.runIntake(db, batch([race({ startTime: "05:00" })], "b-0002"), { now: NOW });
+  const moved = { checkedAt: "2027-03-02T00:00:00Z", evidence: ev("https://race.example/other-page", "2027-03-02T00:00:00Z") };
+  assert.equal(res(await intake.runIntake(db, batch([race({ startTime: "05:00", ...moved })], "b-0003"), { now: NOW }), "race-sample-2027").status, "unchanged");
+  let c = row(s, id).c;
+  assert.equal(shown(c), approved, "approved evidence untouched by the resent pending batch");
+  assert.equal(c.scout.pending.receipt, "b-0003"); assert.equal(c.scout.pending.evidence[0].url, "https://race.example/other-page", "the pending record has the new check");
+  // The same approved facts from another page: the approved evidence stays; only the time moves for the same page.
+  await intake.runIntake(db, batch([race({ ...moved })], "b-0004"), { now: NOW });
+  c = row(s, id).c;
+  assert.equal(c.scout.pending, undefined, "Scout took the change back");
+  assert.equal(shown({ scout: { ...c.scout } }), approved, "another page does not replace the approved evidence");
+  await intake.runIntake(db, batch([race({ checkedAt: "2027-03-03T00:00:00Z", evidence: ev("https://race.example/sample-2027", "2027-03-03T00:00:00Z") })], "b-0005"), { now: NOW });
+  c = row(s, id).c;
+  assert.equal(c.scout.checkedAt, "2027-03-03T00:00:00Z", "same page read again: the checked time moves");
+  assert.equal(c.scout.evidence[0].url, "https://race.example/sample-2027"); assert.equal(c.scout.receipt, "b-0001");
 });
