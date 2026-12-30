@@ -120,7 +120,8 @@ box.addEventListener("click", (e) => { if (e.target === box) box.close(); });
 async function load() {
   state.hidden = false; state.textContent = "กำลังโหลดปฏิทิน"; filters.hidden = true;
   try {
-    const r = await fetch("/api/events/races", { headers: { Accept: "application/json" } });
+    const demo = new URLSearchParams(location.search).get("demo") === "races" ? "?demo=races" : ""; // preview sample only
+    const r = await fetch("/api/events/races" + demo, { headers: { Accept: "application/json" } });
     if (!r.ok) throw new Error(String(r.status));
     const j = await r.json();
     races = (Array.isArray(j.races) ? j.races : []).filter((x) => x && x.title && /^\d{4}-\d{2}-\d{2}$/.test(x.date)).map((x) => ({ ...x, distances: Array.isArray(x.distances) ? x.distances.filter((d) => typeof d === "number") : [] }));

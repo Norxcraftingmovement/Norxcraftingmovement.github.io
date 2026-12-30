@@ -72,3 +72,10 @@ test("no database answers 503, not an empty calendar", async () => {
   assert.equal((await eventPublicFetch(new Request("https://norxcraftingmovement.com/api/events/races"), bad, NOW)).status, 503);
 });
 test("races is a reserved page name", () => { assert.ok(cat.RESERVED_SLUGS.has("races")); });
+test("sample races only on a preview, never on the real site", async () => {
+  const { env } = setup();
+  const prev = await eventPublicFetch(new Request("https://claude-race-calendar-web-norx-crafting-movement.norx-craftingmovement.workers.dev/api/events/races?demo=races"), env, NOW);
+  assert.ok((await prev.json()).races.every((r) => r.title.includes("ตัวอย่าง")));
+  const real = await eventPublicFetch(new Request("https://norxcraftingmovement.com/api/events/races?demo=races"), env, NOW);
+  assert.deepEqual((await real.json()).races.map((r) => r.slug), ["race-two-day", "race-b", "race-a"]);
+});

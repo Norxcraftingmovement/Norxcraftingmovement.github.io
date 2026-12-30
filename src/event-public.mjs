@@ -13,6 +13,7 @@ import * as cat from "./event-catalog.mjs";
 import { renderEventPage } from "./event-page.mjs";
 import { PLACES } from "./places-library.mjs";
 import { OTHERS_DEMO, wantsOthersDemo } from "./others-demo.mjs";
+import { RACES_DEMO, wantsRacesDemo } from "./races-demo.mjs";
 import { shareKey } from "./event-share-image.mjs";
 import { longDate, clubShareUrl, clubAnchor } from "../events/event-view.mjs";
 
@@ -68,6 +69,7 @@ export async function eventPublicFetch(request, env, now = Date.now()) {
   }
   if (RACES.test(p)) {
     if (request.method !== "GET" && request.method !== "HEAD") return json({ error: "METHOD" }, 405);
+    if (wantsRacesDemo(url)) return json({ races: RACES_DEMO }, 200, { "Cache-Control": "no-store" }); // preview only
     // Same contract as the run list: only a database that answered may say "no races" (200, empty list).
     if (!env.EVENTS_DB) return unavailable();
     try { return json({ races: await cat.publicRaces(env.EVENTS_DB, now) }, 200, { "Cache-Control": "public, max-age=60" }); }
