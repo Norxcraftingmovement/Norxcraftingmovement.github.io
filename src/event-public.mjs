@@ -79,7 +79,8 @@ export async function eventPublicFetch(request, env, now = Date.now()) {
     if (request.method !== "GET" && request.method !== "HEAD") return json({ error: "METHOD" }, 405);
     // Same contract for one event: 404 only when the database answered that it has no such published event.
     if (!env.EVENTS_DB) return unavailable();
-    try { const ev = await cat.publicGet(env.EVENTS_DB, m[1], now); return ev ? json({ event: strip(ev) }) : json({ error: "NOT_FOUND" }, 404); }
+    // A race has no NORX page; it is read only through the Race Calendar list (review P1, 30 Dec 2026).
+    try { const ev = await cat.publicGet(env.EVENTS_DB, m[1], now); return ev && !cat.isRace(ev.content) ? json({ event: strip(ev) }) : json({ error: "NOT_FOUND" }, 404); }
     catch { return unavailable(); }
   }
   if (PLACES_API.test(p)) {

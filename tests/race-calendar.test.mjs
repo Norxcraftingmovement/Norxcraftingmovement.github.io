@@ -6,6 +6,7 @@ import { DatabaseSync } from "node:sqlite";
 import { readFileSync, readdirSync } from "node:fs";
 import * as cat from "../src/event-catalog.mjs";
 import { eventPublicFetch } from "../src/event-public.mjs";
+import { shareMediaFetch, shareAdminFetch, shareKey } from "../src/event-share-image.mjs";
 
 function d1(s) {
   const stmt = (sql, a = []) => ({ bind: (...b) => stmt(sql, b), first: async () => s.prepare(sql).get(...a) ?? null,
@@ -78,4 +79,25 @@ test("sample races only on a preview, never on the real site", async () => {
   assert.ok((await prev.json()).races.every((r) => r.title.includes("ตัวอย่าง")));
   const real = await eventPublicFetch(new Request("https://norxcraftingmovement.com/api/events/races?demo=races"), env, NOW);
   assert.deepEqual((await real.json()).races.map((r) => r.slug), ["race-two-day", "race-b", "race-a"]);
+});
+
+test("review P1: no picture of a race goes out without the owner's tick, on any public path", async () => {
+  const { env } = setup();
+  env.MEDIA_BUCKET.head = env.MEDIA_BUCKET.get;
+  // A saved link picture for a race (should never exist; if one did, it is not served).
+  const files = new Map([[shareKey("race-b"), "S"], [shareKey("race-a"), "S"]]);
+  const get0 = env.MEDIA_BUCKET.get; env.MEDIA_BUCKET.get = async (k) => files.has(k) ? { body: files.get(k), size: 1, customMetadata: { v: "x" } } : get0(k); env.MEDIA_BUCKET.head = env.MEDIA_BUCKET.get;
+  for (const slug of ["race-a", "race-b"]) {
+    const r = await shareMediaFetch(new Request("https://norxcraftingmovement.com/media/events/e/" + slug + "/share"), env);
+    assert.equal(r.status, 404, slug + ": no link picture for a race");
+    const one = await get(env, "/api/events/e/" + slug);
+    assert.equal(one.status, 404, slug + ": a race is not readable as a NORX event");
+  }
+  assert.equal((await get(env, "/media/events/e/race-b/poster")).status, 404, "poster without the tick");
+  const { races } = await (await get(env, "/api/events/races")).json();
+  assert.equal(races.find((x) => x.slug === "race-b").poster, null);
+  // The owner's link-picture save refuses races too.
+  const put = await shareAdminFetch(new Request("https://norxcraftingmovement.com/admin/events/share-image/race-a", { method: "PUT",
+    headers: { Origin: "https://norxcraftingmovement.com", "X-Share-V": "a".repeat(64), "Content-Type": "image/jpeg" }, body: new Uint8Array([0xff, 0xd8, 0xff, 0]) }), { ...env, MEDIA_BUCKET: { ...env.MEDIA_BUCKET, put: async () => { throw new Error("must not save"); } } });
+  assert.equal(put.status, 404);
 });

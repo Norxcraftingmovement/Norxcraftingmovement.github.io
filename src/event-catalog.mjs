@@ -325,7 +325,9 @@ const publicView = (r, now) => {
   const c = r.content, full = r.capacity !== null && r.registrations >= r.capacity, past = isPast(c, now);
   const other = isOther(c);
   const open = !other && r.status === "published" && r.registration_open === 1 && !full && !past && Date.parse(closesAt(c)) > now;
-  return { slug: r.slug, url: other ? c.sourceUrl || null : "/events/" + r.slug + "/", poster: r.poster_key ? "/media/events/e/" + r.slug + "/poster" : null,
+  // A race's poster belongs to its organiser: offered only while the owner's tick says they allowed it (review P1, 30 Dec 2026).
+  const posterOk = !!r.poster_key && (!isRace(c) || c.posterOk === true);
+  return { slug: r.slug, url: other ? c.sourceUrl || null : "/events/" + r.slug + "/", poster: posterOk ? "/media/events/e/" + r.slug + "/poster" : null,
     // A club run's link picture is drawn from its poster; this short mark changes when the poster file does (26 Dec 2026).
     ...(other && r.poster_key ? { posterV: keyMark(r.poster_key) } : {}),
     cover: r.cover_key ? "/media/events/e/" + r.slug + "/cover" : null, content: publicContent(c),
