@@ -106,11 +106,14 @@ function itemFor(ev) {
   if (isSent(ev)) tags.append(el("span", "em-tag sent", "รอตรวจ"));
   if (p) tags.append(el("span", "em-tag practice", "Group Run"));
   if (o) tags.append(el("span", "em-tag club", "Community Run"));
+  if (ev.content?.type === "race") tags.append(el("span", "em-tag club", "งานแข่ง"));
   if (ev.content?.scout) tags.append(el("span", "em-tag scout", "จาก Scout"));
   if (past) tags.append(el("span", "em-tag ended", "จบแล้ว"));
   else if (ev.registrationOpen) tags.append(el("span", "em-tag open", WORD(p).reg));
   b.append(tags, el("strong", "", ev.content.title), el("span", "em-meta", shortDate(ev.content.date) + " · " + (o ? ev.content.organizer : isMoveKids(ev) ? "รายชื่อคนสมัครเป็นไฟล์ดาวน์โหลด" : (p ? "ลงชื่อ " : "สมัคร ") + ev.registrations + (ev.capacity ? "/" + ev.capacity : "") + " คน")));
-  b.onclick = () => { if (mayLeave()) open(ev); };
+  if (ev.content?.type === "race") b.querySelector(".em-meta").textContent = shortDate(ev.content.date) + " · " + ([ev.content.place, ev.content.area].filter(Boolean).join(" ") || "Race Calendar");
+  // A race (Race Calendar, 30 Dec 2026) is edited on its own card in รอตรวจ, which has its fields and its poster.
+  b.onclick = () => { if (!mayLeave()) return; if (ev.content?.type === "race") location.href = "/admin/inbox/?race=" + ev.id; else open(ev); };
   const li = el("li"); li.append(b); return li;
 }
 // MOVE KIDS 2026 came before this system (own page, own 55 sign-ups, own check-in). แมน 22 Dec 2026 "เพิ่ม":

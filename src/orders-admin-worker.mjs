@@ -84,6 +84,7 @@ const routes = [
   ["GET", /^\/api\/admin\/event-manager\/(\d{1,12})\/registrations$/, "api", eventManager.registrations],
   ["GET", /^\/api\/admin\/event-manager\/(\d{1,12})\/poster$/, "api", eventManager.poster],
   ["POST", /^\/api\/admin\/event-manager\/(\d{1,12})\/poster$/, "write", eventManager.uploadPoster],
+  ["DELETE", /^\/api\/admin\/event-manager\/(\d{1,12})\/poster$/, "write", eventManager.removePoster],
   ["GET", /^\/api\/admin\/event-manager\/(\d{1,12})\/cover$/, "api", eventManager.cover],
   ["POST", /^\/api\/admin\/event-manager\/(\d{1,12})\/cover$/, "write", eventManager.uploadCover],
   ["PUT", /^\/api\/admin\/event-manager\/(\d{1,12})\/after$/, "write", eventManager.saveAfter],

@@ -43,7 +43,9 @@ export function renderEventsStaging(v, root = new URL("../", import.meta.url)) {
       ...(print ? { ORDERS_PRINT_ACCESS_AUD: v.NORX_PRINT_ACCESS_AUD, ORDERS_PRINTER_EMAIL_HASHES: v.NORX_PRINTER_EMAIL_HASHES } : {}),
       INTAKE_ENABLED: "1",
     },
-    r2_buckets: [{ binding: "PRODUCT_MEDIA", bucket_name: "norx-product-content-staging" }],
+    // Race posters on the test system (30 Dec 2026) go to the same staging bucket, under event-system/. Never the live
+    // poster bucket norx-event-media, which the check below refuses.
+    r2_buckets: [{ binding: "PRODUCT_MEDIA", bucket_name: "norx-product-content-staging" }, { binding: "EVENT_MEDIA", bucket_name: "norx-product-content-staging" }],
     d1_databases: [
       { binding: "ORDERS_DB", database_name: STAGING_DB, database_id: v.NORX_STAGING_D1_ID, migrations_dir: "../migrations/orders" },
       // Same test database: the events tables sit beside the orders test tables (no name is shared).

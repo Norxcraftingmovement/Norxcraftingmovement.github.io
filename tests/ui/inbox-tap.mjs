@@ -71,6 +71,39 @@ const nr2 = p.locator(".ib-card", { hasText: "มาราธอนตัวอ�
 ok((await nr2.locator(".ib-meta").textContent()).includes("42.2K 21.1K"), "saved distances show");
 ok((await nr2.textContent()).includes("ยังไม่รู้วันปิดรับสมัคร"), "unknown line updates to one item");
 ok((await p.locator(".ib-card").count()) === 6, "edit keeps the item in the inbox");
+// poster: needs the owner's tick, then shows a tag; can be taken off again
+{
+  const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==", "base64");
+  writeFileSync("/tmp/" + tag + "-poster.png", png);
+  const rc = () => p.locator(".ib-card", { hasText: "มาราธอนตัวอย่าง" });
+  await tap(rc().locator("button", { hasText: "แก้ก่อน" }));
+  ok((await rc().locator("input[id$='-credit']").inputValue()) === "", "credit empty when no owner name");
+  await rc().locator("input[type=file]").setInputFiles("/tmp/" + tag + "-poster.png");
+  ok(await rc().locator(".ib-thumb").isVisible(), "chosen poster shows a preview");
+  ok(await rc().locator("button", { hasText: "เอารูปออก" }).isHidden(), "no remove button before a poster is saved");
+  await tap(rc().locator("button", { hasText: "บันทึก" }));
+  ok((await rc().locator(".ib-warn").textContent()).includes("ติ๊กว่าเจ้าของงานอนุญาต"), "no tick -> message");
+  await rc().locator("input[id$='-credit']").fill("ทีมงานตัวอย่าง");
+  await tap(rc().locator(".ib-ok span"));
+  ok(await rc().locator(".ib-ok input").isChecked(), "tapping the words ticks the box");
+  ok(await rc().locator(".ib-warn").isHidden(), "message clears after the tick");
+  await noOverflow("poster");
+  await p.screenshot({ path: tag + "-6-poster.png", fullPage: true });
+  await p.evaluate(() => { document.getElementById("notice").textContent = ""; });
+  await tap(rc().locator("button", { hasText: "บันทึก" }));
+  await p.waitForFunction(() => /บันทึกแล้ว/.test(document.getElementById("notice").textContent));
+  ok((await rc().textContent()).includes("มีโปสเตอร์แล้ว"), "poster tag after save");
+  await tap(rc().locator("button", { hasText: "แก้ก่อน" }));
+  ok((await rc().locator("input[id$='-credit']").inputValue()) === "ทีมงานตัวอย่าง", "credit kept");
+  ok(await rc().locator(".ib-ok input").isChecked(), "tick kept");
+  await p.waitForFunction(() => { const i = document.querySelector(".ib-thumb"); return i && i.complete && i.naturalWidth > 0; });
+  await tap(rc().locator("button", { hasText: "เอารูปออก" }));
+  ok((await rc().locator("button", { hasText: "เก็บรูปไว้" }).count()) === 1, "remove toggles to keep");
+  await p.evaluate(() => { document.getElementById("notice").textContent = ""; });
+  await tap(rc().locator("button", { hasText: "บันทึก" }));
+  await p.waitForFunction(() => /บันทึกแล้ว/.test(document.getElementById("notice").textContent));
+  ok(!(await rc().textContent()).includes("มีโปสเตอร์แล้ว"), "poster tag gone after remove");
+}
 // archive: confirm then cancel, then archive
 const cb = p.locator(".ib-card", { hasText: "วิ่งเช้าคลับตัวอย่าง B" });
 await tap(cb.locator("button", { hasText: "ไม่ใช้" }));
@@ -99,6 +132,21 @@ const ev = await p.evaluate(async () => (await (await fetch("/api/admin/event-ma
 const lr = ev.find((e) => e.content.title === "ฮาล์ฟตัวอย่าง บนเว็บแล้ว");
 ok(lr.content.startTime === "05:30" && lr.content.priceNote === "650 บาท" && lr.content.place === "สนามตัวอย่าง ประตู 2", "applied news kept owner venue");
 ok(ev.find((e) => e.content.title.startsWith("มาราธอนตัวอย่าง")).status === "published", "race published");
+// a published race opened from นัดวิ่ง gets its own edit card
+{
+  const rid = ev.find((e) => e.content.title.startsWith("มาราธอนตัวอย่าง")).id;
+  await p.goto(U + "/admin/inbox/?race=" + rid); await p.waitForSelector("#solo:not([hidden]) .ib-card");
+  const sc = p.locator("#solo .ib-card");
+  ok((await sc.textContent()).includes("บนเว็บ") && (await sc.locator("button", { hasText: "แก้" }).count()) === 1, "solo race card");
+  ok((await sc.locator("button", { hasText: "แสดงบนเว็บ" }).count()) === 0, "no publish on a live race");
+  await tap(sc.locator("button", { hasText: "แก้" })); ok(await sc.locator(".ib-poster").isVisible(), "solo editor has poster");
+  await tap(sc.locator("button", { hasText: "ยกเลิก" }));
+  await noOverflow("solo");
+  await p.goto(U + "/admin/event-manager/"); await p.waitForSelector("#list li");
+  await tap(p.locator("#list li button", { hasText: "มาราธอนตัวอย่าง" }));
+  await p.waitForURL(/\/admin\/inbox\/\?race=/); ok(true, "event manager opens race editor");
+  await p.goto(U + "/admin/inbox/"); await p.waitForSelector(".ib-card");
+}
 // file import: dry look then import
 const file = { schema: "norx-intake-v1", batchId: "file-" + tag, generatedAt: new Date().toISOString(), items: [
   { kind: "race", id: "race-file-" + tag, title: "งานจากไฟล์ " + tag, organizer: null, raceType: "road", date: "2027-04-04", endDate: null, startTime: "05:00", venue: null, district: null, province: "เชียงราย",

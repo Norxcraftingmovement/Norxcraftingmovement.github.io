@@ -11,6 +11,7 @@ const { env, ctx } = await setup();
 const s = new DatabaseSync(":memory:"); s.exec("PRAGMA foreign_keys=ON");
 for (const f of readdirSync(R + "/migrations/events/").filter((f) => f.endsWith(".sql")).sort()) { if (!f.startsWith("0007")) s.exec(readFileSync(R + "/migrations/events/" + f, "utf8")); }
 env.EVENTS_DB = d1(s);
+const mem = new Map(); env.EVENT_MEDIA = { put: async (k, v, o) => { mem.set(k, { v: new Uint8Array(await new Response(v).arrayBuffer()), o }); }, get: async (k) => mem.has(k) ? { body: mem.get(k).v, httpMetadata: mem.get(k).o?.httpMetadata } : null, delete: async (k) => { mem.delete(k); } };
 const ORIGIN = "http://127.0.0.1:" + PORT; env.ORDERS_ALLOWED_ORIGIN = ORIGIN;
 const NOW = Date.now(), iso = (d) => new Date(NOW - d * 864e5).toISOString();
 const ev = (url, t = "official-registration", d = 1) => [{ url, sourceType: t, checkedAt: iso(d) }];

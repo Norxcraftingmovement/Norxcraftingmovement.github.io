@@ -239,3 +239,24 @@ test("add a place by its Google Maps link (/admin/places/add/, table 0011): read
   r = await call(worker, old.env, old.ctx, "/api/admin/places/add", { method: "POST", body: { link, kind: "food" } });
   assert.equal(r.status, 400); assert.match((await r.json()).message, /0011/);
 });
+
+test("race poster (30 Dec 2026): only after the owner ticks the race owner's OK; credit kept; can be taken off", async () => {
+  const { env: E, ctx } = await env();
+  const race = (o = {}) => ({ type: "race", title: "ทดสอบ ฮาล์ฟ", raceType: "road", date: "2027-02-07", distances: [21.1, 10.5], registrationUrl: "https://example.com/r", ...o });
+  let r = await call(worker, E, ctx, "/api/admin/event-manager", { method: "POST", body: { slug: "race-test", content: race() } });
+  let d = await r.json(); assert.equal(r.status, 200, JSON.stringify(d)); const id = d.event.id;
+  assert.equal(d.event.content.posterOk, false); assert.equal(d.event.content.posterCredit, "");
+  const jpg = new Uint8Array([255, 216, 255, 224, 0, 16, 1, 2, 255, 217]);
+  const up = () => worker.fetch(new Request(origin + "/api/admin/event-manager/" + id + "/poster", { method: "POST", headers: { Origin: origin, "Content-Type": "image/jpeg" }, body: jpg }), E, ctx);
+  r = await up(); d = await r.json();
+  assert.equal(r.status, 400); assert.match(d.message, /อนุญาต/); assert.equal(E.EVENT_MEDIA.m.size, 0, "nothing stored without the OK");
+  r = await call(worker, E, ctx, "/api/admin/event-manager/" + id, { method: "PUT", body: { content: race({ posterOk: true, posterCredit: "ทีมงานทดสอบ" }) } });
+  d = await r.json(); assert.equal(d.event.content.posterOk, true); assert.equal(d.event.content.posterCredit, "ทีมงานทดสอบ");
+  r = await up(); d = await r.json(); assert.equal(r.status, 200, JSON.stringify(d)); assert.equal(d.event.hasPoster, true); assert.equal(E.EVENT_MEDIA.m.size, 1);
+  r = await call(worker, E, ctx, "/api/admin/event-manager/" + id, { method: "PUT", body: { content: race({ posterOk: "yes" }) } });
+  assert.equal((await r.json()).event.content.posterOk, false, "only a real true counts");
+  r = await worker.fetch(new Request(origin + "/api/admin/event-manager/" + id + "/poster", { method: "DELETE", headers: { Origin: origin } }), E, ctx);
+  d = await r.json(); assert.equal(r.status, 200, JSON.stringify(d)); assert.equal(d.event.hasPoster, false); assert.equal(E.EVENT_MEDIA.m.size, 0, "file deleted");
+  r = await worker.fetch(new Request(origin + "/api/admin/event-manager/" + id + "/poster", { method: "DELETE", headers: { Origin: "https://evil.example" } }), E, ctx);
+  assert.equal(r.status, 403, "remove needs the admin's own page");
+});

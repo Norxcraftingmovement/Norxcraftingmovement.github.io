@@ -125,8 +125,8 @@ export function readItem(item, now = Date.now()) {
 }
 
 async function existing(db) {
-  const { results } = await db.prepare("SELECT id,slug,status,content,updated_at FROM events").all();
-  return results.map((r) => { let c = {}; try { c = JSON.parse(r.content); } catch { /* skip */ } return { id: r.id, slug: r.slug, status: r.status, updatedAt: r.updated_at, c }; });
+  const { results } = await db.prepare("SELECT id,slug,status,content,updated_at,poster_key FROM events").all();
+  return results.map((r) => { let c = {}; try { c = JSON.parse(r.content); } catch { /* skip */ } return { id: r.id, slug: r.slug, status: r.status, updatedAt: r.updated_at, hasPoster: !!r.poster_key, c }; });
 }
 const typeFor = (kind) => (kind === "race" ? "race" : "other");
 const kindOf = (c) => (c?.scout?.kind || (c?.type === "race" ? "race" : "club_run"));
@@ -264,6 +264,6 @@ export async function inbox(db) {
       evidence: r.c.scout?.pending?.evidence || r.c.scout?.evidence || [], evidenceStatus: r.c.scout?.evidenceStatus || null,
       // The card's facts, and the whole content for the race editor on the inbox page (owner only). Scout's own notes
       // and the sender's contact stay out: the inbox shows evidence above, and contact is in the Event Manager.
-      content: inboxContent(r.c) }))
+      content: inboxContent(r.c), hasPoster: r.hasPoster }))
     .sort((a, b) => String(a.date).localeCompare(String(b.date)));
 }

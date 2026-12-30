@@ -161,6 +161,10 @@ function cleanRace(raw, c) {
   if (c.previousDate && !realDate(c.previousDate)) bad("วันเดิมไม่ถูกต้อง");
   if (c.eventStatus !== "postponed") c.previousDate = "";
   c.note = line(raw.note, 200, "หมายเหตุ");
+  // Poster (แมน 30 Dec 2026: "ใส่ตรงอัพโหลด" after the race owner agrees). The credit shows under the picture as
+  // "ภาพ: ..."; posterOk is the owner's own tick that the race owner allowed NORX to use it. No picture without it.
+  c.posterCredit = line(raw.posterCredit, 120, "เครดิตรูป");
+  c.posterOk = raw.posterOk === true;
   return c;
 }
 /** Another group's run. Every fact comes from the organiser's post (sourceUrl, required). A box the post does not

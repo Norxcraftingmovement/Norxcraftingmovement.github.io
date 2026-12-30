@@ -45,6 +45,8 @@ const PURPOSE = { poster: "event-poster", cover: "event-cover" };
 const uploadImage = (kind) => ready(wrap(async (r, env, a, m) => {
   if (!env.EVENT_MEDIA) throw new UserError("ยังไม่ได้เชื่อมพื้นที่เก็บรูปกิจกรรม บันทึกข้อมูลอื่นได้ก่อน");
   const id = +m[1], ev = await cat.adminGet(db(env), id);
+  // A race's poster is someone else's work: only once the owner ticked that the race owner allowed it (30 Dec 2026).
+  if (ev.content?.type === "race" && kind === "poster" && ev.content.posterOk !== true) throw new UserError("ติ๊กว่าเจ้าของงานอนุญาตให้ใช้รูปแล้ว และบันทึกก่อน จึงใส่รูปได้");
   const type = (r.headers.get("content-type") || "").split(";")[0].trim();
   const bytes = await boundedBody(r), ext = imageType(bytes, type);
   const key = "event-system/" + ev.slug + "/" + kind + "-" + crypto.randomUUID() + "." + ext;
@@ -63,6 +65,14 @@ const showImage = (kind) => ready(async (r, env, a, m) => {
   return new Response(obj.body, { headers: { ...h, "Content-Type": obj.httpMetadata?.contentType || "image/jpeg" } });
 });
 export const uploadPoster = uploadImage("poster"), uploadCover = uploadImage("cover");
+/** Takes a race's poster off (30 Dec 2026, "เอารูปออก"). The website stops showing it at once; the file is deleted. */
+export const removePoster = ready(wrap(async (r, env, a, m) => {
+  const id = +m[1], ev = await cat.adminGet(db(env), id);
+  if (ev.content?.type !== "race") throw new UserError("เอารูปออกจากตรงนี้ได้เฉพาะงานแข่ง");
+  const old = await cat.adminSetImage(db(env), a, id, "poster", null);
+  if (env.EVENT_MEDIA && old && old.startsWith("event-system/")) { try { await env.EVENT_MEDIA.delete(old); } catch { /* an orphan file is harmless */ } }
+  return json({ ok: true, event: await cat.adminGet(db(env), id) });
+}));
 export const poster = showImage("poster"), cover = showImage("cover");
 
 // After the meetup (round 3, แมน "สร้างตามแบบนี้" 22 Dec 2026): photos, story and links for the Community page card.

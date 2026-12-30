@@ -78,15 +78,42 @@ function raceEditor(card, it, row) {
   const reg = field("registrationStatus", "รับสมัคร", c.registrationStatus || "unknown", { tag: "select", options: Object.entries(REG) });
   const dl = field("registrationDeadline", "วันปิดรับสมัคร", c.registrationDeadline, { type: "date" });
   const url = field("registrationUrl", "ลิงก์หน้าสมัคร", c.registrationUrl, { type: "url", full: true });
+  // Poster (แมน 30 Dec 2026, approved mockup): shown whole on the Race Calendar with "ภาพ: <credit>" under it, only after
+  // the race owner allowed NORX to use it. The owner ticks that here; the server refuses the file without the tick.
   const err = el("p", "ib-warn"); err.hidden = true; err.setAttribute("role", "alert");
+  const ps = el("section", "ib-poster full"); ps.setAttribute("aria-label", "โปสเตอร์");
+  const thumb = el("img", "ib-thumb"); thumb.alt = "โปสเตอร์ที่เลือก"; thumb.hidden = !it.hasPoster;
+  if (it.hasPoster) thumb.src = BASE + "/" + it.id + "/poster?v=" + Date.now();
+  const pick = el("input"); pick.type = "file"; pick.accept = "image/jpeg,image/png,image/webp"; pick.hidden = true; pick.id = "e-" + it.id + "-file";
+  const pickBtn = btn(it.hasPoster ? "เปลี่ยนรูป" : "เลือกรูปโปสเตอร์", "secondary", () => pick.click());
+  const fileNote = el("span", "muted small-note", "JPG PNG หรือ WebP ไม่เกิน 5 MB รูปแสดงเต็มทั้งใบ ไม่ตัดขอบ");
+  let file = null, removing = false;
+  pick.addEventListener("change", () => { const f = pick.files[0]; if (!f) return; if (f.size > 5 * 1024 * 1024) { err.hidden = false; err.textContent = "รูปใหญ่เกิน 5 MB"; pick.value = ""; return; }
+    file = f; removing = false; thumb.src = URL.createObjectURL(f); thumb.hidden = false; fileNote.textContent = f.name; err.hidden = true; });
+  const removeBtn = btn("เอารูปออก", "secondary danger-text", () => { removing = !removing; file = null; pick.value = ""; thumb.hidden = removing; removeBtn.textContent = removing ? "เก็บรูปไว้" : "เอารูปออก"; fileNote.textContent = removing ? "รูปจะถูกเอาออกเมื่อกดบันทึก" : "JPG PNG หรือ WebP ไม่เกิน 5 MB รูปแสดงเต็มทั้งใบ ไม่ตัดขอบ"; });
+  removeBtn.hidden = !it.hasPoster;
+  const row1 = el("div", "ib-poster-row"), side = el("div", "ib-poster-side"); side.append(pickBtn, removeBtn, fileNote); row1.append(thumb, side);
+  const credLabel = el("label", "f", "เครดิตรูป"); credLabel.htmlFor = "e-" + it.id + "-credit";
+  const cred = el("input"); cred.id = credLabel.htmlFor; cred.value = c.posterCredit || c.organizer || "";
+  const credNote = el("span", "muted small-note", "ขึ้นใต้รูปบนเว็บว่า \"ภาพ: ...\"");
+  const okWrap = el("label", "ib-ok"), ok = el("input"); ok.type = "checkbox"; ok.checked = c.posterOk === true; okWrap.append(ok, el("span", "", "เจ้าของงานอนุญาตให้ NORX ใช้รูปนี้แล้ว"));
+  ok.addEventListener("change", () => { err.hidden = true; });
+  ps.append(el("h3", "ib-h3", "โปสเตอร์"), row1, pick, credLabel, cred, credNote, okWrap, el("p", "muted small-note ib-ok-note", "ต้องติ๊กก่อนถึงจะบันทึกรูปได้ งานที่ไม่มีรูปแสดงบนเว็บแบบตัวหนังสือ"));
+  f.append(ps);
   const save = async () => {
     const distances = dist.value.trim() ? dist.value.trim().split(/[\s,]+/).map(Number) : [];
     if (distances.some((n) => !Number.isFinite(n) || n <= 0)) { err.hidden = false; err.textContent = "ระยะใส่เป็นตัวเลข เช่น 21.1 10.5"; dist.focus(); return; }
+    if (file && !ok.checked) { err.hidden = false; err.textContent = "ติ๊กว่าเจ้าของงานอนุญาตให้ใช้รูปแล้วก่อน จึงบันทึกรูปได้"; ok.focus(); return; }
     const content = { ...c, startTime: t.value, place: place.value.trim(), area: area.value.trim(), distances, priceNote: price.value.trim(),
-      registrationStatus: reg.value, registrationDeadline: dl.value, registrationUrl: url.value.trim() };
+      registrationStatus: reg.value, registrationDeadline: dl.value, registrationUrl: url.value.trim(), posterCredit: cred.value.trim(), posterOk: ok.checked };
     for (const b of card.querySelectorAll("button")) b.disabled = true;
-    try { const r = await api(BASE + "/" + it.id, { method: "PUT", body: { content } }); it.content = { ...it.content, ...r.event.content }; delete it.content.scout; notice(msg, "บันทึกแล้ว: " + it.title + " ยังไม่ขึ้นเว็บ"); render(); }
-    catch (e) { for (const b of card.querySelectorAll("button")) b.disabled = false; err.hidden = false; err.textContent = e.userMessage || errText(e); }
+    try {
+      const r = await api(BASE + "/" + it.id, { method: "PUT", body: { content } }); it.content = { ...it.content, ...r.event.content }; delete it.content.scout;
+      if (file) { const up = await fetch(BASE + "/" + it.id + "/poster", { method: "POST", headers: { "Content-Type": file.type }, body: file, credentials: "same-origin" });
+        const d = await up.json().catch(() => null); if (!up.ok || !d?.ok) { const e = new Error(d?.error || "HTTP_" + up.status); e.code = d?.error; e.userMessage = d?.message; throw e; } it.hasPoster = true; }
+      else if (removing) { await api(BASE + "/" + it.id + "/poster", { method: "DELETE" }); it.hasPoster = false; }
+      notice(msg, "บันทึกแล้ว: " + it.title + (it.status === "published" ? " หน้าเว็บเปลี่ยนแล้ว" : " ยังไม่ขึ้นเว็บ")); render();
+    } catch (e) { for (const b of card.querySelectorAll("button")) b.disabled = false; err.hidden = false; err.textContent = e.userMessage || errText(e); }
   };
   row.replaceChildren(btn("บันทึก", "", save), btn("ยกเลิก", "secondary", () => render()));
   card.insertBefore(f, row); card.insertBefore(err, row); t.focus();
@@ -102,15 +129,20 @@ function metaLine(it) {
 export function cardFor(it, now = Date.now()) {
   const live = it.status === "published", card = el("article", "ib-card" + (it.change && live ? " live" : "")); card.dataset.id = it.id;
   const tags = el("div", "ib-tags"), cancel = cancelNews(it), postpone = postponeNews(it);
-  if (it.change) tags.append(el("span", "ib-tag warn", cancel ? "ยกเลิก" : postpone ? "เลื่อน" : "ข้อมูลใหม่"));
+  if (it.standalone) tags.append(el("span", "ib-tag", it.status === "published" ? "บนเว็บ" : it.status === "archived" ? "เก็บแล้ว" : "ร่าง"));
+  else if (it.change) tags.append(el("span", "ib-tag warn", cancel ? "ยกเลิก" : postpone ? "เลื่อน" : "ข้อมูลใหม่"));
   else tags.append(el("span", "ib-tag warn", "ใหม่"));
   tags.append(el("span", "ib-tag", typeName(it)));
   if (live) tags.append(el("span", "ib-tag quiet", "อยู่บนเว็บแล้ว"));
   if (it.from === "form") tags.append(el("span", "ib-tag quiet", "จากฟอร์ม"));
+  if (it.type === "race" && it.hasPoster) tags.append(el("span", "ib-tag quiet", "มีโปสเตอร์แล้ว"));
   const head = el("div"); head.append(el("h2", "ib-title", it.title), el("p", "ib-meta", metaLine(it)));
   card.append(tags, head);
   const row = el("div", "ib-acts");
-  if (it.change) {
+  if (it.standalone) {
+    // A race opened from นัดวิ่ง (not waiting in the inbox): edit only. Its website status is changed in นัดวิ่ง as before.
+    row.append(btn("แก้", "", () => raceEditor(card, it, row)), Object.assign(el("a", "btn secondary", "กลับไปนัดวิ่ง"), { href: "/admin/event-manager/" }));
+  } else if (it.change) {
     if (cancel) card.append(el("p", "ib-note", it.type === "race" ? "หน้าของงานประกาศว่ายกเลิกงานนี้" : "คลับโพสต์ว่ายกเลิกนัดนี้"));
     else if (postpone) card.append(el("p", "ib-note", "เลื่อนงาน" + (it.change.changes.find((c) => c.field === "date") ? "" : " วันใหม่ยังไม่ประกาศ")));
     const rows = it.change.changes.filter((c) => c.field !== "_eventStatus");
@@ -158,19 +190,34 @@ function chips() {
     return b; }));
 }
 
+let solo = null; // a race opened with ?race=<id> from นัดวิ่ง
 function render() {
   chips();
   const shown = order(filter === "all" ? items : items.filter((x) => kindOf(x) === filter));
   $("total").hidden = !items.length; $("total").textContent = items.length;
   const badge = document.querySelector("[data-inbox-count]"); if (badge) { badge.hidden = !items.length; badge.textContent = items.length; }
   $("summary").textContent = summaryText(shown); $("summary").hidden = !shown.length;
+  const inList = solo && items.some((x) => x.id === solo.id);
+  $("solo").hidden = !solo || inList; if (solo && !inList) $("solo-list").replaceChildren(cardFor(solo));
   $("list").replaceChildren(...shown.map((it) => cardFor(it)));
   $("empty").hidden = !!shown.length;
   $("empty").textContent = items.length ? "ไม่มี" + (filter === "race" ? "งานแข่ง" : "นัดวิ่ง") + "รอตรวจ" : "ไม่มีอะไรรอตรวจ";
 }
 
 async function load() {
-  try { items = (await api(BASE + "/inbox")).items || []; render(); }
+  try {
+    items = (await api(BASE + "/inbox")).items || [];
+    const want = Number(new URLSearchParams(location.search).get("race"));
+    if (want && !items.some((x) => x.id === want)) {
+      const ev = (await api(BASE + "/" + want)).event;
+      if (ev?.content?.type === "race") { const { scout, ...content } = ev.content;
+        solo = { id: ev.id, slug: ev.slug, status: ev.status, type: "race", title: ev.content.title, date: ev.content.date, from: scout ? "scout" : "owner", change: null,
+          checkedAt: scout?.checkedAt || null, evidence: scout?.evidence || [{ url: ev.content.registrationUrl, sourceType: "official-registration" }], content, hasPoster: ev.hasPoster, standalone: true }; }
+    }
+    render();
+    if (solo) { const c = $("solo-list").querySelector(".ib-card"); if (c) { c.scrollIntoView({ block: "start" }); c.querySelector("button")?.focus(); } }
+    else if (want) { const c = document.querySelector('.ib-card[data-id="' + want + '"]'); if (c) c.scrollIntoView({ block: "start" }); }
+  }
   catch (e) { $("summary").textContent = ""; notice(msg, e.userMessage || errText(e), true); }
 }
 
