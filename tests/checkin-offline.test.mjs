@@ -4,7 +4,7 @@ import vm from "node:vm";
 import { DatabaseSync } from "node:sqlite";
 import { readFileSync, readdirSync } from "node:fs";
 import worker from "../src/orders-admin-worker.mjs";
-import { setup, call, d1, origin } from "./helpers/orders-env.mjs";
+import { setup, call, d1, origin, markStagingEvents } from "./helpers/orders-env.mjs";
 
 // Offline check-in (19 Dec 2026): "เตรียมใช้ออฟไลน์" keeps the desk page and its meetup list on the phone.
 // The page code (admin-ui/checkin-app.mjs) and the service worker (admin-ui/checkin-sw.mjs) run here against a
@@ -25,6 +25,7 @@ function eventsDb() {
   add("NX-AAAAAA", "2026-12-01 09:00:00", "ทดสอบ คนแรก", "เอ");
   add("NX-BBBBBB", "2026-12-02 10:00:00", "ทดสอบ คนที่สอง", "บี");
   add("NX-CCCCCC", "2026-12-03 11:00:00", "Test Third", "");
+  markStagingEvents(sqlite);
   return sqlite;
 }
 async function backend() {

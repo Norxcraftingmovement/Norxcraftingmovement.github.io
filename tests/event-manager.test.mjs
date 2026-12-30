@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { DatabaseSync } from "node:sqlite";
 import { readFileSync, readdirSync } from "node:fs";
 import worker from "../src/orders-admin-worker.mjs";
-import { setup, d1, call, origin } from "./helpers/orders-env.mjs";
+import { setup, d1, call, origin, markStagingEvents } from "./helpers/orders-env.mjs";
 import * as cat from "../src/event-catalog.mjs";
 
 const eventsDb = ({ withCore = true } = {}) => {
@@ -14,6 +14,7 @@ const eventsDb = ({ withCore = true } = {}) => {
     if (!withCore && f >= "0006") continue;
     s.exec(readFileSync(new URL("../migrations/events/" + f, import.meta.url), "utf8"));
   }
+  markStagingEvents(s);
   return s;
 };
 const bucket = () => { const m = new Map(); return { m, put: async (k, v, o) => { m.set(k, { v, o }); }, get: async (k) => m.has(k) ? { body: m.get(k).v, httpMetadata: m.get(k).o.httpMetadata } : null, delete: async (k) => { m.delete(k); } }; };

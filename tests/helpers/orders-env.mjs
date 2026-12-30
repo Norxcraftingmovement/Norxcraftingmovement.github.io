@@ -20,7 +20,7 @@ export async function setup({seed=true}={}){
   migrate(sqlite);
   if(seed)sqlite.exec(read("seeds/orders-staging-synthetic.sql"));
   const h=await crypto.subtle.digest("SHA-256",new TextEncoder().encode("owner@example.test"));
-  const env={ENVIRONMENT:"staging",ORDERS_DB_LABEL:"staging",ORDERS_ALLOWED_ORIGIN:origin,ORDERS_DB:d1(sqlite),MEDIA_ADMIN_ENABLED:"1",MEDIA_ACCESS_AUD:"aud",
+  const env={ENVIRONMENT:"staging",ORDERS_DB_LABEL:"staging",EVENTS_DB_LABEL:"staging",ORDERS_ALLOWED_ORIGIN:origin,ORDERS_DB:d1(sqlite),MEDIA_ADMIN_ENABLED:"1",MEDIA_ACCESS_AUD:"aud",
     MEDIA_ADMIN_EMAIL_HASH:Array.from(new Uint8Array(h),b=>b.toString(16).padStart(2,"0")).join("")};
   const ctx={access:{aud:"aud",getIdentity:async()=>({email:"owner@example.test"})}};
   return {sqlite,env,ctx};
@@ -57,3 +57,6 @@ export async function setupV1({live=true,rolling=false,rounds=true}={}){
 let n=0;
 export const orderInput=(o={})=>({requestId:"req-"+String(++n).padStart(6,"0")+"-abcdefghij",roundId:"ROUND-001",name:"ทดสอบ นามสมมติ",phone:"080-000-0000",delivery:"city",address:"",
   items:[{product:"drop03",fit:"boxy",sleeve:"short",size:"M",qty:2}],preorder:true,sizing:true,privacy:true,website:"",expectedTotal:980,...o});
+
+// Review round 2 (P0, 30 Dec 2026): a staging events database carries the staging marker, as the real test database does.
+export const markStagingEvents=sqlite=>{sqlite.exec("CREATE TABLE IF NOT EXISTS meta(key TEXT PRIMARY KEY, value TEXT); INSERT OR REPLACE INTO meta(key,value) VALUES ('environment','staging')");return sqlite;};

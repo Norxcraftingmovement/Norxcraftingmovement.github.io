@@ -7,9 +7,21 @@ export function splitSql(sql) {
   const lines = sql.split("\n").filter((l) => !/^\s*--/.test(l)).map((l) => l.replace(/\s+--[^'"]*$/, ""));
   return lines.join("\n").split(/;\s*(?:\n|$)/).map((x) => x.trim()).filter(Boolean);
 }
+// What each migration makes (tables, views, indexes, added columns), so a database made by hand can be checked object by
+// object instead of assuming every migration is in it (review round 2, P1, 30 Dec 2026).
+export function objectsOf(statements) {
+  const out = [];
+  for (const st of statements) {
+    let m = /^CREATE\s+(?:UNIQUE\s+)?(TABLE|VIEW|INDEX|TRIGGER)\s+(?:IF\s+NOT\s+EXISTS\s+)?([A-Za-z_][A-Za-z0-9_]*)/i.exec(st);
+    if (m) { out.push({ type: m[1].toLowerCase(), name: m[2] }); continue; }
+    m = /^ALTER\s+TABLE\s+([A-Za-z_][A-Za-z0-9_]*)\s+ADD\s+COLUMN\s+([A-Za-z_][A-Za-z0-9_]*)/i.exec(st);
+    if (m) out.push({ type: "column", table: m[1], name: m[2] });
+  }
+  return out;
+}
 export function schemaFiles() {
   return readdirSync(new URL("migrations/events/", root)).filter((f) => f.endsWith(".sql") && !f.startsWith("0007")).sort()
-    .map((f) => ({ name: f, statements: splitSql(readFileSync(new URL("migrations/events/" + f, root), "utf8")) }));
+    .map((f) => { const statements = splitSql(readFileSync(new URL("migrations/events/" + f, root), "utf8")); return { name: f, statements, objects: objectsOf(statements) }; });
 }
 if (import.meta.url === `file://${process.argv[1]}`) {
   writeFileSync(new URL("src/generated/events-staging-schema.mjs", root),

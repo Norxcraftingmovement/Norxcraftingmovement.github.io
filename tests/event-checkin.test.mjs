@@ -4,7 +4,7 @@ import { DatabaseSync } from "node:sqlite";
 import { readFileSync, readdirSync } from "node:fs";
 import worker from "../src/orders-admin-worker.mjs";
 import { assets } from "../src/generated/orders-admin-assets.mjs";
-import { setup, call, d1 } from "./helpers/orders-env.mjs";
+import { setup, call, d1, markStagingEvents } from "./helpers/orders-env.mjs";
 
 // SYNTHETIC meetups and sign-ups only (made-up names). Same migrations as D1 norx-events.
 const content = (o) => JSON.stringify({ title: "นัดซ้อมสมมติ", date: "2026-12-20", type: "practice", ...o });
@@ -23,7 +23,7 @@ function eventsDb({ upTo = "9999" } = {}) {
   add(1, "NX-AAAAAA", "2026-12-01 09:00:00", "ทดสอบ คนแรก", "เอ");
   add(1, "NX-CCCCCC", "2026-12-03 11:00:00", "Test Third", "");
   add(2, "NX-DDDDDD", "2026-12-04 11:00:00", "ทดสอบ งานอื่น", "ดี");
-  return sqlite;
+  markStagingEvents(sqlite); return sqlite;
 }
 async function env(opts) {
   const c = await setup(); const sqlite = eventsDb(opts);

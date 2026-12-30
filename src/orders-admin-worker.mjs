@@ -274,10 +274,11 @@ export default {
     if (kind === "api" || kind === "write") {
       if (!(await environmentGuard(env))) return reply("ENVIRONMENT_MISMATCH", 503);
       if (kind === "write" && request.headers.get("Origin") !== env.ORDERS_ALLOWED_ORIGIN) return reply("CROSS_ORIGIN", 403);
-      // Test system only: the events tables are made on first use, after the staging database proves who it is (review P0).
-      if (intakeConfigured(env) && u.pathname.startsWith("/api/admin/event")) {
+      // Staging with an events database (review round 2, P0): every api/write route proves the events database is the
+      // staging one first, whether or not the machine intake is on. The tables are made on first use only on the test system.
+      if (env.ENVIRONMENT === "staging" && env.EVENTS_DB) {
         if (!(await eventsStagingGuard(env))) return reply("ENVIRONMENT_MISMATCH", 503);
-        try { await ensureEventsSchema(env.EVENTS_DB); } catch { return reply("SETUP_FAILED", 503); }
+        if (intakeConfigured(env)) { try { await ensureEventsSchema(env.EVENTS_DB); } catch { return reply("SETUP_FAILED", 503); } }
       }
     }
     try { return await handler(request, env, actor, m); } catch (e) { return e instanceof UserError ? Response.json({ ok: false, error: "USER_ERROR", message: e.message }, { status: 400, headers }) : reply("SERVER_ERROR", 500); }

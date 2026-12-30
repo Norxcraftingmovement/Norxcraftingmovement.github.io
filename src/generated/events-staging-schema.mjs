@@ -4,18 +4,36 @@ export const EVENTS_SCHEMA = [
   "name": "0001_move_kids.sql",
   "statements": [
    "CREATE TABLE move_kids_registrations (\n  request_key TEXT PRIMARY KEY,\n  reference TEXT NOT NULL UNIQUE,\n  payload TEXT NOT NULL CHECK (json_valid(payload)),\n  created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP\n) STRICT"
+  ],
+  "objects": [
+   {
+    "type": "table",
+    "name": "move_kids_registrations"
+   }
   ]
  },
  {
   "name": "0002_move_kids_roster.sql",
   "statements": [
    "CREATE VIEW IF NOT EXISTS move_kids_roster AS\nSELECT\n  reference,\n  created_at,\n  json_extract(payload, '$.fullName') AS full_name,\n  json_extract(payload, '$.nickname') AS nickname,\n  json_extract(payload, '$.age') AS age,\n  json_extract(payload, '$.phone') AS phone,\n  json_extract(payload, '$.emergencyName') AS emergency_name,\n  json_extract(payload, '$.emergencyPhone') AS emergency_phone,\n  json_extract(payload, '$.emergencyRelationship') AS emergency_relationship,\n  json_extract(payload, '$.experience') AS experience,\n  json_extract(payload, '$.mediaConsent') AS media_consent\nFROM move_kids_registrations"
+  ],
+  "objects": [
+   {
+    "type": "view",
+    "name": "move_kids_roster"
+   }
   ]
  },
  {
   "name": "0003_move_kids_checkins.sql",
   "statements": [
    "CREATE TABLE IF NOT EXISTS move_kids_checkins (\n  reference TEXT PRIMARY KEY REFERENCES move_kids_registrations(reference),\n  checked_in_at TEXT,\n  updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP\n) STRICT"
+  ],
+  "objects": [
+   {
+    "type": "table",
+    "name": "move_kids_checkins"
+   }
   ]
  },
  {
@@ -23,6 +41,12 @@ export const EVENTS_SCHEMA = [
   "statements": [
    "CREATE TABLE IF NOT EXISTS event_registration_control (\n  slug TEXT PRIMARY KEY,\n  registration_open INTEGER NOT NULL DEFAULT 0 CHECK (registration_open IN (0,1)),\n  updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP\n) STRICT",
    "INSERT INTO event_registration_control (slug, registration_open)\nVALUES ('move-kids-2026', 0) ON CONFLICT(slug) DO NOTHING"
+  ],
+  "objects": [
+   {
+    "type": "table",
+    "name": "event_registration_control"
+   }
   ]
  },
  {
@@ -32,12 +56,37 @@ export const EVENTS_SCHEMA = [
    "CREATE INDEX IF NOT EXISTS events_status_start ON events(status, starts_at)",
    "CREATE TABLE IF NOT EXISTS event_registrations (\n  request_key TEXT PRIMARY KEY,\n  event_id INTEGER NOT NULL REFERENCES events(id),\n  reference TEXT NOT NULL UNIQUE,\n  payload TEXT NOT NULL CHECK (json_valid(payload)),\n  source TEXT NOT NULL DEFAULT 'web' CHECK (source IN ('web','copy-move-kids')),\n  created_at TEXT NOT NULL\n) STRICT",
    "CREATE INDEX IF NOT EXISTS event_registrations_event ON event_registrations(event_id, created_at)"
+  ],
+  "objects": [
+   {
+    "type": "table",
+    "name": "events"
+   },
+   {
+    "type": "index",
+    "name": "events_status_start"
+   },
+   {
+    "type": "table",
+    "name": "event_registrations"
+   },
+   {
+    "type": "index",
+    "name": "event_registrations_event"
+   }
   ]
  },
  {
   "name": "0008_events_cover.sql",
   "statements": [
    "ALTER TABLE events ADD COLUMN cover_key TEXT"
+  ],
+  "objects": [
+   {
+    "type": "column",
+    "table": "events",
+    "name": "cover_key"
+   }
   ]
  },
  {
@@ -47,24 +96,60 @@ export const EVENTS_SCHEMA = [
    "CREATE INDEX IF NOT EXISTS event_checkins_event ON event_checkins(event_id)",
    "CREATE TABLE IF NOT EXISTS event_walkins (\n  reference TEXT PRIMARY KEY CHECK (reference GLOB 'WK-[0-9A-F][0-9A-F][0-9A-F][0-9A-F][0-9A-F][0-9A-F][0-9A-F][0-9A-F][0-9A-F][0-9A-F][0-9A-F][0-9A-F]'),\n  event_id INTEGER NOT NULL REFERENCES events(id),\n  full_name TEXT NOT NULL CHECK (length(full_name) BETWEEN 1 AND 120),\n  nickname TEXT NOT NULL DEFAULT '' CHECK (length(nickname) <= 60),\n  created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,\n  checked_in_at TEXT,\n  gift_at TEXT,\n  updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP\n) STRICT",
    "CREATE INDEX IF NOT EXISTS event_walkins_event ON event_walkins(event_id, created_at)"
+  ],
+  "objects": [
+   {
+    "type": "table",
+    "name": "event_checkins"
+   },
+   {
+    "type": "index",
+    "name": "event_checkins_event"
+   },
+   {
+    "type": "table",
+    "name": "event_walkins"
+   },
+   {
+    "type": "index",
+    "name": "event_walkins_event"
+   }
   ]
  },
  {
   "name": "0010_place_hidden.sql",
   "statements": [
    "CREATE TABLE IF NOT EXISTS place_hidden (\n  place_id   TEXT PRIMARY KEY CHECK (length(place_id) BETWEEN 1 AND 60),\n  hidden_at  TEXT NOT NULL,\n  hidden_by  TEXT NOT NULL\n)"
+  ],
+  "objects": [
+   {
+    "type": "table",
+    "name": "place_hidden"
+   }
   ]
  },
  {
   "name": "0011_places_added.sql",
   "statements": [
    "CREATE TABLE IF NOT EXISTS places_added (\n  id        TEXT PRIMARY KEY CHECK (id GLOB 'a-*' AND length(id) BETWEEN 3 AND 40),\n  kind      TEXT NOT NULL CHECK (kind IN ('stay','food','cafe')),\n  name      TEXT NOT NULL CHECK (length(name) BETWEEN 1 AND 80),\n  point     TEXT NOT NULL CHECK (length(point) BETWEEN 3 AND 40),\n  map_url   TEXT NOT NULL CHECK (length(map_url) BETWEEN 10 AND 500),\n  note      TEXT NOT NULL DEFAULT '' CHECK (length(note) <= 160),\n  norx      INTEGER NOT NULL DEFAULT 0 CHECK (norx IN (0,1)),\n  added_at  TEXT NOT NULL,\n  added_by  TEXT NOT NULL\n)"
+  ],
+  "objects": [
+   {
+    "type": "table",
+    "name": "places_added"
+   }
   ]
  },
  {
   "name": "0012_intake_held.sql",
   "statements": [
    "CREATE TABLE IF NOT EXISTS intake_held (\n  kind TEXT NOT NULL,\n  candidate_id TEXT NOT NULL,\n  reason TEXT NOT NULL,\n  title TEXT,\n  date TEXT,\n  item TEXT NOT NULL CHECK (json_valid(item)),\n  fingerprint TEXT NOT NULL,\n  receipt TEXT,\n  received_at TEXT NOT NULL,\n  dismissed_at TEXT,\n  PRIMARY KEY (kind, candidate_id, reason)\n)"
+  ],
+  "objects": [
+   {
+    "type": "table",
+    "name": "intake_held"
+   }
   ]
  }
 ];

@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { DatabaseSync } from "node:sqlite";
 import { readFileSync, readdirSync } from "node:fs";
 import worker from "../src/orders-admin-worker.mjs";
-import { setup, d1, call, origin } from "./helpers/orders-env.mjs";
+import { setup, d1, call, origin, markStagingEvents } from "./helpers/orders-env.mjs";
 import * as cat from "../src/event-catalog.mjs";
 import { judge, plan, commit, slugFor, PENDING_SCOUT_MAX } from "../src/event-scout-intake.mjs";
 
@@ -14,6 +14,7 @@ const eventsDb = () => {
     if (f.startsWith("0007")) continue;
     s.exec(readFileSync(new URL("../migrations/events/" + f, import.meta.url), "utf8"));
   }
+  markStagingEvents(s);
   return s;
 };
 async function env() { const e = await setup(); const s = eventsDb(); e.env.EVENTS_DB = d1(s); return { ...e, events: s }; }

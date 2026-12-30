@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { DatabaseSync } from "node:sqlite";
 import { readFileSync, readdirSync } from "node:fs";
 import worker from "../src/orders-admin-worker.mjs";
-import { setup, d1, call, origin } from "./helpers/orders-env.mjs";
+import { setup, d1, call, origin, markStagingEvents } from "./helpers/orders-env.mjs";
 import * as cat from "../src/event-catalog.mjs";
 import * as intake from "../src/event-intake.mjs";
 import { intakeCaller, resetIntakeKeys, GITHUB_ISSUER, INTAKE_AUDIENCE, INTAKE_REPO_ID, INTAKE_REF, INTAKE_WORKFLOW } from "../src/intake-access.mjs";
@@ -17,6 +17,7 @@ const eventsDb = () => {
     if (f.startsWith("0007")) continue;
     s.exec(readFileSync(new URL("../migrations/events/" + f, import.meta.url), "utf8"));
   }
+  markStagingEvents(s);
   return s;
 };
 const NOW = Date.parse("2027-03-01T08:00:00+07:00");
@@ -241,7 +242,6 @@ test("intake route: hidden where off, owner sign-in does not open it, a valid Gi
   try {
     resetIntakeKeys();
     const E = await setup(); const s = eventsDb(); E.env.EVENTS_DB = d1(s);
-    s.exec("CREATE TABLE meta(key TEXT PRIMARY KEY, value TEXT); INSERT INTO meta VALUES ('environment','staging')"); // the staging marker
     const post = (env, t, body = batch([wrace()])) => worker.fetch(new Request(origin + "/api/admin/event-manager/intake",
       { method: "POST", headers: { "Content-Type": "application/json", ...(t ? { Authorization: "Bearer " + t } : {}) }, body: JSON.stringify(body) }), env, E.ctx);
     assert.equal((await post(E.env, null)).status, 404, "production-like config: no such path");
@@ -440,4 +440,53 @@ test("the owner's poster fields are never Scout news: a race saved before the po
   s.prepare("UPDATE events SET content=? WHERE id=?").run(JSON.stringify(c), id);
   assert.equal(res(await intake.runIntake(db, batch([race()], "b-0002"), { now: NOW }), "race-sample-2027").status, "unchanged");
   assert.equal(intake.pendingDiff(JSON.parse(s.prepare("SELECT content FROM events WHERE id=?").get(id).content)), null);
+});
+
+test("review round 2 P0: on staging, event routes check the events database even with the machine intake off", async () => {
+  resetEventsSchemaFlag();
+  for (const intakeOn of ["0", undefined]) {
+    const E = await setup(); const s = new DatabaseSync(":memory:");
+    for (const f of readdirSync(new URL("../migrations/events/", import.meta.url)).filter((f) => f.endsWith(".sql") && !f.startsWith("0007")).sort()) s.exec(readFileSync(new URL("../migrations/events/" + f, import.meta.url), "utf8"));
+    s.exec("CREATE TABLE meta(key TEXT PRIMARY KEY, value TEXT); INSERT INTO meta VALUES ('environment','production')");
+    const env = { ...E.env, INTAKE_ENABLED: intakeOn, EVENTS_DB: d1(s) };
+    let r = await call(worker, env, E.ctx, "/api/admin/event-manager/import", { method: "POST", body: batch([wrace()]) });
+    assert.equal(r.status, 503, "file import refused (intake " + intakeOn + ")");
+    assert.equal(s.prepare("SELECT COUNT(*) n FROM events").get().n, 0, "no row added");
+    for (const path of ["/api/admin/event-manager/inbox", "/api/admin/places/hidden", "/api/admin/stats/runs"]) {
+      r = await call(worker, env, E.ctx, path); assert.equal(r.status, 503, path);
+    }
+  }
+  // Production keeps its own guard and is not asked for a staging marker.
+  const P = await setup();
+  P.sqlite.exec("UPDATE meta SET value='production' WHERE key='environment'");
+  const s = eventsDb(); s.exec("DELETE FROM meta");
+  const prod = { ...P.env, ENVIRONMENT: "production", ORDERS_DB_LABEL: "production", EVENTS_DB_LABEL: undefined, EVENTS_DB: d1(s) };
+  assert.equal((await call(worker, prod, P.ctx, "/api/admin/event-manager/inbox")).status, 200);
+});
+
+test("review round 2 P1: a hand-made database gets the migrations it lacks (intake_held), and a half-made one is refused", async () => {
+  const { ensureEventsSchema } = await import("../src/events-staging-setup.mjs");
+  resetEventsSchemaFlag();
+  // made by hand before 0012: every migration up to 0011, no record table
+  const s = new DatabaseSync(":memory:");
+  for (const f of readdirSync(new URL("../migrations/events/", import.meta.url)).filter((f) => f.endsWith(".sql") && !f.startsWith("0007") && f < "0012").sort()) s.exec(readFileSync(new URL("../migrations/events/" + f, import.meta.url), "utf8"));
+  await ensureEventsSchema(d1(s));
+  assert.equal(s.prepare("SELECT COUNT(*) n FROM sqlite_master WHERE name='intake_held'").get().n, 1, "intake_held made");
+  const rec = Object.fromEntries(s.prepare("SELECT name, applied_at FROM events_schema_applied").all().map((x) => [x.name, x.applied_at]));
+  assert.equal(rec["0011_places_added.sql"], "existing");
+  assert.notEqual(rec["0012_intake_held.sql"], "existing", "0012 was really made, not just marked");
+  // half made: events there but 0008's cover column missing
+  resetEventsSchemaFlag();
+  const h = new DatabaseSync(":memory:");
+  for (const f of readdirSync(new URL("../migrations/events/", import.meta.url)).filter((f) => f.endsWith(".sql") && f < "0008").sort()) if (!f.startsWith("0007")) h.exec(readFileSync(new URL("../migrations/events/" + f, import.meta.url), "utf8"));
+  h.exec(readFileSync(new URL("../migrations/events/0010_place_hidden.sql", import.meta.url), "utf8"));
+  await ensureEventsSchema(d1(h));
+  assert.equal(h.prepare("SELECT COUNT(*) n FROM pragma_table_info('events') WHERE name='cover_key'").get().n, 1, "a missing migration is made");
+  resetEventsSchemaFlag();
+  const bad = new DatabaseSync(":memory:");
+  for (const f of ["0001_move_kids.sql", "0006_events_core.sql"]) bad.exec(readFileSync(new URL("../migrations/events/" + f, import.meta.url), "utf8"));
+  bad.exec("CREATE TABLE event_checkins (x)"); // 0009 half there: event_checkins without event_walkins
+  await assert.rejects(ensureEventsSchema(d1(bad)), /partly made/);
+  assert.equal(bad.prepare("SELECT COUNT(*) n FROM events_schema_applied WHERE name='0009_event_checkins.sql'").get().n, 0, "never marked done");
+  resetEventsSchemaFlag();
 });
