@@ -96,6 +96,8 @@ export function judge(e, now = Date.now()) {
   const raw = { type: "other", source: "post", title: base.title, organizer: group, sourceUrl: primary.url, kind: "", date: base.date,
     startTime, distanceKm: distances.length === 1 ? distances[0] : null, place: str(e.venue, 160) || "", area: str(e.district, 80) || "",
     joinHow: "", fee: null, note: notes.join(" · ").slice(0, 200) };
+  // Codex r3 (30 Dec): the club's own page, so the Run Clubs page can tie this run to the right club by link, not by name.
+  const gu = str(e.groupUrl, 300); if (gu && /^https:\/\//.test(gu)) raw.organizerUrl = gu;
   let content; try { content = cat.cleanContent(raw); } catch { return { ...base, decision: "INVALID" }; }
   if (Date.parse(cat.showUntil(content)) <= now) return { ...base, decision: "PAST" };
   content.scout = { candidateId: e.id, evidenceStatus: e.status, evidence, primaryUrl: primary.url };

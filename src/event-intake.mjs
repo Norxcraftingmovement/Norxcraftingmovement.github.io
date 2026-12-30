@@ -115,7 +115,7 @@ export function readItem(item, now = Date.now()) {
   const eventStatus = ["scheduled", "postponed", "cancelled"].includes(item.eventStatus) ? item.eventStatus : "scheduled";
   if (kind === "club_run") {
     // Same rules as the paste import that passed Codex QA (judge), on the same staging fields.
-    const cand = { id, title: item.title, type: item.type, date: item.date, status: base.evidenceStatus, group: item.group, venue: item.venue,
+    const cand = { id, title: item.title, type: item.type, date: item.date, status: base.evidenceStatus, group: item.group, groupUrl: item.groupUrl, venue: item.venue,
       district: item.district, meetTime: item.meetTime, startTime: item.startTime, distances: item.distances, price: item.price,
       eventStatus: "scheduled", endDate: null, evidence: base.evidence.map((x) => ({ ...x, sourceType: x.sourceType === "secondary" ? "secondary" : "primary" })) };
     const j = judge(cand, now);

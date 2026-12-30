@@ -69,3 +69,33 @@ test("clubs: without table 0013 the owner gets a clear message, not a crash", as
   const r = await call(worker, { ...E, INTAKE_ENABLED: undefined }, ctx, "/api/admin/event-manager/clubs");
   assert.equal(r.status, 400); assert.match((await r.json()).message, /0013/);
 });
+
+// Codex r3 (30 Dec): club page links must be the page itself; a bad checked-on date is a 400, not a 500.
+test("clubs r3: page links accept pages, groups and profiles, refuse redirects, sign-in pages and posts", () => {
+  const fb = (u) => cleanClub(club({ facebook: u })).facebook, ig = (u) => cleanClub(club({ instagram: u })).instagram;
+  assert.equal(fb("https://m.facebook.com/Test.Club/"), "https://www.facebook.com/Test.Club");
+  assert.equal(fb("https://www.facebook.com/profile.php?id=100012345678"), "https://www.facebook.com/profile.php?id=100012345678");
+  assert.equal(fb("https://www.facebook.com/groups/testclubgroup/"), "https://www.facebook.com/groups/testclubgroup");
+  assert.equal(ig("https://instagram.com/test.club"), "https://www.instagram.com/test.club/");
+  for (const u of ["https://www.facebook.com/l.php?u=https%3A%2F%2Fevil.example", "https://www.facebook.com/login/", "https://www.facebook.com/sharer/sharer.php?u=x",
+    "https://www.facebook.com/test.club/posts/123", "https://www.facebook.com/test.club?ref=x", "https://www.facebook.com/profile.php?id=abc", "https://facebook.com.evil.example/x",
+    "https://l.facebook.com/l.php?u=x", "https://www.facebook.com/"])
+    assert.throws(() => fb(u), /Facebook/, u);
+  for (const u of ["https://www.instagram.com/accounts/login/", "https://www.instagram.com/accounts/login/?next=/x", "https://www.instagram.com/p/ABC123/",
+    "https://www.instagram.com/test.club/?igsh=abc", "https://www.instagram.com/", "https://l.instagram.com/?u=x"])
+    assert.throws(() => ig(u), /Instagram/, u);
+});
+test("clubs r3: checked-on 2026-13-01 is refused with 400 and a Thai message", async () => {
+  assert.throws(() => cleanClub(club({ checkedOn: "2026-13-01" })), /วันที่เช็ก/);
+  const { env: E, ctx } = await world();
+  const r = await call(worker, E, ctx, "/api/admin/event-manager/clubs", { method: "POST", body: club({ checkedOn: "2026-13-01" }) });
+  assert.equal(r.status, 400);
+});
+test("clubs r3: a club run sent through the intake keeps the club page link (groupUrl), and a bad link is dropped", async () => {
+  const { judge } = await import("../src/event-scout-intake.mjs");
+  const now = Date.parse("2027-01-05T10:00:00+07:00");
+  const item = (o) => ({ id: "c1", title: "นัดสมมติ", type: "social_run", date: "2027-01-09", status: "SUPPORTED", group: "คลับสมมติ",
+    evidence: [{ url: "https://www.facebook.com/club.a/posts/1", sourceType: "primary" }], ...o });
+  assert.equal(judge(item({ groupUrl: "https://www.facebook.com/club.a" }), now).content.organizerUrl, "https://www.facebook.com/club.a");
+  assert.equal(judge(item({ groupUrl: "javascript:alert(1)" }), now).content.organizerUrl ?? "", "");
+});
