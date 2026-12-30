@@ -25,6 +25,7 @@ const PLACES_API = /^\/api\/events\/places$/;
 const PHOTO = /^\/media\/events\/e\/([a-z0-9-]{3,60})\/p\/([a-f0-9]{32})$/;
 const POSTER = /^\/media\/events\/e\/([a-z0-9-]{3,60})\/(poster|cover)$/, PAGE = /^\/events\/([a-z0-9-]{3,60})\/?$/;
 const CLUB = /^\/events\/c\/([a-z0-9-]{3,60})\/?$/;
+const RACES = /^\/api\/events\/races$/; // Race Calendar list (30 Dec 2026)
 
 /** Who may write sign-ups: the real site (with rate limiter), or localhost in explicit test mode. */
 export function writeMode(url, env) {
@@ -65,6 +66,13 @@ export async function eventPublicFetch(request, env, now = Date.now()) {
     }
     catch { return unavailable(); }
   }
+  if (RACES.test(p)) {
+    if (request.method !== "GET" && request.method !== "HEAD") return json({ error: "METHOD" }, 405);
+    // Same contract as the run list: only a database that answered may say "no races" (200, empty list).
+    if (!env.EVENTS_DB) return unavailable();
+    try { return json({ races: await cat.publicRaces(env.EVENTS_DB, now) }, 200, { "Cache-Control": "public, max-age=60" }); }
+    catch { return unavailable(); }
+  }
   if ((m = ONE.exec(p))) {
     if (request.method !== "GET" && request.method !== "HEAD") return json({ error: "METHOD" }, 405);
     // Same contract for one event: 404 only when the database answered that it has no such published event.
@@ -92,7 +100,8 @@ export async function eventPublicFetch(request, env, now = Date.now()) {
     if (request.method !== "GET" && request.method !== "HEAD") return json({ error: "METHOD" }, 405);
     try {
       const ev = env.EVENTS_DB && (await cat.publicGet(env.EVENTS_DB, m[1], now));
-      const key = m[2] === "cover" ? ev?.coverKey : ev?.posterKey;
+      // A race's poster belongs to its organiser: served only while the owner's tick says they allowed it (30 Dec 2026).
+      const key = cat.isRace(ev?.content) ? (m[2] === "poster" && ev.content.posterOk === true ? ev.posterKey : null) : m[2] === "cover" ? ev?.coverKey : ev?.posterKey;
       const obj = key && env.MEDIA_BUCKET && (await env.MEDIA_BUCKET.get(key));
       if (!obj) return new Response(null, { status: 404, headers: { "Cache-Control": "no-store" } });
       return new Response(obj.body, { headers: { "Content-Type": obj.httpMetadata?.contentType || "image/jpeg", "Cache-Control": "public, max-age=300", "X-Content-Type-Options": "nosniff" } });
@@ -124,7 +133,7 @@ export async function eventPublicFetch(request, env, now = Date.now()) {
     // Only a database that answers and has no such run gives the 404 page.
     if (!env.EVENTS_DB) return pageUnavailable(request);
     try { ev = await cat.publicGet(env.EVENTS_DB, m[1], now); } catch { return pageUnavailable(request); }
-    if (!ev || cat.isOther(ev.content)) return asset; // another group's run has no NORX page: its card links to the organiser's post
+    if (!ev || cat.isOther(ev.content) || cat.isRace(ev.content)) return asset; // another group's run or a race has no NORX page: its card links to the organiser's post
     if (!p.endsWith("/")) return Response.redirect(url.origin + p + "/" + url.search, 301);
     let hidden = new Set(), added = [];
     try { hidden = await hiddenPlaces(env.EVENTS_DB); } catch { /* the page still shows; a hidden place may show until the database answers */ }

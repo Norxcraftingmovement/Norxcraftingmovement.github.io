@@ -1,0 +1,74 @@
+// [Claude] 30 Dec 2026: Race Calendar (แมน approved the mockup). A race is shown only on /events/races/: never in the run
+// lists, past runs, sitemap or as its own NORX page; its poster only with the owner's tick. Everything here is made up.
+import test from "node:test";
+import assert from "node:assert/strict";
+import { DatabaseSync } from "node:sqlite";
+import { readFileSync, readdirSync } from "node:fs";
+import * as cat from "../src/event-catalog.mjs";
+import { eventPublicFetch } from "../src/event-public.mjs";
+
+function d1(s) {
+  const stmt = (sql, a = []) => ({ bind: (...b) => stmt(sql, b), first: async () => s.prepare(sql).get(...a) ?? null,
+    all: async () => ({ results: s.prepare(sql).all(...a) }), run: async () => ({ success: true, meta: { changes: s.prepare(sql).run(...a).changes } }) });
+  return { prepare: (sql) => stmt(sql) };
+}
+const NOW = Date.parse("2027-01-05T10:00:00+07:00");
+function setup() {
+  const s = new DatabaseSync(":memory:"); s.exec("PRAGMA foreign_keys=ON");
+  for (const f of readdirSync(new URL("../migrations/events/", import.meta.url)).filter((f) => f.endsWith(".sql")).sort()) {
+    if (f.startsWith("0007")) continue;
+    s.exec(readFileSync(new URL("../migrations/events/" + f, import.meta.url), "utf8"));
+  }
+  const add = (slug, status, content, poster = null) => s.prepare("INSERT INTO events(slug,status,registration_open,starts_at,content,poster_key,created_at,updated_at) VALUES (?,?,0,?,?,?,'t','t')")
+    .run(slug, status, content.date + "T06:00:00+07:00", JSON.stringify(content), poster);
+  const race = (o) => ({ type: "race", title: "x", raceType: "road", date: "2027-02-07", distances: [21.1, 10.5], registrationUrl: "https://example.com/r", ...o });
+  add("race-a", "published", race({ title: "ฮาล์ฟสมมติ", date: "2027-02-07", posterOk: true, posterCredit: "ทีมสมมติ", scout: { candidateId: "secret-id", checkedAt: "2027-01-01T00:00:00Z", evidence: [{ url: "https://example.com/r", sourceType: "official-registration" }] } }), "event-system/race-a/poster-1.jpg");
+  add("race-b", "published", race({ title: "เทรลไม่มีอนุญาต", date: "2027-01-20", raceType: "trail", posterOk: false }), "event-system/race-b/poster-1.jpg");
+  add("race-two-day", "published", race({ title: "งานสองวัน", date: "2027-01-04", endDate: "2027-01-05" }));
+  add("race-over", "published", race({ title: "งานจบแล้ว", date: "2027-01-03" }));
+  add("race-draft", "draft", race({ title: "ร่าง" }));
+  add("club-run", "published", { type: "other", source: "post", title: "นัดคลับ", organizer: "คลับ", sourceUrl: "https://example.com/p", date: "2027-01-10" });
+  add("norx-run", "published", { title: "นัด NORX", kind: "road", date: "2027-01-12", place: "จุดนัด", startTime: "06:00" });
+  add("race-past-x", "published", race({ title: "งานผ่านไปนาน", date: "2026-12-01" }));
+  const files = new Map([["event-system/race-a/poster-1.jpg", "A"], ["event-system/race-b/poster-1.jpg", "B"]]);
+  const env = { EVENTS_DB: d1(s), MEDIA_BUCKET: { get: async (k) => files.has(k) ? { body: files.get(k), httpMetadata: { contentType: "image/jpeg" } } : null },
+    ASSETS: { fetch: async (r) => new URL(r.url).pathname === "/events/races/" ? new Response("races page") : new Response("not found", { status: 404 }) } };
+  return { env };
+}
+// null = not an event route: the worker then serves the static file, as here.
+const get = async (env, path) => { const q = new Request("https://norxcraftingmovement.com" + path); return (await eventPublicFetch(q, env, NOW)) || env.ASSETS.fetch(q); };
+
+test("race list: published, not over, soonest first; two-day race stays until its last day; poster only with the OK", async () => {
+  const { env } = setup();
+  const r = await get(env, "/api/events/races"); assert.equal(r.status, 200);
+  const { races } = await r.json();
+  assert.deepEqual(races.map((x) => x.slug), ["race-two-day", "race-b", "race-a"]);
+  const a = races.find((x) => x.slug === "race-a"), b = races.find((x) => x.slug === "race-b");
+  assert.equal(a.poster, "/media/events/e/race-a/poster"); assert.equal(a.posterCredit, "ทีมสมมติ");
+  assert.equal(b.poster, null, "no poster without the owner's tick"); assert.equal(b.posterCredit, "");
+  assert.equal(a.checkedAt, "2027-01-01T00:00:00Z");
+  assert.doesNotMatch(JSON.stringify(races), /secret-id|candidateId|scout/, "Scout notes stay private");
+});
+test("races stay out of the run lists, past runs and sitemap, and have no NORX page", async () => {
+  const { env } = setup();
+  const list = await cat.publicList(env.EVENTS_DB, NOW);
+  assert.deepEqual(list.map((x) => x.slug).sort(), ["club-run", "norx-run"]);
+  assert.ok(!(await cat.publicPast(env.EVENTS_DB, NOW)).some((x) => x.slug.startsWith("race")));
+  assert.ok(!(await cat.publicSitemap(env.EVENTS_DB)).some((x) => x.slug.startsWith("race")));
+  const page = await get(env, "/events/race-a/");
+  assert.equal(page.status, 404, "a race has no NORX page");
+  assert.equal(await (await get(env, "/events/races/")).text(), "races page");
+});
+test("poster file: served for a race with the OK, refused without it, cover never", async () => {
+  const { env } = setup();
+  let r = await get(env, "/media/events/e/race-a/poster"); assert.equal(r.status, 200); assert.equal(await r.text(), "A");
+  r = await get(env, "/media/events/e/race-b/poster"); assert.equal(r.status, 404);
+  r = await get(env, "/media/events/e/race-a/cover"); assert.equal(r.status, 404);
+});
+test("no database answers 503, not an empty calendar", async () => {
+  const r = await eventPublicFetch(new Request("https://norxcraftingmovement.com/api/events/races"), {}, NOW);
+  assert.equal(r.status, 503);
+  const bad = { EVENTS_DB: { prepare: () => { throw new Error("no table"); } } };
+  assert.equal((await eventPublicFetch(new Request("https://norxcraftingmovement.com/api/events/races"), bad, NOW)).status, 503);
+});
+test("races is a reserved page name", () => { assert.ok(cat.RESERVED_SLUGS.has("races")); });
