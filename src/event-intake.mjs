@@ -13,6 +13,11 @@ const ID = /^[a-z0-9][a-z0-9_-]{2,99}$/;
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 const ISO = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d{1,3})?)?(Z|[+-]\d{2}:\d{2})$/;
 const SOURCE_TYPES = new Set(["official-registration", "organizer-page", "primary", "owner", "secondary"]);
+// Data Steward rule kept from GPT's race-sync (curated mode): a race calendar or listing site is never first-hand
+// evidence, whatever sourceType the sender gives it. Such links stay as secondary notes only.
+export const AGGREGATOR_HOSTS = ["runlah.com", "taodoi.com", "patrunning.com", "ahotu.com", "asiaruncalendar.com", "runsea.run",
+  "worldsmarathons.com", "letsdothis.com", "allevents.in", "tagthai.com"];
+export const isAggregator = (url) => { try { const h = new URL(url).hostname.toLowerCase(); return AGGREGATOR_HOSTS.some((x) => h === x || h.endsWith("." + x)); } catch { return true; } };
 const RACE_KINDS = { road: "road", trail: "trail" };
 
 export const REASONS = {
@@ -77,7 +82,7 @@ export function parseEnvelope(body) {
 
 function evidenceOf(item) {
   const list = Array.isArray(item.evidence) ? item.evidence.slice(0, 6) : [];
-  return list.map((x) => ({ url: httpsUrl(x?.url), sourceType: SOURCE_TYPES.has(x?.sourceType) ? x.sourceType : "secondary",
+  return list.map((x) => ({ url: httpsUrl(x?.url), sourceType: SOURCE_TYPES.has(x?.sourceType) && !isAggregator(x?.url) ? x.sourceType : "secondary",
     checkedAt: typeof x?.checkedAt === "string" && ISO.test(x.checkedAt) ? x.checkedAt : null, note: str(x?.note, 300) || "" })).filter((x) => x.url);
 }
 
@@ -115,6 +120,7 @@ export function readItem(item, now = Date.now()) {
       priceNote: item.priceNote, eventStatus, previousDate: item.previousDate, note: "" });
   } catch (e) { if (e instanceof cat.EventInputError) return { ...base, decision: "INVALID", detail: e.message }; throw e; }
   delete facts.checked;
+  if (isAggregator(facts.registrationUrl)) return { ...base, decision: "NO_PRIMARY" };
   return { ...base, date: facts.date, eventStatus, facts, primaryUrl: facts.registrationUrl };
 }
 

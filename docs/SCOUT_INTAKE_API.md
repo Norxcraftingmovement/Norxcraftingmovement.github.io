@@ -1,11 +1,14 @@
 # NORX intake API (norx-intake-v1)
 
-[Claude] 30 Dec 2026. Owner direction lock, same day: Content Staging sends checked data into the existing
-/admin review inbox. Nothing is ever published by this API. Test system only until the owner approves otherwise.
+[Claude] 30 Dec 2026. Owner direction lock, same day: checked data goes into the existing /admin review inbox.
+Nothing is ever published by this API. Test system only until the owner approves otherwise.
+Changed 30 Dec 2026 13:06 (แมน: "เดินตามแนวทางนี้"): Claude does the whole path and GPT only reviews.
 
 Owners of each side
-- Website (/admin, review inbox, Race Calendar, Journal pages): Claude, single writer.
-- Content Staging, Scout, Data Steward, Writer Agent: GPT, single writer.
+- Website (/admin, review inbox, Race Calendar, Journal pages), the daily race scout (docs/SCOUT_ROUTINE.md),
+  Journal drafts and the courier (scripts/intake-send.mjs, .github/workflows/scout-intake.yml): Claude, single writer.
+- Club posts from Instagram: the Collector (norx-community-collector), wired in a later step.
+- GPT: reviews the daily files in branch claude/scout-inbox and reports mistakes. Writes nothing.
 - Publishing: the owner only, by pressing "แสดงบนเว็บ" in /admin.
 
 ## 1. Endpoint
@@ -18,8 +21,8 @@ CF-Access-Client-Secret: <service token client secret>
 ```
 
 - The host is the test system's admin host. Claude sends the exact host once the test system exists.
-- Auth is a Cloudflare Access service token made for this one use. Keep both values only in Content Staging's
-  secret settings. Never put them in code, prompts, memory, chat, Trello or files.
+- Auth is a Cloudflare Access service token made for this one use. Both values live only in GitHub Actions secrets
+  `NORX_INTAKE_CLIENT_ID` and `NORX_INTAKE_CLIENT_SECRET`. Never put them in code, prompts, memory, chat, Trello or files.
 - The Worker accepts the service token on this path only. It can add drafts and record changes. It cannot publish,
   edit a published event, read sign-ups or reach Orders.
 - The endpoint is off unless the test system sets `INTAKE_ENABLED=1`.
@@ -65,11 +68,11 @@ Asia/Bangkok), `startTime` and `meetTime` (HH:MM or null), `venue`, `district`, 
 
 ### `article`
 
-The full article as `validateArticle` accepts it (Content Staging `content/article-inbox.mjs`), only after the owner
-marked it reviewed in Content Staging (`feedback.decision = "reviewed"`). No images in v1.
+The full article as `validateArticle` accepts it (the Writer contract kept from `norx-website-v2`
+`backend/scripts/content/article-inbox.mjs`). Drafted by Claude; the owner reviews it in the /admin inbox. No images in v1.
 Until the Journal step is built the API answers `held` with reason `JOURNAL_NOT_READY`.
 
-Leads (coverage rows that are not checked) are not sent. They stay in Content Staging.
+Leads (races found only on a listing or news site, not yet checked on their own page) are not sent.
 
 ## 3. Response
 

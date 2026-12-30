@@ -258,3 +258,18 @@ test("owner routes: inbox, file import, apply and skip are owner-only and same-o
   r = await call(worker, E.env, E.ctx, "/api/admin/event-manager/import", { method: "POST", body: { schema: "x" } });
   assert.equal(r.status, 400); assert.match((await r.json()).message, /norx-intake-v1/);
 });
+
+test("Steward rule: a race listing site is never first-hand evidence or a registration page", async () => {
+  const { s, db } = fresh();
+  const out = await intake.runIntake(db, batch([
+    race({ id: "race-agg-evidence", title: "a", registrationUrl: "https://race.example/a", evidence: ev("https://www.runlah.com/events/a", undefined, "official-registration") }),
+    race({ id: "race-agg-reg", title: "b", registrationUrl: "https://ahotu.com/event/b", evidence: ev("https://ahotu.com/event/b") }),
+    race({ id: "race-mixed", title: "c", registrationUrl: "https://race.example/c", evidence: [...ev("https://www.runlah.com/c"), ...ev("https://race.example/c")] }),
+  ]), { now: NOW });
+  assert.equal(res(out, "race-agg-evidence").reason, "NO_PRIMARY");
+  assert.equal(res(out, "race-agg-reg").reason, "NO_PRIMARY");
+  assert.equal(res(out, "race-mixed").status, "created");
+  const r = row(s, res(out, "race-mixed").eventId);
+  assert.equal(r.c.scout.evidence.find((x) => x.url.includes("runlah")).sourceType, "secondary", "kept as a note, marked secondary");
+  assert.ok(intake.isAggregator("https://sub.runlah.com/x") && !intake.isAggregator("https://www.regis.run/race/x/"));
+});
