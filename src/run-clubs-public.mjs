@@ -27,10 +27,13 @@ export async function publicClubs(db, now = Date.now()) {
   const { results } = await db.prepare("SELECT slug,name,data,logo_key FROM run_clubs WHERE visible=1 ORDER BY sort_name LIMIT ?1").bind(CLUBS_MAX).all();
   let runs = [];
   try { runs = (await cat.publicList(db, now)).filter((e) => e.content?.type === "other"); } catch { runs = []; }
-  return results.map((r) => {
-    let d = {}; try { d = JSON.parse(r.data); } catch { d = {}; }
-    const keys = new Set([pageKey(d.facebook), pageKey(d.instagram)].filter(Boolean));
-    const mine = keys.size ? runs.filter((e) => keys.has(pageKey(e.content?.organizerUrl))) : [];
+  const parsed = results.map((r) => { let d = {}; try { d = JSON.parse(r.data); } catch { d = {}; } return { r, d, keys: new Set([pageKey(d.facebook), pageKey(d.instagram)].filter(Boolean)) }; });
+  // Codex r4: a page link that two shown clubs share settles nothing, so neither club gets that link's runs.
+  const owners = new Map();
+  for (const { r, keys } of parsed) for (const k of keys) owners.set(k, (owners.get(k) || 0) + 1);
+  return parsed.map(({ r, d, keys }) => {
+    const own = new Set([...keys].filter((k) => owners.get(k) === 1));
+    const mine = own.size ? runs.filter((e) => own.has(pageKey(e.content?.organizerUrl))) : [];
     const next = mine[0];
     return {
       slug: r.slug, name: r.name, district: d.district || "", kinds: Array.isArray(d.kinds) ? d.kinds : [], beginners: d.beginners === true,

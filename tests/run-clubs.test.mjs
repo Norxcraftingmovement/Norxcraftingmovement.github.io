@@ -114,3 +114,16 @@ test("clubs r3: samples only on *.workers.dev previews and this computer, never 
     assert.equal((await get({}, "/api/events/races?demo=races", o)).status, 200, o);
   }
 });
+test("clubs r4: a page link shared by two shown clubs gives neither club that run", async () => {
+  const { s, env } = setup();
+  const club = (slug, name, fb) => s.prepare("INSERT INTO run_clubs (slug,name,data,visible,logo_key,sort_name,created_at,updated_at) VALUES (?,?,?,1,NULL,?,'t','t')")
+    .run(slug, name, JSON.stringify({ facebook: fb, instagram: "" }), name);
+  club("twin-one", "Twin One", "https://www.facebook.com/shared.page");
+  club("twin-two", "Twin Two", "https://m.facebook.com/Shared.Page/");
+  s.prepare("INSERT INTO events(slug,status,registration_open,starts_at,content,created_at,updated_at) VALUES (?,'published',0,?,?,'t','t')")
+    .run("twin-run", "2027-01-10T06:00:00+07:00", JSON.stringify({ type: "other", source: "post", title: "นัดสมมติ", organizer: "Twin One", organizerUrl: "https://www.facebook.com/shared.page", sourceUrl: "https://example.com/t", date: "2027-01-10" }));
+  const { clubs } = await (await get(env, "/api/events/clubs")).json();
+  const by = Object.fromEntries(clubs.map((c) => [c.slug, c]));
+  assert.equal(by["twin-one"].next, null); assert.equal(by["twin-two"].next, null);
+  assert.equal(by["club-a"].next?.url, "/events/c/club-run-1/", "other clubs unaffected");
+});
