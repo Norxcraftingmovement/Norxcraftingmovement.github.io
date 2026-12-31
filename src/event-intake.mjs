@@ -75,7 +75,8 @@ export function fromCommunityV1(body, now = Date.now()) {
     if (RACE_FROM_COMMUNITY[e?.type]) return { ...common, kind: "race", organizer: e.group ?? null, raceType: RACE_FROM_COMMUNITY[e.type], endDate: e.endDate ?? null,
       startTime: e.startTime ?? null, distances: e.distances ?? [], venue: e.venue ?? null, district: e.district ?? null, province: e.province ?? null,
       registrationUrl: e.registrationUrl ?? null, registrationStatus: e.registrationStatus ?? null, registrationDeadline: e.registrationDeadline ?? null, priceNote: typeof e.price === "string" ? e.price : null, previousDate: e.previousDate ?? null };
-    if (CLUB_FROM_COMMUNITY.has(e?.type)) return { ...common, kind: "club_run", type: e.type, group: e.group, venue: e.venue, district: e.district,
+    // Codex r4: the club page link (groupUrl) travels with a club run from the Community packet too.
+    if (CLUB_FROM_COMMUNITY.has(e?.type)) return { ...common, kind: "club_run", type: e.type, group: e.group, groupUrl: e.groupUrl ?? null, venue: e.venue, district: e.district,
       meetTime: e.meetTime, startTime: e.startTime, distances: e.distances, price: e.price };
     return { ...common, kind: "other_" + String(e?.type || "") };
   });

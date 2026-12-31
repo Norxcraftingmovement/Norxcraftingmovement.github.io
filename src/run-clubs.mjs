@@ -105,6 +105,16 @@ export async function adminSave(db, actor, raw, previous, now = new Date().toISO
   const { slug, name, visible, ...data } = c;
   const sort = name.toLocaleLowerCase("th");
   if (previous && previous !== slug) bad("เปลี่ยนชื่อในลิงก์ของคลับที่มีอยู่ไม่ได้");
+  // Codex r4: one Facebook or Instagram page belongs to one club, so a run's page link can never point at two clubs.
+  const mine = [data.facebook, data.instagram].filter(Boolean).map((u) => u.toLowerCase());
+  if (mine.length) {
+    const { results } = await db.prepare("SELECT slug, name, data FROM run_clubs WHERE slug <> ?").bind(slug).all();
+    for (const r of results) {
+      let d = {}; try { d = JSON.parse(r.data); } catch { d = {}; }
+      const theirs = [d.facebook, d.instagram].filter(Boolean).map((u) => String(u).toLowerCase());
+      if (mine.some((u) => theirs.includes(u))) bad("ลิงก์เพจนี้เป็นของคลับ " + r.name + " แล้ว");
+    }
+  }
   if (!previous) {
     const taken = await db.prepare("SELECT 1 FROM run_clubs WHERE slug = ?").bind(slug).first();
     if (taken) bad("มีคลับที่ใช้ชื่อในลิงก์นี้แล้ว");

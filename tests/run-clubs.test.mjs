@@ -99,3 +99,25 @@ test("clubs r3: a club run sent through the intake keeps the club page link (gro
   assert.equal(judge(item({ groupUrl: "https://www.facebook.com/club.a" }), now).content.organizerUrl, "https://www.facebook.com/club.a");
   assert.equal(judge(item({ groupUrl: "javascript:alert(1)" }), now).content.organizerUrl ?? "", "");
 });
+
+// Codex r4 (31 Dec): groupUrl from the Community packet; one page link belongs to one club.
+test("clubs r4: a Community packet club run keeps groupUrl through the JSON import", async () => {
+  const { fromCommunityV1 } = await import("../src/event-intake.mjs");
+  const now = Date.parse("2027-01-05T10:00:00+07:00");
+  const p = fromCommunityV1({ schema: "norx-community-v1", generatedAt: "2027-01-05T02:00:00Z", events: [
+    { id: "c-1", title: "นัดสมมติ", type: "social_run", date: "2027-01-09", status: "SUPPORTED", group: "คลับสมมติ", groupUrl: "https://www.facebook.com/club.a",
+      evidence: [{ url: "https://www.facebook.com/club.a/posts/1", sourceType: "organizer-page", checkedAt: "2027-01-05T01:00:00Z" }] }] }, now);
+  assert.equal(p.items[0].kind, "club_run");
+  assert.equal(p.items[0].groupUrl, "https://www.facebook.com/club.a");
+});
+test("clubs r4: two clubs cannot save the same Facebook or Instagram page", async () => {
+  const { env: E, ctx } = await world();
+  let r = await call(worker, E, ctx, "/api/admin/event-manager/clubs", { method: "POST", body: club({ slug: "club-one", facebook: "https://www.facebook.com/Shared.Page" }) });
+  assert.equal(r.status, 200);
+  r = await call(worker, E, ctx, "/api/admin/event-manager/clubs", { method: "POST", body: club({ slug: "club-two", name: "คลับสอง", facebook: "https://m.facebook.com/shared.page/" }) });
+  assert.equal(r.status, 400); const j = await r.json(); assert.match(JSON.stringify(j), /คลับทดสอบ/);
+  r = await call(worker, E, ctx, "/api/admin/event-manager/clubs", { method: "POST", body: club({ slug: "club-three", name: "คลับสาม", facebook: "", instagram: "https://www.instagram.com/ok.club/" }) });
+  assert.equal(r.status, 200);
+  r = await call(worker, E, ctx, "/api/admin/event-manager/clubs/club-one", { method: "PUT", body: club({ slug: "club-one", facebook: "https://www.facebook.com/Shared.Page" }) });
+  assert.equal(r.status, 200, "a club can save its own page again");
+});
