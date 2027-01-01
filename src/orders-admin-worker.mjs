@@ -91,6 +91,7 @@ const routes = [
   ["GET", /^\/api\/admin\/journal\/([a-zA-Z0-9_-]{1,100})\/cover$/, "api", eventManager.articleCover],
   ["POST", /^\/api\/admin\/journal\/([a-zA-Z0-9_-]{1,100})\/cover\/check$/, "write", eventManager.coverCheck],
   ["POST", /^\/api\/admin\/journal\/([a-zA-Z0-9_-]{1,100})\/cover$/, "write", eventManager.coverSet],
+  ["POST", /^\/api\/admin\/journal\/([a-zA-Z0-9_-]{1,100})\/edit$/, "write", eventManager.articleEdit],
   ["POST", /^\/api\/admin\/journal\/([a-zA-Z0-9_-]{1,100})\/cover\/photo$/, "write", eventManager.coverUpload],
   ["GET", /^\/api\/admin\/event-manager\/clubs$/, "api", eventManager.clubList],
   ["POST", /^\/api\/admin\/event-manager\/clubs$/, "write", eventManager.clubCreate],

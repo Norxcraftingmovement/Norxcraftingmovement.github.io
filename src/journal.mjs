@@ -195,7 +195,8 @@ export async function intakeArticle(db, item, { batchId, now = Date.now(), dryRu
   const a = r.article, old = await row(db, a.id);
   if (old) {
     if (old.status === "rejected") return out("unchanged", "REJECTED");
-    const same = canon(parse(old.article)) === canon(a);
+    // The owner's own edits are not the writer's text: compare what the writer sent last time (1 Jan 2027, owner edits).
+    const same = canon(writerView(parse(old.article))) === canon(a);
     if (["published", "hidden"].includes(old.status)) return same ? out("unchanged") : out("held", "LIVE");
     if (same) {
       // Same draft sent again: try the cover once more if it waited on a passing fault. The text and status stay as they are.
@@ -213,8 +214,10 @@ export async function intakeArticle(db, item, { batchId, now = Date.now(), dryRu
     // A cover the owner set or took off himself stays; otherwise a new photo brief is checked again.
     const oldCover = parse(old.cover);
     const cover = oldCover?.by === "owner" || (canon(parse(old.article)?.coverBrief) === canon(a.coverBrief) && oldCover) ? oldCover : await coverFor(a, { media, fetchImpl });
+    // A field the owner changed keeps his words; the writer's new text waits beside it (writerVersion).
+    const merged = keepOwner(parse(old.article), a);
     const res = await db.prepare("UPDATE journal_articles SET status='draft', article=?2, cover=?3, receipt=?4, received_at=?5, updated_at=?5, updated_by=?6 WHERE id=?1 AND updated_at=?7")
-      .bind(a.id, JSON.stringify(a), JSON.stringify(cover), batchId, t, actor, old.updated_at).run();
+      .bind(a.id, JSON.stringify(merged), JSON.stringify(cover), batchId, t, actor, old.updated_at).run();
     if (!res.meta?.changes) return out("unchanged");
     return out("changed", null, { revision: old.status === "returned" });
   }
@@ -369,6 +372,78 @@ export async function setCover(db, id, input, { media, fetchImpl = (...a) => glo
   // The old file goes once nothing points at it (each save has its own key).
   if (old?.key && old.key !== cover.key && media && old.key.startsWith("journal/")) { try { await media.delete(old.key); } catch { /* an orphan file is harmless */ } }
   return { id, revision: t, cover: card({ ...x, cover: JSON.stringify(cover), updated_at: t }).cover };
+}
+
+// ---- the owner edits the article text himself (1 Jan 2027, mockup "เริ่มทำ" 16:58) ----
+// The article column always holds what the website shows. A field the owner changed keeps the writer's own text beside it in
+// writerVersion, so "คืนเป็นของนักเขียน" works and a newer draft from the writer never overwrites the owner's words.
+export const EDITABLE = ["title", "teaser", "summary", "sections", "takeaways", "norxNote", "sources"];
+const META = ["writerVersion", "ownerEditedAt", "writerChangedOwned"];
+/** The article as the writer last sent it (the owner's words swapped back for the writer's), without the owner's bookkeeping. */
+export function writerView(a) {
+  if (!a || typeof a !== "object") return a;
+  const out = { ...a, ...(a.writerVersion && typeof a.writerVersion === "object" ? a.writerVersion : {}) };
+  for (const k of META) delete out[k];
+  return out;
+}
+/** A newer draft from the writer, with the owner's edited fields kept. changed = owner fields the writer changed this time. */
+export function keepOwner(old, fresh) {
+  const wv = old?.writerVersion && typeof old.writerVersion === "object" ? old.writerVersion : null;
+  if (!wv || !Object.keys(wv).length) return fresh;
+  const next = { ...fresh }, keep = {}, changed = [];
+  for (const k of EDITABLE) {
+    if (!Object.hasOwn(wv, k)) continue;
+    if (canon(fresh[k]) === canon(old[k])) continue; // the writer now says what the owner wrote: nothing to keep apart
+    next[k] = old[k]; keep[k] = fresh[k];
+    if (canon(fresh[k]) !== canon(wv[k])) changed.push(k);
+  }
+  if (Object.keys(keep).length) { next.writerVersion = keep; if (old.ownerEditedAt) next.ownerEditedAt = old.ownerEditedAt; }
+  if (changed.length) next.writerChangedOwned = changed;
+  return next;
+}
+const EDIT_NAME = { title: "หัวเรื่อง", teaser: "ข้อความโปรย", summary: "ย่อหน้าเปิด", sections: "หัวข้อในบทความ", takeaways: "สรุปสั้น 3 ถึง 5 ข้อ", norxNote: "NORX Notes", sources: "แหล่งที่มา (ลิงก์ https)" };
+/** The owner's fields checked with the writer's rules; { fields } or { problems } in Thai. */
+export function readEdit(input) {
+  const bad = [], f = {};
+  f.title = text(input?.title, 240); if (!f.title) bad.push("title");
+  f.teaser = text(input?.teaser, 500); if (!f.teaser) bad.push("teaser");
+  const sum = typeof input?.summary === "string" ? cleanText(input.summary) : ""; // the opening paragraph may be left empty
+  if (sum.length > 1200) bad.push("summary");
+  f.summary = sum && sum !== f.teaser ? sum : null;
+  const secs = Array.isArray(input?.sections) && input.sections.length >= 1 && input.sections.length <= 8
+    ? input.sections.map((x) => ({ heading: text(x?.heading, 240), body: text(x?.body) })) : null;
+  if (!secs || secs.some((x) => !x.heading || !x.body)) bad.push("sections"); else f.sections = secs;
+  const tk = Array.isArray(input?.takeaways) ? input.takeaways.map((x) => text(x, 500)) : [];
+  if (tk.length < 3 || tk.length > 5 || tk.some((x) => !x)) bad.push("takeaways"); else f.takeaways = tk;
+  f.norxNote = text(input?.norxNote, 2000); if (!f.norxNote) bad.push("norxNote");
+  const src = Array.isArray(input?.sources) && input.sources.length >= 1 && input.sources.length <= 12
+    ? input.sources.map((x) => ({ name: text(x?.name, 300), url: cleanUrl(x?.url), note: text(x?.note, 300) })) : null;
+  if (!src || src.some((x) => !x.name || !x.url)) bad.push("sources"); else f.sources = src;
+  if (bad.length) return { problems: bad.map((k) => EDIT_NAME[k]) };
+  return { fields: f };
+}
+/**
+ * Saves the owner's text. Works on drafts and on articles on the website (a published one changes at once, as with covers).
+ * input.revision = the card's updated_at; input.fields = the seven editable fields. Returns the new card.
+ */
+export async function editArticle(db, id, input, { now = Date.now(), actor = null } = {}) {
+  const x = await ownedRow(db, id, input?.revision), old = parse(x.article);
+  if (!old) throw new JournalError("เปิดบทความนี้ไม่ได้");
+  const r = readEdit(input?.fields);
+  if (r.problems) throw new JournalError("ยังบันทึกไม่ได้ ดูช่องนี้อีกครั้ง: " + r.problems.join(", "));
+  const writer = writerView(old), next = { ...old }, wv = {};
+  for (const k of META) delete next[k];
+  for (const k of EDITABLE) {
+    next[k] = r.fields[k];
+    if (canon(r.fields[k]) !== canon(writer[k])) wv[k] = writer[k] ?? null;
+  }
+  if (EDITABLE.every((k) => canon(r.fields[k]) === canon(old[k]))) return { id, revision: x.updated_at, unchanged: true, card: card(x) };
+  const t = new Date(now).toISOString();
+  if (Object.keys(wv).length) { next.writerVersion = wv; next.ownerEditedAt = t; }
+  const res = await db.prepare("UPDATE journal_articles SET article=?2, updated_at=?3, updated_by=?4 WHERE id=?1 AND updated_at=?5")
+    .bind(id, JSON.stringify(next), t, actor, x.updated_at).run();
+  if (!res.meta?.changes) throw new JournalError("บทความนี้เพิ่งถูกแก้ เปิดหน้าใหม่แล้วลองอีกครั้ง");
+  return { id, revision: t, live: x.status === "published", card: card({ ...x, article: JSON.stringify(next), updated_at: t }) };
 }
 
 // ---- ideas the owner types in /admin (1 Jan 2027, mockup "ผ่าน" 09:53) ----

@@ -184,6 +184,11 @@ export const articleMove = art(async (r, env, a, m) => {
   const b = await body(r);
   return json({ ok: true, ...(await journal.decide(db(env), a, m[1], m[2], b?.note, Date.now(), b?.revision)) });
 });
+// The owner edits the article text himself (1 Jan 2027, "เริ่มทำ" 16:58). A published article changes on the website at once.
+export const articleEdit = art(async (r, env, a, m) => {
+  const b = (await body(r)) || {};
+  return json({ ok: true, ...(await journal.editArticle(db(env), m[1], { fields: b.fields, revision: b.revision }, { actor: a })) });
+});
 // Ideas the owner types for the writer (1 Jan 2027, mockup "ผ่าน" 09:53). They never reach the website by themselves.
 export const ideaList = art(async (r, env) => json({ ok: true, ideas: await journal.listIdeas(db(env)) }));
 export const ideaAdd = art(async (r, env, a) => json({ ok: true, ...(await journal.addIdea(db(env), a, await body(r))) }));
