@@ -198,15 +198,22 @@ export const ideaRemove = art(async (r, env, a, m) => { const b = await body(r);
 export const coverCheck = art(async (r, env, a, m) => json({ ...(await journal.checkCover(db(env), m[1], (await body(r))?.link)) }));
 export const coverSet = art(async (r, env, a, m) => {
   const b = (await body(r)) || {};
-  return json({ ok: true, ...(await journal.setCover(db(env), m[1], { source: b.source, link: b.link, alt: b.alt, focus: b.focus, credit: b.credit, revision: b.revision },
+  return json({ ok: true, ...(await journal.setCover(db(env), m[1], { source: b.source, link: b.link, alt: b.alt, focus: b.focus, crop: b.crop, credit: b.credit, revision: b.revision },
     { media: env.EVENT_MEDIA, actor: a })) });
 });
 export const coverUpload = art(async (r, env, a, m) => {
   const u = new URL(r.url), q = (k) => u.searchParams.get(k) || "";
   const type = (r.headers.get("content-type") || "").split(";")[0].trim();
   const bytes = await boundedBody(r); imageType(bytes, type);
-  return json({ ok: true, ...(await journal.setCover(db(env), m[1], { source: "norx", bytes, mime: type, ok: q("ok") === "1", credit: q("credit"), alt: q("alt"), focus: q("focus"), revision: q("revision") },
-    { media: env.EVENT_MEDIA, actor: a })) });
+  return json({ ok: true, ...(await journal.setCover(db(env), m[1], { source: "norx", bytes, mime: type, ok: q("ok") === "1", credit: q("credit"), alt: q("alt"), focus: q("focus"),
+    crop: journal.cropFromText(q("crop")), revision: q("revision") }, { media: env.EVENT_MEDIA, actor: a })) });
+});
+// The 1200x630 share picture the admin draws from the owner's crop (1 Jan 2027). JPEG only; the size is checked from its header.
+export const coverShare = art(async (r, env, a, m) => {
+  const type = (r.headers.get("content-type") || "").split(";")[0].trim();
+  if (type !== "image/jpeg") return json({ ok: false, error: "BAD_IMAGE", message: "ภาพสำหรับแชร์ต้องเป็น JPG" }, 400);
+  const bytes = await boundedBody(r); imageType(bytes, type);
+  return json({ ok: true, ...(await journal.setCoverShare(db(env), m[1], { bytes, revision: new URL(r.url).searchParams.get("revision") || "" }, { media: env.EVENT_MEDIA, actor: a })) });
 });
 export const articleCover = art(async (r, env, a, m) => {
   const key = env.EVENT_MEDIA && (await journal.coverKey(db(env), m[1]));

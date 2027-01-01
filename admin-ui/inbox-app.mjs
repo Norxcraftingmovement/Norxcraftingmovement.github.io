@@ -3,6 +3,7 @@
 // form, and news about items already on the website. Nothing goes on the website until the owner presses a button.
 import { $, api, notice, el, errText } from "./common.mjs";
 import { articleEditor } from "./journal-edit.mjs";
+import { cropper, applyCrop, cropFromCover, shareJpeg } from "./cover-crop.mjs";
 const BASE = "/api/admin/event-manager";
 const MONTHS = ["ม.ค.", "ก.พ.", "มี.ค.", "เม.ย.", "พ.ค.", "มิ.ย.", "ก.ค.", "ส.ค.", "ก.ย.", "ต.ค.", "พ.ย.", "ธ.ค."];
 const DAYS = ["อา.", "จ.", "อ.", "พ.", "พฤ.", "ศ.", "ส."];
@@ -208,19 +209,18 @@ function articleCard(it) {
 }
 // ---- the owner's cover editor (1 Jan 2027, mockup "ผ่าน" 11:09) ----
 // Two ways: a Commons page link (the system checks its rights; credit comes from Commons) or NORX's own photo (ticked as allowed).
-// The website shows covers at 16:9, so the owner picks which part of the photo stays in the frame.
-const FOCUS_NAME = { top: "บน", center: "กลาง", bottom: "ล่าง" };
+// The website shows covers at 16:9. 1 Jan 2027 17:43 (แมน "ทำมาเลย"): the owner drags and zooms the photo in that frame
+// (cover-crop.mjs) instead of picking top, middle or bottom, and sees the Journal card and the share picture at once.
 const coverSrc = (it) => JBASE + "/" + encodeURIComponent(it.articleId) + "/cover?v=" + encodeURIComponent(it.revision || "");
 export const coverCaption = (c) => (c.source === "norx" ? "ภาพ: " + (c.credit || "NORX : Crafting Movement") : "ภาพ: " + c.author + " · " + c.license + " (Wikimedia Commons)");
-const okFocus = (f) => typeof f === "string" && Object.hasOwn(FOCUS_NAME, f);
-const focusClass = (f) => "ib-f-" + (okFocus(f) ? f : "center");
 function coverBlock(it, reload, live = false) {
   const box = el("div", "ib-coverbox"), c = it.cover || {};
   const show = () => {
     box.replaceChildren();
     if (c.ok) {
-      const fig = el("figure", "ib-cover"), img = el("img", focusClass(c.focus)); img.src = coverSrc(it); img.alt = c.alt || ""; img.loading = "lazy";
-      fig.append(img, el("figcaption", "muted small-note", coverCaption(c))); box.append(fig);
+      const fig = el("figure", "ib-cover"), frame = el("div", "ib-cover-frame"), img = el("img"); img.src = coverSrc(it); img.alt = c.alt || ""; img.loading = "lazy";
+      applyCrop(img, cropFromCover(c)); frame.append(img);
+      fig.append(frame, el("figcaption", "muted small-note", coverCaption(c))); box.append(fig);
     } else box.append(el("p", "ib-warn", "ยังไม่มีภาพปก บทความจะขึ้นเป็นกล่องดำชื่อหมวด" + (c.why ? " (" + c.why + ")" : "")));
     const row = el("div", "ib-acts");
     row.append(btn(c.ok ? "เปลี่ยนภาพปก" : "ใส่ภาพปก", "secondary", () => { box.replaceChildren(coverEditor(it, reload, show)); box.querySelector("button[aria-pressed=true]")?.focus(); }));
@@ -234,17 +234,33 @@ function coverBlock(it, reload, live = false) {
   show();
   return box;
 }
-async function saveCover(box, it, body, reload, done, file) {
+const postImage = async (url, blob) => {
+  const r = await fetch(url, { method: "POST", headers: { "Content-Type": blob.type }, body: blob, credentials: "same-origin" });
+  const d = await r.json().catch(() => null);
+  if (!r.ok || !d?.ok) { const err = new Error(d?.error || "HTTP_" + r.status); err.userMessage = d?.message; throw err; }
+  return d;
+};
+// share = { src, crop }: after the cover is saved, the 1200x630 picture for Facebook and LINE is drawn here from the same photo and
+// sent with the new revision. If that step fails the cover is still saved; the website then shares the whole photo as before.
+async function saveCover(box, it, body, reload, done, file, share) {
   for (const b of box.querySelectorAll("button,input")) b.disabled = true;
+  box.setAttribute("aria-busy", "true");
+  const base = JBASE + "/" + encodeURIComponent(it.articleId);
+  let d;
   try {
     if (file) {
-      const q = new URLSearchParams({ ok: "1", credit: body.credit || "", alt: body.alt || "", focus: body.focus || "center", revision: it.revision });
-      const r = await fetch(JBASE + "/" + encodeURIComponent(it.articleId) + "/cover/photo?" + q, { method: "POST", headers: { "Content-Type": file.type }, body: file, credentials: "same-origin" });
-      const d = await r.json().catch(() => null);
-      if (!r.ok || !d?.ok) { const err = new Error(d?.error || "HTTP_" + r.status); err.userMessage = d?.message; throw err; }
-    } else await api(JBASE + "/" + encodeURIComponent(it.articleId) + "/cover", { method: "POST", body: { ...body, revision: it.revision } });
-    notice(msg, done + ": " + (it.article?.title || it.title)); reload();
-  } catch (e) { for (const b of box.querySelectorAll("button,input")) b.disabled = false; notice(msg, e.userMessage || errText(e), true); }
+      const cr = body.crop || {};
+      const q = new URLSearchParams({ ok: "1", credit: body.credit || "", alt: body.alt || "", crop: [cr.x ?? 0.5, cr.y ?? 0.5, cr.z ?? 1].join(","), revision: it.revision });
+      d = await postImage(base + "/cover/photo?" + q, file);
+    } else d = await api(base + "/cover", { method: "POST", body: { ...body, revision: it.revision } });
+  } catch (e) { box.removeAttribute("aria-busy"); for (const b of box.querySelectorAll("button,input")) b.disabled = false; notice(msg, e.userMessage || errText(e), true); return; }
+  let extra = "";
+  if (share?.src && d?.cover?.ok) {
+    try { await postImage(base + "/cover/share?" + new URLSearchParams({ revision: d.revision }), await shareJpeg(share.src, share.crop)); }
+    catch { extra = " แต่ภาพตอนแชร์ยังเป็นภาพเต็ม กดเปลี่ยนภาพปกแล้วบันทึกอีกครั้งได้"; }
+  }
+  box.removeAttribute("aria-busy");
+  notice(msg, done + ": " + (it.article?.title || it.title) + extra, !!extra); reload();
 }
 // Phones take 5–12 MB photos: shrink on the device to 1600px JPEG (also drops the location the camera wrote into the file).
 async function shrinkPhoto(file) {
@@ -262,7 +278,7 @@ async function shrinkPhoto(file) {
 let editorSeq = 0;
 function coverEditor(it, reload, cancel) {
   const c = it.cover || {}, n = ++editorSeq, wrap = el("div", "ib-cv");
-  const st = { tab: c.ok && c.source === "norx" ? "norx" : "commons", focus: okFocus(c.focus) ? c.focus : "center", checked: null, checkedLink: "", photo: null, photoUrl: "", shape: "", pick: 0, preparing: false };
+  const st = { tab: c.ok && c.source === "norx" ? "norx" : "commons", crop: cropFromCover(c), src: "", checked: null, checkedLink: "", photo: null, photoUrl: "", shape: "", pick: 0, preparing: false };
   const keepCommons = c.ok && c.source !== "norx", keepNorx = c.ok && c.source === "norx";
   wrap.append(el("h3", "ib-cv-h", c.ok ? "เปลี่ยนภาพปก" : "ใส่ภาพปก"));
   const seg = el("div", "ib-seg"); seg.setAttribute("role", "group"); seg.setAttribute("aria-label", "ที่มาของรูป");
@@ -298,7 +314,7 @@ function coverEditor(it, reload, cancel) {
     let r = null; try { r = await shrinkPhoto(f); } catch { r = null; }
     if (mine !== st.pick) return;
     st.preparing = false;
-    if (r) { if (st.photoUrl) URL.revokeObjectURL(st.photoUrl); st.photo = r.blob; st.photoUrl = URL.createObjectURL(r.blob); st.shape = r.w >= r.h * 1.6 ? "" : r.w > r.h ? "wide" : "tall"; chosen.textContent = "เลือกรูปแล้ว: " + f.name; }
+    if (r) { if (st.photoUrl) URL.revokeObjectURL(st.photoUrl); st.photo = r.blob; st.photoUrl = URL.createObjectURL(r.blob); st.shape = r.w >= r.h * 1.6 ? "" : r.w >= r.h ? "wide" : "tall"; chosen.textContent = "เลือกรูปแล้ว: " + f.name; }
     else { st.photo = null; chosen.textContent = "เปิดรูปนี้ไม่ได้ ลองรูป JPG หรือ PNG"; }
     update();
   });
@@ -308,45 +324,47 @@ function coverEditor(it, reload, cancel) {
   const tickHint = el("p", "ib-hint", "ต้องติ๊กก่อนถึงจะบันทึกรูปได้");
   tick.addEventListener("change", update); cr.addEventListener("input", update);
   pn.append(choose, file, chosen, el("p", "ib-hint", "JPG PNG หรือ WebP รูปจากมือถือใช้ได้เลย ระบบย่อรูปให้เอง รูปแนวนอนดูดีที่สุด"), cl, cr, el("p", "ib-hint", "ขึ้นใต้ภาพว่า \"ภาพ: ...\" ถ้าเพื่อนถ่ายให้ ใส่ชื่อเพื่อนได้"), tl, tickHint);
-  // position + what the website shows
-  const fl = el("p", "f", "ตำแหน่งภาพในกรอบ"), chips = el("div", "ib-chips"); chips.setAttribute("role", "group"); chips.setAttribute("aria-label", "ตำแหน่งภาพในกรอบ");
-  const chipBtns = Object.entries(FOCUS_NAME).map(([k, name]) => { const b = btn(name, "ib-chip", () => { st.focus = k; update(); }); b.dataset.f = k; return b; });
-  chips.append(...chipBtns);
-  const focusHint = el("p", "ib-hint");
-  const pv = el("div", "ib-pv"), pvA = el("figure", "ib-pv-f"), pvB = el("figure", "ib-pv-f big");
-  const imA = el("img"), imB = el("img"); imA.alt = ""; imB.alt = "";
-  pvA.append(el("div", "ib-pv-frame"), el("figcaption", "ib-hint", "การ์ดในหน้า Journal")); pvB.append(el("div", "ib-pv-frame"), el("figcaption", "ib-hint", "หัวบทความ"));
-  pvA.firstChild.append(imA); pvB.firstChild.append(imB);
-  const pvEmpty = el("p", "ib-hint", "ตรวจรูปหรือเลือกรูปก่อน แล้วจะเห็นตัวอย่างตรงนี้");
-  pv.append(el("p", "f", "บนเว็บจะเห็นแบบนี้"), pvEmpty, pvA, pvB);
+  // crop: drag and zoom in the 16:9 frame; the Journal card and the share picture follow at once
+  const fl = el("p", "f", "ภาพในกรอบ"), focusHint = el("p", "ib-hint");
+  const cropBox = el("div", "ib-crop"), pvEmpty = el("p", "ib-hint", "ตรวจรูปหรือเลือกรูปก่อน แล้วจะเลื่อนและซูมภาพได้ตรงนี้");
+  const pvs = [["ib-pv-f pv-card", "การ์ดในหน้า Journal"], ["ib-pv-f pv-share", "ภาพตอนแชร์ลง Facebook และ LINE"]].map(([cls, cap]) => {
+    const f = el("figure", cls), frame = el("div", "ib-pv-frame"), im = el("img"); im.alt = ""; frame.append(im);
+    f.append(frame, el("figcaption", "ib-hint", cap)); return { f, im };
+  });
+  const crop = cropper({ onChange: (v) => { st.crop = v; for (const p of pvs) applyCrop(p.im, v); } });
+  const frameCap = el("p", "ib-hint ib-crop-cap", "หัวบทความบนเว็บ ใช้กรอบนี้ทั้งมือถือและคอม");
+  const pv = el("div", "ib-pv"); pv.append(...pvs.map((p) => p.f));
+  cropBox.append(crop.el, frameCap, pv);
   const al = el("label", "f", "คำอธิบายภาพ (สำหรับคนที่มองไม่เห็นภาพ)"), alt = el("input"); alt.id = "cv-alt-" + n; alt.maxLength = 200; alt.value = c.alt || ""; al.htmlFor = alt.id;
   const err = el("p", "ib-warn"); err.hidden = true; err.setAttribute("role", "alert");
   const save = btn("บันทึกภาพปก", "", () => {
     if (st.preparing) return;
-    const common = { alt: alt.value.trim(), focus: st.focus };
+    const common = { alt: alt.value.trim(), crop: crop.get() }, share = st.src ? { src: st.src, crop: common.crop } : null;
     if (st.tab === "commons") {
-      if (st.checked) return saveCover(wrap, it, { source: "commons", link: st.checkedLink, ...common }, reload, "บันทึกภาพปกแล้ว");
-      if (keepCommons && !li.value.trim()) return saveCover(wrap, it, { source: "keep", ...common }, reload, "บันทึกภาพปกแล้ว");
+      if (st.checked) return saveCover(wrap, it, { source: "commons", link: st.checkedLink, ...common }, reload, "บันทึกภาพปกแล้ว", null, share);
+      if (keepCommons && !li.value.trim()) return saveCover(wrap, it, { source: "keep", ...common }, reload, "บันทึกภาพปกแล้ว", null, share);
       err.hidden = false; err.textContent = !li.value.trim() ? "วางลิงก์หน้ารูปก่อน" : st.badLink === li.value.trim() ? "รูปนี้ใช้ไม่ได้ ลองรูปอื่น" : "กดตรวจรูปนี้ก่อน"; return;
     }
     if (st.photo) { if (!tick.checked) { err.hidden = false; err.textContent = "ติ๊กก่อนว่า NORX ถ่ายเอง หรือเจ้าของรูปอนุญาตให้ใช้แล้ว"; tick.focus(); return; }
-      return saveCover(wrap, it, { credit: cr.value.trim(), ...common }, reload, "บันทึกภาพปกแล้ว", st.photo); }
-    if (keepNorx) return saveCover(wrap, it, { source: "keep", credit: cr.value.trim(), ...common }, reload, "บันทึกภาพปกแล้ว");
+      return saveCover(wrap, it, { credit: cr.value.trim(), ...common }, reload, "บันทึกภาพปกแล้ว", st.photo, share); }
+    if (keepNorx) return saveCover(wrap, it, { source: "keep", credit: cr.value.trim(), ...common }, reload, "บันทึกภาพปกแล้ว", null, share);
     err.hidden = false; err.textContent = "เลือกรูปก่อน";
   });
   const acts = el("div", "ib-acts"); acts.append(save, btn("ยกเลิก", "secondary", () => { if (st.photoUrl) URL.revokeObjectURL(st.photoUrl); cancel(); }));
-  wrap.append(seg, pc, pn, fl, chips, focusHint, pv, al, alt, err, acts);
+  wrap.append(seg, pc, pn, fl, focusHint, pvEmpty, cropBox, al, alt, err, acts);
   function pick(t) { st.tab = t; err.hidden = true; update(); (t === "commons" ? li : choose).focus(); }
   function update() {
     tabN.setAttribute("aria-pressed", String(st.tab === "norx")); tabC.setAttribute("aria-pressed", String(st.tab === "commons"));
     pc.hidden = st.tab !== "commons"; pn.hidden = st.tab !== "norx";
-    for (const b of chipBtns) b.setAttribute("aria-pressed", String(b.dataset.f === st.focus));
-    const src = st.tab === "commons" ? (st.checked ? st.checked.preview : keepCommons && !li.value.trim() ? coverSrc(it) : "")
-      : st.photo ? st.photoUrl : keepNorx ? coverSrc(it) : "";
-    pvEmpty.hidden = !!src; pvA.hidden = pvB.hidden = !src;
-    for (const im of [imA, imB]) { if (src && im.getAttribute("src") !== src) im.src = src; im.className = focusClass(st.focus); }
-    focusHint.textContent = st.shape === "tall" ? "รูปนี้เป็นแนวตั้ง บนเว็บจะตัดเป็นแนวนอน 16:9 เลือกว่าจะเก็บส่วนบน กลาง หรือล่างของภาพ"
-      : "ถ้ารูปไม่ใช่แนวนอน 16:9 บนเว็บจะตัดขอบออก เลือกว่าจะเก็บส่วนบน กลาง หรือล่างของภาพ";
+    const saved = coverSrc(it);
+    const src = st.tab === "commons" ? (st.checked ? st.checked.preview : keepCommons && !li.value.trim() ? saved : "")
+      : st.photo ? st.photoUrl : keepNorx ? saved : "";
+    // The saved photo starts from its saved crop; a new photo starts centred.
+    if (src !== st.src) { crop.set(src, src === saved ? cropFromCover(c) : null); st.crop = crop.get(); st.src = src; }
+    for (const p of pvs) { if (src && p.im.getAttribute("src") !== src) p.im.src = src; if (!src) p.im.removeAttribute("src"); applyCrop(p.im, st.crop); }
+    pvEmpty.hidden = !!src; cropBox.hidden = !src;
+    focusHint.textContent = st.shape === "tall" ? "รูปนี้เป็นแนวตั้ง บนเว็บจะตัดเป็นแนวนอน 16:9 ลากภาพให้ส่วนที่อยากให้เห็นอยู่ในกรอบ" : "";
+    focusHint.hidden = !focusHint.textContent || !src;
     tickHint.hidden = !st.photo || tick.checked;
     save.disabled = st.preparing; choose.disabled = false;
     err.hidden = true;

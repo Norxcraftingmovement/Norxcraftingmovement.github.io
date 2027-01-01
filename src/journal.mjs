@@ -240,7 +240,7 @@ const card = (x) => {
   return { id: "article:" + x.id, articleId: x.id, slug: x.slug, type: "article", status: x.status, title: a.title, date: String(x.received_at || "").slice(0, 10),
     receivedAt: x.received_at, publishedAt: x.published_at, revision: x.updated_at, feedback: x.feedback || null, article: a, readMinutes: a.sections ? readMinutes(a) : 1,
     cover: c.state === "ok" ? { ok: true, source: c.source === "norx" ? "norx" : "commons", alt: c.alt, author: c.author, license: c.license, pageUrl: c.pageUrl,
-      credit: c.credit, focus: FOCUS.includes(c.focus) ? c.focus : "center" } : { ok: false, why: c.why || COVER_WHY.none } };
+      credit: c.credit, focus: FOCUS.includes(c.focus) ? c.focus : "center", crop: cropOf(c.crop, c.focus), share: !!c.shareKey } : { ok: false, why: c.why || COVER_WHY.none } };
 };
 /** Drafts waiting for the owner (the inbox). */
 export async function inboxArticles(db) {
@@ -291,6 +291,24 @@ export { STATUSES };
 // Two ways: a Commons photo (checked like the writer's, credit from Commons) or NORX's own photo (the owner ticks that NORX took it
 // or may use it). Works on drafts and on articles already on the website; a published one changes at once.
 export const FOCUS = ["top", "center", "bottom"];
+// [Claude] 1 Jan 2027 (แมน "ทำมาเลยไม่ต้องทำภาพจำลอง" 17:43): the owner drags and zooms the photo in a 16:9 frame instead of
+// picking top, middle or bottom. crop = { x, y, z }: x and y (0 to 1) work like CSS object-position, z (1 to 3) zooms in around
+// that same point, so one crop fits every frame shape (16:9 on the website, 1.91:1 when shared). Old covers keep their look:
+// focus top/center/bottom reads as y 0, 0.5 or 1. focus is still written (nearest of the three) for pages that only know focus.
+const FOCUS_Y = { top: 0, center: 0.5, bottom: 1 };
+const unit = (v, lo, hi, fallback) => (typeof v === "number" && Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : fallback);
+export function cropOf(v, focus) {
+  const y0 = Object.hasOwn(FOCUS_Y, focus) ? FOCUS_Y[focus] : 0.5;
+  const c = v && typeof v === "object" ? v : {};
+  const r = (n, d) => Math.round(n * d) / d;
+  return { x: r(unit(c.x, 0, 1, 0.5), 1000), y: r(unit(c.y, 0, 1, y0), 1000), z: r(unit(c.z, 1, 3, 1), 100) };
+}
+export const focusFromCrop = (c) => (c.y < 1 / 3 ? "top" : c.y > 2 / 3 ? "bottom" : "center");
+/** "x,y,z" from a query string (the NORX photo upload), or null. */
+export function cropFromText(t) {
+  const m = /^(\d*\.?\d+),(\d*\.?\d+),(\d*\.?\d+)$/.exec(String(t || "").trim());
+  return m ? { x: Number(m[1]), y: Number(m[2]), z: Number(m[3]) } : null;
+}
 const OWNED = ["draft", "returned", "published", "hidden"];
 const NORX_CREDIT = "NORX : Crafting Movement";
 /** The File: name from a Commons page link (or a pasted File: name), or null. */
@@ -309,6 +327,8 @@ export function commonsFromLink(v) {
 }
 const altOf = (v, title) => cleanText(typeof v === "string" ? v : "").slice(0, 200) || title;
 const focusOf = (v) => (FOCUS.includes(v) ? v : "center");
+// crop wins when sent; otherwise the old focus word; otherwise the centre.
+const cropIn = (input) => cropOf(input.crop && typeof input.crop === "object" ? input.crop : null, input.crop ? "center" : focusOf(input.focus));
 async function ownedRow(db, id, revision) {
   if (typeof id !== "string" || !ARTICLE_ID.test(id)) throw new JournalError("ไม่พบบทความนี้");
   const x = await row(db, id);
@@ -340,12 +360,13 @@ export async function checkCover(db, id, link, { fetchImpl = (...a) => globalThi
  */
 export async function setCover(db, id, input, { media, fetchImpl = (...a) => globalThis.fetch(...a), now = Date.now(), actor = null } = {}) {
   const x = await ownedRow(db, id, input?.revision), a = parse(x.article) || {}, old = parse(x.cover), title = a.title || id;
-  const alt = altOf(input.alt, title), focus = focusOf(input.focus);
+  const alt = altOf(input.alt, title), crop = cropIn(input), focus = focusFromCrop(crop);
   let cover;
   if (input.source === "remove") cover = { state: "pending", by: "owner", why: "แมนเอาภาพปกออก", alt: old?.alt || title };
   else if (input.source === "keep") {
     if (old?.state !== "ok") throw new JournalError("บทความนี้ยังไม่มีภาพปก เลือกรูปก่อน");
-    cover = { ...old, by: "owner", alt, focus, ...(old.source === "norx" ? { credit: cleanText(String(input.credit || "")).slice(0, 80) || old.credit || NORX_CREDIT } : {}) };
+    const { shareKey: _s, ...rest } = old; // a new crop makes the old share picture wrong; the admin sends a new one right after
+    cover = { ...rest, by: "owner", alt, focus, crop, ...(old.source === "norx" ? { credit: cleanText(String(input.credit || "")).slice(0, 80) || old.credit || NORX_CREDIT } : {}) };
   } else if (input.source === "commons" || input.source === "norx") {
     if (!media) throw new JournalError("ยังไม่ได้เชื่อมที่เก็บรูป");
     let bytes, mime, extra;
@@ -360,7 +381,7 @@ export async function setCover(db, id, input, { media, fetchImpl = (...a) => glo
     const rnd = [...crypto.getRandomValues(new Uint8Array(4))].map((n) => n.toString(16).padStart(2, "0")).join("");
     const key = "journal/" + x.slug + "/cover-" + (await hex(bytes)).slice(0, 16) + "-" + rnd + ({ "image/png": ".png", "image/webp": ".webp" }[mime] || ".jpg");
     await media.put(key, bytes, { httpMetadata: { contentType: mime }, customMetadata: { purpose: "journal-cover", source: extra.pageUrl || "norx" } });
-    cover = { state: "ok", by: "owner", key, mime, alt, focus, ...extra };
+    cover = { state: "ok", by: "owner", key, mime, alt, focus, crop, ...extra };
   } else throw new JournalError("ไม่รู้ว่าจะเปลี่ยนภาพแบบไหน");
   const t = new Date(now).toISOString();
   const res = await db.prepare("UPDATE journal_articles SET cover=?2, updated_at=?3, updated_by=?4 WHERE id=?1 AND updated_at=?5")
@@ -371,6 +392,41 @@ export async function setCover(db, id, input, { media, fetchImpl = (...a) => glo
   }
   // The old file goes once nothing points at it (each save has its own key).
   if (old?.key && old.key !== cover.key && media && old.key.startsWith("journal/")) { try { await media.delete(old.key); } catch { /* an orphan file is harmless */ } }
+  if (old?.shareKey && media && String(old.shareKey).startsWith("journal/")) { try { await media.delete(old.shareKey); } catch { /* an orphan file is harmless */ } }
+  return { id, revision: t, cover: card({ ...x, cover: JSON.stringify(cover), updated_at: t }).cover };
+}
+
+// The picture Facebook and LINE show when someone shares an article: 1200x630, cut from the cover by the owner's crop. The admin
+// draws it in the owner's browser right after a cover save (Workers has no image tools, and the rule is 0 baht) and sends it here.
+export const SHARE_W = 1200, SHARE_H = 630;
+const SHARE_MAX = 900 * 1024;
+/** Width and height from a JPEG's frame header, or null. */
+export function jpegSize(b) {
+  if (!(b instanceof Uint8Array) || b.length < 4 || b[0] !== 0xff || b[1] !== 0xd8) return null;
+  let i = 2;
+  while (i + 9 < b.length) {
+    if (b[i] !== 0xff) return null;
+    const mk = b[i + 1], len = (b[i + 2] << 8) | b[i + 3];
+    if (mk >= 0xc0 && mk <= 0xcf && ![0xc4, 0xc8, 0xcc].includes(mk)) return { h: (b[i + 5] << 8) | b[i + 6], w: (b[i + 7] << 8) | b[i + 8] };
+    if (len < 2) return null;
+    i += 2 + len;
+  }
+  return null;
+}
+export async function setCoverShare(db, id, input, { media, now = Date.now(), actor = null } = {}) {
+  const x = await ownedRow(db, id, input?.revision), c = parse(x.cover);
+  if (c?.state !== "ok") throw new JournalError("บทความนี้ยังไม่มีภาพปก");
+  if (!media) throw new JournalError("ยังไม่ได้เชื่อมที่เก็บรูป");
+  const bytes = input.bytes, size = jpegSize(bytes);
+  if (!size || bytes.length > SHARE_MAX || size.w !== SHARE_W || size.h !== SHARE_H) throw new JournalError("ภาพสำหรับแชร์ไม่ถูกต้อง");
+  const rnd = [...crypto.getRandomValues(new Uint8Array(4))].map((n) => n.toString(16).padStart(2, "0")).join("");
+  const key = "journal/" + x.slug + "/share-" + (await hex(bytes)).slice(0, 16) + "-" + rnd + ".jpg";
+  await media.put(key, bytes, { httpMetadata: { contentType: "image/jpeg" }, customMetadata: { purpose: "journal-share", cover: c.key || "" } });
+  const cover = { ...c, shareKey: key }, t = new Date(now).toISOString();
+  const res = await db.prepare("UPDATE journal_articles SET cover=?2, updated_at=?3, updated_by=?4 WHERE id=?1 AND updated_at=?5")
+    .bind(id, JSON.stringify(cover), t, actor, x.updated_at).run();
+  if (!res.meta?.changes) { try { await media.delete(key); } catch { /* harmless */ } throw new JournalError("บทความนี้เพิ่งถูกแก้ เปิดหน้าใหม่แล้วลองอีกครั้ง"); }
+  if (c.shareKey && c.shareKey !== key && String(c.shareKey).startsWith("journal/")) { try { await media.delete(c.shareKey); } catch { /* harmless */ } }
   return { id, revision: t, cover: card({ ...x, cover: JSON.stringify(cover), updated_at: t }).cover };
 }
 
