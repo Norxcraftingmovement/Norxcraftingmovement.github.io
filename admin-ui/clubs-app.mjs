@@ -27,7 +27,11 @@ function dayRow(d = { day: "sun", time: "", place: "" }) {
   sel.value = d.day;
   const time = el("input"); time.type = "time"; time.value = d.time || ""; time.setAttribute("aria-label", "เวลา");
   const place = el("input"); place.maxLength = 120; place.value = d.place || ""; place.placeholder = "จุดเจอ"; place.setAttribute("aria-label", "จุดเจอ");
-  const del = el("button", "secondary", "ลบวันนี้"); del.type = "button"; del.onclick = () => { li.remove(); $("add-day").focus(); };
+  // Codex audit #20: the button takes this weekday row out of the form (after บันทึก), not "today's" run.
+  const del = el("button", "secondary", "ลบวันวิ่งนี้"); del.type = "button";
+  const label = () => del.setAttribute("aria-label", "ลบ" + DAY_NAMES[sel.value].replace(/^ทุก/, "") + "ออกจากตาราง มีผลเมื่อกดบันทึก");
+  label(); sel.addEventListener("change", label);
+  del.onclick = () => { li.remove(); $("add-day").focus(); };
   row.append(sel, time); li.append(row, place, del); return li;
 }
 function showLogo(c) {
@@ -70,13 +74,22 @@ form.onsubmit = async (e) => {
   try {
     let r = editing ? await api(BASE + "/" + editing, { method: "PUT", body: b }) : await api(BASE, { method: "POST", body: b });
     let c = r.club;
-    if (logoFile) {
-      const up = await fetch(BASE + "/" + c.slug + "/logo", { method: "POST", headers: { "Content-Type": logoFile.type }, body: logoFile, credentials: "same-origin" });
-      const d = await up.json().catch(() => null);
-      if (!up.ok || !d?.ok) { const x = new Error(d?.error || "HTTP_" + up.status); x.code = d?.error; x.userMessage = d?.message; throw x; }
-      c = d.club;
-    } else if (removeLogo) c = (await api(BASE + "/" + c.slug + "/logo", { method: "DELETE" })).club;
-    clubs = clubs.filter((x) => x.slug !== c.slug).concat(c).sort((x, y) => x.name.localeCompare(y.name, "th"));
+    // Codex audit #04: the club is saved from here on. Keep it in the list and edit it from now, so a failed logo upload
+    // followed by another บันทึก updates this club instead of trying to add it a second time.
+    const keep = (x) => { clubs = clubs.filter((y) => y.slug !== x.slug).concat(x).sort((p, q) => p.name.localeCompare(q.name, "th")); };
+    keep(c); editing = c.slug; $("slug").readOnly = true; $("form-h").textContent = "แก้ข้อมูลคลับ"; $("slug-note").textContent = "ชื่อในลิงก์เปลี่ยนไม่ได้";
+    try {
+      if (logoFile) {
+        const up = await fetch(BASE + "/" + c.slug + "/logo", { method: "POST", headers: { "Content-Type": logoFile.type }, body: logoFile, credentials: "same-origin" });
+        const d = await up.json().catch(() => null);
+        if (!up.ok || !d?.ok) { const x = new Error(d?.error || "HTTP_" + up.status); x.code = d?.error; x.userMessage = d?.message; throw x; }
+        c = d.club; logoFile = null; $("logo-file").value = "";
+      } else if (removeLogo) { c = (await api(BASE + "/" + c.slug + "/logo", { method: "DELETE" })).club; removeLogo = false; }
+    } catch (x) {
+      render(); showLogo(c);
+      return fail("บันทึกข้อมูลคลับแล้ว แต่ยังเปลี่ยนโลโก้ไม่ได้ (" + (x.userMessage || errText(x)) + ") กดบันทึกอีกครั้งเพื่อลองเฉพาะโลโก้", $("save"));
+    }
+    keep(c);
     notice(msg, "บันทึกแล้ว: " + c.name + (c.visible ? " แสดงบนเว็บ" : " ยังไม่แสดงบนเว็บ"));
     editing = null; editor.hidden = true; render(); msg.scrollIntoView({ block: "nearest" });
   } catch (x) { fail(x.userMessage || errText(x)); }

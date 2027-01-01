@@ -174,18 +174,43 @@ const PAYMENT_OUTSTANDING = "o.payment_status IN ('pending','slip_received') AND
 export const READY_TO_SHIP = "o.delivery='ship' AND o.payment_status='confirmed' AND o.fulfillment_status='ready_ship' AND s.shipped_at IS NULL";
 const READY_TO_PICK_UP = "o.delivery IN ('city','event') AND o.fulfillment_status='ready_pickup' AND o.payment_status IN ('confirmed','deferred_on_site')";
 
-export async function listOrders(env, { round, status, q, queue, includeTest = true, limit = 200 } = {}) {
+// Codex web audit 1 Jan 2027 (#03, #10, #11): the legacy status, the search and the step are filters of the WHOLE list, worked out
+// before the page limit, so the 201st or 501st order can still be found, counted and exported. Same rules as core.toLegacy.
+const LEGACY_SQL = `CASE WHEN o.fulfillment_status='cancelled' THEN '${core.STATUS.CANCEL}' WHEN o.fulfillment_status='completed' THEN '${core.STATUS.DONE}'
+  WHEN o.fulfillment_status='ready_pickup' AND o.payment_status='deferred_on_site' THEN '${core.STATUS.LATER}'
+  WHEN o.fulfillment_status IN ('in_production','qc','ready_pickup','ready_ship','shipped') THEN '${core.STATUS.SENT}'
+  WHEN o.payment_status IN ('pending','slip_received') THEN '${core.STATUS.PENDING}' WHEN o.payment_status='confirmed' THEN '${core.STATUS.PAID}'
+  WHEN o.payment_status='deferred_on_site' THEN '${core.STATUS.LATER}' WHEN o.payment_status IN ('cancelled','refunded') THEN '${core.STATUS.CANCEL}' END`;
+// The step tabs of /admin/orders/ (admin-ui/orders-app.mjs stepOf), as SQL. "open" = every step but done.
+const STEP_SQL = `CASE WHEN o.fulfillment_status IN ('shipped','completed','cancelled') OR (${LEGACY_SQL}) IN ('${core.STATUS.CANCEL}','${core.STATUS.DONE}') THEN 'done'
+  WHEN o.payment_status IN ('pending','slip_received') THEN 'pay' WHEN o.fulfillment_status IN ('ready_ship','ready_pickup') THEN 'ready'
+  WHEN o.fulfillment_status IN ('in_production','qc') THEN 'making' ELSE 'toshop' END`;
+export const ORDER_STEPS = ["open", "pay", "toshop", "making", "ready", "done"];
+function orderWhere({ round, status, q, queue, includeTest = true, step } = {}) {
   const where = [], args = [];
   if (queue === "review") where.push(PAYMENT_REVIEW);
   if (queue === "unpaid") where.push(PAYMENT_OUTSTANDING);
   if (queue === "pickup") where.push(READY_TO_PICK_UP);
   if (!includeTest) where.push("o.is_test=0");
   if (round) { where.push("r.code=?"); args.push(round); }
+  if (status) { where.push(`(${LEGACY_SQL})=?`); args.push(status); }
+  if (step === "open") where.push(`(${STEP_SQL})!='done'`);
+  else if (step && ORDER_STEPS.includes(step)) { where.push(`(${STEP_SQL})=?`); args.push(step); }
   if (q) { where.push("(o.order_no LIKE ? ESCAPE '\\' OR o.customer_name LIKE ? ESCAPE '\\' OR o.customer_phone LIKE ? ESCAPE '\\')"); const l = "%" + q.replace(/[\\%_]/g, (c) => "\\" + c) + "%"; args.push(l, l, l); }
+  return { sql: where.length ? "WHERE " + where.join(" AND ") : "", args };
+}
+/** How many orders match the filters (no page limit). */
+export async function countOrders(env, filters = {}) {
+  const w = orderWhere(filters);
+  return (await env.ORDERS_DB.prepare(`SELECT COUNT(*) AS n FROM orders o JOIN rounds r ON r.id=o.round_id ${w.sql}`).bind(...w.args).first())?.n ?? 0;
+}
+export async function listOrders(env, { round, status, q, queue, includeTest = true, step, limit = 200, offset = 0 } = {}) {
+  const w = orderWhere({ round, status, q, queue, includeTest, step });
   const ppSettings = await env.ORDERS_DB.prepare("SELECT value FROM settings WHERE key='payment'").first().then((r) => (r ? JSON.parse(r.value) : null));
   const reqs = new Map((await rowsOf(env.ORDERS_DB.prepare("SELECT order_id, status, provider, payee_name, payee_id_masked FROM payment_requests"))).map((r) => [r.order_id, r]));
-  const rows = await rowsOf(env.ORDERS_DB.prepare(`${ORDER_SELECT} ${where.length ? "WHERE " + where.join(" AND ") : ""} ORDER BY o.created_at DESC, o.id DESC LIMIT ${Math.min(Math.max(+limit | 0, 1), 500)}`).bind(...args));
-  const items = await rowsOf(env.ORDERS_DB.prepare("SELECT i.*, p.slug FROM order_items i JOIN products p ON p.id=i.product_id WHERE i.order_id IN (SELECT id FROM orders ORDER BY created_at DESC, id DESC LIMIT 500)"));
+  const rows = await rowsOf(env.ORDERS_DB.prepare(`${ORDER_SELECT} ${w.sql} ORDER BY o.created_at DESC, o.id DESC LIMIT ${Math.min(Math.max(+limit | 0, 1), 500)} OFFSET ${Math.max(+offset | 0, 0)}`).bind(...w.args));
+  // The lines of exactly these orders (was: of the newest 500 orders in the shop, so an older order showed no shirts).
+  const items = rows.length ? await rowsOf(env.ORDERS_DB.prepare("SELECT i.*, p.slug FROM order_items i JOIN products p ON p.id=i.product_id WHERE i.order_id IN (SELECT value FROM json_each(?1))").bind(JSON.stringify(rows.map((o) => o.id)))) : [];
   // Size change (24 Dec 2026): which sizes each product offers, which rounds are already with the factory, and past changes.
   const sizesBy = new Map(), roundSent = new Set((await rowsOf(env.ORDERS_DB.prepare("SELECT code FROM rounds WHERE status='sent'"))).map((r) => r.code));
   for (const s of await rowsOf(env.ORDERS_DB.prepare("SELECT product_id, size FROM product_sizes WHERE active=1 ORDER BY sort,id"))) (sizesBy.get(s.product_id) ?? sizesBy.set(s.product_id, []).get(s.product_id)).push(s.size);
@@ -202,7 +227,7 @@ export async function listOrders(env, { round, status, q, queue, includeTest = t
       // the QR this customer holds was issued for an account that is no longer the configured one: reconcile against that account's statement
       legacyPayee: !!ppSettings && (reqs.get(o.id).payee_name !== ppSettings.payeeName || reqs.get(o.id).payee_id_masked !== maskPromptPayId(ppSettings.idType, ppSettings.promptpayId)) } : null,
   }));
-  return status ? out.filter((o) => o.status === status) : out;
+  return out;
 }
 export async function roundsWithSummary(env, now) {
   const config = await loadConfig(env);
@@ -651,12 +676,15 @@ export async function setItemsStatus(env, actor, { round, from, to, product = nu
   return { rows: res[0].meta.changes, pieces: expected };
 }
 
-export async function ordersCsv(env, actor, { round, status, includeTest = true } = {}) {
-  const list = (await listOrders(env, { round, status, limit: 500 })).filter((o) => includeTest || !o.isTest);
+// Codex audit #10/#11: the file holds what the owner is looking at (round, status, step, search; test orders left out unless asked)
+// and every matching order, read 500 at a time, not the newest 500 of the round.
+export async function ordersCsv(env, actor, { round, status, q, step, includeTest = true } = {}) {
+  const list = [];
+  for (let offset = 0; ; offset += 500) { const page = await listOrders(env, { round, status, q, step, includeTest, limit: 500, offset }); list.push(...page); if (page.length < 500) break; }
   const addr = new Map((await rowsOf(env.ORDERS_DB.prepare("SELECT o.order_no n, a.address a FROM shipping_addresses a JOIN orders o ON o.id=a.order_id"))).map((r) => [r.n, r.a]));
   const csv = toCsv([["เลขออเดอร์", "สั่งเมื่อ", "รอบ", "ชื่อ", "เบอร์โทร", "วิธีรับ", "ที่อยู่จัดส่ง", "รายการ", "ค่าเสื้อ", "ค่าส่ง", "ยอดรวม", "สถานะ", "สถานะชำระเงิน", "สถานะจัดส่ง", "ออเดอร์ทดสอบ", "หมายเหตุ"],
     ...list.map((o) => [o.id, o.createdAt, o.roundId, o.name, o.phone, core.DELIVERY[o.delivery], addr.get(o.id) ?? "", o.items.map((i) => i.name + " " + core.sleeveName(i.sleeve) + " " + i.size + "×" + i.qty).join("; "), o.subtotal, o.shipping, o.total, o.status, o.paymentStatus, o.fulfillmentStatus, o.isTest ? "ใช่" : "", o.note])]);
-  await audit(env, actor, "export.orders", round || "all", null, { rows: list.length });
+  await audit(env, actor, "export.orders", round || "all", null, { rows: list.length, ...(status ? { status } : {}), ...(step ? { step } : {}), ...(q ? { search: true } : {}), includeTest: !!includeTest });
   return csv;
 }
 

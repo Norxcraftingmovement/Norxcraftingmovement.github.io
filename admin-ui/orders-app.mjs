@@ -11,7 +11,7 @@ const CLS = { "รอโอน": "pending", "ชำระแล้ว": "paid", 
 const baht = (n) => Number(n).toLocaleString("th-TH") + " บาท";
 const hhmm = () => new Date().toLocaleTimeString("th-TH", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
 let lastR = null, lastN = [], lastL = { order_creation: { count: 0 }, notification: { count: 0 } };
-let rounds = [], orders = [], current = "", busy = false, errs = 0, roundDetailsKey = null;
+let rounds = [], orders = [], total = 0, current = "", busy = false, errs = 0, roundDetailsKey = null, pageSize = 500;
 const filters = new URLSearchParams(location.search);
 const queue = filters.get("queue");
 const filteredQueue = ["review", "unpaid", "pickup"].includes(queue);
@@ -36,16 +36,31 @@ function stepTag(o) {
   if (st === "making") return ["กำลังผลิต", "paid"];
   return ["รอส่งโรงงาน", "paid"];
 }
-function orderListUrl() {
+// Codex audit #03/#10/#11: the search and the status filter go to the server, which applies them before its page limit,
+// so an old order is found and `total` says how many match. The list asks for 500 at a time and says when it shows part of them.
+const searchText = () => $("q").value.trim().slice(0, 60);
+function orderFilters() {
   const query = new URLSearchParams();
   if (current) query.set("round", current);
   query.set("includeTest", "0");
-  if (filteredQueue) {
-    query.set("queue", queue);
-    query.set("includeTest", "0");
-  }
+  if (filteredQueue) query.set("queue", queue);
+  if (searchText()) query.set("q", searchText());
+  if ($("status").value) query.set("status", $("status").value);
+  return query;
+}
+function orderListUrl(offset = 0) {
+  const query = orderFilters();
+  query.set("limit", "500");
+  if (offset) query.set("offset", String(offset));
   return "/api/admin/orders?" + query;
 }
+// The first 500, or as many as the owner already opened with "โหลดเพิ่ม" (the server gives at most 500 per request).
+async function fetchOrders() {
+  const first = await api(orderListUrl()); let list = first.orders; const all = first.total ?? list.length;
+  while (list.length < Math.min(pageSize, all)) { const next = await api(orderListUrl(list.length)); if (!next.orders.length) break; list = list.concat(next.orders); }
+  return { orders: list, total: all };
+}
+const complete = () => orders.length >= total;
 const msg = (e) => e.userMessage || (e.code === "USER_ERROR" ? e.message : "เกิดข้อผิดพลาด (" + (e.code || e.message) + ")");
 
 // One reusable confirm dialog; resolves with the typed value (or true) or null when cancelled.
@@ -60,16 +75,16 @@ function ask({ title, text, label, label2, validate, ok, no }) {
     let settled = false, cancelled = false;
     const done = (v) => { if (settled) return; settled = true; cancelled = v === null; $("dlgForm").onsubmit = null; $("dlgNo").onclick = null; $("dlg").close(); resolve(v); };
     $("dlgForm").onsubmit = (ev) => { ev.preventDefault(); const v = label ? $("dlgInput").value.trim() : true; const bad = validate && validate(v); if (bad) { notice($("dlgErr"), bad, true); return; } askExtra = label2 ? $("dlgInput2").value.trim() : ""; done(v); };
-    $("dlgNo").onclick = () => done(null); $("dlg").onclose = () => { if (cancelled) askPending = false; if (!settled) { settled = true; $("dlgForm").onsubmit = null; $("dlgNo").onclick = null; askPending = false; resolve(null); } }; $("dlg").showModal();
+    $("dlgNo").onclick = () => done(null); $("dlg").onclose = () => { if ($("dlg").open) return; /* a late close event of the previous dialog, not this one */ if (cancelled) askPending = false; if (!settled) { settled = true; $("dlgForm").onsubmit = null; $("dlgNo").onclick = null; askPending = false; resolve(null); } }; $("dlg").showModal();
   });
 }
 
 async function load({ quiet = false } = {}) {
   if (busy) return; busy = true;
   try {
-    const [r, o, n, l, p] = await Promise.all([api("/api/admin/rounds"), api(orderListUrl()), api("/api/admin/notifications"), api("/api/admin/metrics/latency"), api("/api/admin/pulse")]);
-    rounds = r.rounds; orders = o.orders; errs = 0; paintRolling();
-    if (current && !rounds.some((x) => x.id === current)) { current = ""; orders = (await api(orderListUrl())).orders; }
+    const [r, o, n, l, p] = await Promise.all([api("/api/admin/rounds"), fetchOrders(), api("/api/admin/notifications"), api("/api/admin/metrics/latency"), api("/api/admin/pulse")]);
+    rounds = r.rounds; orders = o.orders; total = o.total; errs = 0; paintRolling();
+    if (current && !rounds.some((x) => x.id === current)) { current = ""; const again = await fetchOrders(); orders = again.orders; total = again.total; }
     draw(n.notifications, l.latency, n.readiness); refresher?.setToken(p.token); $("fresh").hidden = true; $("live").textContent = "อัปเดตล่าสุด " + hhmm() + " · รีเฟรชอัตโนมัติทุก 15 วินาที";
     // A quiet reconciliation must not erase the reason an action was rejected.
     // Explicit refresh or a successful action clears it through the normal load.
@@ -106,8 +121,10 @@ function draw(notifs, lat, ready = lastR) {
   nextStep(r || rounds.find((x) => x.phase === "accepting") || rounds.find((x) => x.phase === "closed" && x.state !== "sent"));
   const q = $("q").value.trim().toLowerCase(), f = $("status").value, ul = $("orders"); ul.replaceChildren();
   const base = orders.filter((o) => (!f || o.status === f) && (!q || (o.id + " " + o.name + " " + o.phone).toLowerCase().includes(q)));
-  // Tabs apply to the full list only; a search or a dashboard queue looks across every step.
-  const useTabs = !filteredQueue && !q;
+  // Tabs apply to the full list only; a search, a status filter or a dashboard queue looks across every step
+  // (Codex audit #03: "ยกเลิก" lives under "เสร็จแล้ว", so a status filter inside the "ยังไม่เสร็จ" tab showed nothing).
+  const filtered = !!(q || f);
+  const useTabs = !filteredQueue && !filtered;
   $("stepTabs").hidden = !useTabs;
   if (useTabs) $("stepTabs").replaceChildren(...STEPS.map(([key, label]) => {
     const n = base.filter((o) => inStep(o, key)).length, btn = el("button", "secondary filter-chip", label + " " + n); btn.type = "button";
@@ -121,7 +138,13 @@ function draw(notifs, lat, ready = lastR) {
   const shown = useTabs ? (step === "none" ? [] : base.filter((o) => inStep(o))) : base;
   if (useTabs && step === "open") shown.sort((a, b) => rankOf(a) - rankOf(b)); // stable: newest first inside each step
   if (useTabs && step === "none") ul.append(el("li", "muted pick-hint", "แตะสถานะด้านบนเพื่อดูรายการ"));
-  else if (!shown.length) ul.append(el("li", "muted", useTabs && step === "open" ? "ไม่มีออเดอร์ค้าง ทุกออเดอร์เสร็จแล้ว" : "ไม่พบออเดอร์"));
+  else if (!shown.length) {
+    if (filtered) {
+      const li = el("li", "muted empty-filter"), clear = el("button", "secondary small", "ล้างตัวกรอง"); clear.type = "button";
+      clear.onclick = () => { $("q").value = ""; $("status").value = ""; const u = new URL(location.href); u.searchParams.delete("status"); history.replaceState(null, "", u); load(); };
+      li.append(document.createTextNode("ไม่พบออเดอร์ที่ตรงกับตัวกรอง "), clear); ul.append(li);
+    } else ul.append(el("li", "muted", useTabs && step === "open" ? (complete() ? "ไม่มีออเดอร์ค้าง ทุกออเดอร์เสร็จแล้ว" : "ไม่พบออเดอร์ค้างใน " + orders.length + " ออเดอร์ล่าสุดที่โหลดไว้") : "ไม่พบออเดอร์"));
+  }
   let lastStep = null;
   for (const o of shown) {
     if (useTabs && step === "open" && stepOf(o) !== lastStep) { lastStep = stepOf(o); ul.append(el("li", "step-head", STEPS.find(([k]) => k === lastStep)[1])); }
@@ -166,6 +189,9 @@ function draw(notifs, lat, ready = lastR) {
     if (otherActs.childElementCount) { const d = el("details", "order-more"); d.append(el("summary", "", "ตัวเลือกอื่น"), otherActs); g.append(d); }
     li.append(g); ul.append(li);
   }
+  // Codex audit #11: say when the page holds only part of the matching orders, with a way to load the rest.
+  $("partial").hidden = complete();
+  if (!complete()) $("partialText").textContent = "เห็น " + orders.length + " จาก " + total + " ออเดอร์ (เรียงใหม่ไปเก่า)";
   $("nsum").textContent = notifs.length ? notifs.length + " รายการ (รอส่ง/ล้มเหลว) · ส่งอัตโนมัติและลองใหม่เมื่อล้มเหลว" : "ไม่มีรายการค้าง";
   $("notificationSummary").textContent = "การแจ้งเตือนออเดอร์ · " + (notifs.length ? "ค้าง " + notifs.length + " รายการ" : "ไม่มีรายการค้าง");
   const nl = $("notifs"); nl.replaceChildren();
@@ -333,9 +359,31 @@ loadRolling();
 const interacting = trackInteraction(() => $("dlg").open || $("roundDlg").open || $("sizeDlg").open || document.activeElement === $("q"));
 let refresher = null;
 $("refresh").onclick = () => load(); $("showFresh").onclick = () => load();
-$("round").onchange = async () => { current = $("round").value; await load(); };
-$("q").oninput = () => draw(lastN, lastL); $("status").onchange = () => draw(lastN, lastL);
-$("csv").onclick = () => { location.href = "/api/admin/orders/export.csv?" + new URLSearchParams({ round: current, status: $("status").value }); };
+$("round").onchange = async () => { current = $("round").value; pageSize = 500; await load(); };
+let searchTimer = null;
+$("q").oninput = () => { draw(lastN, lastL); clearTimeout(searchTimer); searchTimer = setTimeout(() => { pageSize = 500; load({ quiet: true }); }, 350); };
+$("status").onchange = () => { const u = new URL(location.href); if ($("status").value) u.searchParams.set("status", $("status").value); else u.searchParams.delete("status"); history.replaceState(null, "", u); pageSize = 500; draw(lastN, lastL); load(); };
+$("loadMore").onclick = async () => {
+  $("loadMore").disabled = true; $("loadMore").textContent = "กำลังโหลด…";
+  try { const more = await api(orderListUrl(orders.length)); const seen = new Set(orders.map((o) => o.id));
+    orders = orders.concat(more.orders.filter((o) => !seen.has(o.id))); total = more.total ?? total; pageSize = orders.length; draw(lastN, lastL); }
+  catch (e) { notice($("notice"), msg(e), true); }
+  finally { $("loadMore").disabled = false; $("loadMore").textContent = "โหลดเพิ่มอีก 500"; }
+};
+// Codex audit #10: the file is what the screen shows (round, step tab, status, search; test orders left out), and the owner sees
+// how many orders and that it holds names, phones and addresses before it downloads.
+$("csv").onclick = async () => {
+  const query = orderFilters(), f = $("status").value, s = searchText(), useStep = !filteredQueue && !f && !s && step !== "none";
+  if (useStep) query.set("step", step);
+  let n = null;
+  try { const c = new URLSearchParams(query); c.set("limit", "1"); n = (await api("/api/admin/orders?" + c)).total; } catch (e) { notice($("notice"), msg(e), true); return; }
+  if (!n) { notice($("notice"), "ไม่มีออเดอร์ที่ตรงกับสิ่งที่เลือกอยู่ จึงยังไม่มีไฟล์ให้ส่งออก"); return; }
+  const r = rounds.find((x) => x.id === current);
+  const scope = [r ? "รอบ " + r.name : "ทุกรอบ", useStep ? "ขั้น " + STEPS.find(([k]) => k === step)[1] : "ทุกขั้นงาน", f ? "สถานะ " + statusWord(f) : "", s ? "คำค้น \"" + s + "\"" : ""].filter(Boolean).join(" · ");
+  const ok = await ask({ title: "ส่งออก " + n + " ออเดอร์เป็น CSV", text: scope + " · ไม่รวมออเดอร์ทดสอบ ไฟล์มีชื่อ เบอร์โทร และที่อยู่จัดส่งของลูกค้า เก็บไว้ในเครื่องที่ไว้ใจได้และไม่ส่งต่อ", ok: "ดาวน์โหลด CSV", no: "ยังไม่ส่งออก" });
+  askPending = false;
+  if (ok) location.href = "/api/admin/orders/export.csv?" + query;
+};
 if (!filteredQueue && filters.get("status")) { $("status").value = filters.get("status"); $("moreFilter").open = true; }
 if (filters.get("round")) current = filters.get("round");
 // A dashboard follow-up link must reveal the queue inside its disclosure.

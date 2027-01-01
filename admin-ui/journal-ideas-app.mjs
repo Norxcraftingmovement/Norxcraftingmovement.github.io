@@ -11,7 +11,13 @@ const STATE = { waiting: "รอเขียน", review: "รอแมนตร
 const GROUP = { all: () => true, waiting: (x) => x.state === "waiting", review: (x) => x.state === "review" || x.state === "returned", live: (x) => x.state === "live" };
 const FILTERS = [["all", "ทั้งหมด"], ["waiting", "รอเขียน"], ["review", "รอตรวจ"], ["live", "ขึ้นเว็บแล้ว"]];
 const msg = $("notice");
-let ideas = [], filter = "all", kind = null, author = "NORX", editing = null;
+let ideas = [], filter = "all", kind = null, author = "NORX", editing = null, saving = false, clean = "";
+// Codex audit #07: typed text is not lost by tapping แก้ไข on another idea, and the form can't be switched while it is sending
+// (same question as the run editor, admin-ui/event-manager-app.mjs).
+const LEAVE = "มีที่พิมพ์ไว้ยังไม่ได้บันทึก ทิ้งแล้วเปิดเรื่องอื่นไหม";
+const formSig = () => JSON.stringify([$("f-title").value.trim(), $("f-note").value.trim(), $("f-link").value.trim(), kind, author]);
+const dirty = () => formSig() !== clean;
+window.addEventListener("beforeunload", (e) => { if (dirty()) { e.preventDefault(); e.returnValue = ""; } });
 const btn = (text, cls, fn) => { const b = el("button", cls, text); b.type = "button"; b.addEventListener("click", fn); return b; };
 
 function pick(box, list, current, set) {
@@ -53,11 +59,15 @@ async function load() {
 function resetForm() {
   editing = null; $("form").reset(); kind = null; author = "NORX"; drawChoices();
   $("send").textContent = "ส่งให้นักเขียน"; $("cancel-edit").hidden = true; $("form-h").textContent = "ส่งไอเดียให้นักเขียน";
+  clean = formSig();
 }
 function startEdit(x) {
+  if (saving) { notice(msg, "รอให้บันทึกเรื่องเดิมเสร็จก่อน แล้วค่อยเปิดเรื่องอื่น"); return; }
+  if (editing?.id !== x.id && dirty() && !confirm(LEAVE)) return;
   editing = x; $("f-title").value = x.title; $("f-note").value = x.note || ""; $("f-link").value = x.link || "";
   kind = x.kind; author = x.author; drawChoices();
   $("send").textContent = "บันทึกการแก้"; $("cancel-edit").hidden = false; $("form-h").textContent = "แก้ไอเดีย";
+  clean = formSig();
   $("form").scrollIntoView({ block: "start" }); $("f-title").focus();
 }
 async function remove(x, acts) {
@@ -70,15 +80,15 @@ $("form").addEventListener("submit", async (ev) => {
   const title = $("f-title").value.trim();
   if (title.length < 3) { notice(msg, "พิมพ์หัวข้อที่อยากให้เขียนก่อน", true); $("f-title").focus(); return; }
   const body = { title, note: $("f-note").value, link: $("f-link").value.trim(), kind, author };
-  $("send").disabled = true;
+  $("send").disabled = true; saving = true; $("form").setAttribute("aria-busy", "true");
   try {
     if (editing) { await api(BASE + "/" + editing.id, { method: "POST", body: { ...body, revision: editing.revision } }); notice(msg, "บันทึกการแก้แล้ว: " + title); }
     else { await api(BASE, { method: "POST", body }); notice(msg, "ส่งให้นักเขียนแล้ว: " + title + (nextRun() ? " นักเขียนจะหยิบ" + nextRun() : "")); }
     resetForm(); filter = "all"; await load();
   } catch (e) { notice(msg, e.userMessage || errText(e), true); }
-  finally { $("send").disabled = false; }
+  finally { $("send").disabled = false; saving = false; $("form").removeAttribute("aria-busy"); }
 });
-$("cancel-edit").addEventListener("click", () => resetForm());
+$("cancel-edit").addEventListener("click", () => { if (saving) return; if (dirty() && !confirm(LEAVE)) return; resetForm(); });
 if (nextRun()) $("next-run").textContent = "นักเขียนหยิบไอเดียของแมนไปเขียนก่อนหัวข้ออื่น รอบถัดไปคือ" + nextRun();
-drawChoices();
+drawChoices(); clean = formSig();
 load();

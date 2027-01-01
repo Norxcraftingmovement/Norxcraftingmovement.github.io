@@ -95,13 +95,25 @@ function runRows(r, pages) {
   }
 }
 const todayBkk = () => new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10);
-let current = 7;
+let current = 7, shown = null;
+// Codex audit #05: the pressed range button and the date line always belong to the numbers on screen. Only the newest request
+// may change the page; a failed one keeps the last good numbers and says which range they are, with a retry.
+const rangeName = (r) => (r.from ? thDay(r.from) + " – " + thDay(r.to) : r.days + " วัน");
+const pressRange = (r) => { for (const b of document.querySelectorAll(".stats-range button")) b.setAttribute("aria-pressed", String(r ? (r.from ? b.dataset.days === "custom" : +b.dataset.days === r.days) : false)); };
 async function load(days, from, to) {
-  const key = from ? from + "_" + to : String(days); current = key;
-  for (const b of document.querySelectorAll(".stats-range button")) b.setAttribute("aria-pressed", String(from ? b.dataset.days === "custom" : +b.dataset.days === days));
-  $("live").textContent = "กำลังโหลด…";
-  try { const s = await api("/api/admin/stats?" + (from ? "from=" + from + "&to=" + to : "days=" + days)); if (key === current) { notice($("notice"), ""); render(s); } }
-  catch (e) { notice($("notice"), errText(e), true); $("live").textContent = ""; }
+  const want = from ? { days: 0, from, to } : { days }, key = from ? from + "_" + to : String(days); current = key;
+  pressRange(want); $("live").textContent = "กำลังโหลด " + rangeName(want) + "…"; $("main").setAttribute("aria-busy", "true");
+  try {
+    const s = await api("/api/admin/stats?" + (from ? "from=" + from + "&to=" + to : "days=" + days));
+    if (key !== current) return;
+    notice($("notice"), ""); render(s); shown = want;
+  } catch (e) {
+    if (key !== current) return;
+    pressRange(shown);
+    const n = $("notice"); notice(n, "โหลดข้อมูล " + rangeName(want) + " ไม่ได้ (" + errText(e) + ")" + (shown ? " ตอนนี้ยังแสดงข้อมูล " + rangeName(shown) : ""), true);
+    const retry = el("button", "secondary small", "ลองอีกครั้ง"); retry.type = "button"; retry.onclick = () => load(days, from, to); n.append(" ", retry);
+    $("live").textContent = shown ? "ยังแสดงข้อมูล " + rangeName(shown) : "";
+  } finally { if (key === current) $("main").removeAttribute("aria-busy"); }
 }
 for (const b of document.querySelectorAll(".stats-range button")) b.addEventListener("click", () => {
   if (b.dataset.days === "custom") { const open = $("custom").hidden; $("custom").hidden = !open; b.setAttribute("aria-expanded", String(open)); if (open) { $("to").max = $("from").max = todayBkk(); if (!$("to").value) $("to").value = todayBkk(); $("from").focus(); } return; }

@@ -136,13 +136,17 @@ const routes = [
   }],
   ["GET", /^\/api\/admin\/orders$/, "api", async (r, env) => {
     const q = new URL(r.url).searchParams;
-    return api.json({ ok: true, orders: await svc.listOrders(env, {
+    // Codex audit #11: filters apply before the page limit; `total` says how many match so the page can say "เห็น 200 จาก 350".
+    const filters = {
       round: q.get("round") || undefined,
       status: q.get("status") || undefined,
       q: (q.get("q") || "").slice(0, 60) || undefined,
       queue: q.get("queue"),
+      step: q.get("step") || undefined,
       includeTest: q.get("includeTest") !== "0",
-    }) });
+    };
+    const limit = Math.min(Math.max(Number(q.get("limit")) || 200, 1), 500), offset = Math.max(Number(q.get("offset")) || 0, 0);
+    return api.json({ ok: true, orders: await svc.listOrders(env, { ...filters, limit, offset }), total: await svc.countOrders(env, filters), limit, offset });
   }],
   ["POST", /^\/api\/admin\/orders\/((?:NORX|TEST)-[A-Za-z0-9-]{1,60})\/status$/, "write", async (r, env, a, m) => { const b = await r.json().catch(() => null); if (!b || typeof b.from !== "string" || typeof b.to !== "string") return api.json({ ok: false, error: "BAD_REQUEST" }, 400); return api.json({ ok: true, ...(await svc.changeStatus(env, a, { orderNo: m[1], from: b.from, to: b.to, amount: b.amount, bankTxnRef: b.bankTxnRef })) }); }],
   ["POST", /^\/api\/admin\/orders\/((?:NORX|TEST)-[A-Za-z0-9-]{1,60})\/items\/size$/, "write", async (r, env, a, m) => { const b = await r.json().catch(() => null); if (!b || !Number.isSafeInteger(b.itemId) || typeof b.from !== "string" || typeof b.to !== "string") return api.json({ ok: false, error: "BAD_REQUEST" }, 400); return api.json({ ok: true, ...(await svc.changeItemSize(env, a, { orderNo: m[1], itemId: b.itemId, from: b.from, to: b.to, qty: b.qty })) }); }],
@@ -169,7 +173,7 @@ const routes = [
   ["GET", /^\/api\/admin\/production\/summary$/, "api", async (r, env) => { const q = new URL(r.url).searchParams; return api.json({ ok: true, ...(await svc.productionSummary(env, { round: q.get("round") || "", includeTest: q.get("includeTest") === "1" })) }); }],
   ["GET", /^\/api\/admin\/production\/summary\.csv$/, "api", async (r, env) => { const q = new URL(r.url).searchParams; const csv = svc.productionCsv(await svc.productionSummary(env, { round: q.get("round") || "", includeTest: q.get("includeTest") === "1" })); return csvResponse(csv, "NORX-production-" + (q.get("round") || "all") + ".csv"); }],
   ["POST", /^\/api\/admin\/production\/items-status$/, "write", async (r, env, a) => { const b = await r.json().catch(() => null); if (!b) return api.json({ ok: false, error: "BAD_REQUEST" }, 400); return api.json({ ok: true, ...(await svc.setItemsStatus(env, a, { round: String(b.round || ""), from: b.from, to: b.to, product: b.product || null, sleeve: b.sleeve || null, size: b.size || null, expected: b.expected, includeTest: b.includeTest !== false })) }); }],
-  ["GET", /^\/api\/admin\/orders\/export\.csv$/, "api", async (r, env) => { const q = new URL(r.url).searchParams; return csvResponse(await svc.ordersCsv(env, env.MEDIA_ADMIN_EMAIL_HASH, { round: q.get("round") || undefined, status: q.get("status") || undefined, includeTest: q.get("includeTest") !== "0" }), "NORX-orders-" + (q.get("round") || "all") + ".csv"); }],
+  ["GET", /^\/api\/admin\/orders\/export\.csv$/, "api", async (r, env) => { const q = new URL(r.url).searchParams; return csvResponse(await svc.ordersCsv(env, env.MEDIA_ADMIN_EMAIL_HASH, { round: q.get("round") || undefined, status: q.get("status") || undefined, q: (q.get("q") || "").slice(0, 60) || undefined, step: q.get("step") || undefined, includeTest: q.get("includeTest") !== "0" }), "NORX-orders-" + (q.get("round") || "all") + ".csv"); }],
   ["GET", /^\/admin\/?$/, "page", () => page("overview.html")],
   ["GET", /^\/admin\/production\/?$/, "page", () => page("production.html")],
   ["GET", /^\/admin\/products\/?$/, "page", () => page("products.html")],

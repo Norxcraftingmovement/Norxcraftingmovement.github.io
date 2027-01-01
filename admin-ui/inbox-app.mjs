@@ -404,7 +404,7 @@ function managedRow(x) {
   return li;
 }
 const M_FILTERS = [["all", "ทั้งหมด"], ["published", "บนเว็บ"], ["hidden", "เอาออกแล้ว"], ["returned", "รอนักเขียนแก้"]];
-let mfilter = "all", mloaded = false;
+let mfilter = "all", mloaded = false, mfailed = false, mAt = 0;
 function renderManaged() {
   if (!ARTS_PAGE) { const l = $("arts-link"); if (l) l.hidden = filter !== "article"; return; }
   const n = (k) => (k === "all" ? managed.length : managed.filter((x) => x.status === k).length);
@@ -418,13 +418,24 @@ function renderManaged() {
     tot.textContent = ["บนเว็บ " + n("published") + " เรื่อง", ...M_FILTERS.slice(2).filter(([k]) => n(k)).map(([k, t]) => t + " " + n(k))].join(" · "); }
   if (mloaded) setJournalCount("live", n("published"));
   const shown = mfilter === "all" ? managed : managed.filter((x) => x.status === mfilter);
-  $("arts-empty").hidden = !mloaded || !!shown.length;
+  // Codex audit #06: a list that could not be read is not an empty list. Before the first good read it says so with a retry,
+  // and the count beside บทความ is left alone instead of turning into 0.
+  const empty = $("arts-empty");
+  if (mfailed && !mloaded) {
+    const retry = btn("ลองอีกครั้ง", "secondary", () => { empty.textContent = "กำลังโหลด…"; loadManaged(); });
+    empty.replaceChildren(document.createTextNode("โหลดรายการบทความไม่ได้ ยังไม่รู้ว่ามีกี่เรื่องบนเว็บ "), retry); empty.hidden = false;
+  } else { empty.textContent = "ยังไม่มีบทความบนเว็บ"; empty.hidden = !mloaded || !!shown.length; }
   $("arts-list").replaceChildren(...shown.map(managedRow));
 }
 async function loadManaged() {
   if (!ARTS_PAGE) return;
-  try { managed = (await api(JBASE)).articles || []; } catch (e) { managed = []; notice(msg, e.userMessage || errText(e), true); }
-  mloaded = true; renderManaged(); loadJournalCounts(["inbox", "ideas"]);
+  try { managed = (await api(JBASE)).articles || []; mloaded = true; mfailed = false; mAt = Date.now(); }
+  catch (e) {
+    mfailed = true;
+    const when = mAt ? " ยังแสดงรายการเมื่อ " + new Date(mAt).toLocaleTimeString("th-TH", { hour: "2-digit", minute: "2-digit" }) + " น." : "";
+    notice(msg, "โหลดรายการบทความล่าสุดไม่ได้ (" + (e.userMessage || errText(e)) + ")" + when, true);
+  }
+  renderManaged(); loadJournalCounts(["inbox", "ideas"]);
 }
 
 export function cardFor(it, now = Date.now()) {
@@ -491,7 +502,8 @@ function chips() {
   // The kind the page was opened on stays, so "ไม่มีบทความรอตรวจ" still says which kind is empty.
   box.hidden = !items.length;
   box.replaceChildren(...[["all", "ทั้งหมด"], ["race", "งานแข่ง"], ["run", "นัดวิ่ง"], ["article", "บทความ"]].filter(([k]) => k === "all" || n(k) || filter === k).map(([k, t]) => {
-    const b = btn(t + " " + n(k), "ib-chip", () => { filter = k; render(); });
+    // Codex audit #19: the chip goes into the address too, so a reload or a copied link opens on the same kind.
+    const b = btn(t + " " + n(k), "ib-chip", () => { filter = k; const u = new URL(location.href); if (k === "all") u.searchParams.delete("type"); else u.searchParams.set("type", k); history.replaceState(null, "", u); render(); });
     b.setAttribute("aria-pressed", String(filter === k));
     return b; }));
 }
