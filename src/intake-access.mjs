@@ -67,7 +67,11 @@ export async function intakeCaller(request, env, fetchImpl = (...a) => globalThi
     if (c.iss !== GITHUB_ISSUER) return false;
     if (!(Array.isArray(c.aud) ? c.aud : [c.aud]).includes(profile.audience)) return false;
     if (!Number.isFinite(c.exp) || c.exp <= t || (c.nbf !== undefined && (!Number.isFinite(c.nbf) || c.nbf > t + 60))) return false;
-    if (String(c.repository_id) !== INTAKE_REPO_ID || c.ref !== INTAKE_REF || !(c.event_name === "push" || (readOnly && c.event_name === "workflow_dispatch"))) return false;
+    // Test system: a batch from a push; the feed from a push or a run started by hand (unchanged).
+    // Live writer (GPT review round 2, 1 Jan 2027, P1): a batch only from a push, the feed only from a run started by hand.
+    const eventOk = profile.mode === "writer" ? (readOnly ? c.event_name === "workflow_dispatch" : c.event_name === "push")
+      : c.event_name === "push" || (readOnly && c.event_name === "workflow_dispatch");
+    if (String(c.repository_id) !== INTAKE_REPO_ID || c.ref !== INTAKE_REF || !eventOk) return false;
     if (typeof c.workflow_ref !== "string" || !c.workflow_ref.endsWith(profile.workflow)) return false;
     if (c.runner_environment !== undefined && c.runner_environment !== "github-hosted") return false;
     let list = await keys(fetchImpl, now);

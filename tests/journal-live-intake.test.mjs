@@ -81,13 +81,16 @@ test("GitHub token on the live site: only journal-intake.yml on the inbox branch
     ["another repository", liveEnv(), claims({ repository_id: "99" })],
     ["pull request", liveEnv(), claims({ event_name: "pull_request" })],
     ["a run started by hand may only read", liveEnv(), claims({ event_name: "workflow_dispatch" })],
+    ["GPT review round 2 P1: a push may not read the live feed", liveEnv(), claims(), true],
     ["self-hosted runner", liveEnv(), claims({ runner_environment: "self-hosted" })],
     ["expired", liveEnv(), claims({ exp: 1 })],
   ]) assert.equal(await intakeCaller(req(await jwt(k, c)), env, github(jwk), Date.now(), { readOnly: !!ro }), false, why);
-  // A test-system token still works on the test system (nothing there changed).
+  // A test-system token still works on the test system (nothing there changed), the feed from a push included.
   resetIntakeKeys();
-  assert.equal(await intakeCaller(req(await jwt(k, claims({ aud: INTAKE_AUDIENCE, workflow_ref: REPO + INTAKE_WORKFLOW }))),
-    { ENVIRONMENT: "staging", INTAKE_ENABLED: "1" }, github(jwk)), true);
+  const stg = { ENVIRONMENT: "staging", INTAKE_ENABLED: "1" }, stgClaims = (o) => claims({ aud: INTAKE_AUDIENCE, workflow_ref: REPO + INTAKE_WORKFLOW, ...o });
+  assert.equal(await intakeCaller(req(await jwt(k, stgClaims())), stg, github(jwk)), true);
+  assert.equal(await intakeCaller(req(await jwt(k, stgClaims())), stg, github(jwk), Date.now(), { readOnly: true }), true, "test system: feed from a push still allowed");
+  assert.equal(await intakeCaller(req(await jwt(k, stgClaims({ event_name: "workflow_dispatch" }))), stg, github(jwk), Date.now(), { readOnly: true }), true);
 });
 
 test("live route: hidden when off, articles become drafts, any other kind refuses the whole batch", async () => {
@@ -133,6 +136,7 @@ test("live route: the live ideas are read; an article naming one moves it off th
     assert.equal(r.status, 200);
     assert.deepEqual((await r.json()).ideas.map((i) => i.id), ["idea-abcdefghij"]);
     assert.equal((await post(E, feedTok)).status, 403, "a run started by hand cannot send a batch");
+    assert.equal((await post(E, await jwt(k, claims()), { query: "?feed=1" })).status, 403, "a push cannot read the live feed (GPT review round 2 P1)");
     r = await post(E, await jwt(k, claims()), { body: batch([cold({ ideaId: "idea-abcdefghij" })]) });
     assert.equal(r.status, 200);
     const out = await r.json();
@@ -155,7 +159,7 @@ test("live route: refuses unless both databases prove they are the live ones", a
       let r = await post(E, t);
       assert.equal(r.status, 503, why);
       assert.equal(E.s.prepare("SELECT COUNT(*) n FROM journal_articles").get().n, 0, why);
-      r = await post(E, t, { query: "?feed=1" });
+      r = await post(E, await jwt(k, claims({ event_name: "workflow_dispatch" })), { query: "?feed=1" });
       assert.equal(r.status, 503, why + " (feed)");
     }
   });
