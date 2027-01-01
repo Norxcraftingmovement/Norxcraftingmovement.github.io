@@ -127,7 +127,8 @@ async function shellText(env, origin) {
   if (!r.ok) throw new Error("SHELL");
   return r.text();
 }
-const html = (body, method, status = 200, cache = "public, max-age=300") => new Response(method === "HEAD" ? null : body, { status, headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": cache, "X-Content-Type-Options": "nosniff" } });
+// GPT review 1 Jan P2: no-cache, so a browser or Cloudflare asks again each time and an article taken off stops showing at once.
+const html = (body, method, status = 200, cache = "no-cache") => new Response(method === "HEAD" ? null : body, { status, headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": cache, "X-Content-Type-Options": "nosniff" } });
 const unavailable = () => new Response("<!doctype html><meta charset=utf-8><title>NORX</title><p>โหลดบทความไม่ได้ตอนนี้ ลองใหม่อีกครั้ง</p>", { status: 503, headers: { "Content-Type": "text/html; charset=utf-8", "Retry-After": "300", "Cache-Control": "no-store" } });
 
 import { JOURNAL_DEMO, wantsJournalDemo, demoLinks } from "./journal-demo.mjs";
@@ -144,7 +145,11 @@ export async function journalFetch(request, env) {
       const x = env.EVENTS_DB && (await publicArticle(env.EVENTS_DB, m[1]));
       const obj = x?.cover?.key && env.MEDIA_BUCKET && (await env.MEDIA_BUCKET.get(x.cover.key));
       if (!obj) return new Response(null, { status: 404, headers: { "Cache-Control": "no-store" } });
-      return new Response(request.method === "HEAD" ? null : obj.body, { headers: { "Content-Type": obj.httpMetadata?.contentType || "image/jpeg", "Cache-Control": "public, max-age=3600", "X-Content-Type-Options": "nosniff" } });
+      // Same rule as Run Clubs logos: no-cache + ETag (the key names the file), so a hidden article's cover stops at once.
+      const etag = '"' + x.cover.key.replace(/[^A-Za-z0-9._/-]/g, "") + '"';
+      const h = { "Content-Type": obj.httpMetadata?.contentType || "image/jpeg", "Cache-Control": "no-cache", ETag: etag, "X-Content-Type-Options": "nosniff" };
+      if (request.headers.get("If-None-Match") === etag) return new Response(null, { status: 304, headers: h });
+      return new Response(request.method === "HEAD" ? null : obj.body, { headers: h });
     } catch { return new Response(null, { status: 404 }); }
   }
   if (p === "/journal") return Response.redirect(origin + "/journal/" + url.search, 301);

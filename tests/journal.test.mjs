@@ -131,3 +131,20 @@ test("Codex #122 P2: $ patterns in article text are inserted literally, not as r
   assert.equal((t.match(/<html/g) || []).length, 1, "shell not repeated");
   assert.equal((t.match(/<\/main>/g) || []).length, 1);
 });
+
+test("GPT review 1 Jan P2: pages and covers revalidate, so an article taken off stops showing at once", async () => {
+  const { s, env } = setup();
+  const list = await journalFetch(new Request("https://norxcraftingmovement.com/journal/"), env);
+  assert.equal(list.headers.get("Cache-Control"), "no-cache");
+  const page = await journalFetch(new Request("https://norxcraftingmovement.com/journal/running-cold-wind-wet-weather/"), env);
+  assert.equal(page.headers.get("Cache-Control"), "no-cache");
+  const cov = await journalFetch(new Request("https://norxcraftingmovement.com/media/journal/running-cold-wind-wet-weather/cover"), env);
+  assert.equal(cov.status, 200); assert.equal(cov.headers.get("Cache-Control"), "no-cache");
+  const etag = cov.headers.get("ETag"); assert.ok(etag);
+  const again = await journalFetch(new Request("https://norxcraftingmovement.com/media/journal/running-cold-wind-wet-weather/cover", { headers: { "If-None-Match": etag } }), env);
+  assert.equal(again.status, 304);
+  s.prepare("UPDATE journal_articles SET status='hidden' WHERE id='running-cold-wind-wet-weather'").run();
+  const gone = await journalFetch(new Request("https://norxcraftingmovement.com/media/journal/running-cold-wind-wet-weather/cover", { headers: { "If-None-Match": etag } }), env);
+  assert.equal(gone.status, 404, "hidden: no 304 from an old copy");
+  assert.equal((await journalFetch(new Request("https://norxcraftingmovement.com/journal/running-cold-wind-wet-weather/"), env)).status, 404);
+});
