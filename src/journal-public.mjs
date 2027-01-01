@@ -12,11 +12,14 @@ import { hiddenPlaces, addedPlaces } from "./event-public.mjs";
 
 const PROD = "https://norxcraftingmovement.com";
 const PAGE_FB = "https://www.facebook.com/profile.php?id=61587303667289";
-export const CATEGORY = { training: "เทคนิคและการซ้อม", gear: "อุปกรณ์", problems: "ปัญหาที่พบบ่อย", news: "ข่าววงการวิ่ง", routes: "เส้นทาง" };
+export const CATEGORY = { training: "เทคนิคและการซ้อม", gear: "อุปกรณ์", problems: "ปัญหาที่พบบ่อย", news: "ข่าววงการวิ่ง", routes: "เส้นทาง", knowledge: "ความรู้เรื่องวิ่ง" };
 // The chip a reader filters by: safety articles together, whatever their category (approved mockup chips).
 export const chipOf = (a) => (a?.contentType === "safety" ? "safety" : CATEGORY[a?.category] ? a.category : "other");
 export const CHIP_NAME = { safety: "ความปลอดภัย", ...CATEGORY, other: "บทความ" };
-const CHIP_ORDER = ["safety", "training", "gear", "routes", "problems", "news"];
+// [Claude] 1 Jan 2027 (แมน's Journal brief): chip order as he listed them; "ความรู้เรื่องวิ่ง" holds articles whose own label
+// (a.label, e.g. มารยาทบนเส้นทาง, ก่อนลงสนาม) is not a chip of its own. The card shows the article's label when it has one.
+const CHIP_ORDER = ["training", "gear", "safety", "routes", "knowledge", "problems", "news"];
+export const labelOf = (a) => (typeof a?.label === "string" && a.label.trim() ? a.label.trim() : CHIP_NAME[chipOf(a)]);
 const SLUG = /^[a-z0-9][a-z0-9-]{0,110}$/;
 const LIST = /^\/journal\/?$/, ONE = /^\/journal\/([a-z0-9][a-z0-9-]{0,110})(\/?)$/, COVER = /^\/media\/journal\/([a-z0-9][a-z0-9-]{0,110})\/(cover|share)$/;
 
@@ -35,14 +38,32 @@ export async function publicArticle(db, slug) {
 /** For the sitemap: slug and last change of every published article. */
 export async function journalSitemap(db) { return (await publicArticles(db)).map((x) => ({ slug: x.slug, lastmod: String(x.updatedAt || "").slice(0, 10) })); }
 
-const minutes = (a) => Math.max(1, Math.round([a.teaser, a.summary, ...(a.sections || []).flatMap((s) => [s.heading, s.body]), ...(a.takeaways || []), a.norxNote].join("").length / 500));
+const minutes = (a) => Math.max(1, Math.round(plain([a.teaser, a.summary, ...(a.sections || []).flatMap((s) => [s.heading, s.body]), ...(a.takeaways || []), a.norxNote].filter(Boolean).join("")).replace(/\s+/g, "").length / 450));
 const thaiDay = (d) => (typeof d === "string" && /^\d{4}-\d{2}-\d{2}/.test(d) ? shortDate(d.slice(0, 10)) : "");
-/** Body text: blank line = new paragraph; lines that start with "- " make a list. Text only, always escaped. */
+// [Claude] 1 Jan 2027 (แมน's NORX-Journal-11.md): the text may carry a few marks, all optional, so older articles read the same:
+//   **words**  bold  ·  [words](https://...)  a link (https only)  ·  lines "- " a list, "1. " a numbered list, "> " a quote
+// A paragraph that is bold from end to end is the article's key instruction: it gets a thin rule at the left, nothing more.
+// Everything is escaped first; only these marks turn into tags.
+const UNITS = "เมตร|กิโลเมตร|เซนติเมตร|นาที|ชั่วโมง|โมง|น\\.|µg/m³|km-effort|ครั้ง|คน|เรื่อง|จุด";
+const keepTogether = (h) => h.replace(new RegExp("(\\d)\\s+(" + UNITS + ")", "g"), "$1\u00a0$2");
+export function inline(text) {
+  return keepTogether(esc(String(text || "")))
+    .replace(/\[([^\]\n]+)\]\((https:\/\/[^)\s"'<>]+)\)/g, (m, t, u) => `<a href="${u}" target="_blank" rel="noopener noreferrer">${t}</a>`)
+    .replace(/\*\*([^*\n][^*]*?)\*\*/g, "<strong>$1</strong>");
+}
+/** The same text without the marks, for cards, search results and share previews. */
+export const plain = (text) => String(text || "").replace(/\[([^\]\n]+)\]\((https:\/\/[^)\s]+)\)/g, "$1").replace(/\*\*([^*]+?)\*\*/g, "$1").replace(/\s+/g, " ").trim();
+/** Body text: blank line = new paragraph; "- " lines a list, "1. " lines a numbered list, "> " lines a quote. Always escaped. */
 export function paras(text) {
   return String(text || "").split(/\n{2,}/).map((block) => {
     const lines = block.split("\n").map((l) => l.trim()).filter(Boolean);
-    if (lines.length && lines.every((l) => /^[-•]\s+/.test(l))) return `<ul class="jn-ul">${lines.map((l) => `<li>${esc(l.replace(/^[-•]\s+/, ""))}</li>`).join("")}</ul>`;
-    return lines.length ? `<p>${lines.map(esc).join("<br>")}</p>` : "";
+    if (!lines.length) return "";
+    if (lines.every((l) => /^[-•]\s+/.test(l))) return `<ul class="jn-ul">${lines.map((l) => `<li>${inline(l.replace(/^[-•]\s+/, ""))}</li>`).join("")}</ul>`;
+    const num = lines.map((l) => /^(\d{1,3})\.\s+(.*)$/.exec(l));
+    if (num.every(Boolean)) { const first = +num[0][1]; return `<ol class="jn-ol"${first !== 1 ? ` start="${first}"` : ""}>${num.map((m) => `<li>${inline(m[2])}</li>`).join("")}</ol>`; }
+    if (lines.every((l) => /^>\s?/.test(l))) return `<blockquote class="jn-quote">${lines.map((l) => `<p>${inline(l.replace(/^>\s?/, ""))}</p>`).join("")}</blockquote>`;
+    const whole = lines.join("\n"), key = /^\*\*[^*]+\*\*$/.test(whole);
+    return `<p${key ? ' class="jn-key"' : ""}>${lines.map(inline).join("<br>")}</p>`;
   }).join("");
 }
 // [Claude] 1 Jan 2027: the owner may use NORX's own photo, credited by name with no licence link. 17:43 (แมน "ทำมาเลย"): he drags and
@@ -61,21 +82,30 @@ const cropStyle = (c) => { const k = cropOf(c), pc = (n) => Math.round(n * 1000)
 const credit = (c) => c.source === "norx"
   ? `<figcaption>ภาพ: ${esc(c.credit || "NORX : Crafting Movement")}</figcaption>`
   : `<figcaption>ภาพ: <a href="${esc(c.pageUrl)}" target="_blank" rel="noopener noreferrer">${esc(c.author)}</a> · <a href="${esc(c.licenseUrl)}" target="_blank" rel="noopener noreferrer license">${esc(c.license)}</a></figcaption>`;
-const coverHtml = (x, big) => x.cover
-  ? `<figure class="jn-cover${big ? " big" : ""}"><span class="jn-frame"><img class="jn-img" src="/media/journal/${esc(x.slug)}/cover" alt="${esc(x.cover.alt || x.a.title)}" loading="${big ? "eager" : "lazy"}" decoding="async"${cropStyle(x.cover)}></span>${big ? credit(x.cover) : ""}</figure>`
-  : `<div class="jn-cover jn-blank${big ? " big" : ""}" aria-hidden="true"><span>${esc(CHIP_NAME[chipOf(x.a)])}</span></div>`;
+// size: "big" (the article's own photo, with credit), "card" (list and related cards: the title beside it says what it is, so
+// the photo is decorative there, alt=""). The first card on the list loads at once; the rest wait until they are near.
+const coverHtml = (x, size, eager = false) => {
+  const big = size === "big", load = big || eager ? ' loading="eager" fetchpriority="high"' : ' loading="lazy"';
+  return x.cover
+    ? `<figure class="jn-cover${big ? " big" : ""}"><span class="jn-frame"><img class="jn-img" src="/media/journal/${esc(x.slug)}/cover" alt="${big ? esc(x.cover.alt || plain(x.a.title)) : ""}"${load} decoding="async"${cropStyle(x.cover)}></span>${big ? credit(x.cover) : ""}</figure>`
+    : `<div class="jn-cover jn-blank${big ? " big" : ""}" aria-hidden="true"><span>${esc(labelOf(x.a))}</span></div>`;
+};
 
 // ---- list page ----
+// [Claude] 1 Jan 2027 (แมน's Journal brief): the page opens on the articles. A short title, the chips, then the newest article
+// larger and the rest in a grid (1 column on a phone, 2 on a tablet, 3 on a desktop). A card: photo, label, title, teaser
+// (its first paragraph, without marks), reading time. Source dates and editorial notes stay on the article page.
+const card = (x, i) => `<article class="jn-card${i === 0 ? " jn-lead" : ""}">${coverHtml(x, "card", i === 0)}<div class="jn-card-body"><p class="jn-cat">${esc(labelOf(x.a))}</p><h2 class="jn-card-title"><a href="/journal/${esc(x.slug)}/">${esc(plain(x.a.title))}</a></h2><p class="jn-teaser">${esc(plain(x.a.teaser))}</p><p class="jn-meta">อ่าน ${minutes(x.a)} นาที</p></div></article>`;
 export function listMain(list, chip) {
   const have = CHIP_ORDER.filter((k) => list.some((x) => chipOf(x.a) === k));
   const pick = have.includes(chip) ? chip : "";
   const shown = pick ? list.filter((x) => chipOf(x.a) === pick) : list;
-  const chips = have.length > 1 ? `<nav class="jn-chips" aria-label="เลือกหมวด"><a class="jn-chip" href="/journal/" ${pick ? "" : 'aria-current="page"'}>ทั้งหมด</a>${have.map((k) => `<a class="jn-chip" href="/journal/?c=${k}" ${pick === k ? 'aria-current="page"' : ""}>${esc(CHIP_NAME[k])}</a>`).join("")}</nav>` : "";
-  const cards = shown.map((x) => `<article class="jn-card">${coverHtml(x, false)}<div class="jn-card-body"><p class="jn-cat">${esc(CHIP_NAME[chipOf(x.a)])}</p><h2 class="jn-card-title"><a href="/journal/${esc(x.slug)}/">${esc(x.a.title)}</a></h2><p class="jn-teaser">${esc(x.a.teaser)}</p><p class="jn-meta">ตรวจแหล่งที่มา ${esc(thaiDay(x.a.checkedAt))}</p></div></article>`).join("");
+  const count = (k) => list.filter((x) => chipOf(x.a) === k).length;
+  const chipLink = (href, name, n, on) => `<li><a class="jn-chip" href="${href}"${on ? ' aria-current="page"' : ""}>${esc(name)}<span class="jn-n"> ${n}</span></a></li>`;
+  const chips = have.length > 1 ? `<nav class="jn-chips" aria-label="เลือกหมวดบทความ"><ul>${chipLink("/journal/", "ทั้งหมด", list.length, !pick)}${have.map((k) => chipLink("/journal/?c=" + k, CHIP_NAME[k], count(k), pick === k)).join("")}</ul></nav>` : "";
   const empty = `<p class="jn-empty">บทความชุดแรกกำลังจะขึ้นเร็ว ๆ นี้ ระหว่างนี้ดู <a href="/events/">นัดวิ่ง</a> หรือ <a href="/events/clubs/">รันคลับในเชียงราย</a> ได้</p>`;
-  return `<div class="jn-top"><p class="jn-kicker">Journal</p><h1>JOURNAL <span class="jn-h-th">เรื่องที่นักวิ่งควรรู้</span></h1>
-<p class="jn-lead">ความรู้เรื่องวิ่งถนนและเทรล อุปกรณ์ ความปลอดภัย และเส้นทางในเชียงราย ทุกบทความมีแหล่งที่มาและวันที่ตรวจล่าสุด</p></div>
-${chips}<div class="jn-list">${cards || empty}</div>`;
+  return `<header class="jn-top"><h1>JOURNAL</h1><p class="jn-lead-line">บทความสำหรับนักวิ่งถนนและนักวิ่งเทรล</p></header>
+${chips}<div class="jn-list"${pick ? ` aria-label="${esc(CHIP_NAME[pick])}"` : ""}>${shown.map(card).join("") || empty}</div>`;
 }
 
 // ---- after-run guide (route articles) ----
@@ -100,26 +130,44 @@ export function afterRun(a, library) {
 }
 
 // ---- one article ----
-export function articleMain(x, { library = PLACES, event = null } = {}) {
+// [Claude] 1 Jan 2027 (แมน's brief): reading first. Title, reading time, photo, then the text in one column. The opening text
+// is shown once: the teaser is its first paragraph, so it is not repeated above it (an older article whose teaser is a
+// different sentence still shows it as the standfirst). "สรุปสั้น" and NORX Notes show only when the article has them.
+// The end: sources with the date they were checked, share, 2 to 3 related articles, the way back to the list.
+// No photo yet: the text starts right under the title (the list card still shows the dark box with the label).
+const startsWith = (long, short) => !!short && plain(long).startsWith(plain(short));
+export function related(x, list, n = 3) {
+  const others = list.filter((y) => y.slug !== x.slug), same = others.filter((y) => chipOf(y.a) === chipOf(x.a));
+  return [...same, ...others.filter((y) => !same.includes(y))].slice(0, n);
+}
+export function articleMain(x, { library = PLACES, event = null, list = [] } = {}) {
   const a = x.a, chip = chipOf(a);
-  const secs = (a.sections || []).map((s, i) => `<section class="jn-sec"><p class="jn-num">${String(i + 1).padStart(2, "0")}</p><h2>${esc(s.heading)}</h2>${paras(s.body)}</section>`).join("");
-  const sum = `<aside class="jn-sum" aria-label="สรุปสั้น"><p class="jn-kicker">สรุปสั้น</p><ul>${(a.takeaways || []).map((t) => `<li>${esc(t)}</li>`).join("")}</ul></aside>`;
-  const src = `<section class="jn-src" aria-labelledby="src-h"><h2 id="src-h">แหล่งที่มา</h2><ul>${(a.sources || []).map((s) => `<li><a href="${esc(s.url)}" target="_blank" rel="noopener noreferrer">${esc(s.name)}</a>${s.note ? `<br><span>${esc(s.note)}</span>` : ""}</li>`).join("")}</ul>
-<p class="jn-small">ตรวจแหล่งที่มาล่าสุด ${esc(thaiDay(a.checkedAt))}${a.contentType !== "current" ? " · บทความความรู้ ไม่ใช่ข่าวประจำวัน" : ""}</p></section>`;
+  const lede = a.summary || a.teaser || "", stand = a.summary && !startsWith(a.summary, a.teaser) ? a.teaser : "";
+  const secs = (a.sections || []).map((s) => `<section class="jn-sec"><h2>${inline(s.heading)}</h2>${paras(s.body)}</section>`).join("");
+  const tk = (a.takeaways || []).filter(Boolean);
+  const sum = tk.length ? `<aside class="jn-sum" aria-label="สรุปสั้น"><p class="jn-kicker">สรุปสั้น</p><ul>${tk.map((t) => `<li>${inline(t)}</li>`).join("")}</ul></aside>` : "";
+  const note = typeof a.sourcesNote === "string" && a.sourcesNote.trim() ? `<div class="jn-src-note">${paras(a.sourcesNote)}</div>` : "";
+  const checked = thaiDay(a.checkedAt);
+  const src = (a.sources || []).length || note ? `<section class="jn-src" aria-labelledby="src-h"><h2 id="src-h">แหล่งข้อมูล</h2>${note}<ul>${(a.sources || []).map((s) => `<li><a href="${esc(s.url)}" target="_blank" rel="noopener noreferrer">${esc(s.name)}</a>${s.note ? `<br><span>${esc(s.note)}</span>` : ""}</li>`).join("")}</ul>
+${checked ? `<p class="jn-small">ตรวจแหล่งข้อมูลล่าสุด ${esc(checked)}</p>` : ""}</section>` : "";
   const run = event ? `<section class="jn-run"><p class="jn-kicker">วิ่งเส้นนี้กับ NORX</p><p class="jn-run-t">${esc(event.title)}</p><a class="jn-btn light" href="/events/${esc(event.slug)}/">ดูหน้านัดนี้</a></section>` : "";
-  return `<article class="jn-art"><div class="jn-art-main">
-<p class="jn-crumb"><a href="/journal/">Journal</a> / <a href="/journal/?c=${chip}">${esc(CHIP_NAME[chip])}</a></p>
-<h1>${esc(a.title)}</h1><p class="jn-stand">${esc(a.teaser)}</p>
-<p class="jn-by">โดย ${esc(a.author?.name || "NORX")} · อ่าน ${minutes(a)} นาที</p>
-${coverHtml(x, true)}
-<div class="jn-sum-m">${sum}</div>
-${a.summary ? `<p class="jn-intro">${esc(a.summary)}</p>` : ""}
-${secs}
-<aside class="jn-norx"><p class="jn-kicker">NORX Notes</p>${paras(a.norxNote)}</aside>
+  const more = related(x, list);
+  const rel = more.length ? `<section class="jn-rel" aria-labelledby="rel-h"><h2 id="rel-h">อ่านต่อ</h2><ul>${more.map((y) => `<li class="jn-rcard">${coverHtml(y, "card")}<div><p class="jn-cat">${esc(labelOf(y.a))}</p><h3><a href="/journal/${esc(y.slug)}/">${esc(plain(y.a.title))}</a></h3><p class="jn-meta">อ่าน ${minutes(y.a)} นาที</p></div></li>`).join("")}</ul></section>` : "";
+  const norx = typeof a.norxNote === "string" && a.norxNote.trim() ? `<aside class="jn-norx"><p class="jn-kicker">NORX Notes</p>${paras(a.norxNote)}</aside>` : "";
+  return `<article class="jn-art">
+<header class="jn-art-head"><nav class="jn-crumb" aria-label="ตำแหน่งหน้า"><a href="/journal/">Journal</a><span aria-hidden="true"> / </span><a href="/journal/?c=${chip}">${esc(labelOf(a))}</a></nav>
+<h1>${esc(plain(a.title))}</h1>
+<p class="jn-by">${esc(a.author?.name && a.author.name !== "NORX" ? "โดย " + a.author.name : "NORX")}<span aria-hidden="true"> · </span>อ่าน ${minutes(a)} นาที</p></header>
+${x.cover ? coverHtml(x, "big") : ""}
+<div class="jn-body">
+${stand ? `<p class="jn-stand">${inline(stand)}</p>` : ""}<div class="jn-lede">${paras(lede)}</div>
+${sum}${secs}${norx}
+</div>
 ${afterRun(a, library)}
-${src}${run}
-<p class="jn-acts"><button type="button" class="jn-btn" id="jn-share" hidden>แชร์บทความ</button><a class="jn-btn" href="/journal/">บทความอื่นใน Journal</a></p>
-</div><div class="jn-side">${sum}</div></article>`;
+<footer class="jn-end">${src}${run}
+<div class="jn-acts"><button type="button" class="jn-btn" id="jn-share" hidden>แชร์บทความ</button><a class="jn-btn" href="/journal/">ดูบทความทั้งหมด</a></div>
+</footer>
+</article>${rel}`;
 }
 
 // ---- page shell ----
@@ -150,7 +198,7 @@ async function shellText(env, origin) {
 const html = (body, method, status = 200, cache = "no-cache") => new Response(method === "HEAD" ? null : body, { status, headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": cache, "X-Content-Type-Options": "nosniff" } });
 const unavailable = () => new Response("<!doctype html><meta charset=utf-8><title>NORX</title><p>โหลดบทความไม่ได้ตอนนี้ ลองใหม่อีกครั้ง</p>", { status: 503, headers: { "Content-Type": "text/html; charset=utf-8", "Retry-After": "300", "Cache-Control": "no-store" } });
 
-import { JOURNAL_DEMO, wantsJournalDemo, demoLinks } from "./journal-demo.mjs";
+import { demoArticles, wantsJournalDemo, demoLinks } from "./journal-demo.mjs";
 const demoHtml = (body, method) => html(demoLinks(body).replace("<head>", '<head><meta name="robots" content="noindex">'), method, 200, "no-store");
 
 export async function journalFetch(request, env) {
@@ -174,12 +222,14 @@ export async function journalFetch(request, env) {
     } catch { return new Response(null, { status: 404 }); }
   }
   if (p === "/journal") return Response.redirect(origin + "/journal/" + url.search, 301);
-  if (wantsJournalDemo(url)) { // preview only: sample articles, the place library without the database
+  if (wantsJournalDemo(url)) { // preview only: แมน's 11 rewritten articles (src/journal-11.mjs), with the live covers when the database has them
     let shell; try { shell = await shellText(env, url.origin); } catch { return unavailable(); }
-    if (LIST.test(p)) return demoHtml(fill(shell, head({ title: "Journal — NORX", desc: "ตัวอย่าง", url: origin + "/journal/" }), listMain(JOURNAL_DEMO, url.searchParams.get("c") || "")), request.method);
-    const d = JOURNAL_DEMO.find((x) => x.slug === ONE.exec(p)?.[1]);
+    let live = []; try { live = env.EVENTS_DB ? await publicArticles(env.EVENTS_DB) : []; } catch { live = []; }
+    const demo = demoArticles(live);
+    if (LIST.test(p)) return demoHtml(fill(shell, head({ title: "Journal — NORX", desc: "ตัวอย่าง", url: origin + "/journal/" }), listMain(demo, url.searchParams.get("c") || "")), request.method);
+    const d = demo.find((x) => x.slug === ONE.exec(p)?.[1]);
     if (!d) return Response.redirect(origin + "/journal/?demo=journal", 302);
-    return demoHtml(fill(shell, head({ title: d.a.title + " — NORX Journal", desc: d.a.teaser, url: origin + "/journal/" + d.slug + "/" }), articleMain(d, { library: PLACES, event: null }), SHARE), request.method);
+    return demoHtml(fill(shell, head({ title: plain(d.a.title) + " — NORX Journal", desc: plain(d.a.teaser), url: origin + "/journal/" + d.slug + "/" }), articleMain(d, { library: PLACES, event: null, list: demo }), SHARE), request.method);
   }
   if (!env.EVENTS_DB) return unavailable();
   if (LIST.test(p)) {
@@ -191,9 +241,9 @@ export async function journalFetch(request, env) {
   }
   m = ONE.exec(p);
   if (!m[2]) return Response.redirect(origin + "/journal/" + m[1] + "/", 301);
-  let x, shell, library = PLACES, event = null;
+  let x, shell, list = [], library = PLACES, event = null;
   try {
-    [x, shell] = await Promise.all([publicArticle(env.EVENTS_DB, m[1]), shellText(env, url.origin)]);
+    [x, shell, list] = await Promise.all([publicArticle(env.EVENTS_DB, m[1]), shellText(env, url.origin), publicArticles(env.EVENTS_DB)]);
     if (x?.a?.meetPoint) { const [hidden, added] = await Promise.all([hiddenPlaces(env.EVENTS_DB), addedPlaces(env.EVENTS_DB)]); library = [...PLACES, ...added].filter((pl) => !hidden.has(pl.id)); }
     if (x?.a?.eventSlug) { const r = await env.EVENTS_DB.prepare("SELECT slug,content FROM events WHERE slug=?1 AND status='published'").bind(x.a.eventSlug).first(); const c = r && parse(r.content); if (c?.title) event = { slug: r.slug, title: c.title }; }
   } catch { return unavailable(); }
@@ -205,8 +255,8 @@ export async function journalFetch(request, env) {
   const a = x.a, link = origin + "/journal/" + x.slug + "/", image = x.cover ? origin + "/media/journal/" + x.slug + "/cover" : null;
   // ?v= names the picture, so Facebook and LINE fetch a new one after the owner changes the crop.
   const sk = shareKeyOf(x.cover), share = sk ? origin + "/media/journal/" + x.slug + "/share?v=" + /share-([0-9a-f]{16}-[0-9a-f]{8})\.jpg$/.exec(sk)[1] : null; // whole name (Codex #134 P2)
-  const ld = { "@context": "https://schema.org", "@type": "Article", headline: a.title, description: a.teaser, inLanguage: "th", mainEntityOfPage: link,
+  const ld = { "@context": "https://schema.org", "@type": "Article", headline: plain(a.title), description: plain(a.teaser), inLanguage: "th", mainEntityOfPage: link,
     datePublished: x.publishedAt, dateModified: x.updatedAt || x.publishedAt, author: { "@type": a.author?.name && a.author.name !== "NORX" ? "Person" : "Organization", name: a.author?.name || "NORX" },
     publisher: { "@type": "Organization", name: "NORX : Crafting Movement", url: PROD + "/" }, ...(image ? { image: [image] } : {}) };
-  return html(fill(shell, head({ title: a.title + " — NORX Journal", desc: a.teaser, url: link, image, share, ld }), articleMain(x, { library, event }), SHARE), request.method);
+  return html(fill(shell, head({ title: plain(a.title) + " — NORX Journal", desc: plain(a.teaser), url: link, image, share, ld }), articleMain(x, { library, event, list }), SHARE), request.method);
 }

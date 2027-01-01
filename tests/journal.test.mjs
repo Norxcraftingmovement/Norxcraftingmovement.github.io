@@ -74,7 +74,8 @@ test("article: escaped text, lists, cover with credit, structured data, after-ru
   const rt = await (await get(env, "/journal/doi-pang-khon-12k-route/")).text();
   assert.match(rt, /วิ่งเสร็จแล้ว<span class="jn-o">ไปไหนต่อ/);
   assert.match(rt, /ร้านกาแฟปางขอนต้นตำหรับ/, "real library place within 15 km");
-  assert.match(rt, /jn-blank big/, "no cover: black box with the category");
+  assert.ok(!rt.includes("jn-blank big"), "no cover: the article starts under its title (round 2, 1 Jan 2027)");
+  assert.match(await (await get(env, "/journal/")).text(), /jn-cover jn-blank" aria-hidden="true"><span>เส้นทาง</, "the list card keeps the dark box with the label");
   assert.match(rt, /โดย แมน/); assert.match(rt, /"@type":"Person","name":"แมน"/);
   assert.match(rt, /href="\/events\/doi-pang-khon-12k\/">ดูหน้านัดนี้/);
   assert.match(rt, /Running Together – Doi Pang Khon 12K/);
@@ -125,9 +126,9 @@ test("preview sample (?demo=journal): only on a preview host, never indexed, lin
   assert.match(t, /ตัวอย่าง/);
   assert.match(t, /href="\/journal\/running-cold-wind-wet-weather\/\?demo=journal"/);
   assert.match(t, /href="\/journal\/\?c=gear&amp;demo=journal"/);
-  const route = await (await get("https://x.workers.dev/journal/demo-route-doi-pang-khon/?demo=journal")).text();
-  assert.match(route, /วิ่งเสร็จแล้วไปไหนต่อ/);
-  assert.match(route, /ร้านกาแฟปางขอนต้นตำหรับ/);
+  // round 2: the preview shows แมน's 11 rewritten articles (src/journal-11.mjs)
+  const one = await (await get("https://x.workers.dev/journal/lightning-on-trail/?demo=journal")).text();
+  assert.match(one, /ได้ยินฟ้าร้องตอนอยู่บนดอย จะหลบที่ไหนได้บ้าง/); assert.match(one, /<meta name="robots" content="noindex">/);
   assert.equal((await get("https://x.workers.dev/journal/no-such/?demo=journal")).status, 302);
 });
 
@@ -167,13 +168,13 @@ test("cover set by the owner: NORX's photo is credited by name with no licence l
     credit: "เพื่อน <NORX>", focus: "bottom" }), "running-cold-wind-wet-weather");
   const h = await (await get(env, "/journal/running-cold-wind-wet-weather/")).text();
   assert.match(h, /<figcaption>ภาพ: เพื่อน &lt;NORX&gt;<\/figcaption>/); assert.ok(!h.includes("license"), "no licence link for NORX's own photo");
-  assert.match(h, /class="jn-img" src="[^"]+" alt="ทางขึ้นดอย" loading="eager" decoding="async" style="--cx:50%;--cy:100%;--cz:1"/, "old focus bottom reads as y 100%");
+  assert.match(h, /class="jn-img" src="[^"]+" alt="ทางขึ้นดอย" loading="eager" fetchpriority="high" decoding="async" style="--cx:50%;--cy:100%;--cz:1"/, "old focus bottom reads as y 100%");
   const l = await (await get(env, "/journal/")).text();
   assert.match(l, /style="--cx:50%;--cy:100%;--cz:1"/, "the card in the list keeps the same part");
   s.prepare("UPDATE journal_articles SET cover=? WHERE id=?").run(JSON.stringify({ state: "ok", key: "journal/cold/cover-1.jpg", alt: "x", author: "A", license: "CC BY 4.0",
     licenseUrl: "https://creativecommons.org/licenses/by/4.0/", pageUrl: "https://commons.wikimedia.org/wiki/File:Runner.jpg", focus: "nowhere" }), "running-cold-wind-wet-weather");
   const c = await (await get(env, "/journal/running-cold-wind-wet-weather/")).text();
-  assert.match(c, /class="jn-img" src="[^"]+" alt="x" loading="eager" decoding="async"><\/span>/, "unknown position falls back to the middle, no style"); assert.match(c, /rel="noopener noreferrer license">CC BY 4.0</);
+  assert.match(c, /class="jn-img" src="[^"]+" alt="x" loading="eager" fetchpriority="high" decoding="async"><\/span>/, "unknown position falls back to the middle, no style"); assert.match(c, /rel="noopener noreferrer license">CC BY 4.0</);
   for (const f of ["constructor", "toString", "__proto__", "hasOwnProperty"]) {
     s.prepare("UPDATE journal_articles SET cover=json_set(cover,'$.focus',?) WHERE id=?").run(f, "running-cold-wind-wet-weather");
     for (const page of ["/journal/running-cold-wind-wet-weather/", "/journal/"]) { const t = await (await get(env, page)).text(); assert.match(t, /class="jn-img" src=/, f + " on " + page); assert.ok(!t.includes("--cy"), f + " gives no style"); }
