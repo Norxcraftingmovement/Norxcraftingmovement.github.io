@@ -62,7 +62,9 @@ await tap(flask.locator("button", { hasText: "แสดงบนเว็บ" })
 await p.waitForTimeout(800);
 ok((await p.locator(".ib-card.art").count()) === 0, "no drafts left");
 await tap(chip("งานแข่ง")); ok(await p.locator("#arts-link").isHidden(), "link hidden on race chip");
-await tap(chip("บทความ"));
+ok((await chip("บทความ").count()) === 0, "no 'บทความ 0' chip once nothing waits (แมน 'ทำไมมีศูนย์')");
+await p.goto(U + "/admin/inbox/?type=article"); await p.waitForSelector("#chips button");
+ok((await chip("บทความ").textContent()) === "บทความ 0" && /ไม่มีบทความรอตรวจ/.test(await p.textContent("#empty")), "opened on articles: its chip stays and says none wait");
 // บทความบนเว็บ is its own page now (แมน "แยก ควรแยก", 1 Jan 2027 18:39)
 await tap(p.locator("#arts-link a", { hasText: "บทความบนเว็บ" }));
 await p.waitForURL(/\/admin\/inbox\/articles\/$/); await p.waitForSelector("#arts .ib-mrow");

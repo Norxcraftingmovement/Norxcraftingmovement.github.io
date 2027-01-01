@@ -480,7 +480,10 @@ export function summaryText(list) {
 
 function chips() {
   const box = $("chips"), n = (k) => k === "all" ? items.length : items.filter((x) => kindOf(x) === k).length;
-  box.replaceChildren(...[["all", "ทั้งหมด"], ["race", "งานแข่ง"], ["run", "นัดวิ่ง"], ["article", "บทความ"]].map(([k, t]) => {
+  // 1 Jan 2027 (แมน "ทำไมมีศูนย์"): a kind with nothing waiting shows no chip, and with nothing at all there are no chips.
+  // The kind the page was opened on stays, so "ไม่มีบทความรอตรวจ" still says which kind is empty.
+  box.hidden = !items.length;
+  box.replaceChildren(...[["all", "ทั้งหมด"], ["race", "งานแข่ง"], ["run", "นัดวิ่ง"], ["article", "บทความ"]].filter(([k]) => k === "all" || n(k) || filter === k).map(([k, t]) => {
     const b = btn(t + " " + n(k), "ib-chip", () => { filter = k; render(); });
     b.setAttribute("aria-pressed", String(filter === k));
     return b; }));
