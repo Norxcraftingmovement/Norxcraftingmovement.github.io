@@ -38,7 +38,8 @@
 /* Race Calendar teaser */
 .hf-races{background:var(--paper);color:var(--ink);padding:32px 0 36px;border-top:1px solid #CFC9BC}
 .hf-races[hidden]{display:none}
-.hf-top{display:flex;flex-direction:column;gap:14px}
+.hf-races .hf-in{display:grid;grid-template-columns:minmax(0,1fr)}
+.hf-head{display:flex;flex-direction:column;gap:6px}
 .hf-rlist{list-style:none;margin:14px 0 0;padding:0;border-top:1px solid var(--ink)}
 .hf-rlist li{border-bottom:1px solid var(--line)}
 .hf-rlist a{display:grid;grid-template-columns:64px minmax(0,1fr);gap:12px;padding:16px 0;color:var(--ink);text-decoration:none}
@@ -56,11 +57,12 @@
 @media (hover:hover){.hf-rlist a:hover .hf-rt{text-decoration:underline;text-underline-offset:4px}.hf-rlist a:hover{background:rgba(227,222,211,.5)}}
 @media (min-width:1024px){
   .hf-races{padding:44px 0 52px}
-  .hf-top{flex-direction:row;justify-content:space-between;align-items:flex-end;gap:24px}
-  .hf-races .hf-btn{width:auto;margin-top:0;flex:none}
+  .hf-races .hf-in{grid-template-columns:minmax(0,1fr) auto;column-gap:24px;align-items:end}
+  .hf-races .hf-lab,.hf-races .hf-rlist{grid-column:1/-1}
+  .hf-races .hf-hd{grid-column:1;grid-row:2}
+  .hf-races .hf-btn{grid-column:2;grid-row:2;width:auto;margin-top:0;align-self:end}
   .hf-rlist a{grid-template-columns:80px minmax(0,1.5fr) minmax(0,1fr) minmax(0,1.2fr);gap:24px;align-items:center;padding:18px 0}
   .hf-rb{display:contents}
-  .hf-rb .hf-head{display:flex;flex-direction:column;gap:6px}
   .hf-rt{font-size:20px}.hf-rd{font-size:14px}.hf-rs{font-size:14px}
   .hf-date strong{font-size:36px}
 }
@@ -100,3 +102,9 @@ html body .fl .pair:has(#next.is-empty):has(#clubs:not([hidden])){display:block!
 html body .fl .pair:has(#next.is-empty):has(#clubs:not([hidden])) #clubs .clubs-in{max-width:var(--maxw,1600px)!important;margin:0 auto;padding-left:var(--edge,40px)!important;padding-right:var(--edge,40px)!important;box-sizing:border-box}
 html body .fl .pair:has(#next.is-empty):has(#clubs:not([hidden])) #clubs .clubs-list{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
+
+/* the site's own link colours must not repaint these buttons */
+html body .fl a.hf-btn{color:var(--paper);text-decoration:none}
+html body .fl a.hf-btn.light{color:var(--ink)}
+html body .fl .hf-list a,html body .fl .hf-rlist a{color:var(--ink)}
+html body .fl .hf-chan a,html body .fl .hf-comm a.ds-link{color:var(--paper)}

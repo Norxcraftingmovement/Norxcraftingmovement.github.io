@@ -52,7 +52,7 @@
     const src = document.getElementById("availability"), meta = document.querySelector('[data-hf="shop"]');
     if (!src || !meta) return;
     const base = meta.textContent;
-    const copy = () => { const s = (src.textContent || "").trim(); meta.textContent = s && !/กำลังโหลด/.test(s) ? s : base; };
+    const copy = () => { const s = (src.textContent || "").trim(); meta.textContent = s && !/กำลังโหลด|ไม่ได้|ผิดพลาด/.test(s) ? s : base; };
     copy(); new MutationObserver(copy).observe(src, { childList: true, characterData: true, subtree: true });
   }
 

@@ -4,7 +4,7 @@
 .ev-tabs{background:var(--paper,#EEEAE1);padding:16px var(--gutter,20px) 8px}
 .ev-tabs-in{display:flex;max-width:1200px;margin:0 auto;overflow-x:auto;scrollbar-width:none}
 .ev-tabs-in::-webkit-scrollbar{display:none}
-.ev-tabs a{flex:1 0 auto;min-width:0;min-height:48px;display:flex;align-items:center;justify-content:center;padding:0 14px;box-sizing:border-box;
+.ev-tabs a{flex:1 1 0;min-width:max-content;min-height:48px;display:flex;align-items:center;justify-content:center;padding:0 8px;box-sizing:border-box;
   border:1.5px solid var(--ink,#161512);margin-left:-1.5px;background:var(--paper,#EEEAE1);color:var(--ink,#161512);
   font-family:var(--font-sans,Arimo,"Noto Sans Thai",sans-serif);font-size:14px;font-weight:700;text-decoration:none;white-space:nowrap;border-radius:0}
 .ev-tabs a:first-child{margin-left:0}
@@ -13,7 +13,10 @@
 .ev-tabs a[hidden]{display:none}
 .ev-tabs a:focus-visible{outline:3px solid var(--orange,#EB7947);outline-offset:2px;position:relative;z-index:1}
 @media (hover:hover){.ev-tabs a:not([aria-current]):hover{background:var(--stone,#E3DED3)}}
-@media (min-width:768px){.ev-tabs a{flex:1 1 0;font-size:16px}.ev-tabs{padding-top:24px}}
+@media (min-width:768px){.ev-tabs a{font-size:16px;padding:0 14px}.ev-tabs{padding-top:24px}}
+/* Race Calendar page: the tabs sit inside the page's own edge */
+.rc .ev-tabs{padding:8px 0 4px;background:transparent}
+.rc .ev-tabs-in{max-width:none}
 /* Events page: one tab's panels at a time */
 .ev-hide{display:none!important}
 /* NORX has no run of its own: the club runs come first, the "no NORX run" box after them */
