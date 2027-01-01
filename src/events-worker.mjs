@@ -5,6 +5,7 @@ import { mediaFetch } from "./media-worker.mjs";
 import { adminEntry, consolePath } from "./admin-console.mjs";
 import { clickFetch } from "./site-clicks.mjs";
 import { eventPublicFetch } from "./event-public.mjs";
+import { journalFetch } from "./journal-public.mjs";
 import { livePageFetch } from "./home-next-run.mjs";
 import { draftDemoFetch } from "./event-draft.mjs";
 import { shareMediaFetch } from "./event-share-image.mjs";
@@ -171,6 +172,8 @@ export default {
     if (shareImage) return shareImage;
     const sent = await submitFetch(request, env); // "ส่งนัดวิ่ง" form: a run sent in becomes a Community Run draft (26 Dec 2026)
     if (sent) return sent;
+    const journal = await journalFetch(request, env); // Journal articles (1 Jan 2027): /journal/, /journal/<slug>/, their covers
+    if (journal) return journal;
     const central = await eventPublicFetch(request, env); // event system round 1 (central events table)
     if (central) return central;
     const url = new URL(request.url);
