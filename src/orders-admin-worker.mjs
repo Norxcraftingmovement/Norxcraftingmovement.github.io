@@ -62,6 +62,7 @@ const routes = [
   // Review inbox (30 Dec 2026, แมน "ผ่าน"): everything that came in by itself, waiting for the owner.
   ["GET", /^\/admin\/inbox\/?$/, "page", () => page("inbox.html")],
   ["GET", /^\/admin\/inbox\/ideas\/?$/, "page", () => page("journal-ideas.html")],
+  ["GET", /^\/admin\/inbox\/articles\/?$/, "page", () => page("journal-articles.html")],
   // NORX place library (18 Dec 2026): list comes from the site's /api/events/places, the hide switch is here.
   ["GET", /^\/admin\/places\/?$/, "page", () => page("places.html")],
   ["GET", /^\/api\/admin\/places\/hidden$/, "api", places.hidden],

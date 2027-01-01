@@ -126,7 +126,7 @@ ok((await p.locator("textarea[id$='-teaser']").count()) === 1 && (await p.locato
 await tap(p.locator(".ib-ed .ib-ed-bar button", { hasText: /^ปิด$/ }));
 await p.waitForSelector(".ib-card.art .ib-ed", { state: "detached" });
 // an article on the website: confirm first, back, confirm again, saved
-await p.waitForSelector("#arts:not([hidden])");
+await p.goto(U + "/admin/inbox/articles/"); await p.waitForSelector("#arts .ib-mrow");
 const live = p.locator("#arts .ib-mrow").filter({ hasText: "ดอยปางขอน" });
 await tap(live.locator("button", { hasText: "แก้บทความ" }));
 const ed3 = p.locator("#arts .ib-ed"); await ed3.waitFor();

@@ -32,3 +32,7 @@
 .ji-row .ib-acts button.danger{background:#8c2f23;border-color:#8c2f23;color:#fff}
 .ji-main [hidden]{display:none!important}
 .ji-list .ib-chips{flex-wrap:wrap;overflow:visible}
+/* [Claude] 1 Jan 2027: บทความบนเว็บ page (same tabs). */
+.ja-main .ji-tabs{margin-bottom:10px}
+.ja-lead{margin:0 0 12px;max-width:62ch;line-height:1.55}
+.ja-main .ib-arts{margin-top:8px}

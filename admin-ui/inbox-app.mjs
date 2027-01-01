@@ -32,6 +32,9 @@ const cancelNews = (it) => it.change?.changes.find((c) => c.field === "_eventSta
 const postponeNews = (it) => it.change?.changes.find((c) => c.field === "_eventStatus" && c.scout === "postponed");
 let items = [], filter = ["race", "run", "article"].includes(new URLSearchParams(location.search).get("type")) ? new URLSearchParams(location.search).get("type") : "all";
 const msg = $("notice");
+// 1 Jan 2027 (แมน "แยก ควรแยก" 18:39): /admin/inbox/articles/ runs this same module for the articles already decided on;
+// รอตรวจ keeps only what waits for a decision, with a link across when the บทความ chip is on.
+const ARTS_PAGE = document.body?.dataset.page === "articles";
 
 /** The card's first evidence line: the item's own page if there is one, with the day it was last checked. */
 export function sourceLine(it) {
@@ -398,15 +401,24 @@ function managedRow(x) {
   li.prepend(top); if (acts.childElementCount) li.append(acts);
   return li;
 }
+const M_FILTERS = [["all", "ทั้งหมด"], ["published", "บนเว็บ"], ["hidden", "เอาออกแล้ว"], ["returned", "รอนักเขียนแก้"]];
+let mfilter = "all", mloaded = false;
 function renderManaged() {
-  const box = $("arts"); if (!box) return;
-  box.hidden = filter !== "article";
-  $("arts-empty").hidden = !!managed.length;
-  $("arts-list").replaceChildren(...managed.map(managedRow));
+  if (!ARTS_PAGE) { const l = $("arts-link"); if (l) l.hidden = filter !== "article"; return; }
+  const n = (k) => (k === "all" ? managed.length : managed.filter((x) => x.status === k).length);
+  if (mfilter !== "all" && !n(mfilter)) mfilter = "all";
+  $("arts-chips").replaceChildren(...M_FILTERS.filter(([k]) => k === "all" || n(k)).map(([k, t]) => {
+    const b = btn(t + " " + n(k), "ib-chip", () => { mfilter = k; renderManaged(); }); b.setAttribute("aria-pressed", String(mfilter === k)); return b; }));
+  $("arts-chips").hidden = M_FILTERS.filter(([k]) => k !== "all" && n(k)).length < 2; // one kind only: nothing to pick
+  const shown = mfilter === "all" ? managed : managed.filter((x) => x.status === mfilter);
+  $("arts-empty").hidden = !mloaded || !!shown.length;
+  $("arts-list").replaceChildren(...shown.map(managedRow));
 }
-let jumped = false; // "บทความบนเว็บ" on the ideas page links here with #arts: scroll there once the list is in
-async function loadManaged() { try { managed = (await api(JBASE)).articles || []; } catch { managed = []; } renderManaged();
-  if (!jumped && location.hash === "#arts" && !$("arts").hidden) { jumped = true; $("arts").scrollIntoView({ block: "start" }); } }
+async function loadManaged() {
+  if (!ARTS_PAGE) return;
+  try { managed = (await api(JBASE)).articles || []; } catch (e) { managed = []; notice(msg, e.userMessage || errText(e), true); }
+  mloaded = true; renderManaged();
+}
 
 export function cardFor(it, now = Date.now()) {
   if (it.held) return heldCard(it);
@@ -527,6 +539,7 @@ async function look(file) {
     $("file-box").scrollIntoView({ block: "nearest" }); $("file-go").focus();
   } catch (e) { notice(msg, e.userMessage || errText(e), true); }
 }
+if (!ARTS_PAGE) {
 $("file-open").addEventListener("click", () => $("file").click());
 $("file").addEventListener("change", () => { const f = $("file").files[0]; $("file").value = ""; if (f) look(f); });
 $("file-cancel").addEventListener("click", () => { pending = null; $("file-box").hidden = true; $("file-open").focus(); });
@@ -535,4 +548,7 @@ $("file-go").addEventListener("click", async () => {
   try { const res = await api(BASE + "/import", { method: "POST", body: pending }); pending = null; $("file-box").hidden = true; notice(msg, "นำเข้าแล้ว: " + fileSummary(res)); await load(); }
   catch (e) { $("file-go").disabled = false; notice(msg, e.userMessage || errText(e), true); }
 });
-load();
+}
+// Old links to the list (รอตรวจ?type=article#arts, before 1 Jan 2027) go to the new page.
+if (!ARTS_PAGE && location.hash === "#arts") location.replace("/admin/inbox/articles/");
+else if (ARTS_PAGE) loadManaged(); else load();
