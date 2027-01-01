@@ -53,8 +53,9 @@ if (import.meta.url === `file://${process.argv[1]}`) {
       const r = await sendFile(f, c.body, { token: await githubToken() });
       if (r.status !== 200 || !r.data?.ok) { failed = true; summary(`  sent: HTTP ${r.status} ${r.data?.error ?? ""}`); continue; }
       for (const x of r.data.results) summary(`  ${x.kind} ${x.id}: ${x.status}${x.reason ? " (" + x.reason + ")" : ""}`);
-      // Journal (1 Jan 2027): the owner's notes for articles sent back, so the writer's next run can read them here.
-      for (const a of r.data.journal || []) if (a.status === "returned") summary(`  journal ${a.id}: returned: ${String(a.feedback || "").replace(/\s+/g, " ")}`);
+      // Journal (1 Jan 2027): every article the website holds and where it stands, with the owner's note on one sent back,
+      // so the writer's next run can skip topics already written and fix the ones sent back.
+      for (const a of r.data.journal || []) summary(`  journal ${a.id}: ${a.status}${a.status === "returned" ? ": " + String(a.feedback || "").replace(/\s+/g, " ") : ""}`);
     } catch (e) { failed = true; summary(`  not sent: ${e.message}`); }
   }
   process.exit(failed ? 1 : 0);
