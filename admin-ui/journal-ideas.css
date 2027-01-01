@@ -30,3 +30,5 @@
 .ji-row .ib-acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
 .ji-row .ib-acts button,.ji-row .ib-acts a.btn{background:var(--paper);color:var(--ink);border:1px solid var(--ink)}
 .ji-row .ib-acts button.danger{background:#8c2f23;border-color:#8c2f23;color:#fff}
+.ji-main [hidden]{display:none!important}
+.ji-list .ib-chips{flex-wrap:wrap;overflow:visible}

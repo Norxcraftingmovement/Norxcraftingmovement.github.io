@@ -239,7 +239,8 @@ const printRoutes = [
 ];
 const intakeHits = new Map();
 async function intakeRoute(request, env) {
-  if (!(await intakeCaller(request, env))) return reply(env.INTAKE_ENABLED === "1" && env.ENVIRONMENT === "staging" ? "ACCESS_REQUIRED" : "NOT_FOUND", env.INTAKE_ENABLED === "1" && env.ENVIRONMENT === "staging" ? 403 : 404);
+  const feedOnly = new URL(request.url).searchParams.get("feed") === "1";
+  if (!(await intakeCaller(request, env, undefined, undefined, { readOnly: feedOnly }))) return reply(env.INTAKE_ENABLED === "1" && env.ENVIRONMENT === "staging" ? "ACCESS_REQUIRED" : "NOT_FOUND", env.INTAKE_ENABLED === "1" && env.ENVIRONMENT === "staging" ? 403 : 404);
   if (request.method !== "POST") return reply("METHOD", 405);
   if (!env.EVENTS_DB) return reply("NOT_CONFIGURED", 503);
   // Review P0 (30 Dec 2026): prove this is the staging database before the tables are made or anything is written.
@@ -252,7 +253,7 @@ async function intakeRoute(request, env) {
   if (n > 30) return reply("RATE_LIMITED", 429);
   try {
     // ?feed=1: read only. What the writer needs before it writes (ideas typed in /admin, articles sent back), with no batch.
-    if (new URL(request.url).searchParams.get("feed") === "1") return Response.json({ ok: true, ...(await writerFeedAll(env.EVENTS_DB)) }, { headers });
+    if (feedOnly) return Response.json({ ok: true, ...(await writerFeedAll(env.EVENTS_DB)) }, { headers });
     const body = await eventManager.readJson(request);
     const dryRun = new URL(request.url).searchParams.get("dry") === "1";
     return Response.json({ ok: true, ...(await runIntake(env.EVENTS_DB, body, { actor: "intake:github", dryRun, via: "api", media: env.EVENT_MEDIA || null })) }, { headers });

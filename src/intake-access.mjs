@@ -33,8 +33,12 @@ async function keys(fetchImpl, now) {
   return data.keys;
 }
 
-/** true only for a valid GitHub OIDC token of this repo's intake workflow on the inbox branch. Never throws. */
-export async function intakeCaller(request, env, fetchImpl = (...a) => globalThis.fetch(...a), now = Date.now()) {
+/**
+ * true only for a valid GitHub OIDC token of this repo's intake workflow on the inbox branch. Never throws.
+ * readOnly: the writer's feed (?feed=1, nothing written) also accepts a run started by hand or by the writer
+ * (workflow_dispatch) on the same branch and workflow; a batch is accepted only from a push.
+ */
+export async function intakeCaller(request, env, fetchImpl = (...a) => globalThis.fetch(...a), now = Date.now(), { readOnly = false } = {}) {
   try {
     if (!intakeConfigured(env)) return false;
     const auth = request.headers.get("Authorization") || "";
@@ -47,7 +51,7 @@ export async function intakeCaller(request, env, fetchImpl = (...a) => globalThi
     if (c.iss !== GITHUB_ISSUER) return false;
     if (!(Array.isArray(c.aud) ? c.aud : [c.aud]).includes(INTAKE_AUDIENCE)) return false;
     if (!Number.isFinite(c.exp) || c.exp <= t || (c.nbf !== undefined && (!Number.isFinite(c.nbf) || c.nbf > t + 60))) return false;
-    if (String(c.repository_id) !== INTAKE_REPO_ID || c.ref !== INTAKE_REF || c.event_name !== "push") return false;
+    if (String(c.repository_id) !== INTAKE_REPO_ID || c.ref !== INTAKE_REF || !(c.event_name === "push" || (readOnly && c.event_name === "workflow_dispatch"))) return false;
     if (typeof c.workflow_ref !== "string" || !c.workflow_ref.endsWith(INTAKE_WORKFLOW)) return false;
     if (c.runner_environment !== undefined && c.runner_environment !== "github-hosted") return false;
     let list = await keys(fetchImpl, now);

@@ -510,6 +510,13 @@ test("intake ?feed=1: read only; the writer gets the owner's waiting ideas and a
     assert.deepEqual(body.journal, []);
     assert.deepEqual(body.ideas.map((x) => [x.title, x.note, x.kind, x.author]), [["เส้นทางที่ผมชอบ", "ขึ้นชันช่วงกิโล 3", "routes", "แมน"]]);
     assert.equal(s.prepare("SELECT COUNT(*) n FROM events").get().n, 0);
+    // a run started by hand (workflow_dispatch) may read the feed, never send a batch
+    const disp = await jwt(k, claims({ event_name: "workflow_dispatch" }));
+    assert.equal((await feed(disp)).status, 200, "hand-started run reads the feed");
+    const batchByDispatch = await worker.fetch(new Request(origin + "/api/admin/event-manager/intake", { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + disp }, body: JSON.stringify(batch([wrace()])) }), env, E.ctx);
+    assert.equal(batchByDispatch.status, 403, "hand-started run cannot send a batch");
+    assert.equal(s.prepare("SELECT COUNT(*) n FROM events").get().n, 0);
+    assert.equal((await feed(await jwt(k, claims({ event_name: "pull_request" })))).status, 403, "other events cannot read");
     const off = await worker.fetch(new Request(origin + "/api/admin/event-manager/intake?feed=1", { method: "POST" }), E.env, E.ctx);
     assert.equal(off.status, 404, "production-like config: no such path");
   } finally { globalThis.fetch = realFetch; }
