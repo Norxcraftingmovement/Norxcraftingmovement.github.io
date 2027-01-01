@@ -29,9 +29,10 @@
 .jn-meta{margin:0;font-family:var(--font-mono);font-size:12px;color:var(--muted-dark,#524F49)}
 .jn-empty{margin:0;padding:24px;border:1px dashed var(--line,#C9C3B7);font-size:16px;line-height:1.6}
 .jn-cover{margin:0;aspect-ratio:16/9;background:var(--ink,#161512);overflow:hidden}
-.jn-cover img{display:block;width:100%;height:100%;object-fit:cover}
+.jn-frame{display:block;width:100%;aspect-ratio:16/9;overflow:hidden;background:var(--ink,#161512)}
+/* crop from the admin: --cx/--cy like object-position, --cz zooms in around that same point (never past the frame) */
+.jn-cover img{display:block;width:100%;height:100%;object-fit:cover;object-position:var(--cx,50%) var(--cy,50%);transform:scale(var(--cz,1));transform-origin:var(--cx,50%) var(--cy,50%)}
 figure.jn-cover.big{aspect-ratio:auto;height:auto;background:none;overflow:visible;flex:none}
-figure.jn-cover.big img{height:auto;aspect-ratio:16/9;background:var(--ink,#161512)}
 .jn-blank.big{flex:none}
 .jn-cover figcaption{margin-top:6px;font-size:13px;color:var(--muted-dark,#524F49)}
 .jn-blank{display:flex;align-items:center;justify-content:center}
@@ -103,5 +104,3 @@ figure.jn-cover.big img{height:auto;aspect-ratio:16/9;background:var(--ink,#1615
   .jn-after h2{font-size:32px}
 }
 
-/* [Claude] 1 Jan 2027: cover position chosen by the owner (the frame is 16:9). */
-.jn-cover img.jn-f-top{object-position:center top}.jn-cover img.jn-f-bottom{object-position:center bottom}
