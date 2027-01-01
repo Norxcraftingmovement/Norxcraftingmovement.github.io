@@ -106,12 +106,14 @@ test("intake: queue holds at 20 drafts; an incomplete article is rejected with w
 
 // ---- cover from Wikimedia Commons (answers made up) ----
 const JPEG = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3, 4]);
-const commons = ({ license = "CC BY-SA 4.0", url = "https://creativecommons.org/licenses/by-sa/4.0/", restrict = "", author = "Sample Photographer", fileType = "image/jpeg" } = {}) => async (u) => {
+const commons = ({ license = "CC BY-SA 4.0", url = "https://creativecommons.org/licenses/by-sa/4.0/", restrict = "", author = "Sample Photographer", fileType = "image/jpeg",
+  thumb = "https://upload.wikimedia.org/wikipedia/commons/thumb/a/ab/Runner.jpg/1200px-Runner.jpg", asked = [] } = {}) => async (u) => {
+  asked.push(u);
   if (u.startsWith("https://commons.wikimedia.org/w/api.php")) return new Response(JSON.stringify({ query: { pages: [{ title: "File:Runner.jpg", imageinfo: [{
-    mediatype: "BITMAP", mime: "image/jpeg", thumbmime: "image/jpeg", thumburl: "https://upload.wikimedia.org/wikipedia/commons/thumb/a/ab/Runner.jpg/1200px-Runner.jpg",
+    mediatype: "BITMAP", mime: "image/jpeg", thumbmime: "image/jpeg", thumburl: thumb,
     descriptionurl: "https://commons.wikimedia.org/wiki/File:Runner.jpg",
     extmetadata: { LicenseShortName: { value: license }, LicenseUrl: { value: url }, Artist: { value: "<a href='x'>" + author + "</a>" }, Restrictions: { value: restrict } } }] }] } }), { headers: { "content-type": "application/json" } });
-  if (u.startsWith("https://upload.wikimedia.org/")) return new Response(JPEG, { headers: { "content-type": fileType } });
+  if (/^https:\/\/(upload|thumb)\.wikimedia\.org\//.test(u)) return new Response(JPEG, { headers: { "content-type": fileType } });
   return new Response("no", { status: 404 });
 };
 const bucket = () => { const m = new Map(); return { m, put: async (k, v, o) => m.set(k, { v, o }), get: async (k) => (m.has(k) ? { body: m.get(k).v, httpMetadata: m.get(k).o.httpMetadata } : null) }; };
@@ -125,6 +127,28 @@ test("cover: a Commons file is checked by Commons' own answer, copied once, cred
   assert.equal(c.pageUrl, "https://commons.wikimedia.org/wiki/File:Runner.jpg"); assert.match(c.key, /^journal\/running-cold-wind-wet-weather\/cover-[0-9a-f]{16}\.jpg$/);
   assert.equal(media.m.size, 1);
   assert.equal(await j.coverKey(db, "running-cold-wind-wet-weather"), c.key);
+});
+
+test("cover: Commons' newer image host with tracking parameters works; the parameters are never sent; other hosts stay refused", async () => {
+  const path = "/wikipedia/commons/thumb/a/ab/Runner.jpg/1280px-Runner.jpg", asked = [];
+  const { s, db } = fresh(), media = bucket();
+  await intake.runIntake(db, batch([withCover()]), { now: NOW, media, fetchImpl: commons({ asked, thumb: "https://thumb.wikimedia.org" + path + "?utm_source=commons&utm_campaign=api&utm_content=thumb" }) });
+  assert.equal(one(s).cover.state, "ok", one(s).cover.why);
+  assert.equal(asked.at(-1), "https://thumb.wikimedia.org" + path);
+  for (const bad of ["https://thumb.wikimedia.org.evil.example" + path, "https://evil.example" + path, "http://thumb.wikimedia.org" + path, Object.assign(new URL("https://thumb.wikimedia.org" + path), { username: "u" }).href,
+    "https://thumb.wikimedia.org:8443" + path, "https://thumb.wikimedia.org/wikipedia/en/thumb/a/ab/Runner.jpg", "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/ab/X.svg/1200px-X.svg.png"]) {
+    const f = fresh(), seen = [], m = bucket();
+    await intake.runIntake(f.db, batch([withCover()]), { now: NOW, media: m, fetchImpl: commons({ thumb: bad, asked: seen }) });
+    assert.equal(one(f.s).cover.state, "pending", bad); assert.equal(m.m.size, 0, bad); assert.equal(seen.length, 1, "file never asked for: " + bad);
+  }
+});
+
+test("cover: a draft whose photo could not be opened gets it when the same file is sent again", async () => {
+  const { s, db } = fresh(), media = bucket();
+  await intake.runIntake(db, batch([withCover()]), { now: NOW, media, fetchImpl: commons({ fileType: "text/html" }) });
+  assert.equal(one(s).cover.why, "เปิดไฟล์รูปไม่ได้");
+  await intake.runIntake(db, batch([withCover()], "w-again"), { now: NOW + 1000, media, fetchImpl: commons() });
+  assert.equal(one(s).cover.state, "ok"); assert.equal(one(s).status, "draft");
 });
 
 test("cover: restricted, unknown licence, wrong file type or no media all leave the cover pending", async () => {

@@ -117,7 +117,10 @@ const LICENSES = { "CC BY 4.0": "https://creativecommons.org/licenses/by/4.0/", 
   "CC BY-SA 3.0": "https://creativecommons.org/licenses/by-sa/3.0/", "CC BY-SA 2.0": "https://creativecommons.org/licenses/by-sa/2.0/",
   "CC0": "https://creativecommons.org/publicdomain/zero/1.0/" };
 const meta = (v) => (typeof v === "string" ? v.replace(/<[^>]*>/g, " ").replace(/&amp;/g, "&").replace(/&nbsp;/g, " ").replace(/\s+/g, " ").trim().slice(0, 200) : "");
-const commonsImage = (v) => { try { const u = new URL(v); return u.protocol === "https:" && u.hostname === "upload.wikimedia.org" && u.pathname.startsWith("/wikipedia/commons/") && !u.search && !/\.svg/i.test(u.pathname) ? u.href : null; } catch { return null; } };
+// Commons answers with upload.wikimedia.org or, since around Jan 2027, thumb.wikimedia.org plus utm_ parameters. Both are
+// Wikimedia's own image hosts; the parameters are dropped, so none is sent or kept.
+const IMAGE_HOSTS = new Set(["upload.wikimedia.org", "thumb.wikimedia.org"]);
+const commonsImage = (v) => { try { const u = new URL(v); if (u.protocol !== "https:" || !IMAGE_HOSTS.has(u.host) || u.username || u.password || !u.pathname.startsWith("/wikipedia/commons/") || /\.svg/i.test(u.pathname)) return null; u.search = ""; u.hash = ""; return u.href; } catch { return null; } };
 async function limited(res, max) {
   if (res.status !== 200 || Number(res.headers.get("content-length") || 0) > max || !res.body) throw new Error("UNAVAILABLE");
   const reader = res.body.getReader(), parts = []; let size = 0;
