@@ -45,8 +45,15 @@ export function paras(text) {
     return lines.length ? `<p>${lines.map(esc).join("<br>")}</p>` : "";
   }).join("");
 }
+// [Claude] 1 Jan 2027: the owner picks which part of the photo stays in the 16:9 frame (top, middle, bottom), and may use NORX's own
+// photo, credited by name with no licence link.
+const FOCUS = { top: " jn-f-top", bottom: " jn-f-bottom" };
+const focusOf = (f) => (typeof f === "string" && Object.hasOwn(FOCUS, f) ? FOCUS[f] : ""); // own keys only (Codex #126 P2)
+const credit = (c) => c.source === "norx"
+  ? `<figcaption>ภาพ: ${esc(c.credit || "NORX : Crafting Movement")}</figcaption>`
+  : `<figcaption>ภาพ: <a href="${esc(c.pageUrl)}" target="_blank" rel="noopener noreferrer">${esc(c.author)}</a> · <a href="${esc(c.licenseUrl)}" target="_blank" rel="noopener noreferrer license">${esc(c.license)}</a></figcaption>`;
 const coverHtml = (x, big) => x.cover
-  ? `<figure class="jn-cover${big ? " big" : ""}"><img src="/media/journal/${esc(x.slug)}/cover" alt="${esc(x.cover.alt || x.a.title)}" loading="${big ? "eager" : "lazy"}" decoding="async">${big ? `<figcaption>ภาพ: <a href="${esc(x.cover.pageUrl)}" target="_blank" rel="noopener noreferrer">${esc(x.cover.author)}</a> · <a href="${esc(x.cover.licenseUrl)}" target="_blank" rel="noopener noreferrer license">${esc(x.cover.license)}</a></figcaption>` : ""}</figure>`
+  ? `<figure class="jn-cover${big ? " big" : ""}"><img class="jn-img${focusOf(x.cover.focus)}" src="/media/journal/${esc(x.slug)}/cover" alt="${esc(x.cover.alt || x.a.title)}" loading="${big ? "eager" : "lazy"}" decoding="async">${big ? credit(x.cover) : ""}</figure>`
   : `<div class="jn-cover jn-blank${big ? " big" : ""}" aria-hidden="true"><span>${esc(CHIP_NAME[chipOf(x.a)])}</span></div>`;
 
 // ---- list page ----
