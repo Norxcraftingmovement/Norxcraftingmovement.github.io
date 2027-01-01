@@ -91,16 +91,27 @@ ok((await small()).length === 0, "44px targets " + (await small()).join(", "));
 await noOverflow("editor");
 ok(await p.evaluate(() => { const r = document.querySelector(".ib-ed-bar").getBoundingClientRect(); return r.bottom <= innerHeight + 1 && r.top < innerHeight; }), "save bar stays on screen while editing");
 await shot("edit");
+// a slow save: nothing can be typed while it is on its way (Codex #132 P2)
+await p.route("**/api/admin/journal/*/edit", async (route) => { await new Promise((r) => setTimeout(r, 1500)); await route.continue(); });
 await tap(saveBtn());
+await p.waitForTimeout(300);
+ok(await title.isDisabled() && await ed.locator("textarea").first().isDisabled() && await ed.locator("button[aria-label='ย้ายหัวข้อ 2 ลง']").isDisabled(), "fields locked while saving");
+ok(/กำลังบันทึก/.test(await bar().textContent()), "bar says saving");
 await p.waitForSelector(".ib-ed", { state: "detached" });
+await p.unroute("**/api/admin/journal/*/edit");
 ok(/บันทึกร่างแล้ว/.test(await p.textContent("#notice")), "notice after draft save: " + await p.textContent("#notice"));
 await p.waitForSelector(".ib-card.art >> text=หยุดวิ่งแล้วหนาวสั่น ทำไม");
 ok(true, "");
 // the writer's fix came back over the owner's title: banner, the writer's text, use it, close without saving
-const flask = p.locator(".ib-card.art").filter({ hasText: "ขวดน้ำหน้าหรือถุงน้ำหลัง" });
-ok((await flask.count()) === 1, "owner's title kept over the writer's fix");
+ok((await p.locator(".ib-card.art").filter({ hasText: "ขวดน้ำหน้าหรือถุงน้ำหลัง" }).count()) === 1, "owner's title kept over the writer's fix");
+const flask = p.locator(".ib-card.art[data-id='article:flask-vs-bladder']");
+// two editors open: closing or saving one never drops the other's unsaved words (Codex #132 P2)
+const coldNow = p.locator(".ib-card.art[data-id='article:running-cold-wind-wet-weather']");
+await tap(coldNow.locator("button", { hasText: "แก้เอง" }));
+const edCold = coldNow.locator(".ib-ed"); await edCold.waitFor();
+await edCold.locator("textarea[id$='-teaser']").fill("โปรยที่ยังไม่บันทึก");
 await tap(flask.locator("button", { hasText: "แก้เอง" }));
-const ed2 = p.locator(".ib-ed").first(); await ed2.waitFor();
+const ed2 = flask.locator(".ib-ed"); await ed2.waitFor();
 ok(await ed2.locator(".ib-ed-banner").isVisible(), "writer banner shows");
 ok(/ขวดน้ำหรือถุงน้ำ ใส่แบบไหนดี/.test(await ed2.locator(".ib-ed-writer").first().textContent()), "writer's new title shown");
 ok(await ed2.locator(".ib-ed-field").first().locator(".ib-tag.ink").isVisible(), "owner's title tagged แก้เอง");
@@ -109,8 +120,11 @@ await tap(ed2.locator(".ib-ed-writer button", { hasText: "ใช้ของน�
 ok((await ed2.locator("input[id$='-title']").inputValue()) === "ขวดน้ำหรือถุงน้ำ ใส่แบบไหนดี", "writer's title taken");
 ok(await ed2.locator(".ib-ed-writer").count() === 0, "writer box gone once taken");
 await tap(ed2.locator(".ib-ed-bar button", { hasText: /^ปิด$/ }));
-await p.waitForSelector(".ib-ed", { state: "detached" });
+await ed2.waitFor({ state: "detached" });
 ok((await p.locator(".ib-card.art").filter({ hasText: "ขวดน้ำหน้าหรือถุงน้ำหลัง" }).count()) === 1, "closing without saving keeps the stored title");
+ok((await p.locator("textarea[id$='-teaser']").count()) === 1 && (await p.locator("textarea[id$='-teaser']").inputValue()) === "โปรยที่ยังไม่บันทึก", "the other editor keeps its unsaved words");
+await tap(p.locator(".ib-ed .ib-ed-bar button", { hasText: /^ปิด$/ }));
+await p.waitForSelector(".ib-card.art .ib-ed", { state: "detached" });
 // an article on the website: confirm first, back, confirm again, saved
 await p.waitForSelector("#arts:not([hidden])");
 const live = p.locator("#arts .ib-mrow").filter({ hasText: "ดอยปางขอน" });

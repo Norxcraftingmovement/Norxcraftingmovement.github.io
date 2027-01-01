@@ -219,13 +219,15 @@ export function articleEditor(it, { live, render, onSaved, onClose }) {
     if (live) { confirm = true; refresh(); confirmBox.querySelector("[tabindex='-1']")?.focus(); return; }
     send();
   }
+  // While the save is on its way nothing can be typed or moved, so what is sent is exactly what is on screen (Codex #132 P2).
+  const lock = (on) => { for (const x of wrap.querySelectorAll("input, textarea, button")) x.disabled = on; wrap.setAttribute("aria-busy", String(on)); };
   async function send() {
-    busy = true; refresh();
+    busy = true; refresh(); lock(true);
     try {
       const fields = { ...m, summary: m.summary.trim(), takeaways: m.takeaways.map((x) => x.trim()) };
       const r = await api(JBASE + "/" + encodeURIComponent(it.articleId) + "/edit", { method: "POST", body: { fields, revision: it.revision } });
       busy = false; close(() => onSaved(r, live));
-    } catch (e) { busy = false; confirm = false; refresh(); err.hidden = false; err.textContent = e.userMessage || errText(e); }
+    } catch (e) { busy = false; confirm = false; lock(false); draw(); err.hidden = false; err.textContent = e.userMessage || errText(e); }
   }
   function draw() {
     // Keep the place: the field that had focus (or the first field of the same block) gets it back after the redraw.

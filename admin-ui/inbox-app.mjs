@@ -169,7 +169,11 @@ export function articleBody(a) {
   if (a.meetPoint) box.append(el("p", "muted small-note", "ท้ายบทความจะมี \"วิ่งเสร็จแล้วไปไหนต่อ\" จากคลังร้านรอบจุดนัดพบ"));
   return box;
 }
+// An open editor survives a redraw of the lists (another card saved, published or closed): the same element is put back, so
+// words not yet saved are never dropped (Codex #132 P2). Keyed by list ("d" inbox draft, "m" articles in the system) and id.
+const openEditors = new Map();
 function articleCard(it) {
+  const kept = openEditors.get("d:" + it.articleId); if (kept) return kept;
   const a = it.article || {}, card = el("article", "ib-card art"); card.dataset.id = it.id;
   const tags = el("div", "ib-tags");
   tags.append(el("span", "ib-tag warn", it.feedback ? "ฉบับแก้" : "บทความใหม่"), el("span", "ib-tag", catName(a)));
@@ -194,9 +198,9 @@ function articleCard(it) {
   const no = () => { row.replaceChildren(el("p", "ib-note", "ไม่ใช้บทความนี้ใช่ไหม บทความจะออกจากกล่องรอตรวจ และไม่ขึ้นเว็บ"),
     btn("ไม่ใช้", "danger", () => moveArticle(card, it, "reject", "ไม่ใช้บทความนี้แล้ว")), btn("ยกเลิก", "secondary", () => render())); row.querySelector("button").focus(); };
   // [Claude] 1 Jan 2027: the owner edits the text himself ("เริ่มทำ" 16:58); the editor takes the card's place until saved or closed.
-  const edit = () => card.replaceChildren(articleEditor(it, { live: false, render: articleBody,
-    onSaved: () => { notice(msg, "บันทึกร่างแล้ว ยังไม่ขึ้นเว็บ: " + (it.title || "")); load(); loadManaged(); },
-    onClose: () => render() }));
+  const edit = () => { openEditors.set("d:" + it.articleId, card); card.replaceChildren(articleEditor(it, { live: false, render: articleBody,
+    onSaved: () => { openEditors.delete("d:" + it.articleId); notice(msg, "บันทึกร่างแล้ว ยังไม่ขึ้นเว็บ: " + (it.title || "")); load(); loadManaged(); },
+    onClose: () => { openEditors.delete("d:" + it.articleId); render(); } })); };
   row.append(btn("แสดงบนเว็บ", "", () => moveArticle(card, it, "publish", "แสดงบนเว็บแล้ว")), btn("แก้เอง", "secondary", () => { edit(); card.querySelector("input")?.focus(); }),
     btn("แก้ก่อน", "secondary", ask), btn("ไม่ใช้", "secondary danger-text", no));
   card.append(read, full, row, el("p", "ib-src", "\"แก้เอง\" แก้ข้อความในหลังบ้านได้เลย \"แก้ก่อน\" ส่งความเห็นกลับให้นักเขียนแก้ในรอบถัดไป"));
@@ -354,6 +358,7 @@ function coverEditor(it, reload, cancel) {
 let managed = [];
 const M_STATE = { published: "บนเว็บ", hidden: "เอาออกแล้ว", returned: "รอนักเขียนแก้" };
 function managedRow(x) {
+  const kept = openEditors.get("m:" + x.articleId); if (kept) return kept;
   const li = el("li", "ib-mrow"), top = el("div", "ib-mtop");
   top.append(el("span", "ib-tag" + (x.status === "published" ? "" : " quiet"), M_STATE[x.status] || x.status), el("span", "ib-mtitle", x.title));
   const acts = el("div", "ib-acts");
@@ -363,9 +368,9 @@ function managedRow(x) {
   if (x.status === "published" || x.status === "hidden") li.append(coverBlock(x, () => loadManaged(), true));
   // [Claude] 1 Jan 2027: edit the text of an article in the system; a published one changes on the website after the confirm.
   const live = x.status === "published";
-  acts.append(btn("แก้บทความ", "secondary", () => { li.replaceChildren(articleEditor(x, { live, render: articleBody,
-    onSaved: () => { notice(msg, (live ? "บันทึกแล้ว เว็บเปลี่ยนเป็นฉบับใหม่แล้ว: " : "บันทึกแล้ว: ") + x.title); loadManaged(); },
-    onClose: () => renderManaged() })); li.querySelector("input")?.focus(); }));
+  acts.append(btn("แก้บทความ", "secondary", () => { openEditors.set("m:" + x.articleId, li); li.replaceChildren(articleEditor(x, { live, render: articleBody,
+    onSaved: () => { openEditors.delete("m:" + x.articleId); notice(msg, (live ? "บันทึกแล้ว เว็บเปลี่ยนเป็นฉบับใหม่แล้ว: " : "บันทึกแล้ว: ") + x.title); loadManaged(); },
+    onClose: () => { openEditors.delete("m:" + x.articleId); renderManaged(); } })); li.querySelector("input")?.focus(); }));
   if (x.status === "published") {
     acts.append(Object.assign(el("a", "btn secondary", "เปิดหน้าเว็บ"), { href: "/journal/" + x.slug + "/", target: "_blank", rel: "noopener" }),
       btn("เอาออกจากเว็บ", "secondary danger-text", () => { acts.replaceChildren(el("p", "ib-note", "เอาบทความนี้ออกจากเว็บใช่ไหม ขึ้นใหม่ได้ภายหลัง"),
