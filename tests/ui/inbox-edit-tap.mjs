@@ -60,10 +60,17 @@ ok(await ed.locator(".ib-ed-row button").first().isDisabled(), "cannot go below 
 await tap(ed.locator("button", { hasText: "เพิ่มข้อ" })); await tap(ed.locator("button", { hasText: "เพิ่มข้อ" }));
 ok((await tk.count()) === 5 && await ed.locator("button", { hasText: "เพิ่มข้อ" }).isDisabled(), "5 is the most");
 ok(await tk.nth(4).evaluate((e) => e === document.activeElement), "new takeaway has focus");
-// sections: move 2 up
-const sh = ed.locator("input[id*='-sh-']"); const second = await sh.nth(1).inputValue();
+// sections: type, then move 2 up; the typed words move with it (Codex #132 P2)
+const sh = ed.locator("input[id*='-sh-']"), sb = ed.locator("textarea[id*='-sb-']");
+await sb.nth(1).fill("เนื้อหาที่เพิ่งพิมพ์"); await sh.nth(0).fill("หัวข้อที่เพิ่งพิมพ์");
+const second = await sh.nth(1).inputValue();
 await tap(ed.locator("button[aria-label='ย้ายหัวข้อ 2 ขึ้น']"));
-ok((await sh.nth(0).inputValue()) === second, "section 2 moved up");
+ok((await sh.nth(0).inputValue()) === second && (await sb.nth(0).inputValue()) === "เนื้อหาที่เพิ่งพิมพ์", "section 2 moved up with what was typed");
+ok((await sh.nth(1).inputValue()) === "หัวข้อที่เพิ่งพิมพ์", "typed heading kept on the section that moved down");
+await sb.nth(2).fill("พิมพ์ก่อนเพิ่มหัวข้อ"); await tap(ed.locator("button", { hasText: "เพิ่มหัวข้อ" }));
+ok((await sb.nth(2).inputValue()) === "พิมพ์ก่อนเพิ่มหัวข้อ" && (await sh.count()) === 5, "add keeps what was typed");
+await tap(ed.locator("button[aria-label='ลบหัวข้อ 5']"));
+ok((await sb.nth(2).inputValue()) === "พิมพ์ก่อนเพิ่มหัวข้อ" && (await sh.count()) === 4, "delete keeps what was typed");
 ok(await ed.locator("button[aria-label='ย้ายหัวข้อ 1 ขึ้น']").isDisabled(), "first section cannot go up");
 // empty takeaways are refused before sending; the field says why and gets focus
 await tap(saveBtn());

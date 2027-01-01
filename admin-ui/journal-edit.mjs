@@ -129,14 +129,15 @@ export function articleEditor(it, { live, render, onSaved, onClose }) {
   function sectionsField() {
     const w = el("fieldset", "ib-ed-field ib-ed-set"); w.append(el("legend", "f", FIELD_NAME.sections));
     w.append(fieldHead("sections"));
+    // Buttons read m.sections when pressed, not this draw's copy: typing updates m without a redraw (Codex #132 P2).
     const secs = m.sections, put = (arr) => set("sections", arr);
     secs.forEach((s, i) => {
       const box = el("div", "ib-ed-sec"), bar = el("div", "ib-ed-sechead");
       bar.append(el("span", "ib-art-num", "หัวข้อ " + (i + 1)));
       const moves = el("div", "ib-acts");
-      const up = btn("ขึ้น", "secondary", () => { focusAfter = "ed-" + n + "-sh-" + (i - 1); const a2 = secs.slice(); [a2[i - 1], a2[i]] = [a2[i], a2[i - 1]]; put(a2); });
-      const down = btn("ลง", "secondary", () => { focusAfter = "ed-" + n + "-sh-" + (i + 1); const a2 = secs.slice(); [a2[i + 1], a2[i]] = [a2[i], a2[i + 1]]; put(a2); });
-      const del = btn("ลบ", "secondary danger-text", () => { focusAfter = "ed-" + n + "-sh-" + Math.max(0, i - 1); put(secs.filter((_, j) => j !== i)); });
+      const up = btn("ขึ้น", "secondary", () => { focusAfter = "ed-" + n + "-sh-" + (i - 1); const a2 = m.sections.slice(); [a2[i - 1], a2[i]] = [a2[i], a2[i - 1]]; put(a2); });
+      const down = btn("ลง", "secondary", () => { focusAfter = "ed-" + n + "-sh-" + (i + 1); const a2 = m.sections.slice(); [a2[i + 1], a2[i]] = [a2[i], a2[i + 1]]; put(a2); });
+      const del = btn("ลบ", "secondary danger-text", () => { focusAfter = "ed-" + n + "-sh-" + Math.max(0, i - 1); put(m.sections.filter((_, j) => j !== i)); });
       up.disabled = i === 0; down.disabled = i === secs.length - 1; del.disabled = secs.length <= 1;
       up.setAttribute("aria-label", "ย้ายหัวข้อ " + (i + 1) + " ขึ้น"); down.setAttribute("aria-label", "ย้ายหัวข้อ " + (i + 1) + " ลง"); del.setAttribute("aria-label", "ลบหัวข้อ " + (i + 1));
       moves.append(up, down, del); bar.append(moves); box.append(bar);
@@ -148,7 +149,7 @@ export function articleEditor(it, { live, render, onSaved, onClose }) {
       box.append(hl, h, bl, el("p", "ib-hint", "เว้นบรรทัดว่างเพื่อขึ้นย่อหน้าใหม่ บรรทัดที่ขึ้นต้นด้วย - เป็นข้อ"), b);
       w.append(box);
     });
-    const add = btn("เพิ่มหัวข้อ", "secondary", () => { focusAfter = "ed-" + n + "-sh-" + secs.length; put(secs.concat([{ heading: "", body: "" }])); }); add.disabled = secs.length >= 8; w.append(add);
+    const add = btn("เพิ่มหัวข้อ", "secondary", () => { focusAfter = "ed-" + n + "-sh-" + m.sections.length; put(m.sections.concat([{ heading: "", body: "" }])); }); add.disabled = secs.length >= 8; w.append(add);
     w.append(errLine("sections"));
     const wn = writerNote("sections"); if (wn) w.append(wn);
     return w;
