@@ -299,7 +299,7 @@ export function readIdea(b) {
 const IDEA_STATE = { draft: "review", returned: "returned", published: "live", hidden: "hidden", rejected: "rejected" };
 async function ideaArticles(db) {
   try {
-    const { results } = await db.prepare("SELECT id,slug,status,article,feedback,updated_at,published_at FROM journal_articles WHERE article LIKE '%\"ideaId\"%' ORDER BY received_at DESC LIMIT 500").all();
+    const { results } = await db.prepare("SELECT id,slug,status,article,feedback,updated_at,published_at FROM journal_articles WHERE json_extract(article,'$.ideaId') IS NOT NULL ORDER BY received_at DESC").all();
     const by = new Map();
     for (const x of results) { const id = parse(x.article)?.ideaId; if (id && !by.has(id)) by.set(id, x); }
     return by;
@@ -309,11 +309,25 @@ const ideaRow = (i, a) => ({ id: i.id, title: i.title, note: i.note, link: i.lin
   author: i.author, createdAt: i.created_at, revision: i.updated_at,
   state: a ? IDEA_STATE[a.status] || "review" : "waiting",
   ...(a ? { articleId: a.id, slug: a.slug, articleTitle: parse(a.article)?.title || a.id, feedback: a.status === "returned" ? a.feedback || null : null, decidedAt: a.published_at || a.updated_at } : {}) });
-/** The owner's list, newest first, each with where its article stands. */
+// Ideas no article names yet, oldest first. Chosen in SQL before any limit, so an old idea still waiting is never cut off
+// by newer ones that were already written (Codex #124 P2).
+const NOT_WRITTEN = "NOT EXISTS (SELECT 1 FROM journal_articles a WHERE json_extract(a.article,'$.ideaId')=journal_ideas.id)";
+async function waitingIdeas(db) {
+  try { return (await db.prepare("SELECT * FROM journal_ideas WHERE " + NOT_WRITTEN + " ORDER BY created_at ASC LIMIT 200").all()).results || []; }
+  catch (e) {
+    if (!/no such table/i.test(String(e?.message))) throw e;
+    try { return (await db.prepare("SELECT * FROM journal_ideas ORDER BY created_at ASC LIMIT 200").all()).results || []; }
+    catch (e2) { if (/no such table/i.test(String(e2?.message))) return []; throw e2; }
+  }
+}
+/** The owner's list, newest first, each with where its article stands: the newest 200, plus every idea still waiting. */
 export async function listIdeas(db) {
   let rows;
   try { rows = (await db.prepare("SELECT * FROM journal_ideas ORDER BY created_at DESC LIMIT 200").all()).results || []; }
   catch (e) { if (/no such table/i.test(String(e?.message))) return []; throw e; }
+  const have = new Set(rows.map((i) => i.id));
+  for (const i of await waitingIdeas(db)) if (!have.has(i.id)) rows.push(i);
+  rows.sort((x, y) => (x.created_at < y.created_at ? 1 : x.created_at > y.created_at ? -1 : 0));
   const arts = await ideaArticles(db);
   return rows.map((i) => ideaRow(i, arts.get(i.id)));
 }
@@ -332,23 +346,29 @@ async function ideaFor(db, id, revision) {
   if (typeof revision !== "string" || revision !== i.updated_at) throw new JournalError("ไอเดียนี้เพิ่งถูกแก้ เปิดหน้าใหม่แล้วลองอีกครั้ง");
   return i;
 }
+// The write itself checks that no article names the idea, so an article that lands between the check and the write
+// still stops it (Codex #124 P2). When nothing changed, say which of the two reasons it was.
+async function whyNot(db, id) {
+  if ((await ideaArticles(db)).has(id)) return new JournalError("นักเขียนเขียนเรื่องนี้แล้ว แก้หรือลบไอเดียไม่ได้ ดูที่บทความแทน");
+  return new JournalError("ไอเดียนี้เพิ่งถูกแก้ เปิดหน้าใหม่แล้วลองอีกครั้ง");
+}
 /** Edit or remove: only while the writer has not written it yet, and only the version the owner is looking at. */
 export async function editIdea(db, id, b, now = Date.now()) {
   const i = await ideaFor(db, id, b?.revision), v = readIdea(b), t = new Date(now).toISOString();
-  const res = await db.prepare("UPDATE journal_ideas SET title=?2,note=?3,link=?4,kind=?5,author=?6,updated_at=?7 WHERE id=?1 AND updated_at=?8")
+  const res = await db.prepare("UPDATE journal_ideas SET title=?2,note=?3,link=?4,kind=?5,author=?6,updated_at=?7 WHERE id=?1 AND updated_at=?8 AND " + NOT_WRITTEN)
     .bind(id, v.title, v.note, v.link, v.kind, v.author, t, i.updated_at).run();
-  if (!res.meta?.changes) throw new JournalError("ไอเดียนี้เพิ่งถูกแก้ เปิดหน้าใหม่แล้วลองอีกครั้ง");
+  if (!res.meta?.changes) throw await whyNot(db, id);
   return { id };
 }
 export async function removeIdea(db, id, revision) {
   const i = await ideaFor(db, id, revision);
-  await db.prepare("DELETE FROM journal_ideas WHERE id=?1 AND updated_at=?2").bind(id, i.updated_at).run();
+  const res = await db.prepare("DELETE FROM journal_ideas WHERE id=?1 AND updated_at=?2 AND " + NOT_WRITTEN).bind(id, i.updated_at).run();
+  if (!res.meta?.changes) throw await whyNot(db, id);
   return { id, removed: true };
 }
 /** For the writer: ideas not written yet, oldest first (the owner's order of asking). */
 export async function writerIdeas(db) {
   try {
-    const all = await listIdeas(db);
-    return all.filter((x) => x.state === "waiting").reverse().map(({ id, title, note, link, kind, author }) => ({ id, title, note, link, kind, author }));
+    return (await waitingIdeas(db)).map(({ id, title, note, link, kind, author }) => ({ id, title, note, link, kind, author: IDEA_AUTHORS.includes(author) ? author : "NORX" }));
   } catch { return []; }
 }

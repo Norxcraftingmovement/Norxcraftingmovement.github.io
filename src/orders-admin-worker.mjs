@@ -245,15 +245,19 @@ async function intakeRoute(request, env) {
   if (!env.EVENTS_DB) return reply("NOT_CONFIGURED", 503);
   // Review P0 (30 Dec 2026): prove this is the staging database before the tables are made or anything is written.
   if (!(await eventsStagingGuard(env))) return reply("ENVIRONMENT_MISMATCH", 503);
-  try { await ensureEventsSchema(env.EVENTS_DB); } catch { return reply("SETUP_FAILED", 503); }
   // At most 30 batches a minute per Worker instance: enough for a daily job, small enough to stop a loop.
   const minute = Math.floor(Date.now() / 60000);
   for (const k of intakeHits.keys()) if (k !== minute) intakeHits.delete(k);
   const n = (intakeHits.get(minute) || 0) + 1; intakeHits.set(minute, n);
   if (n > 30) return reply("RATE_LIMITED", 429);
+  // ?feed=1: read only. What the writer needs before it writes (ideas typed in /admin, articles sent back), with no batch.
+  // It answers before the schema setup, so it never writes (Codex #124 P2); a missing table reads as an empty list.
+  if (feedOnly) {
+    try { return Response.json({ ok: true, ...(await writerFeedAll(env.EVENTS_DB)) }, { headers }); }
+    catch { return reply("SERVER_ERROR", 500); }
+  }
+  try { await ensureEventsSchema(env.EVENTS_DB); } catch { return reply("SETUP_FAILED", 503); }
   try {
-    // ?feed=1: read only. What the writer needs before it writes (ideas typed in /admin, articles sent back), with no batch.
-    if (feedOnly) return Response.json({ ok: true, ...(await writerFeedAll(env.EVENTS_DB)) }, { headers });
     const body = await eventManager.readJson(request);
     const dryRun = new URL(request.url).searchParams.get("dry") === "1";
     return Response.json({ ok: true, ...(await runIntake(env.EVENTS_DB, body, { actor: "intake:github", dryRun, via: "api", media: env.EVENT_MEDIA || null })) }, { headers });

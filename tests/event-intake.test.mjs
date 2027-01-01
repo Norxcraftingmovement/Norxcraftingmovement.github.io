@@ -501,7 +501,11 @@ test("intake ?feed=1: read only; the writer gets the owner's waiting ideas and a
     const E = await setup(); const s = eventsDb(); E.env.EVENTS_DB = d1(s);
     const j = await import("../src/journal.mjs");
     await j.addIdea(E.env.EVENTS_DB, "owner", { title: "เส้นทางที่ผมชอบ", note: "ขึ้นชันช่วงกิโล 3", kind: "routes", author: "แมน" });
-    const env = { ...E.env, ...intakeEnv() };
+    // Codex #124 P2: the feed must not reach the schema setup (CREATE / INSERT into events_schema_applied) either.
+    const seen = []; const inner = E.env.EVENTS_DB;
+    const spy = { prepare: (sql) => { seen.push(sql); return inner.prepare(sql); }, batch: (l) => { seen.push("BATCH"); return inner.batch(l); } };
+    resetEventsSchemaFlag();
+    const env = { ...E.env, EVENTS_DB: spy, ...intakeEnv() };
     const feed = (t) => worker.fetch(new Request(origin + "/api/admin/event-manager/intake?feed=1", { method: "POST", headers: t ? { Authorization: "Bearer " + t } : {} }), env, E.ctx);
     assert.equal((await feed(null)).status, 403, "the same GitHub token check as a batch");
     const r = await feed(await jwt(k, claims()));
@@ -510,6 +514,7 @@ test("intake ?feed=1: read only; the writer gets the owner's waiting ideas and a
     assert.deepEqual(body.journal, []);
     assert.deepEqual(body.ideas.map((x) => [x.title, x.note, x.kind, x.author]), [["เส้นทางที่ผมชอบ", "ขึ้นชันช่วงกิโล 3", "routes", "แมน"]]);
     assert.equal(s.prepare("SELECT COUNT(*) n FROM events").get().n, 0);
+    assert.deepEqual(seen.filter((q) => !/^\s*SELECT/i.test(q)), [], "feed runs SELECT only: " + seen.filter((q) => !/^\s*SELECT/i.test(q)).join(" | ").slice(0, 200));
     // a run started by hand (workflow_dispatch) may read the feed, never send a batch
     const disp = await jwt(k, claims({ event_name: "workflow_dispatch" }));
     assert.equal((await feed(disp)).status, 200, "hand-started run reads the feed");

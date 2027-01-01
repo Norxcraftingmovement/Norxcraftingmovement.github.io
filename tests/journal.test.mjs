@@ -246,6 +246,32 @@ test("ideas: edit and remove only the version the owner sees, only while waiting
   assert.equal(r.article.ideaId, undefined, "a bad idea id is dropped, not stored");
 });
 
+test("ideas: an old waiting idea stays in the feed and the owner list past 200 newer ones (Codex #124 P2)", async () => {
+  const { db, s } = fresh();
+  const old = await j.addIdea(db, "owner", { title: "ไอเดียเก่าที่ยังรอ" }, NOW);
+  for (let n = 1; n <= 205; n++) {
+    const x = await j.addIdea(db, "owner", { title: "ไอเดียใหม่ " + n }, NOW + n * 1000);
+    // written straight in: the intake holds new drafts past 20 waiting, which is not what this test is about
+    s.prepare("INSERT INTO journal_articles (id,slug,status,article,received_at,updated_at) VALUES (?,?,?,?,?,?)").run("art-" + n, "art-" + n, "published", JSON.stringify({ title: "t" + n, ideaId: x.id }), "2027-01-01T01:00:00Z", "2027-01-01T01:00:00Z");
+  }
+  assert.deepEqual((await j.writerIdeas(db)).map((i) => i.id), [old.id], "the writer still gets it");
+  assert.ok((await j.listIdeas(db)).some((i) => i.id === old.id && i.state === "waiting"), "the owner still sees it");
+});
+
+test("ideas: edit and remove refuse when an article names the idea between the check and the write (Codex #124 P2)", async () => {
+  const { db, s } = fresh();
+  const a = await j.addIdea(db, "owner", { title: "เรื่องที่จะถูกเขียน" }, NOW);
+  const rev = (await j.listIdeas(db))[0].revision;
+  // an article arrives right after the check: simulate by slipping it in when the UPDATE / DELETE is prepared
+  const slip = (db0, id) => ({ prepare: (sql) => { if (/^\s*(UPDATE|DELETE FROM) journal_ideas/i.test(sql)) s.prepare("INSERT INTO journal_articles (id,slug,status,article,received_at,updated_at) VALUES (?,?,?,?,?,?)").run("x-" + sql.slice(0, 6), "x-" + sql.slice(0, 6), "draft", JSON.stringify({ title: "t", ideaId: id }), "2027-01-01T01:00:00Z", "2027-01-01T01:00:00Z"); return db0.prepare(sql); }, batch: (l) => db0.batch(l) });
+  await assert.rejects(j.editIdea(slip(db, a.id), a.id, { title: "แก้ทีหลัง", revision: rev }), /เขียนเรื่องนี้แล้ว/);
+  assert.equal((await j.listIdeas(db))[0].title, "เรื่องที่จะถูกเขียน", "not changed");
+  const b = await j.addIdea(db, "owner", { title: "อีกเรื่อง" }, NOW + 10);
+  const revB = (await j.listIdeas(db)).find((i) => i.id === b.id).revision;
+  await assert.rejects(j.removeIdea(slip(db, b.id), b.id, revB), /เขียนเรื่องนี้แล้ว/);
+  assert.ok((await j.listIdeas(db)).some((i) => i.id === b.id), "not removed");
+});
+
 test("ideas routes: owner only through the worker, same-origin writes, the page is served", async () => {
   const E = await setup(); const s = eventsDb(); E.env.EVENTS_DB = d1(s); const env = E.env;
   const add = await call(worker, env, E.ctx, "/api/admin/journal/ideas", { method: "POST", body: { title: "เส้นทางดอยช้างมูบ", kind: "routes", author: "แมน" } });
