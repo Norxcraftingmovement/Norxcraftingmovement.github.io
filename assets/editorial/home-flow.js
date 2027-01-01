@@ -51,9 +51,17 @@
   function shop() {
     const src = document.getElementById("availability"), meta = document.querySelector('[data-hf="shop"]');
     if (!src || !meta) return;
-    const base = meta.textContent;
-    const copy = () => { const s = (src.textContent || "").trim(); meta.textContent = s && !/กำลังโหลด|ไม่ได้|ผิดพลาด/.test(s) ? s : base; };
-    copy(); new MutationObserver(copy).observe(src, { childList: true, characterData: true, subtree: true });
+    const base = meta.textContent, bad = /กำลังโหลด|ไม่ได้|ผิดพลาด/;
+    // shop.js shows a closed or upcoming round in #availability and hides it once a round is open (Codex P2, 1 Jan):
+    // then the open-round badge says it; otherwise keep the plain line.
+    const copy = () => {
+      const s = (src.textContent || "").trim(), badge = document.querySelector("[data-open-badge]"), b = badge ? (badge.textContent || "").trim() : "";
+      meta.textContent = !src.hidden && s && !bad.test(s) ? s : src.hidden && b && !bad.test(b) && !/^พรีออเดอร์$/.test(b) ? b + " · " + base : base;
+    };
+    copy();
+    const mo = new MutationObserver(copy);
+    mo.observe(src, { childList: true, characterData: true, subtree: true, attributes: true, attributeFilter: ["hidden"] });
+    for (const b of document.querySelectorAll("[data-open-badge]")) mo.observe(b, { childList: true, characterData: true, subtree: true });
   }
 
   races(); shop();
