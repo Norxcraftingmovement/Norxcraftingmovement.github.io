@@ -16,5 +16,14 @@
     tUp.toggleAttribute("aria-current", !isPast); tPast.toggleAttribute("aria-current", isPast);
     if (isPast) tPast.setAttribute("aria-current", "page"); else tUp.setAttribute("aria-current", "page");
   }
-  window.addEventListener("hashchange", show); show();
+  // The site's smooth-scroll script keeps in-page links from changing the address, so the tabs set it themselves.
+  nav.addEventListener("click", (e) => {
+    const a = e.target.closest("[data-tab]"); if (!a) return;
+    e.preventDefault();
+    const h = a.dataset.tab === "past" ? "#past" : "#upcoming";
+    if (location.hash !== h) history.pushState(null, "", h);
+    show();
+    if (nav.getBoundingClientRect().top < 0) nav.scrollIntoView();
+  });
+  window.addEventListener("hashchange", show); window.addEventListener("popstate", show); show();
 })();
