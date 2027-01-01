@@ -125,7 +125,7 @@ export function afterRun(a, library) {
 <p>ร้านกาแฟ ร้านอาหาร และที่พัก รอบจุดนัดพบ ทุกที่มาจากแมนหรือคนในกลุ่ม แล้ว NORX เช็กบนแผนที่เอง</p>
 <div class="jn-pgroups">${group("ที่กิน ที่นั่งพัก", rows.filter((r) => r.kind !== "stay"))}${group("ที่พัก มาค้างก่อนวิ่ง", rows.filter((r) => r.kind === "stay"))}</div>
 <p class="jn-small">${checked ? "เช็กล่าสุด " + esc(shortDate(checked)) + " · " : ""}ระยะวัดเป็นเส้นตรงจากจุดนัดพบ · เวลาเปิดดูใน Google Maps เพราะร้านเปลี่ยนเวลาบ่อย</p>
-<div class="jn-ask"><p><strong>มีร้านที่ชอบแวะหลังวิ่งแถวนี้ไหม</strong></p><p>บอก NORX ได้ เราจะไปเช็กก่อนใส่ในหน้านี้</p><a class="jn-btn" href="${PAGE_FB}" target="_blank" rel="noopener noreferrer">ทักแชทเพจ NORX</a></div></section>`;
+<div class="jn-ask"><p><strong>มีร้านที่ชอบแวะหลังวิ่งแถวนี้ไหม</strong></p><p>บอก NORX ได้ เราจะไปเช็กก่อนใส่ในหน้านี้</p><a class="jn-btn" href="${PAGE_FB}" target="_blank" rel="noopener noreferrer">เปิดเพจ NORX</a></div></section>`;
 }
 
 // ---- one article ----
@@ -235,7 +235,8 @@ export async function journalFetch(request, env) {
     try { [list, shell] = await Promise.all([publicArticles(env.EVENTS_DB), shellText(env, url.origin)]); } catch { return unavailable(); }
     const chip = url.searchParams.get("c") || "";
     const desc = "บทความเรื่องวิ่งถนนและเทรล อุปกรณ์ ความปลอดภัย และเส้นทางวิ่งในเชียงราย จาก NORX : Crafting Movement · Running and trail running in Chiang Rai";
-    return html(fill(shell, head({ title: "เรื่องวิ่งถนนและเทรลเชียงราย · Journal — NORX", desc, url: origin + "/journal/" }), listMain(list, chip)), request.method);
+    // Codex audit 1 Jan 2027 #21 (แมน "ทำตามที่แนะนำ", 2 Jan): the Journal list shares with the site's own picture.
+    return html(fill(shell, head({ title: "เรื่องวิ่งถนนและเทรลเชียงราย · Journal — NORX", desc, url: origin + "/journal/", share: origin + "/assets/og/og-home-v2.jpg" }), listMain(list, chip)), request.method);
   }
   m = ONE.exec(p);
   if (!m[2]) return Response.redirect(origin + "/journal/" + m[1] + "/", 301);

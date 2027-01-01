@@ -13,12 +13,17 @@
   const today = () => new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10); // Chiang Rai date
   const open = (r, t) => r && r.title && /^\d{4}-\d{2}-\d{2}$/.test(r.date) && r.date >= t && r.eventStatus !== "cancelled" &&
     r.registrationStatus !== "closed" && !(r.registrationDeadline && String(r.registrationDeadline).slice(0, 10) < t);
-  const status = (r) => r.registrationDeadline ? "รับสมัครถึง " + ymd(r.registrationDeadline).d + " " + MON[ymd(r.registrationDeadline).m - 1]
+  // Codex audit 1 Jan 2027 #08: the homepage lists the next races by race day, like the calendar, and says which ones
+  // are closed or past the last sign-up day we were told, instead of showing only the open ones under "N งานถัดไป".
+  const lapsed = (r, t) => r.registrationStatus !== "closed" && r.registrationDeadline && String(r.registrationDeadline).slice(0, 10) < t;
+  const status = (r, t) => r.registrationStatus === "closed" ? "ปิดรับสมัครแล้ว"
+    : lapsed(r, t) ? "เลยวันปิดรับที่แจ้งไว้ เช็กกับเจ้าของงานอีกครั้ง"
+    : r.registrationDeadline ? "รับสมัครถึง " + ymd(r.registrationDeadline).d + " " + MON[ymd(r.registrationDeadline).m - 1]
     : r.registrationStatus === "open" ? "เปิดรับสมัคร" : "ดูค่าสมัครและวันปิดรับที่หน้าสมัคร";
 
-  function row(r) {
+  function row(r, today) {
     const li = el("li"), url = https(r.registrationUrl), a = el(url ? "a" : "div"), t = ymd(r.date);
-    if (url) { a.href = url; a.target = "_blank"; a.rel = "noopener noreferrer"; a.setAttribute("aria-label", r.title + " " + t.d + " " + MON[t.m - 1] + " ดูหน้าสมัคร (เปิดหน้าใหม่)"); }
+    if (url) { a.href = url; a.target = "_blank"; a.rel = "noopener noreferrer"; a.setAttribute("aria-label", r.title + " " + t.d + " " + MON[t.m - 1] + (open(r, today) ? " ดูหน้าสมัคร" : " ดูรายละเอียดงาน") + " (เปิดหน้าใหม่)"); }
     const date = el("span", "hf-date"); date.append(el("strong", null, String(t.d)), el("span", "m", MON[t.m - 1]), el("span", "w", DAYS[t.wd]));
     const body = el("span", "hf-rb"), head = el("span", "hf-head");
     const kind = [KIND[r.raceType], r.place || r.area].filter(Boolean).join(" · ");
@@ -26,7 +31,7 @@
     head.append(el("span", "hf-rt", r.title));
     body.append(head);
     const ds = Array.isArray(r.distances) ? r.distances.filter((d) => typeof d === "number") : [];
-    body.append(el("span", "hf-rd", ds.map(km).join(" · ")), el("span", "hf-rs", status(r)));
+    body.append(el("span", "hf-rd", ds.map(km).join(" · ")), el("span", "hf-rs", status(r, today)));
     a.append(date, body); li.append(a); return li;
   }
 
@@ -40,10 +45,10 @@
       const j = await r.json(), t = today();
       const all = (Array.isArray(j.races) ? j.races : []).filter((x) => x && x.title && /^\d{4}-\d{2}-\d{2}$/.test(x.date) && x.date >= t && x.eventStatus !== "cancelled")
         .sort((a, b) => a.date.localeCompare(b.date));
-      if (meta && all.length) meta.textContent = all.length + " งานถัดไป · เช็กกับหน้าสมัครแล้ว";
-      const shown = all.filter((x) => open(x, t)).slice(0, 3);
+      if (meta && all.length) meta.textContent = all.length + " งานในปฏิทิน · เช็กกับหน้าสมัครแล้ว";
+      const shown = all.slice(0, 3);
       if (!shown.length) return;
-      list.replaceChildren(...shown.map(row));
+      list.replaceChildren(...shown.map((x) => row(x, t)));
       sec.hidden = false;
     } catch { /* the teaser stays hidden; Start here still links to the calendar */ }
   }
