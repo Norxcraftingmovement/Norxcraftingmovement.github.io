@@ -432,6 +432,63 @@ test("cover editor: two saves of the same photo on one version: one wins, and th
   assert.ok(media.m.has(key), "the saved photo's file is still there"); assert.equal(media.m.size, 1, "no leftover file");
 });
 
+// ---- [Claude] 1 Jan 2027 17:43: drag-and-zoom crop and the 1200x630 share picture (แมน "ทำมาเลยไม่ต้องทำภาพจำลอง") ----
+const fakeJpeg = (w, h, pad = 64) => new Uint8Array([0xff, 0xd8, 0xff, 0xc0, 0x00, 0x11, 0x08, h >> 8, h & 255, w >> 8, w & 255, 0x03, ...new Array(pad).fill(0), 0xff, 0xd9]);
+
+test("crop: old top/centre/bottom read as crops; numbers are cleaned; focus follows the crop for older pages", () => {
+  assert.deepEqual(j.cropOf(null, "top"), { x: 0.5, y: 0, z: 1 }); assert.deepEqual(j.cropOf(undefined, "bottom"), { x: 0.5, y: 1, z: 1 });
+  assert.deepEqual(j.cropOf({ x: 2, y: -1, z: 9 }), { x: 1, y: 0, z: 3 }); assert.deepEqual(j.cropOf({ x: "0.2", y: NaN, z: 0.5 }), { x: 0.5, y: 0.5, z: 1 });
+  assert.deepEqual(j.cropOf({ x: 0.12345, y: 0.6789, z: 1.23456 }), { x: 0.123, y: 0.679, z: 1.23 });
+  assert.deepEqual(["top", "center", "bottom"], [0.1, 0.5, 0.9].map((y) => j.focusFromCrop({ y })));
+  assert.deepEqual(j.cropFromText("0.25,0.7,1.5"), { x: 0.25, y: 0.7, z: 1.5 }); assert.equal(j.cropFromText("a,b,c"), null); assert.equal(j.cropFromText(""), null);
+  assert.deepEqual(j.jpegSize(fakeJpeg(1200, 630)), { w: 1200, h: 630 }); assert.equal(j.jpegSize(new Uint8Array([1, 2, 3])), null);
+});
+
+test("crop: saved with the cover, shown on the card, and an old cover without crop reads from its focus", async () => {
+  const { s, db, media } = await drafted();
+  await j.setCover(db, ID, { source: "norx", bytes: PHOTO, mime: "image/jpeg", ok: true, crop: { x: 0.2, y: 0.85, z: 1.6 }, revision: rev(s) }, { media, now: NOW + 1000 });
+  let c = one(s).cover; assert.deepEqual(c.crop, { x: 0.2, y: 0.85, z: 1.6 }); assert.equal(c.focus, "bottom", "older pages get the nearest of top/centre/bottom");
+  await j.setCover(db, ID, { source: "keep", crop: { x: 0.5, y: 0.1, z: 1 }, revision: rev(s) }, { media, now: NOW + 2000 });
+  c = one(s).cover; assert.deepEqual(c.crop, { x: 0.5, y: 0.1, z: 1 }); assert.equal(c.focus, "top");
+  const card = (await j.inboxArticles(db))[0].cover; assert.deepEqual(card.crop, { x: 0.5, y: 0.1, z: 1 }); assert.equal(card.share, false);
+  // A cover saved before crops existed (focus only) shows the same way.
+  s.prepare("UPDATE journal_articles SET cover=? WHERE id=?").run(JSON.stringify({ ...c, crop: undefined, focus: "bottom" }), ID);
+  assert.deepEqual((await j.inboxArticles(db))[0].cover.crop, { x: 0.5, y: 1, z: 1 });
+});
+
+test("share picture: 1200x630 JPEG only, on the version the owner saw; a new crop or photo drops the old one", async () => {
+  const { s, db, media } = await drafted();
+  await assert.rejects(j.setCoverShare(db, ID, { bytes: fakeJpeg(1200, 630), revision: "stale" }, { media }), /เพิ่งถูกแก้/);
+  await assert.rejects(j.setCoverShare(db, ID, { bytes: fakeJpeg(1280, 720), revision: rev(s) }, { media }), /แชร์ไม่ถูกต้อง/);
+  await assert.rejects(j.setCoverShare(db, ID, { bytes: PHOTO, revision: rev(s) }, { media }), /แชร์ไม่ถูกต้อง/);
+  const files = media.m.size;
+  const r = await j.setCoverShare(db, ID, { bytes: fakeJpeg(1200, 630), revision: rev(s) }, { media, now: NOW + 1000 });
+  const k1 = one(s).cover.shareKey; assert.match(k1, /^journal\/[a-z0-9-]+\/share-[0-9a-f]{16}-[0-9a-f]{8}\.jpg$/); assert.ok(media.m.has(k1)); assert.equal(media.m.size, files + 1);
+  assert.equal(r.cover.share, true); assert.equal(r.revision, rev(s));
+  await j.setCoverShare(db, ID, { bytes: fakeJpeg(1200, 630, 80), revision: rev(s) }, { media, now: NOW + 2000 });
+  const k2 = one(s).cover.shareKey; assert.notEqual(k2, k1); assert.equal(media.m.has(k1), false, "the older share picture is removed");
+  await j.setCover(db, ID, { source: "keep", crop: { x: 0.3, y: 0.3, z: 1.2 }, revision: rev(s) }, { media, now: NOW + 3000 });
+  assert.equal(one(s).cover.shareKey, undefined, "a new crop makes the old share picture wrong"); assert.equal(media.m.has(k2), false);
+  await j.setCover(db, ID, { source: "remove", revision: rev(s) }, { media, now: NOW + 4000 });
+  await assert.rejects(j.setCoverShare(db, ID, { bytes: fakeJpeg(1200, 630), revision: rev(s) }, { media }), /ยังไม่มีภาพปก/);
+});
+
+test("share route: same-origin JPEG through the worker; the NORX upload takes its crop from the link", async () => {
+  const E = await setup(); const s = eventsDb(); E.env.EVENTS_DB = d1(s); const env = E.env, media = bucket(); env.EVENT_MEDIA = media;
+  await intake.runIntake(env.EVENTS_DB, batch([cold()]), { now: NOW });
+  const path = "/api/admin/journal/" + ID + "/cover";
+  const send = (u, body, type = "image/jpeg", o = origin) => worker.fetch(new Request(origin + u, { method: "POST", headers: { "Content-Type": type, Origin: o }, body }), env, E.ctx);
+  const up = await send(path + "/photo?" + new URLSearchParams({ ok: "1", crop: "0.1,0.9,2", revision: rev(s) }), PHOTO);
+  assert.equal(up.status, 200, await up.clone().text()); assert.deepEqual(one(s).cover.crop, { x: 0.1, y: 0.9, z: 2 });
+  const rv = (await up.json()).revision;
+  assert.equal((await send(path + "/share?revision=" + rv, fakeJpeg(1200, 630), "image/jpeg", "https://evil.example")).status, 403);
+  assert.equal((await send(path + "/share?revision=" + rv, fakeJpeg(1200, 630), "image/png")).status, 400);
+  const ok = await send(path + "/share?revision=" + rv, fakeJpeg(1200, 630));
+  assert.equal(ok.status, 200, await ok.clone().text()); assert.ok(one(s).cover.shareKey);
+  const items = (await (await call(worker, env, E.ctx, "/api/admin/event-manager/inbox")).json()).items.filter((x) => x.type === "article");
+  assert.equal(items[0].cover.share, true);
+});
+
 // ---- [Claude] 1 Jan 2027: the owner edits the article text himself (แมน "เริ่มทำ" 16:58) ----
 const fieldsOf = (a, o = {}) => ({ title: a.title, teaser: a.teaser, summary: a.summary || "", sections: a.sections, takeaways: a.takeaways, norxNote: a.norxNote, sources: a.sources, ...o });
 

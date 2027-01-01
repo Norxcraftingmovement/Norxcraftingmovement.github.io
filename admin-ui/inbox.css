@@ -53,7 +53,7 @@
 
 /* [Claude] 1 Jan 2027: Journal article card and the list of articles in the system. */
 .ib-card.art .ib-meta{color:var(--ink)}
-.ib-cover{margin:0}.ib-cover img{display:block;width:100%;max-height:260px;object-fit:cover;background:#e3ded3}
+.ib-cover{margin:0}
 .ib-cover figcaption{margin-top:4px}
 .ib-read{align-self:flex-start}
 .ib-art{border-top:1px solid #e3ded3;padding-top:8px;display:flex;flex-direction:column;gap:8px;line-height:1.7}
@@ -74,8 +74,7 @@
 
 /* [Claude] 1 Jan 2027: cover editor (mockup "ผ่าน" 11:09). The website crops covers to 16:9; ib-f-* keeps top, middle or bottom. */
 .ib-coverbox{display:flex;flex-direction:column;gap:8px}
-.ib-f-top{object-position:center top}.ib-f-center{object-position:center center}.ib-f-bottom{object-position:center bottom}
-.ib-cv{border:1px solid var(--ink);background:#fff;padding:14px;display:flex;flex-direction:column;gap:6px}
+.ib-cv{touch-action:manipulation;border:1px solid var(--ink);background:#fff;padding:14px;display:flex;flex-direction:column;gap:6px}
 .ib-cv-h{margin:0 0 4px;font-size:16px}
 .ib-cv .f{margin:10px 0 2px}
 .ib-seg{display:grid;grid-template-columns:1fr 1fr;border:1px solid var(--ink)}
@@ -88,14 +87,35 @@
 .ib-bad{border:1px solid #A6461F;background:#fbefe9;padding:10px 12px;font-size:14px;line-height:1.55;color:#7a2f13;overflow-wrap:anywhere}
 .ib-chk{display:flex;gap:10px;align-items:flex-start;min-height:44px;padding-top:6px;font-size:15px;line-height:1.5;cursor:pointer}
 .ib-chk input{width:24px;height:24px;min-height:0;margin:0;flex:0 0 auto}
-.ib-chips{display:flex;gap:8px;flex-wrap:wrap}
-.ib-chip{background:transparent;color:var(--ink);border:1px solid var(--ink);border-radius:0;min-height:44px;min-width:64px;font-weight:700;font-size:14px}
-.ib-chip[aria-pressed=true]{background:var(--ink);color:var(--cream,#EEEAE1)}
-.ib-pv{display:grid;grid-template-columns:1fr 1.6fr;gap:10px;align-items:start}.ib-pv>.f,.ib-pv>.ib-hint{grid-column:1/-1}
+/* [Claude] 1 Jan 2027 17:43 (แมน "ทำมาเลย"): drag and zoom the cover in the website's 16:9 frame; previews follow at once. */
+.ib-cover-frame{aspect-ratio:16/9;overflow:hidden;background:#e3ded3;max-width:560px}
+.ib-cover-frame img{display:block;width:100%;height:100%;object-fit:cover}
+.ib-crop{display:flex;flex-direction:column;gap:8px;width:100%}
+.cc{display:flex;flex-direction:column;gap:8px;width:100%}
+.cc-frame{position:relative;aspect-ratio:16/9;overflow:hidden;background:var(--ink);touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none;outline-offset:3px}
+.cc-frame.is-moving{cursor:grabbing}
+.cc-frame:focus-visible{outline:3px solid #EB7947}
+.cc-frame img{display:block;width:100%;height:100%;object-fit:cover;pointer-events:none;-webkit-user-drag:none}
+.cc-grid{position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .15s}
+.cc-frame.is-moving .cc-grid{opacity:1}
+.cc-grid i{position:absolute;background:rgba(255,255,255,.55)}
+.cc-grid i:nth-child(1),.cc-grid i:nth-child(2){top:0;bottom:0;width:1px}.cc-grid i:nth-child(1){left:33.333%}.cc-grid i:nth-child(2){left:66.666%}
+.cc-grid i:nth-child(3),.cc-grid i:nth-child(4){left:0;right:0;height:1px}.cc-grid i:nth-child(3){top:33.333%}.cc-grid i:nth-child(4){top:66.666%}
+.cc-tools{touch-action:manipulation;display:grid;grid-template-columns:auto 44px minmax(0,1fr) 44px auto;align-items:center;gap:8px}
+.cc-zl{font-weight:700;font-size:14px;margin:0;min-width:28px}
+.cc-tools input[type=range]{width:100%;min-width:0;height:44px;margin:0;accent-color:#EB7947}
+.cc-step{width:44px;height:44px;min-height:44px;padding:0;border-radius:0;background:transparent;color:var(--ink);border:1px solid var(--ink);font-size:22px;font-weight:700;line-height:1}
+.cc-step:disabled{opacity:.35}
+.cc-reset{min-height:44px;border-radius:0;padding:0 16px}
+.cc-soft{color:#7a2f13}
+.ib-crop-cap{margin-top:-2px}
+.ib-pv{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:start;margin-top:4px}
 .ib-pv-f{margin:0}.ib-pv-frame{aspect-ratio:16/9;overflow:hidden;background:#e3ded3}
+.ib-pv-f.pv-share .ib-pv-frame{aspect-ratio:1200/630}
 .ib-pv-frame img{display:block;width:100%;height:100%;object-fit:cover}
 .ib-pv-f figcaption{margin-top:4px}
-@media (max-width:480px){.ib-pv{grid-template-columns:1fr}}
+@media (min-width:900px){.ib-cv .cc,.ib-cv .ib-crop{max-width:640px}}
+@media (max-width:460px){.cc-tools{grid-template-columns:auto 44px minmax(0,1fr) 44px}.cc-reset{grid-column:1/-1}}
 
 /* [Claude] 1 Jan 2027: the owner edits an article's text (mockup, แมน "เริ่มทำ" 16:58). Phone: one pane with tabs; wide: form + preview. */
 .ib-main:has(.ib-ed){max-width:1180px}

@@ -61,6 +61,14 @@ if (process.env.ART === "1") {
   }
   await put([cold({ id: "flask-vs-bladder", title: process.env.EDIT === "1" ? "ขวดน้ำหรือถุงน้ำ ใส่แบบไหนดี" : "ขวดน้ำด้านหน้าหรือถุงน้ำด้านหลัง", category: "gear", contentType: "guide", summary: "ฉบับแก้: เพิ่มวิธีล้างถุงน้ำ" })], "art-2");
 }
+// COVER=<jpeg path> (crop, 1 Jan 2027): the article already on the website gets NORX's photo, saved the old way (focus "bottom").
+if (process.env.ART === "1" && process.env.COVER) {
+  const { readFileSync } = await import("node:fs"), journal = await import(R + "/src/journal.mjs");
+  const rv = () => s.prepare("SELECT updated_at FROM journal_articles WHERE id=?").get("doi-pang-khon-12k").updated_at;
+  await journal.setCover(env.EVENTS_DB, "doi-pang-khon-12k", { source: "norx", bytes: new Uint8Array(readFileSync(process.env.COVER)), mime: "image/jpeg", ok: true, focus: "bottom", revision: rv() }, { media: env.EVENT_MEDIA, now: NOW });
+  const c = JSON.parse(s.prepare("SELECT cover FROM journal_articles WHERE id=?").get("doi-pang-khon-12k").cover); delete c.crop;
+  s.prepare("UPDATE journal_articles SET cover=? WHERE id=?").run(JSON.stringify(c), "doi-pang-khon-12k");
+}
 // IDEAS=1: owner's article ideas in every state: two waiting, one written (draft), one sent back, one on the website.
 if (process.env.IDEAS === "1") {
   const journal = await import(R + "/src/journal.mjs");
@@ -80,6 +88,11 @@ if (process.env.IDEAS === "1") {
   await journal.decide(env.EVENTS_DB, "owner", "idea-back-a", "return", "เพิ่มเรื่องเดินขึ้นชัน", NOW, u("idea-back-a"));
 }
 http.createServer(async (req, res) => {
+  if (req.url === "/__test/share") { // test only: the last share picture the admin sent, and the stored cover
+    const k = [...mem.keys()].filter((k) => k.includes("/share-")), row = s.prepare("SELECT cover FROM journal_articles WHERE id=?").get("doi-pang-khon-12k");
+    res.writeHead(200, { "content-type": "application/json" }); res.end(JSON.stringify({ keys: k, cover: JSON.parse(row.cover), size: k.length ? mem.get(k.at(-1)).v.length : 0 })); return;
+  }
+  if (req.url.startsWith("/__test/file/")) { const v = mem.get(decodeURIComponent(req.url.slice(13))); res.writeHead(v ? 200 : 404, { "content-type": "image/jpeg" }); res.end(v ? Buffer.from(v.v) : ""); return; }
   const chunks = []; for await (const c of req) chunks.push(c);
   const body = chunks.length ? Buffer.concat(chunks) : undefined;
   const hd = { ...req.headers }; if (!hd.origin && hd["sec-fetch-site"] === "same-origin") hd.origin = ORIGIN;
