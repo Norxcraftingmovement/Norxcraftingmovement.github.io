@@ -87,7 +87,7 @@ const credit = (c) => c.source === "norx"
 const coverHtml = (x, size, eager = false) => {
   const big = size === "big", load = big || eager ? ' loading="eager" fetchpriority="high"' : ' loading="lazy"';
   return x.cover
-    ? `<figure class="jn-cover${big ? " big" : ""}"><span class="jn-frame"><img class="jn-img" src="/media/journal/${esc(x.slug)}/cover" alt="${big ? esc(x.cover.alt || plain(x.a.title)) : ""}"${load} decoding="async"${cropStyle(x.cover)}></span>${big ? credit(x.cover) : ""}</figure>`
+    ? `<figure class="jn-cover${big ? " big" : ""}"><span class="jn-frame"><img class="jn-img" src="${esc(typeof x.coverSrc === "string" && x.coverSrc.startsWith("https://norxcraftingmovement.com/media/journal/") ? x.coverSrc : "/media/journal/" + x.slug + "/cover")}" alt="${big ? esc(x.cover.alt || plain(x.a.title)) : ""}"${load} decoding="async"${cropStyle(x.cover)}></span>${big ? credit(x.cover) : ""}</figure>`
     : `<div class="jn-cover jn-blank${big ? " big" : ""}" aria-hidden="true"><span>${esc(labelOf(x.a))}</span></div>`;
 };
 

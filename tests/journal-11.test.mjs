@@ -94,6 +94,11 @@ test("preview takes the live cover, crop and date by slug", () => {
   const d = demoArticles(live), l = d.find((x) => x.slug === "lightning-on-trail");
   assert.deepEqual(l.cover, live[0].cover); assert.equal(l.publishedAt, "P"); assert.equal(l.a.title, "ได้ยินฟ้าร้องตอนอยู่บนดอย จะหลบที่ไหนได้บ้าง");
   assert.equal(d.find((x) => x.slug === "running-pm25-haze-season").cover, null);
+  // no database on the preview: the live cover from the real site, with the crop read from the live page
+  const h = demoArticles([]).find((x) => x.slug === "heatstroke-runners-warning-signs");
+  assert.equal(h.coverSrc, "https://norxcraftingmovement.com/media/journal/heatstroke-runners-warning-signs/cover");
+  assert.match(articleMain(h, {}), /src="https:\/\/norxcraftingmovement.com\/media\/journal\/heatstroke-runners-warning-signs\/cover"[^>]*style="--cx:50%;--cy:16.3%;--cz:1"/);
+  assert.match(articleMain(demoArticles([]).find((x) => x.slug === "lightning-on-trail"), {}), /ภาพ: <a href="https:\/\/commons.wikimedia.org[^"]+"[^>]*>Ken<\/a>/);
 });
 
 test("release.sql: 11 published rows get the new text; slug, cover, status, publish date kept; writer text kept; rollback restores", () => {
