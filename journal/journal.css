@@ -102,3 +102,6 @@ figure.jn-cover.big img{height:auto;aspect-ratio:16/9;background:var(--ink,#1615
   .jn-pgroups{grid-template-columns:1fr 1fr;gap:40px}
   .jn-after h2{font-size:32px}
 }
+
+/* [Claude] 1 Jan 2027: cover position chosen by the owner (the frame is 16:9). */
+.jn-cover img.jn-f-top{object-position:center top}.jn-cover img.jn-f-bottom{object-position:center bottom}
