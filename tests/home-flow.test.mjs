@@ -30,7 +30,9 @@ test("homepage: one Community band, the page chat is the one filled button; old 
   const a = s.indexOf('<section id="community-band"'), band = s.slice(a, s.indexOf("</section>", a));
   assert.match(band, /<a class="hf-btn light" href="https:\/\/www\.facebook\.com\/profile\.php\?id=61587303667289" target="_blank" rel="noopener noreferrer">ทักแชทเพจ NORX<\/a>/);
   assert.equal((band.match(/class="hf-btn/g) || []).length, 1, "one primary button");
-  assert.match(band, /<ul class="hf-chan" hidden><\/ul>/, "community chat and group links wait for their real links");
+  assert.match(band, /<ul class="hf-chan"><li><a href="https:\/\/m\.me\/ch\/C6phq7TGD6VEKGU5\/" target="_blank" rel="noopener noreferrer">/, "NORX Community chat link from แมน, no tracking query");
+  assert.match(band, /href="https:\/\/www\.facebook\.com\/share\/g\/1Cf2N627q4\/"/, "Facebook group link from แมน, no tracking query");
+  assert.doesNotMatch(band, /send_source|mibextid/);
   for (const gone of ['id="from-theong"', 'class="sec c2-how"', '<section id="runs"', '<section id="about"', '<nav class="jump"']) assert.ok(!s.includes(gone), gone);
   for (const id of ["community", "how", "how-to-order", "about", "roots", "movement", "runs"]) assert.match(s, new RegExp('id="' + id + '" class="norx-alias"'), "old link #" + id + " still lands");
   NO_ARROWS(band);
@@ -47,4 +49,19 @@ test("Events: tabs Upcoming Runs · Race Calendar · Past Runs on both pages; Ru
   assert.match(read("events/races/index.html"), /<a href="\/events\/races\/" aria-current="page">Race Calendar<\/a>/);
   assert.match(read("events/index.html"), /<details class="ft-fold"><summary>วิ่งกับ NORX ครั้งแรก\?<\/summary>/);
   assert.match(read("events/events-tabs.js"), /j\.clubs\.length\) clubs\.hidden = false/);
+});
+
+test("homepage footer does not repeat the page chat button under the community band, but keeps the slip notice", () => {
+  const foot = read("index.html").split('<footer class="ft">')[1];
+  assert.doesNotMatch(foot.split('<nav class="fnav"')[0], />ทักแชทเพจ NORX<\/a>/);
+  assert.match(foot, /ยืนยันคำสั่งซื้อโดยส่งชื่อและสลิปทาง/);
+});
+
+test("Run Clubs menu and footer links hide until a club exists", () => {
+  const js = read("assets/editorial/run-clubs-links.js");
+  assert.match(js, /\/api\/events\/clubs/);
+  assert.match(js, /#norx-menu, footer/);
+  for (const p of ["index.html", "community/index.html", "story/index.html", "events/index.html", "events/races/index.html", "journal/shell.html", "home-terrain/index.html", "woven-stride/index.html"])
+    assert.match(read(p), /<script src="\/assets\/editorial\/run-clubs-links\.js" defer><\/script>/, p);
+  assert.doesNotMatch(read("events/clubs/index.html"), /run-clubs-links\.js/);
 });
