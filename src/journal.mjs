@@ -199,8 +199,10 @@ export async function intakeArticle(db, item, { batchId, now = Date.now(), dryRu
     if (["published", "hidden"].includes(old.status)) return same ? out("unchanged") : out("held", "LIVE");
     if (same) {
       // Same draft sent again: try the cover once more if it waited on a passing fault. The text and status stay as they are.
-      const oc = parse(old.cover);
-      if (dryRun || !(oc?.state === "pending" && oc.retry && a.coverBrief?.file)) return out("unchanged");
+      const oc = parse(old.cover), retry = oc?.state === "pending" && oc.retry && a.coverBrief?.file;
+      // The preview says so, so the import button can be pressed for a retry (1 Jan 2027: it stayed grey before).
+      if (dryRun) return retry ? out("changed", null, { message: "ลองดึงภาพปกอีกครั้ง" }) : out("unchanged");
+      if (!retry) return out("unchanged");
       const cover = await coverFor(a, { media, fetchImpl });
       if (cover.state !== "ok") return out("unchanged");
       const res = await db.prepare("UPDATE journal_articles SET cover=?2, updated_at=?3, updated_by=?4 WHERE id=?1 AND updated_at=?5 AND status IN ('draft','returned')")
@@ -208,7 +210,9 @@ export async function intakeArticle(db, item, { batchId, now = Date.now(), dryRu
       return res.meta?.changes ? out("changed", null, { cover: "ok" }) : out("unchanged");
     }
     if (dryRun) return out("changed");
-    const cover = canon(parse(old.article)?.coverBrief) === canon(a.coverBrief) && parse(old.cover) ? parse(old.cover) : await coverFor(a, { media, fetchImpl });
+    // A cover the owner set or took off himself stays; otherwise a new photo brief is checked again.
+    const oldCover = parse(old.cover);
+    const cover = oldCover?.by === "owner" || (canon(parse(old.article)?.coverBrief) === canon(a.coverBrief) && oldCover) ? oldCover : await coverFor(a, { media, fetchImpl });
     const res = await db.prepare("UPDATE journal_articles SET status='draft', article=?2, cover=?3, receipt=?4, received_at=?5, updated_at=?5, updated_by=?6 WHERE id=?1 AND updated_at=?7")
       .bind(a.id, JSON.stringify(a), JSON.stringify(cover), batchId, t, actor, old.updated_at).run();
     if (!res.meta?.changes) return out("unchanged");
@@ -232,7 +236,8 @@ const card = (x) => {
   const a = parse(x.article) || {}, c = parse(x.cover) || { state: "pending" };
   return { id: "article:" + x.id, articleId: x.id, slug: x.slug, type: "article", status: x.status, title: a.title, date: String(x.received_at || "").slice(0, 10),
     receivedAt: x.received_at, publishedAt: x.published_at, revision: x.updated_at, feedback: x.feedback || null, article: a, readMinutes: a.sections ? readMinutes(a) : 1,
-    cover: c.state === "ok" ? { ok: true, alt: c.alt, author: c.author, license: c.license, pageUrl: c.pageUrl } : { ok: false, why: c.why || COVER_WHY.none } };
+    cover: c.state === "ok" ? { ok: true, source: c.source === "norx" ? "norx" : "commons", alt: c.alt, author: c.author, license: c.license, pageUrl: c.pageUrl,
+      credit: c.credit, focus: FOCUS.includes(c.focus) ? c.focus : "center" } : { ok: false, why: c.why || COVER_WHY.none } };
 };
 /** Drafts waiting for the owner (the inbox). */
 export async function inboxArticles(db) {
@@ -278,6 +283,93 @@ export async function coverKey(db, id) {
   return c?.state === "ok" ? c.key : null;
 }
 export { STATUSES };
+
+// ---- the owner changes a cover himself (1 Jan 2027, mockup "ผ่าน" 11:09) ----
+// Two ways: a Commons photo (checked like the writer's, credit from Commons) or NORX's own photo (the owner ticks that NORX took it
+// or may use it). Works on drafts and on articles already on the website; a published one changes at once.
+export const FOCUS = ["top", "center", "bottom"];
+const OWNED = ["draft", "returned", "published", "hidden"];
+const NORX_CREDIT = "NORX : Crafting Movement";
+/** The File: name from a Commons page link (or a pasted File: name), or null. */
+export function commonsFromLink(v) {
+  if (typeof v !== "string" || v.length > 600) return null;
+  let t = v.trim();
+  if (/^File:/.test(t)) { t = t.replace(/_/g, " "); return commonsTitle(t) ? t : null; } // new URL() would read "File:" as a file: link
+  try {
+    const u = new URL(t);
+    if (u.protocol !== "https:" || !["commons.wikimedia.org", "commons.m.wikimedia.org"].includes(u.hostname) || u.username || u.password || u.port) return null;
+    const m = /^\/wiki\/(File:.+)$/.exec(u.pathname); if (!m) return null;
+    t = decodeURIComponent(m[1]);
+  } catch { return null; }
+  t = t.replace(/_/g, " ").trim();
+  return commonsTitle(t) ? t : null;
+}
+const altOf = (v, title) => cleanText(typeof v === "string" ? v : "").slice(0, 200) || title;
+const focusOf = (v) => (FOCUS.includes(v) ? v : "center");
+async function ownedRow(db, id, revision) {
+  if (typeof id !== "string" || !ARTICLE_ID.test(id)) throw new JournalError("ไม่พบบทความนี้");
+  const x = await row(db, id);
+  if (!x || !OWNED.includes(x.status)) throw new JournalError("ไม่พบบทความนี้");
+  if (typeof revision !== "string" || revision !== x.updated_at) throw new JournalError("บทความนี้เพิ่งถูกแก้ เปิดหน้าใหม่แล้วลองอีกครั้ง");
+  return x;
+}
+async function commonsOrWhy(link, fetchImpl) {
+  const title = commonsFromLink(link);
+  if (!title) throw new JournalError("วางลิงก์หน้ารูปจาก commons.wikimedia.org (ขึ้นต้นด้วย /wiki/File:)");
+  try { return { title, ...(await commonsPhoto(title, fetchImpl)) }; }
+  catch (e) {
+    const why = e.message === "RIGHTS" ? "รูปนี้สงวนสิทธิ์ หรือไม่บอกชื่อเจ้าของรูป ลองหารูปอื่น"
+      : e.message === "TOO_LARGE" ? "ไฟล์รูปใหญ่เกิน ลองรูปอื่น" : e.message === "NAME" ? "ชื่อไฟล์รูปไม่ถูกต้อง ใช้ได้เฉพาะ JPG หรือ PNG"
+      : "เปิดรูปนี้จาก Commons ไม่ได้ตอนนี้ ลองอีกครั้ง";
+    throw new JournalError(why);
+  }
+}
+const b64 = (bytes) => { let s = ""; for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode(...bytes.subarray(i, i + 0x8000)); return btoa(s); };
+/** "ตรวจรูปนี้": checks a Commons link without saving anything. preview is the photo itself, for the 16:9 preview. */
+export async function checkCover(db, id, link, { fetchImpl = (...a) => globalThis.fetch(...a) } = {}) {
+  if (typeof id !== "string" || !ARTICLE_ID.test(id) || !(await row(db, id))) throw new JournalError("ไม่พบบทความนี้");
+  const p = await commonsOrWhy(link, fetchImpl);
+  return { ok: true, author: p.credit.author, license: p.credit.license, pageUrl: p.credit.pageUrl, preview: "data:" + p.mime + ";base64," + b64(p.bytes) };
+}
+/**
+ * Saves the owner's choice. input.source: "commons" { link }, "norx" { bytes, mime, ok: true, credit }, "keep" (same photo, new
+ * position or description) or "remove". alt and focus go with each. revision = the card's updated_at.
+ */
+export async function setCover(db, id, input, { media, fetchImpl = (...a) => globalThis.fetch(...a), now = Date.now(), actor = null } = {}) {
+  const x = await ownedRow(db, id, input?.revision), a = parse(x.article) || {}, old = parse(x.cover), title = a.title || id;
+  const alt = altOf(input.alt, title), focus = focusOf(input.focus);
+  let cover;
+  if (input.source === "remove") cover = { state: "pending", by: "owner", why: "แมนเอาภาพปกออก", alt: old?.alt || title };
+  else if (input.source === "keep") {
+    if (old?.state !== "ok") throw new JournalError("บทความนี้ยังไม่มีภาพปก เลือกรูปก่อน");
+    cover = { ...old, by: "owner", alt, focus, ...(old.source === "norx" ? { credit: cleanText(String(input.credit || "")).slice(0, 80) || old.credit || NORX_CREDIT } : {}) };
+  } else if (input.source === "commons" || input.source === "norx") {
+    if (!media) throw new JournalError("ยังไม่ได้เชื่อมที่เก็บรูป");
+    let bytes, mime, extra;
+    if (input.source === "commons") { const p = await commonsOrWhy(input.link, fetchImpl); bytes = p.bytes; mime = p.mime; extra = { source: "commons", file: p.title, ...p.credit }; }
+    else {
+      if (input.ok !== true) throw new JournalError("ติ๊กก่อนว่า NORX ถ่ายเอง หรือเจ้าของรูปอนุญาตให้ใช้แล้ว");
+      bytes = input.bytes; mime = input.mime;
+      if (!(bytes instanceof Uint8Array) || !["image/jpeg", "image/png", "image/webp"].includes(mime)) throw new JournalError("ใช้รูป JPG PNG หรือ WebP");
+      extra = { source: "norx", credit: cleanText(String(input.credit || "")).slice(0, 80) || NORX_CREDIT };
+    }
+    // One file per save (hash + random part): a save that loses the revision race removes only its own file (Codex #125 P2).
+    const rnd = [...crypto.getRandomValues(new Uint8Array(4))].map((n) => n.toString(16).padStart(2, "0")).join("");
+    const key = "journal/" + x.slug + "/cover-" + (await hex(bytes)).slice(0, 16) + "-" + rnd + ({ "image/png": ".png", "image/webp": ".webp" }[mime] || ".jpg");
+    await media.put(key, bytes, { httpMetadata: { contentType: mime }, customMetadata: { purpose: "journal-cover", source: extra.pageUrl || "norx" } });
+    cover = { state: "ok", by: "owner", key, mime, alt, focus, ...extra };
+  } else throw new JournalError("ไม่รู้ว่าจะเปลี่ยนภาพแบบไหน");
+  const t = new Date(now).toISOString();
+  const res = await db.prepare("UPDATE journal_articles SET cover=?2, updated_at=?3, updated_by=?4 WHERE id=?1 AND updated_at=?5")
+    .bind(id, JSON.stringify(cover), t, actor, x.updated_at).run();
+  if (!res.meta?.changes) {
+    if (cover.key && media && input.source !== "keep") { try { await media.delete(cover.key); } catch { /* an orphan file is harmless */ } }
+    throw new JournalError("บทความนี้เพิ่งถูกแก้ เปิดหน้าใหม่แล้วลองอีกครั้ง");
+  }
+  // The old file goes once nothing points at it (each save has its own key).
+  if (old?.key && old.key !== cover.key && media && old.key.startsWith("journal/")) { try { await media.delete(old.key); } catch { /* an orphan file is harmless */ } }
+  return { id, revision: t, cover: card({ ...x, cover: JSON.stringify(cover), updated_at: t }).cover };
+}
 
 // ---- ideas the owner types in /admin (1 Jan 2027, mockup "ผ่าน" 09:53) ----
 // The writer reads the waiting ones (see writerIdeas) and writes them before any topic of its own. Shops and places the

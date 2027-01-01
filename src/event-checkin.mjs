@@ -60,7 +60,8 @@ export async function checkinEvents(env) {
     " FROM events e WHERE e.status IN ('published','archived') ORDER BY e.starts_at DESC LIMIT 60",
   ).all();
   // A club's Community Run has no NORX sign-up or check-in (Brand Voice V1.0, 22 Dec 2026), so the desk never lists it.
-  const events = results.filter((r) => parse(r.content).type !== "other").map((r) => { const c = parse(r.content); return { slug: r.slug, title: text(c.title, 120) || r.slug, date: text(c.date, 10) || String(r.starts_at).slice(0, 10), startsAt: r.starts_at, type: c.type === "practice" ? "practice" : "event", past: r.status === "archived", registered: r.registered, arrived: r.arrived, walkins: r.walkins }; });
+  // Nor does a race from the Race Calendar (แมน, 1 Jan 2027: "พวกงานแข่งไม่ควรโผล่มาให้ผมเช็คอินนะ").
+  const events = results.filter((r) => !["other", "race"].includes(parse(r.content).type)).map((r) => { const c = parse(r.content); return { slug: r.slug, title: text(c.title, 120) || r.slug, date: text(c.date, 10) || String(r.starts_at).slice(0, 10), startsAt: r.starts_at, type: c.type === "practice" ? "practice" : "event", past: r.status === "archived", registered: r.registered, arrived: r.arrived, walkins: r.walkins }; });
   return json({ ok: true, connected: true, extras, events });
 }
 
