@@ -24,6 +24,7 @@ import { cold } from "./helpers/journal-sample.mjs";
 export { cold };
 const batch = (items, id = "w-0001") => ({ schema: "norx-intake-v1", batchId: id, generatedAt: "2026-12-31T00:00:00Z", items });
 const fresh = () => { const s = eventsDb(); return { s, db: d1(s) }; };
+const rev = (s, id = "running-cold-wind-wet-weather") => s.prepare("SELECT updated_at FROM journal_articles WHERE id=?").get(id).updated_at;
 const one = (s, id = "running-cold-wind-wet-weather") => { const r = s.prepare("SELECT * FROM journal_articles WHERE id=?").get(id); return r && { ...r, a: JSON.parse(r.article), cover: JSON.parse(r.cover) }; };
 
 test("cleaning: chat leftovers and tracking parameters never reach the article", () => {
@@ -72,24 +73,24 @@ test("intake: a draft waits in the inbox; same again is unchanged; nothing is pu
 test("owner: return with a note, writer's fix comes back as a draft, publish, hide, show; rejected stays out", async () => {
   const { s, db } = fresh();
   await intake.runIntake(db, batch([cold()]), { now: NOW });
-  await assert.rejects(j.decide(db, "o", "running-cold-wind-wet-weather", "return", "  "), /บอกนักเขียน/);
-  await j.decide(db, "o", "running-cold-wind-wet-weather", "return", "ตัดข้อ 2 ให้สั้นลง", NOW);
+  await assert.rejects(j.decide(db, "o", "running-cold-wind-wet-weather", "return", "  ", NOW, rev(s)), /บอกนักเขียน/);
+  await j.decide(db, "o", "running-cold-wind-wet-weather", "return", "ตัดข้อ 2 ให้สั้นลง", NOW, rev(s));
   assert.equal(one(s).status, "returned");
   assert.equal((await intake.runIntake(db, batch([cold()], "w-2"), { now: NOW })).journal[0].feedback, "ตัดข้อ 2 ให้สั้นลง", "writer sees the note");
   assert.equal((await j.inboxArticles(db)).length, 0, "a returned article is not in the inbox");
   const fix = await intake.runIntake(db, batch([cold({ takeaways: ["ดูทั้งอุณหภูมิ ลม และฝน", "ปรับเสื้อได้", "ไม่ฝืนวิ่ง"] })], "w-3"), { now: NOW + 1000 });
   assert.equal(fix.results[0].status, "changed"); assert.equal(fix.results[0].revision, true);
   assert.equal(one(s).status, "draft"); assert.equal((await j.inboxArticles(db))[0].feedback, "ตัดข้อ 2 ให้สั้นลง");
-  await j.decide(db, "o", "running-cold-wind-wet-weather", "publish", null, NOW + 2000);
+  await j.decide(db, "o", "running-cold-wind-wet-weather", "publish", null, NOW + 2000, rev(s));
   const pub = one(s); assert.equal(pub.status, "published"); assert.ok(pub.published_at);
   const live = await intake.runIntake(db, batch([cold({ title: "ชื่อใหม่" })], "w-4"), { now: NOW + 3000 });
   assert.equal(live.results[0].status, "held"); assert.equal(live.results[0].reason, "LIVE"); assert.equal(one(s).a.title, "ตอนวิ่งไม่หนาว แต่พอหยุดแล้วทำไมหนาวสั่น");
-  await assert.rejects(j.decide(db, "o", "running-cold-wind-wet-weather", "publish"), /อยู่บนเว็บแล้ว/);
-  await j.decide(db, "o", "running-cold-wind-wet-weather", "hide", null, NOW + 4000); assert.equal(one(s).status, "hidden");
-  await j.decide(db, "o", "running-cold-wind-wet-weather", "show", null, NOW + 5000);
+  await assert.rejects(j.decide(db, "o", "running-cold-wind-wet-weather", "publish", null, NOW, rev(s)), /อยู่บนเว็บแล้ว/);
+  await j.decide(db, "o", "running-cold-wind-wet-weather", "hide", null, NOW + 4000, rev(s)); assert.equal(one(s).status, "hidden");
+  await j.decide(db, "o", "running-cold-wind-wet-weather", "show", null, NOW + 5000, rev(s));
   assert.equal(one(s).status, "published"); assert.equal(one(s).published_at, pub.published_at, "first publish date kept");
   await intake.runIntake(db, batch([cold({ id: "not-used" })], "w-5"), { now: NOW });
-  await j.decide(db, "o", "not-used", "reject", null, NOW);
+  await j.decide(db, "o", "not-used", "reject", null, NOW, rev(s, "not-used"));
   const again = await intake.runIntake(db, batch([cold({ id: "not-used", title: "ส่งมาอีก" })], "w-6"), { now: NOW });
   assert.equal(again.results[0].status, "unchanged"); assert.equal(again.results[0].reason, "REJECTED"); assert.equal(one(s, "not-used").status, "rejected");
   assert.deepEqual((await j.managedArticles(db)).map((x) => x.status), ["published"]);
@@ -147,12 +148,56 @@ test("admin routes: owner buttons through the worker, with the staging guard and
   const cross = await call(worker, env, E.ctx, "/api/admin/journal/running-cold-wind-wet-weather/publish", { method: "POST", headers: { Origin: "https://evil.example" } });
   assert.equal(cross.status, 403);
   assert.equal(one(s).status, "draft");
-  const pub = await call(worker, env, E.ctx, "/api/admin/journal/running-cold-wind-wet-weather/publish", { method: "POST", body: {} });
+  const pub = await call(worker, env, E.ctx, "/api/admin/journal/running-cold-wind-wet-weather/publish", { method: "POST", body: { revision: rev(s) } });
   assert.equal(pub.status, 200, await pub.clone().text()); assert.equal((await pub.json()).status, "published");
   const list = await (await call(worker, env, E.ctx, "/api/admin/journal")).json();
   assert.equal(list.articles[0].status, "published");
   const none = await call(worker, env, E.ctx, "/api/admin/journal/running-cold-wind-wet-weather/cover");
   assert.equal(none.status, 404);
-  const ret = await call(worker, env, E.ctx, "/api/admin/journal/running-cold-wind-wet-weather/return", { method: "POST", body: { note: "x" } });
+  const ret = await call(worker, env, E.ctx, "/api/admin/journal/running-cold-wind-wet-weather/return", { method: "POST", body: { note: "x", revision: rev(s) } });
   assert.equal(ret.status, 400, "a published article cannot be sent back");
+});
+
+test("GPT review 1 Jan P1: the owner decides on the version he read; a newer draft or no revision is refused", async () => {
+  const { s, db } = fresh();
+  await intake.runIntake(db, batch([cold()]), { now: NOW });
+  const seen = (await j.inboxArticles(db))[0].revision;
+  assert.equal(seen, rev(s));
+  await intake.runIntake(db, batch([cold({ title: "ฉบับใหม่ที่ยังไม่ได้อ่าน" })], "w-2"), { now: NOW + 1000 });
+  await assert.rejects(j.decide(db, "o", "running-cold-wind-wet-weather", "publish", null, NOW + 2000, seen), /ฉบับใหม่/);
+  await assert.rejects(j.decide(db, "o", "running-cold-wind-wet-weather", "publish", null, NOW + 2000), /ฉบับใหม่/);
+  assert.equal(one(s).status, "draft");
+  await j.decide(db, "o", "running-cold-wind-wet-weather", "publish", null, NOW + 3000, rev(s));
+  assert.equal(one(s).a.title, "ฉบับใหม่ที่ยังไม่ได้อ่าน"); assert.equal(one(s).status, "published");
+});
+
+test("GPT review 1 Jan P2: an impossible date is rejected for that item only; the rest of the batch goes in", async () => {
+  const { s, db } = fresh();
+  const out = await intake.runIntake(db, batch([cold({ id: "bad-date", checkedAt: "2026-13-01" }), cold({ id: "feb-30", checkedAt: "2026-02-30" }), cold()]), { now: NOW });
+  assert.deepEqual(out.results.map((x) => x.status), ["rejected", "rejected", "created"]);
+  assert.match(out.results[0].message, /วันที่ตรวจแหล่งที่มา/);
+  assert.equal(s.prepare("SELECT COUNT(*) n FROM journal_articles").get().n, 1);
+});
+
+test("GPT review 1 Jan P2: a cover that waited on Commons not answering is tried again when the same draft comes back", async () => {
+  const { s, db } = fresh();
+  const stored = new Map(), media = { put: async (k, v) => { stored.set(k, v); } };
+  const art = cold({ imageBrief: { cover: { sourceType: "external", externalFile: { title: "File:Runner.jpg" }, alt: "นักวิ่ง" } } });
+  await intake.runIntake(db, batch([art]), { now: NOW, media, fetchImpl: async () => new Response("down", { status: 503 }) });
+  assert.equal(one(s).cover.state, "pending"); assert.equal(one(s).cover.retry, true);
+  const again = await intake.runIntake(db, batch([art], "w-2"), { now: NOW + 1000, media, fetchImpl: commons() });
+  assert.equal(again.results[0].status, "changed"); assert.equal(again.results[0].cover, "ok");
+  assert.equal(one(s).cover.state, "ok"); assert.equal(one(s).status, "draft"); assert.equal(stored.size, 1);
+  // a failed rights check is not tried again
+  const { s: s2, db: db2 } = fresh();
+  await intake.runIntake(db2, batch([art]), { now: NOW, media, fetchImpl: commons({ restrict: "personality" }) });
+  assert.equal(one(s2).cover.retry, undefined);
+  assert.equal((await intake.runIntake(db2, batch([art], "w-2"), { now: NOW, media, fetchImpl: commons() })).results[0].status, "unchanged");
+  assert.equal(one(s2).cover.state, "pending");
+  // published articles are never touched
+  const { s: s3, db: db3 } = fresh();
+  await intake.runIntake(db3, batch([art]), { now: NOW, media, fetchImpl: async () => new Response("down", { status: 503 }) });
+  await j.decide(db3, "o", "running-cold-wind-wet-weather", "publish", null, NOW, rev(s3));
+  assert.equal((await intake.runIntake(db3, batch([art], "w-2"), { now: NOW, media, fetchImpl: commons() })).results[0].status, "unchanged");
+  assert.equal(one(s3).cover.state, "pending");
 });

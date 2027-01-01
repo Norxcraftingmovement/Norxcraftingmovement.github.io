@@ -51,8 +51,8 @@ if (process.env.ART === "1") {
   const put = (items, id) => intake.runIntake(env.EVENTS_DB, batch(items, id), { now: NOW, media: env.EVENT_MEDIA, fetchImpl: async () => new Response("no", { status: 404 }) });
   await put([cold(), cold({ id: "flask-vs-bladder", title: "ขวดน้ำด้านหน้าหรือถุงน้ำด้านหลัง", category: "gear", contentType: "guide" }),
     cold({ id: "doi-pang-khon-12k", title: "ดอยปางขอน 12K เส้นทางที่เราวิ่งกันเมื่อ 20 ธ.ค.", category: "routes", contentType: "guide", meetPoint: "19.9405, 99.6478" })], "art-1");
-  await journal.decide(env.EVENTS_DB, "owner", "flask-vs-bladder", "return", "เพิ่มเรื่องการล้างถุงน้ำ", NOW);
-  await journal.decide(env.EVENTS_DB, "owner", "doi-pang-khon-12k", "publish", null, NOW);
+  await journal.decide(env.EVENTS_DB, "owner", "flask-vs-bladder", "return", "เพิ่มเรื่องการล้างถุงน้ำ", NOW, s.prepare("SELECT updated_at FROM journal_articles WHERE id=?").get("flask-vs-bladder").updated_at);
+  await journal.decide(env.EVENTS_DB, "owner", "doi-pang-khon-12k", "publish", null, NOW, s.prepare("SELECT updated_at FROM journal_articles WHERE id=?").get("doi-pang-khon-12k").updated_at);
   await put([cold({ id: "flask-vs-bladder", title: "ขวดน้ำด้านหน้าหรือถุงน้ำด้านหลัง", category: "gear", contentType: "guide", summary: "ฉบับแก้: เพิ่มวิธีล้างถุงน้ำ" })], "art-2");
 }
 http.createServer(async (req, res) => {

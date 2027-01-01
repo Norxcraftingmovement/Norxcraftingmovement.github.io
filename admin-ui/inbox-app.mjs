@@ -151,7 +151,7 @@ const JBASE = "/api/admin/journal";
 export const CATEGORY = { training: "เทคนิคและการซ้อม", gear: "อุปกรณ์", problems: "ปัญหาที่พบบ่อย", news: "ข่าววงการวิ่ง", routes: "เส้นทาง" };
 const catName = (a) => a?.contentType === "safety" ? "ความปลอดภัย" : CATEGORY[a?.category] || "บทความ";
 const dayText = (d) => dateText(d).replace(/^\S+ /, "");
-const moveArticle = (card, it, move, done, body) => act(card, it, async () => { await api(JBASE + "/" + encodeURIComponent(it.articleId) + "/" + move, { method: "POST", body: body || {} }); loadManaged(); }, done);
+const moveArticle = (card, it, move, done, body) => act(card, it, async () => { await api(JBASE + "/" + encodeURIComponent(it.articleId) + "/" + move, { method: "POST", body: { ...(body || {}), revision: it.revision } }); loadManaged(); }, done);
 /** The whole article as the website will show it, text only (the owner reads it before deciding). */
 export function articleBody(a) {
   const box = el("div", "ib-art");
@@ -207,7 +207,7 @@ function managedRow(x) {
   top.append(el("span", "ib-tag" + (x.status === "published" ? "" : " quiet"), M_STATE[x.status] || x.status), el("span", "ib-mtitle", x.title));
   const acts = el("div", "ib-acts");
   const move = async (m, done) => { for (const b of li.querySelectorAll("button")) b.disabled = true;
-    try { await api(JBASE + "/" + encodeURIComponent(x.articleId) + "/" + m, { method: "POST", body: {} }); notice(msg, done + ": " + x.title); await loadManaged(); }
+    try { await api(JBASE + "/" + encodeURIComponent(x.articleId) + "/" + m, { method: "POST", body: { revision: x.revision } }); notice(msg, done + ": " + x.title); await loadManaged(); }
     catch (e) { for (const b of li.querySelectorAll("button")) b.disabled = false; notice(msg, e.userMessage || errText(e), true); } };
   if (x.status === "published") {
     acts.append(Object.assign(el("a", "btn secondary", "เปิดหน้าเว็บ"), { href: "/journal/" + x.slug + "/", target: "_blank", rel: "noopener" }),

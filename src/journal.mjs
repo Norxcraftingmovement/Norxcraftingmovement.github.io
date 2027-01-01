@@ -52,7 +52,9 @@ export function latLng(v) {
   return lat >= 19.0 && lat <= 20.6 && lng >= 99.2 && lng <= 100.7 ? lat + ", " + lng : null;
 }
 const text = (v, n = 12000) => { const s = cleanText(v); return s && s.length <= n ? s : null; };
-const day = (v) => typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v) && new Date(v + "T00:00:00Z").toISOString().slice(0, 10) === v;
+// GPT review 1 Jan P2: compare year, month and day; new Date("2026-13-01").toISOString() throws and stopped the whole batch.
+const day = (v) => { const m = typeof v === "string" && /^(\d{4})-(\d{2})-(\d{2})$/.exec(v); if (!m) return false;
+  const d = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3])); return d.getUTCFullYear() === +m[1] && d.getUTCMonth() === +m[2] - 1 && d.getUTCDate() === +m[3]; };
 export const slugOf = (id) => String(id).toLowerCase().replace(/_/g, "-").replace(/-+/g, "-").replace(/^-|-$/g, "") || "article";
 export const commonsTitle = (v) => typeof v === "string" && v.length <= 230 && /^File:[^\x00-\x1f|#?<>\\/]+\.(jpe?g|png)$/i.test(v);
 
@@ -157,13 +159,15 @@ async function coverFor(article, { media, fetchImpl, dryRun }) {
   const b = article.coverBrief, alt = b?.alt || article.title;
   if (!b?.file) return { state: "pending", why: COVER_WHY[b?.sourceType === "norx" ? "norx" : "none"], alt };
   if (dryRun) return { state: "pending", why: "ตรวจรูปตอนนำเข้าจริง", alt };
-  if (!media) return { state: "pending", why: "ยังไม่ได้เชื่อมที่เก็บรูป", alt };
+  if (!media) return { state: "pending", why: "ยังไม่ได้เชื่อมที่เก็บรูป", alt, retry: true };
   try {
     const p = await commonsPhoto(b.file, fetchImpl), sha = await hex(p.bytes);
     const key = "journal/" + slugOf(article.id) + "/cover-" + sha.slice(0, 16) + (p.mime === "image/png" ? ".png" : ".jpg");
     await media.put(key, p.bytes, { httpMetadata: { contentType: p.mime }, customMetadata: { purpose: "journal-cover", source: p.credit.pageUrl } });
     return { state: "ok", key, mime: p.mime, alt, file: b.file, ...p.credit };
-  } catch (e) { return { state: "pending", why: COVER_WHY[e.message] || COVER_WHY.UNAVAILABLE, alt }; }
+  } catch (e) { const code = COVER_WHY[e.message] ? e.message : "UNAVAILABLE";
+    // Commons or the file not answering can pass; a failed rights check or a bad name cannot (GPT review 1 Jan P2).
+    return { state: "pending", why: COVER_WHY[code], alt, ...(["UNAVAILABLE", "FILE"].includes(code) ? { retry: true } : {}) }; }
 }
 
 // ---- database ----
@@ -188,7 +192,16 @@ export async function intakeArticle(db, item, { batchId, now = Date.now(), dryRu
     if (old.status === "rejected") return out("unchanged", "REJECTED");
     const same = canon(parse(old.article)) === canon(a);
     if (["published", "hidden"].includes(old.status)) return same ? out("unchanged") : out("held", "LIVE");
-    if (same) return out("unchanged");
+    if (same) {
+      // Same draft sent again: try the cover once more if it waited on a passing fault. The text and status stay as they are.
+      const oc = parse(old.cover);
+      if (dryRun || !(oc?.state === "pending" && oc.retry && a.coverBrief?.file)) return out("unchanged");
+      const cover = await coverFor(a, { media, fetchImpl });
+      if (cover.state !== "ok") return out("unchanged");
+      const res = await db.prepare("UPDATE journal_articles SET cover=?2, updated_at=?3, updated_by=?4 WHERE id=?1 AND updated_at=?5 AND status IN ('draft','returned')")
+        .bind(a.id, JSON.stringify(cover), t, actor, old.updated_at).run();
+      return res.meta?.changes ? out("changed", null, { cover: "ok" }) : out("unchanged");
+    }
     if (dryRun) return out("changed");
     const cover = canon(parse(old.article)?.coverBrief) === canon(a.coverBrief) && parse(old.cover) ? parse(old.cover) : await coverFor(a, { media, fetchImpl });
     const res = await db.prepare("UPDATE journal_articles SET status='draft', article=?2, cover=?3, receipt=?4, received_at=?5, updated_at=?5, updated_by=?6 WHERE id=?1 AND updated_at=?7")
@@ -213,7 +226,7 @@ export async function intakeArticle(db, item, { batchId, now = Date.now(), dryRu
 const card = (x) => {
   const a = parse(x.article) || {}, c = parse(x.cover) || { state: "pending" };
   return { id: "article:" + x.id, articleId: x.id, slug: x.slug, type: "article", status: x.status, title: a.title, date: String(x.received_at || "").slice(0, 10),
-    receivedAt: x.received_at, publishedAt: x.published_at, feedback: x.feedback || null, article: a, readMinutes: a.sections ? readMinutes(a) : 1,
+    receivedAt: x.received_at, publishedAt: x.published_at, revision: x.updated_at, feedback: x.feedback || null, article: a, readMinutes: a.sections ? readMinutes(a) : 1,
     cover: c.state === "ok" ? { ok: true, alt: c.alt, author: c.author, license: c.license, pageUrl: c.pageUrl } : { ok: false, why: c.why || COVER_WHY.none } };
 };
 /** Drafts waiting for the owner (the inbox). */
@@ -236,10 +249,15 @@ export async function writerFeed(db) {
 
 const MOVES = { publish: ["draft", "published"], return: ["draft", "returned"], reject: ["draft", "rejected"], hide: ["published", "hidden"], show: ["hidden", "published"] };
 /** Owner's buttons. publish/show put it on the website; hide takes it off; return sends the note to the writer. */
-export async function decide(db, actor, id, move, note, now = Date.now()) {
+/**
+ * revision = the card's updated_at. It must match: the owner decides on the version he read, not one that arrived
+ * after (GPT review 1 Jan P1).
+ */
+export async function decide(db, actor, id, move, note, now = Date.now(), revision) {
   if (typeof id !== "string" || !ARTICLE_ID.test(id) || !Object.hasOwn(MOVES, move)) throw new JournalError("ไม่พบบทความนี้");
   const x = await row(db, id);
   if (!x) throw new JournalError("ไม่พบบทความนี้");
+  if (typeof revision !== "string" || revision !== x.updated_at) throw new JournalError("บทความนี้มีฉบับใหม่เข้ามา เปิดหน้าใหม่แล้วอ่านอีกครั้งก่อนกด");
   const [from, to] = MOVES[move];
   if (x.status !== from) throw new JournalError(x.status === "published" ? "บทความนี้อยู่บนเว็บแล้ว" : "บทความนี้เปลี่ยนสถานะไปแล้ว ลองเปิดหน้าใหม่");
   let feedback = x.feedback;

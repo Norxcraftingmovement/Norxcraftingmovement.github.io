@@ -180,8 +180,8 @@ const art = (fn) => ready(async (...a) => {
 });
 export const articleList = art(async (r, env) => json({ ok: true, articles: await journal.managedArticles(db(env)) }));
 export const articleMove = art(async (r, env, a, m) => {
-  const b = m[2] === "return" ? await body(r) : null;
-  return json({ ok: true, ...(await journal.decide(db(env), a, m[1], m[2], b?.note)) });
+  const b = await body(r);
+  return json({ ok: true, ...(await journal.decide(db(env), a, m[1], m[2], b?.note, Date.now(), b?.revision)) });
 });
 export const articleCover = art(async (r, env, a, m) => {
   const key = env.EVENT_MEDIA && (await journal.coverKey(db(env), m[1]));
