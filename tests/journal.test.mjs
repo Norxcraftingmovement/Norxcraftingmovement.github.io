@@ -51,7 +51,7 @@ test("list: published only, newest first, chips only for kinds that have article
   const { env } = setup();
   const r = await get(env, "/journal/"); assert.equal(r.status, 200);
   const h = await r.text();
-  assert.match(h, /<title>Journal — NORX<\/title>/); assert.match(h, /rel="canonical" href="https:\/\/norxcraftingmovement.com\/journal\/"/);
+  assert.match(h, /<title>เรื่องวิ่งถนนและเทรลเชียงราย · Journal — NORX<\/title>/); assert.match(h, /rel="canonical" href="https:\/\/norxcraftingmovement.com\/journal\/"/);
   assert.ok(h.indexOf("ดอยปางขอน 12K") < h.indexOf("ตอนวิ่งไม่หนาว"), "newest first");
   assert.ok(!h.includes("ร่างลับ") && !h.includes("เอาออกแล้ว"), "drafts and hidden stay off");
   assert.match(h, /href="\/journal\/\?c=safety"/); assert.match(h, /href="\/journal\/\?c=routes"/); assert.ok(!h.includes("?c=gear"));

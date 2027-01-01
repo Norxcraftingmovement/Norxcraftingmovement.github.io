@@ -6,6 +6,7 @@ import { adminEntry, consolePath } from "./admin-console.mjs";
 import { clickFetch } from "./site-clicks.mjs";
 import { eventPublicFetch } from "./event-public.mjs";
 import { journalFetch } from "./journal-public.mjs";
+import { listPageFetch } from "./list-pages.mjs";
 import { livePageFetch } from "./home-next-run.mjs";
 import { draftDemoFetch } from "./event-draft.mjs";
 import { shareMediaFetch } from "./event-share-image.mjs";
@@ -168,6 +169,8 @@ export default {
     if (sitemap) return sitemap;
     const live = await livePageFetch(request, env); // "/", "/events/" and "/community/": first HTML shows the current run, past runs and the cards from /admin
     if (live) return live;
+    const lists = await listPageFetch(request, env); // /events/races/ and /events/clubs/: list and schema.org data in the first HTML (1 Jan 2027)
+    if (lists) return lists;
     const shareImage = await shareMediaFetch(request, env); // link picture of a meetup page (25 Dec 2026)
     if (shareImage) return shareImage;
     const sent = await submitFetch(request, env); // "ส่งนัดวิ่ง" form: a run sent in becomes a Community Run draft (26 Dec 2026)

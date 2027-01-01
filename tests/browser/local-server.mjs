@@ -28,13 +28,20 @@ const day = (n) => new Date(Date.now() + 7 * 3600e3 + n * 864e5).toISOString().s
 const CLUB1 = ["fx-club-doitha", { type: "other", source: "post", title: "ซ้อมวิ่งดันเนิน ชมทะเลหมอกดอยทา", organizer: "ทีมพ่อบ้านเมียหน่าย", sourceUrl: "https://www.facebook.com/", kind: "trail", date: day(1), startTime: "06:30", distanceKm: 6, place: "", area: "เทิง", fee: null, checked: day(0) }];
 const CLUB2 = ["fx-club-doitung", { type: "other", source: "post", title: "DOITUNG 5K MORNING RUN", organizer: "GOOD 2 RUNN", sourceUrl: "https://www.facebook.com/", kind: "", date: day(15), startTime: "06:30", endTime: "08:15", distanceKm: 5, place: "สวนแม่ฟ้าหลวง ดอยตุง", area: "", fee: 150, checked: day(0) }, true];
 const NORX = ["fx-norx-run", { type: "practice", title: "ซ้อมวิ่งเทรลปางขอน", kind: "trail", date: day(20), meetTime: "05:45", startTime: "06:00", distanceKm: 10, fee: 0, place: "จุดนัดทดสอบ", area: "เมืองเชียงราย" }];
-const SCEN = { clubs: [CLUB1, CLUB2], one: [CLUB1], norx: [NORX, CLUB1, CLUB2], norxonly: [NORX], empty: [], nodb: null };
+// lists (1 Jan 2027, SEO task): Race Calendar + Run Clubs drawn by the Worker. Made-up races and one made-up club.
+const RACE = (slug, o, poster) => [slug, { type: "race", raceType: "road", distances: [21.1, 10], registrationUrl: "https://example.com/r", area: "อ.เมือง", province: "เชียงราย", title: "งานทดสอบ", ...o }, poster];
+const RACES = [RACE("fx-race-a", { title: "ฮาล์ฟทดสอบ", date: day(12), posterOk: true, posterCredit: "ทีมทดสอบ", priceNote: "500 บาท" }, true),
+  RACE("fx-race-b", { title: "เทรลทดสอบ", raceType: "trail", distances: [50, 25], date: day(30), eventStatus: "postponed", previousDate: day(20) }),
+  RACE("fx-race-c", { title: "มินิทดสอบ", distances: [5], date: day(45), registrationStatus: "closed" })];
+const SCEN = { clubs: [CLUB1, CLUB2], one: [CLUB1], norx: [NORX, CLUB1, CLUB2], norxonly: [NORX], empty: [], nodb: null, lists: RACES };
 let fx = "clubs", ordersMode = "open";
 function db(rows) {
   const s = new DatabaseSync(":memory:"); s.exec("PRAGMA foreign_keys=ON");
   for (const f of readdirSync(join(WEB, "migrations/events")).filter((f) => f.endsWith(".sql") && !f.startsWith("0007")).sort()) s.exec(readFileSync(join(WEB, "migrations/events", f), "utf8"));
   for (const [slug, c, poster] of rows) s.prepare("INSERT INTO events(slug,status,registration_open,starts_at,content,created_at,updated_at" + (poster ? ",poster_key" : "") + ") VALUES (?,'published',0,?,?,?,?" + (poster ? ",?" : "") + ")")
     .run(...[slug, cat.startsAt(c), JSON.stringify(c), "2026-12-01T00:00:00Z", "2026-12-01T00:00:00Z", ...(poster ? ["fx/poster.jpg"] : [])]);
+  if (rows === RACES) s.prepare("INSERT INTO run_clubs (slug,name,data,visible,logo_key,sort_name,created_at,updated_at) VALUES (?,?,?,1,NULL,?,'t','t')")
+    .run("fx-club", "คลับทดสอบ", JSON.stringify({ district: "เทิง", kinds: ["trail"], beginners: true, schedule: [{ day: "sat", time: "06:00", place: "จุดนัดทดสอบ" }], facebook: "https://www.facebook.com/", checkedOn: day(0) }), "คลับทดสอบ");
   const st = (sql, a = []) => ({ bind: (...b) => st(sql, b), first: async () => s.prepare(sql).get(...a) ?? null, all: async () => ({ results: s.prepare(sql).all(...a) }), run: async () => { throw new Error("read-only fixture"); } });
   return { prepare: (sql) => st(sql) };
 }
@@ -44,7 +51,7 @@ const ORDERS = () => ({ ok: true, testOnly: false, rolling: true, serverNow: Dat
     { id: "drop03", name: "Home Terrain", short: "Home Terrain", fit: "boxy", fitName: "Boxy", sizes: ["XS", "S", "M", "L", "XL", "2XL"], prices: { short: 490, long: 590 } },
     { id: "drop02", name: "Woven Stride", short: "Woven Stride", fit: "regular", fitName: "Regular", sizes: ["XXS", "XS", "S", "M", "L", "XL", "2XL", "3XL", "4XL", "5XL", "6XL"], prices: { short: 490, long: 590 } }],
   round: ordersMode === "open" ? ROUND : null, nextRound: null });
-const RWF = [/^\/$/, /^\/events\/$/, /^\/community\/$/, /^\/api\/events\//, /^\/admin/, /^\/media\/events\//];
+const RWF = [/^\/$/, /^\/events\/$/, /^\/events\/(races|clubs)\/$/, /^\/community\/$/, /^\/api\/events\//, /^\/admin/, /^\/media\/events\//];
 http.createServer(async (q, res) => {
   try {
     const u = new URL(q.url, "http://localhost:" + PORT);
