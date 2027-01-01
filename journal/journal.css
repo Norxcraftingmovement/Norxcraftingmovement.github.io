@@ -1,138 +1,81 @@
-/* [Claude] 1 Jan 2027, round 2 (แมน's Journal brief): the list opens on the articles, the article page is a reading column.
-   Tokens from norx-ds.css; square corners (DS V1.2); Thai text never gets tracking; orange text only #A6461F (5:1 on Paper). */
+/* [Claude] 1 Jan 2027: Journal list and article pages (แมน approved the mockups JournalPhone/Desk, ArticlePhone/Desk and
+   AfterRunPhone/Desk). Colours, type and spacing come from the site tokens in norx-ds.css. Orange only marks what readers
+   look for (heading phrase, category, section numbers, NORX Notes label). */
 .skip{position:absolute;left:12px;top:12px;z-index:30;padding:12px;background:var(--paper,#EEEAE1);color:var(--ink,#161512);transform:translateY(-150%)}
 .skip:focus{transform:none}
-.jn{max-width:1200px;margin:0 auto;padding:16px var(--gutter,16px) 64px;color:var(--ink,#161512);box-sizing:border-box}
+.jn{max-width:1200px;margin:0 auto;padding:20px var(--gutter,16px) 64px;color:var(--ink,#161512);box-sizing:border-box}
 .jn *{box-sizing:border-box;min-width:0}
-.jn a{color:inherit;text-underline-offset:.2em;text-decoration-thickness:1px}
+.jn a{color:inherit;text-underline-offset:3px}
 .jn [hidden]{display:none!important}
-.jn :focus-visible{outline:2px solid var(--orange-text,#A6461F);outline-offset:3px}
-.jn-kicker{margin:0;font-family:var(--font-thai);font-size:14px;font-weight:700;color:var(--orange-text,#A6461F)}
-
-/* ---- list ---- */
-.jn-top{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 16px;margin:8px 0 12px}
-.jn-top h1{margin:0;font-family:var(--font-sans);font-weight:700;font-size:clamp(40px,11vw,56px);line-height:1;letter-spacing:-.04em}
-.jn-lead-line{margin:0;font-family:var(--font-thai);font-size:16px;line-height:1.5;color:var(--muted-dark,#524F49)}
-.jn-chips{margin:0 0 24px}
-.jn-chips ul{display:flex;flex-wrap:wrap;gap:0 20px;list-style:none;margin:0;padding:0;border-bottom:1px solid var(--line,#C9C3B7)}
-.jn-chip{display:inline-flex;align-items:center;gap:2px;min-height:44px;padding:0;font-family:var(--font-thai);font-size:15px;font-weight:700;text-decoration:none;color:var(--muted-dark,#524F49);border-bottom:2px solid transparent;margin-bottom:-1px}
-.jn-chip[aria-current=page]{color:var(--ink,#161512);border-bottom-color:var(--ink,#161512)}
-@media (hover:hover){.jn-chip:not([aria-current]):hover{color:var(--ink,#161512)}}
-.jn-n{font-family:var(--font-sans);font-weight:400;font-size:13px;font-variant-numeric:tabular-nums;color:var(--muted-dark,#524F49)}
+.jn-kicker{margin:0;font-family:var(--font-mono);font-size:11px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--orange-text,#A6461F)}
+.jn-top{display:flex;flex-direction:column;gap:10px;margin-bottom:16px}
+.jn-top h1{margin:0;font-size:46px;line-height:.92;letter-spacing:-.07em;font-weight:700;overflow-wrap:anywhere}
+.jn-h-th{display:inline-block;font-size:.66em;color:var(--orange-text,#A6461F);font-family:var(--font-thai);letter-spacing:normal;line-height:1.35}
+.jn-lead{margin:0;font-size:16px;line-height:1.6;max-width:62ch}
+.jn-chips{display:flex;flex-wrap:wrap;gap:6px;padding:14px 0;border-block:1px solid var(--line,#C9C3B7);margin-bottom:20px}
+.jn-chip{display:inline-flex;align-items:center;min-height:44px;padding:0 14px;border:1px solid var(--ink,#161512);font-size:14px;font-weight:700;text-decoration:none;color:var(--ink,#161512)}
+.jn-chip[aria-current=page]{background:var(--ink,#161512);color:var(--paper,#EEEAE1)}
+@media (hover:hover){.jn-chip:not([aria-current]):hover{background:var(--stone,#E3DED3)}}
+.jn-chip:focus-visible,.jn-btn:focus-visible,.jn a:focus-visible{outline:2px solid var(--orange-text,#A6461F);outline-offset:3px}
 .jn-list{display:grid;grid-template-columns:minmax(0,1fr);gap:0}
-/* 1 Jan 2027 (แมน: "ไม่มีตัวแบ่ง...ดูสับสนไหม"): a thin line above each card, so a title never reads as the caption of the next photo */
-.jn-list>.jn-card{padding:24px 0;border-top:1px solid var(--line,#C9C3B7)}
-.jn-list>.jn-card:first-child{padding-top:0;border-top:0}
-.jn-card{position:relative;display:flex;flex-direction:column;gap:12px}
+.jn-card{padding:16px 0;border-bottom:1px solid var(--line,#C9C3B7);display:flex;flex-direction:column;gap:12px}
+.jn-card:first-child{padding-top:0}
 .jn-card-body{display:flex;flex-direction:column;gap:6px}
-.jn-cat{margin:0;font-family:var(--font-thai);font-size:13px;font-weight:700;line-height:1.4;color:var(--orange-text,#A6461F)}
-.jn-card-title{margin:0;font-family:var(--font-thai);font-size:20px;font-weight:700;line-height:1.4;text-wrap:pretty}
-.jn-card-title a{text-decoration:none}
-/* the whole card is the title's link (one tab stop, one name) */
-.jn-card-title a::after{content:"";position:absolute;inset:0}
-@media (hover:hover){.jn-card:hover .jn-card-title a{text-decoration:underline}}
-.jn-card:focus-within{outline:2px solid var(--orange-text,#A6461F);outline-offset:4px}
-.jn-card-title a:focus-visible{outline:none}
-.jn-teaser{margin:0;font-size:16px;line-height:1.6;color:var(--ink,#161512);display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}
-.jn-meta{margin:0;font-size:14px;line-height:1.5;color:var(--muted-dark,#524F49)}
-.jn-lead .jn-card-title{font-size:24px;line-height:1.35}
+.jn-cat{margin:0;font-family:var(--font-mono);font-size:11px;font-weight:700;letter-spacing:.14em;color:var(--orange-text,#A6461F)}
+.jn-card-title{margin:0;font-size:22px;line-height:1.35}
+.jn-card-title a{text-decoration:none;display:inline}
+.jn-card-title a:hover{text-decoration:underline}
+.jn-teaser{margin:0;font-size:16px;line-height:1.6}
+.jn-meta{margin:0;font-family:var(--font-mono);font-size:12px;color:var(--muted-dark,#524F49)}
 .jn-empty{margin:0;padding:24px;border:1px dashed var(--line,#C9C3B7);font-size:16px;line-height:1.6}
-/* photos: 16:9 frame, the owner's crop from the admin (--cx/--cy like object-position, --cz zoom around the same point) */
-.jn-cover{margin:0;aspect-ratio:16/9;background:var(--stone,#E3DED3);overflow:hidden}
-.jn-frame{display:block;width:100%;aspect-ratio:16/9;overflow:hidden;background:var(--stone,#E3DED3)}
+.jn-cover{margin:0;aspect-ratio:16/9;background:var(--ink,#161512);overflow:hidden}
+.jn-frame{display:block;width:100%;aspect-ratio:16/9;overflow:hidden;background:var(--ink,#161512)}
+/* crop from the admin: --cx/--cy like object-position, --cz zooms in around that same point (never past the frame) */
 .jn-cover img{display:block;width:100%;height:100%;object-fit:cover;object-position:var(--cx,50%) var(--cy,50%);transform:scale(var(--cz,1));transform-origin:var(--cx,50%) var(--cy,50%)}
-figure.jn-cover.big{aspect-ratio:auto;height:auto;background:none;overflow:visible}
-.jn-cover figcaption{margin-top:8px;font-size:13px;line-height:1.5;color:var(--muted-dark,#524F49)}
-.jn-blank{display:flex;align-items:center;justify-content:center;background:var(--ink,#161512)}
-.jn-blank span{font-family:var(--font-thai);font-weight:700;font-size:16px;color:var(--paper,#EEEAE1)}
+figure.jn-cover.big{aspect-ratio:auto;height:auto;background:none;overflow:visible;flex:none}
+.jn-blank.big{flex:none}
+.jn-cover figcaption{margin-top:6px;font-size:13px;color:var(--muted-dark,#524F49)}
+.jn-blank{display:flex;align-items:center;justify-content:center}
+.jn-blank span{font-family:var(--font-thai);font-weight:700;font-size:16px;letter-spacing:.12em;color:var(--orange,#EB7947)}
 .jn-blank.big span{font-size:20px}
-@media (min-width:640px){
-  .jn-list{grid-template-columns:repeat(2,minmax(0,1fr));gap:0 24px}
-  .jn-lead{grid-column:1/-1}
-  .jn-list>.jn-card{padding:20px 0 32px}
-  .jn-list>.jn-lead{padding:0 0 32px}
-  .jn-lead .jn-card-title{font-size:28px}
+@media (min-width:760px){
+  .jn-top h1{font-size:clamp(48px,7vw,96px);line-height:.9}
+  .jn-list{grid-template-columns:repeat(3,minmax(0,1fr));gap:32px 24px}
+  .jn-card{padding:0;border:0}
 }
-@media (min-width:1024px){
-  .jn-top{margin-top:24px}
-  .jn-list{grid-template-columns:repeat(3,minmax(0,1fr));gap:0 28px}
-  .jn-list>.jn-card{padding:20px 0 40px}
-  .jn-list>.jn-lead{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:32px;align-items:center;padding:0 0 40px}
-  .jn-lead .jn-card-title{font-size:34px;line-height:1.3}
-  .jn-lead .jn-teaser{font-size:18px;-webkit-line-clamp:4}
-}
-
-/* ---- article ---- */
-.jn-art{max-width:720px;margin:0 auto}
-.jn-art-head{margin:4px 0 20px}
-.jn-crumb{font-size:14px;font-weight:700;color:var(--muted-dark,#524F49)}
-.jn-crumb a{display:inline-flex;align-items:center;min-height:44px;text-decoration:none}
-.jn-crumb a:last-child{color:var(--orange-text,#A6461F)}
-@media (hover:hover){.jn-crumb a:hover{text-decoration:underline}}
-.jn-art h1{margin:0;font-family:var(--font-thai);font-size:28px;font-weight:700;line-height:1.4;text-wrap:balance}
-.jn-by{margin:10px 0 0;font-size:14px;line-height:1.5;color:var(--muted-dark,#524F49)}
-/* reading column: Noto Sans Thai, 18px on phones, 19px on desktop, line height for Thai marks above and below */
-.jn-body{font-family:var(--font-thai);font-size:18px;line-height:1.8;margin-top:24px}
-.jn-body p{margin:0 0 1em}
-.jn-stand{font-size:1.1em;line-height:1.7}
-.jn-lede{font-size:1.06em}
-.jn-lede p:first-child{margin-top:0}
-.jn-sec{margin-top:2.2em}
-.jn-sec h2{margin:0 0 .6em;font-size:22px;font-weight:700;line-height:1.45;text-wrap:balance}
-.jn-body strong{font-weight:700}
-.jn-nw{white-space:nowrap}
-.jn-ul,.jn-ol{margin:0 0 1em;padding-left:1.4em}
-.jn-ul li,.jn-ol li{margin:.35em 0;padding-left:.2em}
-.jn-ol li::marker{font-family:var(--font-sans);font-variant-numeric:tabular-nums;font-weight:700}
-.jn-ul li::marker{color:var(--muted-dark,#524F49)}
-/* a message to copy (the quote) and the one key instruction of a safety article: a quiet tint, no colour alarm */
-.jn-quote,.jn-body .jn-key{margin:0 0 1em;padding:16px 18px;background:var(--stone,#E3DED3)}
-.jn-quote p{margin:0}.jn-quote p+p{margin-top:.6em}
-.jn-sum{margin:0 0 1.6em;padding:16px 18px;background:var(--stone,#E3DED3);font-size:16px}
-.jn-sum ul{margin:6px 0 0;padding-left:1.2em}.jn-sum li{margin:4px 0;line-height:1.6}
-.jn-norx{margin-top:2em;background:var(--ink,#161512);color:var(--paper,#EEEAE1);padding:18px;font-size:16px}
-.jn-norx .jn-kicker{color:var(--orange,#EB7947)}.jn-norx p{margin:6px 0 0}
-.jn-end{margin-top:48px;padding-top:24px;border-top:1px solid var(--ink,#161512)}
-.jn-src h2{margin:0;font-family:var(--font-thai);font-size:18px;font-weight:700}
-.jn-src-note p{margin:8px 0 0;font-size:15px;line-height:1.6}
+/* article */
+.jn-art{display:grid;grid-template-columns:minmax(0,1fr);gap:32px;max-width:1100px;margin:0 auto}
+.jn-art-main{display:flex;flex-direction:column;gap:0;max-width:720px}
+.jn-crumb{margin:0;font-family:var(--font-mono);font-size:12px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--orange-text,#A6461F)}
+.jn-crumb a{display:inline-flex;align-items:center;min-height:44px}
+.jn-art h1{margin:6px 0 0;font-size:32px;line-height:1.25;letter-spacing:-.01em;overflow-wrap:anywhere}
+.jn-stand{margin:12px 0 0;font-size:18px;line-height:1.6}
+.jn-by{margin:10px 0 20px;font-size:14px;color:var(--muted-dark,#524F49)}
+.jn-intro{margin:20px 0 0;font-size:17px;line-height:1.75}
+.jn-sum{border:1px solid var(--ink,#161512);padding:16px;background:#F6F3EC}
+.jn-sum ul{margin:8px 0 0;padding-left:20px}.jn-sum li{margin:6px 0;font-size:16px;line-height:1.55}
+.jn-sum-m{margin-top:20px}
+.jn-side{display:none}
+.jn-sec{margin-top:32px}
+.jn-num{margin:0;font-family:var(--font-mono);font-size:12px;font-weight:700;color:var(--orange-text,#A6461F)}
+.jn-sec h2{margin:6px 0 0;font-size:24px;line-height:1.3}
+.jn-sec p,.jn-norx p{margin:12px 0 0;font-size:17px;line-height:1.75;overflow-wrap:anywhere}
+.jn-ul{margin:12px 0 0;padding-left:20px}.jn-ul li{margin:6px 0;font-size:17px;line-height:1.6}
+.jn-norx{margin-top:32px;background:var(--ink,#161512);color:var(--paper,#EEEAE1);padding:18px}
+.jn-norx .jn-kicker{color:var(--orange,#EB7947)}.jn-norx p{margin-top:8px;font-size:16px}
+.jn-src{margin-top:32px}.jn-src h2{margin:0;font-size:20px}
 .jn-src ul{list-style:none;margin:8px 0 0;padding:0}
-.jn-src li{padding:10px 0;border-bottom:1px solid var(--line,#C9C3B7);font-size:15px;line-height:1.6;overflow-wrap:anywhere}
-.jn-src li a{font-weight:700;text-decoration:underline}
-.jn-src li span{color:var(--muted-dark,#524F49)}
+.jn-src li{padding:12px 0;border-top:1px solid var(--line,#C9C3B7);font-size:15px;line-height:1.6;overflow-wrap:anywhere}
+.jn-src li a{font-weight:700}.jn-src li span{color:var(--muted-dark,#524F49)}
 .jn-small{margin:12px 0 0;font-size:14px;line-height:1.6;color:var(--muted-dark,#524F49)}
-.jn-btn{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 18px;border:1px solid var(--ink,#161512);background:transparent;color:var(--ink,#161512);font-family:var(--font-thai);font-size:15px;font-weight:700;text-decoration:none;cursor:pointer;-webkit-tap-highlight-color:transparent}
-#jn-share{background:var(--ink,#161512);color:var(--paper,#EEEAE1)}
-@media (hover:hover){.jn-btn:hover{background:var(--stone,#E3DED3)}#jn-share:hover{background:#2a2825}}
+.jn-btn{display:inline-flex;align-items:center;min-height:44px;padding:0 14px;border:1px solid var(--ink,#161512);background:transparent;color:var(--ink,#161512);font:inherit;font-size:14px;font-weight:700;text-decoration:none;cursor:pointer;-webkit-tap-highlight-color:transparent}
+@media (hover:hover){.jn-btn:hover{background:var(--stone,#E3DED3)}}
 .jn-btn.light{border-color:var(--paper,#EEEAE1);color:var(--paper,#EEEAE1)}
 @media (hover:hover){.jn-btn.light:hover{background:#2a2825}}
-.jn-acts{display:flex;flex-wrap:wrap;gap:8px;margin:28px 0 0}
-@media (max-width:359px){.jn-acts .jn-btn{flex:1 1 100%}}
+.jn-acts{display:flex;flex-wrap:wrap;gap:8px;margin:32px 0 0}
 .jn-run{margin-top:32px;background:var(--ink,#161512);color:var(--paper,#EEEAE1);padding:18px}
 .jn-run .jn-kicker{color:var(--orange,#EB7947)}
 .jn-run-t{margin:8px 0 12px;font-size:18px;font-weight:700}
-/* related: 3 small cards, a row each on phones */
-.jn-rel{max-width:1100px;margin:56px auto 0;padding-top:24px;border-top:1px solid var(--line,#C9C3B7)}
-.jn-rel h2{margin:0 0 16px;font-family:var(--font-thai);font-size:20px;font-weight:700}
-.jn-rel ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:minmax(0,1fr);gap:20px}
-.jn-rcard{position:relative;display:grid;grid-template-columns:120px minmax(0,1fr);gap:14px;align-items:start}
-.jn-rcard h3{margin:2px 0 4px;font-family:var(--font-thai);font-size:16px;font-weight:700;line-height:1.45}
-.jn-rcard h3 a{text-decoration:none}.jn-rcard h3 a::after{content:"";position:absolute;inset:0}
-@media (hover:hover){.jn-rcard:hover h3 a{text-decoration:underline}}
-.jn-rcard:focus-within{outline:2px solid var(--orange-text,#A6461F);outline-offset:4px}
-.jn-rcard h3 a:focus-visible{outline:none}
-.jn-rcard .jn-blank span{font-size:12px;padding:0 6px;text-align:center}
-@media (min-width:768px){
-  .jn-rel ul{grid-template-columns:repeat(3,minmax(0,1fr));gap:28px}
-  .jn-rcard{grid-template-columns:minmax(0,1fr);gap:10px}
-  .jn-rcard h3{font-size:18px}
-  .jn-rcard .jn-blank span{font-size:14px}
-}
-@media (min-width:1024px){
-  .jn-art-head{margin:24px 0 28px}
-  .jn-art h1{font-size:40px;line-height:1.35}
-  .jn-body{font-size:19px;line-height:1.85}
-  .jn-sec h2{font-size:26px}
-}
 /* after-run guide */
 .jn-after{margin-top:40px;border-top:3px solid var(--ink,#161512);padding-top:20px}
 .jn-after h2{margin:6px 0 0;font-size:26px;line-height:1.25}
@@ -153,6 +96,37 @@ figure.jn-cover.big{aspect-ratio:auto;height:auto;background:none;overflow:visib
 .jn-ask{margin-top:16px;background:var(--stone,#E3DED3);padding:14px 16px}
 .jn-ask p{margin:0 0 4px;font-size:15px}.jn-ask .jn-btn{margin-top:8px}
 @media (min-width:980px){
+  .jn-art{grid-template-columns:minmax(0,720px) 300px;gap:56px;justify-content:center}
+  .jn-art h1{font-size:48px;line-height:1.2}
+  .jn-sum-m{display:none}
+  .jn-side{display:block}.jn-side .jn-sum{position:sticky;top:88px}
   .jn-pgroups{grid-template-columns:1fr 1fr;gap:40px}
   .jn-after h2{font-size:32px}
 }
+
+/* [Claude] 1 Jan 2027 round 2 (แมน's 11 rewritten articles; the live look stays): what the new text needs and nothing else.
+   Bold, numbered lists, a quoted message, the one key instruction (a quiet stone tint), words that must not break, the note
+   above the sources, related articles, and one centred column when an article has no "สรุปสั้น". */
+.jn-stand p{margin:0}.jn-stand p+p{margin-top:12px}
+.jn-intro p{margin:0}.jn-intro p+p,.jn-intro p+ol,.jn-intro p+ul,.jn-intro ol+p,.jn-intro ul+p,.jn-intro blockquote+p,.jn-intro p+blockquote{margin-top:14px}
+.jn-art strong{font-weight:700}
+.jn-nw{white-space:nowrap}
+.jn-ol{margin:12px 0 0;padding-left:24px}.jn-ol li{margin:6px 0;font-size:17px;line-height:1.6}
+.jn-ol li::marker{font-weight:700;font-variant-numeric:tabular-nums}
+.jn-intro .jn-ul,.jn-intro .jn-ol{margin-top:14px}
+.jn-quote{margin:12px 0 0;padding:14px 16px;background:var(--stone,#E3DED3)}
+.jn-quote p{margin:0!important;font-size:17px;line-height:1.7}.jn-quote p+p{margin-top:8px!important}
+.jn-sec p.jn-key,.jn-intro p.jn-key{padding:14px 16px;background:var(--stone,#E3DED3)}
+.jn-src-note p{margin:8px 0 0;font-size:15px;line-height:1.6}
+.jn-rel{margin-top:40px;border-top:3px solid var(--ink,#161512);padding-top:16px}
+.jn-rel h2{margin:0 0 8px;font-size:22px}
+.jn-rel-list{display:grid;grid-template-columns:minmax(0,1fr);gap:0}
+.jn-rel .jn-card-title{font-size:18px}
+@media (min-width:760px){.jn-rel-list{grid-template-columns:repeat(3,minmax(0,1fr));gap:24px;margin-top:8px}.jn-rel .jn-card{padding:0;border:0}}
+@media (min-width:980px){
+  .jn-art.jn-one{grid-template-columns:minmax(0,720px)}
+  .jn-sec p,.jn-intro,.jn-ul li,.jn-ol li,.jn-quote p{font-size:18px}
+}
+/* a tap anywhere on a card (photo included) opens the article: the title link covers the card; one tab stop */
+.jn-card{position:relative}
+.jn-card-title a::after{content:"";position:absolute;inset:0}

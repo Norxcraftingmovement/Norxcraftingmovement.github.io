@@ -18,7 +18,7 @@ for (const [w, h, touch] of [[360, 780, true], [390, 844, true], [430, 932, true
   await nav(() => tap('.jn-chip[href*="c=safety"]'));
   ok(p.url().includes("c=safety") && (await p.locator("article.jn-card").count()) === 5, `${w} chip ความปลอดภัย shows 5`);
   ok((await p.getAttribute('.jn-chip[href*="c=safety"]', "aria-current")) === "page", `${w} chip marked current`);
-  await nav(() => tap('.jn-chips li:first-child .jn-chip'));
+  await nav(() => tap('.jn-chips .jn-chip:first-child'));
   ok((await p.locator("article.jn-card").count()) === 11, `${w} chip ทั้งหมด shows 11`);
   // a tap on the photo of a card opens the article (the whole card is the link)
   const photo = p.locator("article.jn-card").nth(2).locator(".jn-frame, .jn-blank").first(); await photo.scrollIntoViewIfNeeded();
@@ -32,7 +32,7 @@ for (const [w, h, touch] of [[360, 780, true], [390, 844, true], [430, 932, true
   ok(clip === base + "/journal/solo-trail-run-safety-plan/", `${w} copied link has no query (${clip.split("/journal/")[1]})`);
   await p.waitForTimeout(2200); ok((await p.textContent("#jn-share")) === "แชร์บทความ", `${w} share label returns`);
   // related card, then crumb, then the back button
-  await nav(() => tap(".jn-rcard:first-child h3 a"));
+  await nav(() => tap(".jn-rel .jn-card:first-child .jn-card-title a"));
   ok(/\/journal\/[a-z0-9-]+\/\?demo=journal$/.test(p.url()) && !p.url().includes("solo-trail"), `${w} related opens another article`);
   await nav(() => tap(".jn-crumb a:last-child"));
   ok(/c=/.test(p.url()), `${w} crumb label opens its chip`);
@@ -43,14 +43,14 @@ for (const [w, h, touch] of [[360, 780, true], [390, 844, true], [430, 932, true
   await p.goto(base + "/journal/" + Q, { waitUntil: "networkidle" });
   const rings = await p.evaluate(async () => {
     const els = [...document.querySelectorAll("main a, main button")].filter((e) => e.offsetParent); const bad = [];
-    for (const e of els.slice(0, 20)) { e.focus(); const c = e.closest(".jn-card") || e; const s = getComputedStyle(c); if (s.outlineStyle === "none" || parseFloat(s.outlineWidth) < 2) bad.push(e.textContent.trim().slice(0, 20)); }
+    for (const e of els.slice(0, 20)) { e.focus(); const c = e; const s = getComputedStyle(c); if (s.outlineStyle === "none" || parseFloat(s.outlineWidth) < 2) bad.push(e.textContent.trim().slice(0, 20)); }
     return bad;
   });
   ok(!rings.length, `${w} focus ring on list links ${rings.join("|")}`);
   // tap targets ≥ 44px tall outside running text
   for (const path of ["/journal/", "/journal/first-trail-race-by-elevation/"]) {
     await p.goto(base + path + Q, { waitUntil: "networkidle" });
-    const small = await p.evaluate(() => [...document.querySelectorAll("main a, main button")].filter((e) => e.offsetParent && !e.closest(".jn-body,.jn-src li,.jn-card,.jn-rcard,figcaption")).filter((e) => e.getBoundingClientRect().height < 44).map((e) => e.textContent.trim().slice(0, 20)));
+    const small = await p.evaluate(() => [...document.querySelectorAll("main a, main button")].filter((e) => e.offsetParent && !e.closest(".jn-sec,.jn-intro,.jn-stand,.jn-src li,.jn-card,figcaption")).filter((e) => e.getBoundingClientRect().height < 44).map((e) => e.textContent.trim().slice(0, 20)));
     ok(!small.length, `${w} ${path} tap targets ≥44px ${small.join("|")}`);
     await p.addScriptTag({ content: AXE });
     const v = await p.evaluate(async () => (await axe.run(document.querySelector("main"), { runOnly: ["wcag2a", "wcag2aa", "wcag21aa"] })).violations.map((x) => x.id + ":" + x.nodes.length));

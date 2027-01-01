@@ -85,30 +85,26 @@ const cropStyle = (c) => { const k = cropOf(c), pc = (n) => Math.round(n * 1000)
 const credit = (c) => c.source === "norx"
   ? `<figcaption>ภาพ: ${esc(c.credit || "NORX : Crafting Movement")}</figcaption>`
   : `<figcaption>ภาพ: <a href="${esc(c.pageUrl)}" target="_blank" rel="noopener noreferrer">${esc(c.author)}</a> · <a href="${esc(c.licenseUrl)}" target="_blank" rel="noopener noreferrer license">${esc(c.license)}</a></figcaption>`;
-// size: "big" (the article's own photo, with credit), "card" (list and related cards: the title beside it says what it is, so
-// the photo is decorative there, alt=""). The first card on the list loads at once; the rest wait until they are near.
-const coverHtml = (x, size, eager = false) => {
-  const big = size === "big", load = big || eager ? ' loading="eager" fetchpriority="high"' : ' loading="lazy"';
+const coverHtml = (x, big) => {
+  const src = typeof x.coverSrc === "string" && x.coverSrc.startsWith("https://norxcraftingmovement.com/media/journal/") ? x.coverSrc : "/media/journal/" + x.slug + "/cover";
   return x.cover
-    ? `<figure class="jn-cover${big ? " big" : ""}"><span class="jn-frame"><img class="jn-img" src="${esc(typeof x.coverSrc === "string" && x.coverSrc.startsWith("https://norxcraftingmovement.com/media/journal/") ? x.coverSrc : "/media/journal/" + x.slug + "/cover")}" alt="${big ? esc(x.cover.alt || plain(x.a.title)) : ""}"${load} decoding="async"${cropStyle(x.cover)}></span>${big ? credit(x.cover) : ""}</figure>`
+    ? `<figure class="jn-cover${big ? " big" : ""}"><span class="jn-frame"><img class="jn-img" src="${esc(src)}" alt="${esc(x.cover.alt || plain(x.a.title))}" loading="${big ? "eager" : "lazy"}" decoding="async"${cropStyle(x.cover)}></span>${big ? credit(x.cover) : ""}</figure>`
     : `<div class="jn-cover jn-blank${big ? " big" : ""}" aria-hidden="true"><span>${esc(labelOf(x.a))}</span></div>`;
 };
 
 // ---- list page ----
-// [Claude] 1 Jan 2027 (แมน's Journal brief): the page opens on the articles. A short title, the chips, then the newest article
-// larger and the rest in a grid (1 column on a phone, 2 on a tablet, 3 on a desktop). A card: photo, label, title, teaser
-// (its first paragraph, without marks), reading time. Source dates and editorial notes stay on the article page.
-const card = (x, i) => `<article class="jn-card${i === 0 ? " jn-lead" : ""}">${coverHtml(x, "card", i === 0)}<div class="jn-card-body"><p class="jn-cat">${esc(labelOf(x.a))}</p><h2 class="jn-card-title"><a href="/journal/${esc(x.slug)}/">${esc(plain(x.a.title))}</a></h2><p class="jn-teaser">${esc(plain(x.a.teaser))}</p><p class="jn-meta">อ่าน ${minutes(x.a)} นาที</p></div></article>`;
+// [Claude] 1 Jan 2027 round 2: the live look stays (แมน: "ทำไมไม่ใช้หน้าตาแบบเว็บปัจจุบันล่ะ ดีอยู่แล้วนะในส่วน ui"). Changes for the
+// new articles only: the card shows the article's own label, the teaser without marks, and the reading time (source dates are on the article).
 export function listMain(list, chip) {
   const have = CHIP_ORDER.filter((k) => list.some((x) => chipOf(x.a) === k));
   const pick = have.includes(chip) ? chip : "";
   const shown = pick ? list.filter((x) => chipOf(x.a) === pick) : list;
-  const count = (k) => list.filter((x) => chipOf(x.a) === k).length;
-  const chipLink = (href, name, n, on) => `<li><a class="jn-chip" href="${href}"${on ? ' aria-current="page"' : ""}>${esc(name)}<span class="jn-n"> ${n}</span></a></li>`;
-  const chips = have.length > 1 ? `<nav class="jn-chips" aria-label="เลือกหมวดบทความ"><ul>${chipLink("/journal/", "ทั้งหมด", list.length, !pick)}${have.map((k) => chipLink("/journal/?c=" + k, CHIP_NAME[k], count(k), pick === k)).join("")}</ul></nav>` : "";
+  const chips = have.length > 1 ? `<nav class="jn-chips" aria-label="เลือกหมวด"><a class="jn-chip" href="/journal/" ${pick ? "" : 'aria-current="page"'}>ทั้งหมด</a>${have.map((k) => `<a class="jn-chip" href="/journal/?c=${k}" ${pick === k ? 'aria-current="page"' : ""}>${esc(CHIP_NAME[k])}</a>`).join("")}</nav>` : "";
+  const cards = shown.map((x) => `<article class="jn-card">${coverHtml(x, false)}<div class="jn-card-body"><p class="jn-cat">${esc(labelOf(x.a))}</p><h2 class="jn-card-title"><a href="/journal/${esc(x.slug)}/">${esc(plain(x.a.title))}</a></h2><p class="jn-teaser">${esc(plain(x.a.teaser))}</p><p class="jn-meta">อ่าน ${minutes(x.a)} นาที</p></div></article>`).join("");
   const empty = `<p class="jn-empty">บทความชุดแรกกำลังจะขึ้นเร็ว ๆ นี้ ระหว่างนี้ดู <a href="/events/">นัดวิ่ง</a> หรือ <a href="/events/clubs/">รันคลับในเชียงราย</a> ได้</p>`;
-  return `<header class="jn-top"><h1>JOURNAL</h1><p class="jn-lead-line">บทความสำหรับนักวิ่งถนนและนักวิ่งเทรล</p></header>
-${chips}<div class="jn-list"${pick ? ` aria-label="${esc(CHIP_NAME[pick])}"` : ""}>${shown.map(card).join("") || empty}</div>`;
+  return `<div class="jn-top"><p class="jn-kicker">Journal</p><h1>JOURNAL <span class="jn-h-th">เรื่องที่นักวิ่งควรรู้</span></h1>
+<p class="jn-lead">ความรู้เรื่องวิ่งถนนและเทรล อุปกรณ์ ความปลอดภัย และเส้นทางในเชียงราย ทุกบทความมีแหล่งที่มาและวันที่ตรวจล่าสุด</p></div>
+${chips}<div class="jn-list">${cards || empty}</div>`;
 }
 
 // ---- after-run guide (route articles) ----
@@ -133,11 +129,10 @@ export function afterRun(a, library) {
 }
 
 // ---- one article ----
-// [Claude] 1 Jan 2027 (แมน's brief): reading first. Title, reading time, photo, then the text in one column. The opening text
-// is shown once: the teaser is its first paragraph, so it is not repeated above it (an older article whose teaser is a
-// different sentence still shows it as the standfirst). "สรุปสั้น" and NORX Notes show only when the article has them.
-// The end: sources with the date they were checked, share, 2 to 3 related articles, the way back to the list.
-// No photo yet: the text starts right under the title (the list card still shows the dark box with the label).
+// [Claude] 1 Jan 2027 round 2: the live look stays. For the new articles: the opening is shown once (its first paragraph in the
+// standfirst place, the rest as the intro; an older article whose teaser is another sentence shows both as before); the
+// "สรุปสั้น" box and NORX Notes show only when the article has them (no side column without a summary); a section number is left
+// off when the heading already starts with its own number; the end adds 2 to 3 related articles.
 const startsWith = (long, short) => !!short && plain(long).startsWith(plain(short));
 export function related(x, list, n = 3) {
   const others = list.filter((y) => y.slug !== x.slug), same = others.filter((y) => chipOf(y.a) === chipOf(x.a));
@@ -145,32 +140,32 @@ export function related(x, list, n = 3) {
 }
 export function articleMain(x, { library = PLACES, event = null, list = [] } = {}) {
   const a = x.a, chip = chipOf(a);
-  const lede = a.summary || a.teaser || "", stand = a.summary && !startsWith(a.summary, a.teaser) ? a.teaser : "";
-  const secs = (a.sections || []).map((s) => `<section class="jn-sec"><h2>${inline(s.heading)}</h2>${paras(s.body)}</section>`).join("");
+  let stand = a.teaser || "", intro = a.summary || "";
+  if (intro && startsWith(intro, stand)) { const p = intro.split(/\n{2,}/); stand = p[0]; intro = p.slice(1).join("\n\n"); }
+  const secs = (a.sections || []).map((s, i) => `<section class="jn-sec">${/^\s*\d/.test(s.heading) ? "" : `<p class="jn-num">${String(i + 1).padStart(2, "0")}</p>`}<h2>${inline(s.heading)}</h2>${paras(s.body)}</section>`).join("");
   const tk = (a.takeaways || []).filter(Boolean);
   const sum = tk.length ? `<aside class="jn-sum" aria-label="สรุปสั้น"><p class="jn-kicker">สรุปสั้น</p><ul>${tk.map((t) => `<li>${inline(t)}</li>`).join("")}</ul></aside>` : "";
   const note = typeof a.sourcesNote === "string" && a.sourcesNote.trim() ? `<div class="jn-src-note">${paras(a.sourcesNote)}</div>` : "";
-  const checked = thaiDay(a.checkedAt);
-  const src = (a.sources || []).length || note ? `<section class="jn-src" aria-labelledby="src-h"><h2 id="src-h">แหล่งข้อมูล</h2>${note}<ul>${(a.sources || []).map((s) => `<li><a href="${esc(s.url)}" target="_blank" rel="noopener noreferrer">${esc(s.name)}</a>${s.note ? `<br><span>${esc(s.note)}</span>` : ""}</li>`).join("")}</ul>
-${checked ? `<p class="jn-small">ตรวจแหล่งข้อมูลล่าสุด ${esc(checked)}</p>` : ""}</section>` : "";
+  const src = `<section class="jn-src" aria-labelledby="src-h"><h2 id="src-h">แหล่งข้อมูล</h2>${note}<ul>${(a.sources || []).map((s) => `<li><a href="${esc(s.url)}" target="_blank" rel="noopener noreferrer">${esc(s.name)}</a>${s.note ? `<br><span>${esc(s.note)}</span>` : ""}</li>`).join("")}</ul>
+<p class="jn-small">ตรวจแหล่งข้อมูลล่าสุด ${esc(thaiDay(a.checkedAt))}${a.contentType !== "current" ? " · บทความความรู้ ไม่ใช่ข่าวประจำวัน" : ""}</p></section>`;
   const run = event ? `<section class="jn-run"><p class="jn-kicker">วิ่งเส้นนี้กับ NORX</p><p class="jn-run-t">${esc(event.title)}</p><a class="jn-btn light" href="/events/${esc(event.slug)}/">ดูหน้านัดนี้</a></section>` : "";
-  const more = related(x, list);
-  const rel = more.length ? `<section class="jn-rel" aria-labelledby="rel-h"><h2 id="rel-h">อ่านต่อ</h2><ul>${more.map((y) => `<li class="jn-rcard">${coverHtml(y, "card")}<div><p class="jn-cat">${esc(labelOf(y.a))}</p><h3><a href="/journal/${esc(y.slug)}/">${esc(plain(y.a.title))}</a></h3><p class="jn-meta">อ่าน ${minutes(y.a)} นาที</p></div></li>`).join("")}</ul></section>` : "";
   const norx = typeof a.norxNote === "string" && a.norxNote.trim() ? `<aside class="jn-norx"><p class="jn-kicker">NORX Notes</p>${paras(a.norxNote)}</aside>` : "";
-  return `<article class="jn-art">
-<header class="jn-art-head"><nav class="jn-crumb" aria-label="ตำแหน่งหน้า"><a href="/journal/">Journal</a><span aria-hidden="true"> / </span><a href="/journal/?c=${chip}">${esc(labelOf(a))}</a></nav>
-<h1>${esc(plain(a.title))}</h1>
-<p class="jn-by">${esc(a.author?.name && a.author.name !== "NORX" ? "โดย " + a.author.name : "NORX")}<span aria-hidden="true"> · </span>อ่าน ${minutes(a)} นาที</p></header>
-${x.cover ? coverHtml(x, "big") : ""}
-<div class="jn-body">
-${stand ? `<p class="jn-stand">${inline(stand)}</p>` : ""}<div class="jn-lede">${paras(lede)}</div>
-${sum}${secs}${norx}
-</div>
+  const more = related(x, list);
+  const rel = more.length ? `<section class="jn-rel" aria-labelledby="rel-h"><h2 id="rel-h">อ่านต่อ</h2><div class="jn-rel-list">${more.map((y) => `<article class="jn-card">${coverHtml(y, false)}<div class="jn-card-body"><p class="jn-cat">${esc(labelOf(y.a))}</p><h3 class="jn-card-title"><a href="/journal/${esc(y.slug)}/">${esc(plain(y.a.title))}</a></h3><p class="jn-meta">อ่าน ${minutes(y.a)} นาที</p></div></article>`).join("")}</div></section>` : "";
+  return `<article class="jn-art${sum ? "" : " jn-one"}"><div class="jn-art-main">
+<p class="jn-crumb"><a href="/journal/">Journal</a> / <a href="/journal/?c=${chip}">${esc(labelOf(a))}</a></p>
+<h1>${esc(plain(a.title))}</h1>${stand ? `<div class="jn-stand">${paras(stand)}</div>` : ""}
+<p class="jn-by">โดย ${esc(a.author?.name || "NORX")} · อ่าน ${minutes(a)} นาที</p>
+${coverHtml(x, true)}
+${sum ? `<div class="jn-sum-m">${sum}</div>` : ""}
+${intro ? `<div class="jn-intro">${paras(intro)}</div>` : ""}
+${secs}
+${norx}
 ${afterRun(a, library)}
-<footer class="jn-end">${src}${run}
-<div class="jn-acts"><button type="button" class="jn-btn" id="jn-share" hidden>แชร์บทความ</button><a class="jn-btn" href="/journal/">ดูบทความทั้งหมด</a></div>
-</footer>
-</article>${rel}`;
+${src}${run}
+<p class="jn-acts"><button type="button" class="jn-btn" id="jn-share" hidden>แชร์บทความ</button><a class="jn-btn" href="/journal/">บทความอื่นใน Journal</a></p>
+${rel}
+</div>${sum ? `<div class="jn-side">${sum}</div>` : ""}</article>`;
 }
 
 // ---- page shell ----

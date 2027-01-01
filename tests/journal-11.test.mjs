@@ -66,13 +66,13 @@ test("marks: bold, numbered and bullet lists, a quote, https links only, escapin
   assert.equal(plain("**โทร 1669** ดู [CDC](https://cdc.gov/)"), "โทร 1669 ดู CDC");
 });
 
-test("list page: chips in his order with counts, labels, teaser without marks, no source dates on cards", () => {
+test("list page (live look kept): chips in his order, his labels, teaser without marks, reading time on cards", () => {
   const h = listMain(JOURNAL_DEMO, "");
-  const chips = [...h.matchAll(/class="jn-chip" href="[^"]*"[^>]*>([^<]+)<span class="jn-n"> (\d+)/g)].map((m) => m[1] + m[2]);
-  assert.deepEqual(chips, ["ทั้งหมด11", "เทคนิคและการซ้อม2", "อุปกรณ์1", "ความปลอดภัย5", "เส้นทาง1", "ความรู้เรื่องวิ่ง2"]);
+  const chips = [...h.matchAll(/class="jn-chip" href="[^"]*"[^>]*>([^<]+)</g)].map((m) => m[1]);
+  assert.deepEqual(chips, ["ทั้งหมด", "เทคนิคและการซ้อม", "อุปกรณ์", "ความปลอดภัย", "เส้นทาง", "ความรู้เรื่องวิ่ง"]);
   assert.match(h, /<p class="jn-cat">มารยาทบนเส้นทาง<\/p>/); assert.match(h, /<p class="jn-cat">ก่อนลงสนาม<\/p>/);
-  assert.ok(!h.includes("**") && !h.includes("ตรวจแหล่ง"));
-  assert.equal((h.match(/<article class="jn-card/g) || []).length, 11); assert.equal((h.match(/class="jn-card jn-lead"/g) || []).length, 1);
+  assert.ok(!h.includes("**") && !h.includes("ตรวจแหล่ง")); assert.match(h, /<p class="jn-meta">อ่าน \d+ นาที<\/p>/);
+  assert.equal((h.match(/<article class="jn-card/g) || []).length, 11);
   const k = listMain(JOURNAL_DEMO, "knowledge");
   assert.equal((k.match(/<article class="jn-card/g) || []).length, 2); assert.match(k, /href="\/journal\/\?c=knowledge" aria-current="page"/);
 });
