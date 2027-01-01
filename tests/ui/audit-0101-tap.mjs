@@ -17,6 +17,11 @@ const over = (p) => p.evaluate(() => document.documentElement.scrollWidth > inne
   ok(true, "11 load more reaches all 524");
   await p.fill("#q", "OLD0520"); await p.waitForFunction(() => [...document.querySelectorAll("#orders li strong")].some((e) => e.textContent === "NORX-OLD0520"));
   ok((await p.locator("#orders li strong").allTextContents()).includes("NORX-OLD0520"), "11 search finds the oldest clone");
+  // Codex review on #142: a second search typed while the first is still loading still ends on the second one's result
+  await p.route("**/api/admin/orders?*", async (r) => { if (r.request().url().includes("q=OLD0001")) await new Promise((z) => setTimeout(z, 900)); await r.continue(); });
+  await p.fill("#q", "OLD0001"); await p.waitForTimeout(500); await p.fill("#q", "OLD0519"); await p.waitForTimeout(2500);
+  ok((await p.locator("#orders li strong").allTextContents()).includes("NORX-OLD0519"), "11 the newest search wins");
+  await p.unroute("**/api/admin/orders?*");
   await p.fill("#q", ""); await p.waitForTimeout(600);
   await p.click("#moreFilter summary"); ok((await p.textContent("#moreFilter summary")).trim() === "กรองสถานะออเดอร์", "03 filter name");
   await p.selectOption("#status", "ยกเลิก"); await p.waitForFunction(() => [...document.querySelectorAll("#orders li strong")].some((e) => e.textContent === "NORX-OLDCANCEL"));

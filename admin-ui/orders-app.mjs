@@ -79,8 +79,11 @@ function ask({ title, text, label, label2, validate, ok, no }) {
   });
 }
 
+// Codex review on #142: a load asked for while another runs (a new search typed meanwhile) runs again once that one ends,
+// so the list always matches the newest search and filter.
+let again = false;
 async function load({ quiet = false } = {}) {
-  if (busy) return; busy = true;
+  if (busy) { again = true; return; } busy = true;
   try {
     const [r, o, n, l, p] = await Promise.all([api("/api/admin/rounds"), fetchOrders(), api("/api/admin/notifications"), api("/api/admin/metrics/latency"), api("/api/admin/pulse")]);
     rounds = r.rounds; orders = o.orders; total = o.total; errs = 0; paintRolling();
@@ -91,6 +94,7 @@ async function load({ quiet = false } = {}) {
     if (!quiet) notice($("notice"), "");
   } catch (e) { errs++; if (!quiet) notice($("notice"), msg(e), true); $("live").textContent = "เชื่อมต่อไม่ได้ จะลองใหม่อัตโนมัติ"; }
   busy = false;
+  if (again) { again = false; await load({ quiet: true }); }
 }
 
 function draw(notifs, lat, ready = lastR) {
