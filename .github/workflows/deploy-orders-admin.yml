@@ -53,6 +53,9 @@ env:
   EVENTS_D1_ID: 7c78c89c-533e-43f1-9267-f0521a7068d5 # same id as wrangler.jsonc; not a secret  preflight-allow
   # Event system round 1 (owner OK 17 Dec 2026): posters/homepage pictures go to the bucket the website already serves from.
   EVENT_MEDIA_BUCKET: norx-event-media
+  # Journal writer to the live review inbox, articles only, drafts only (แมน "เข้าเว็บจริง", 1 Jan 2027).
+  # Set to "off" to stop it; the path then answers 404 again.
+  WRITER_INTAKE: "on"
 
 jobs:
   check:

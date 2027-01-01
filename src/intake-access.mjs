@@ -16,6 +16,21 @@ const parse = (s) => JSON.parse(new TextDecoder().decode(b64(s)));
 
 export const intakeConfigured = (env) => env.INTAKE_ENABLED === "1" && env.ENVIRONMENT === "staging";
 
+// [Claude] 1 Jan 2027. แมน (main chat, 12:31 and 12:33): the writer reads the ideas he types on the LIVE admin and sends
+// its articles to the LIVE review inbox as drafts ("เข้าเว็บจริง"); he still presses แสดงบนเว็บ himself. Only the Journal
+// writer: its own workflow (journal-intake.yml, same private repository and branch) and its own audience, so a token
+// made for the test system is refused here and the other way round. Off unless WRITER_INTAKE_ENABLED is "1" AND
+// ENVIRONMENT is "production". Articles only (the worker refuses any other kind on this path).
+export const WRITER_AUDIENCE = "norx-writer-production";
+export const WRITER_WORKFLOW = "/.github/workflows/journal-intake.yml@" + INTAKE_REF;
+export const writerLiveConfigured = (env) => env.WRITER_INTAKE_ENABLED === "1" && env.ENVIRONMENT === "production";
+/** Which intake this Worker takes, if any: "staging" (everything, test system) or "writer" (articles, live). */
+export function intakeProfile(env) {
+  if (intakeConfigured(env)) return { mode: "staging", audience: INTAKE_AUDIENCE, workflow: INTAKE_WORKFLOW };
+  if (writerLiveConfigured(env)) return { mode: "writer", audience: WRITER_AUDIENCE, workflow: WRITER_WORKFLOW };
+  return null;
+}
+
 // Workers' fetch does not take redirect "error", so take "manual" and accept only a plain 200 (a redirect is refused).
 async function getJson(fetchImpl, url) {
   const res = await fetchImpl(url, { redirect: "manual" });
@@ -40,7 +55,8 @@ async function keys(fetchImpl, now) {
  */
 export async function intakeCaller(request, env, fetchImpl = (...a) => globalThis.fetch(...a), now = Date.now(), { readOnly = false } = {}) {
   try {
-    if (!intakeConfigured(env)) return false;
+    const profile = intakeProfile(env);
+    if (!profile) return false;
     const auth = request.headers.get("Authorization") || "";
     const token = auth.startsWith("Bearer ") ? auth.slice(7) : "";
     if (!token || token.length > 8192) return false;
@@ -49,10 +65,10 @@ export async function intakeCaller(request, env, fetchImpl = (...a) => globalThi
     const [h, p, s] = parts, header = parse(h), c = parse(p), t = Math.floor(now / 1000);
     if (header.alg !== "RS256" || typeof header.kid !== "string") return false;
     if (c.iss !== GITHUB_ISSUER) return false;
-    if (!(Array.isArray(c.aud) ? c.aud : [c.aud]).includes(INTAKE_AUDIENCE)) return false;
+    if (!(Array.isArray(c.aud) ? c.aud : [c.aud]).includes(profile.audience)) return false;
     if (!Number.isFinite(c.exp) || c.exp <= t || (c.nbf !== undefined && (!Number.isFinite(c.nbf) || c.nbf > t + 60))) return false;
     if (String(c.repository_id) !== INTAKE_REPO_ID || c.ref !== INTAKE_REF || !(c.event_name === "push" || (readOnly && c.event_name === "workflow_dispatch"))) return false;
-    if (typeof c.workflow_ref !== "string" || !c.workflow_ref.endsWith(INTAKE_WORKFLOW)) return false;
+    if (typeof c.workflow_ref !== "string" || !c.workflow_ref.endsWith(profile.workflow)) return false;
     if (c.runner_environment !== undefined && c.runner_environment !== "github-hosted") return false;
     let list = await keys(fetchImpl, now);
     if (!list.some((k) => k.kid === header.kid)) { keyCache = null; list = await keys(fetchImpl, now); }
