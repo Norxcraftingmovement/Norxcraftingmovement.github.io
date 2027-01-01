@@ -156,9 +156,10 @@ const factsOf = (r) => (r.kind === "club_run" ? { ...r.facts, _eventStatus: r.ev
  * Run one batch. dryRun: decide only (nothing is written). Returns { batchId, results:[{kind,id,status,reason?,eventId?}] }.
  * status: created | changed | cancelled | unchanged | held | rejected.
  */
-export async function runIntake(db, body, { actor = "intake", now = Date.now(), dryRun = false, via = "api", media = null, fetchImpl } = {}) {
+export async function runIntake(db, body, { actor = "intake", now = Date.now(), dryRun = false, via = "api", media = null, fetchImpl, withFeed = true } = {}) {
   const { batchId, items } = parseEnvelope(body, now);
-  const rows = await existing(db);
+  // A batch of articles only never reads the events table (GPT review, 1 Jan 2027, P2: the live writer path).
+  const rows = items.some((it) => it?.kind !== "article") ? await existing(db) : [];
   const t = new Date(now).toISOString(), today = thaiToday(now);
   const keyCount = new Map();
   for (const it of items) { const k = it && typeof it.id === "string" ? it.kind + "|" + it.id : null; if (k) keyCount.set(k, (keyCount.get(k) || 0) + 1); }
@@ -208,7 +209,9 @@ export async function runIntake(db, body, { actor = "intake", now = Date.now(), 
     if (row) { waiting++; rows.push({ id: row.id, slug: slugOf(r), status: "draft", c: content }); out("created", undefined, { eventId: row.id }); }
     else out("unchanged");
   }
-  return { batchId, results, ...(dryRun ? {} : await writerFeedAll(db)) };
+  // withFeed false (the live writer's push): the reply carries no ideas or article list; those are read only by a
+  // run started by hand (?feed=1). GPT review, 1 Jan 2027, P1.
+  return { batchId, results, ...(dryRun || !withFeed ? {} : await writerFeedAll(db)) };
 }
 
 // Held conflicts (table intake_held, events migration 0012). Where the table is not there yet (production before its
