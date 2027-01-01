@@ -380,3 +380,5 @@ body.overview-page .overview .more-panel h2::before { display: none; }
 .nav-count{display:inline-block;margin-left:6px;min-width:22px;padding:0 6px;font-size:13px;font-weight:700;background:var(--earth);color:#fff;text-align:center;border-radius:3px}
 /* 30 Dec 2026: five tabs on the meetup bar (รอตรวจ added); long labels wrap inside their own tab. */
 .daily-nav a{text-align:center;line-height:1.2;overflow-wrap:anywhere}.daily-nav .nav-count{margin-left:3px;min-width:18px;padding:0 4px;font-size:12px}
+/* [Claude] 1 Jan 2027 (แมน "ทำไมมีศูนย์"): a nav rule set display on the count, so the hidden count still showed an orange 0. */
+.nav-count[hidden]{display:none!important}
