@@ -77,7 +77,9 @@ test("cart: an empty state with both shirts, the way to all shirts and the deliv
 
 test("homepage (Mockup V1): one row of shortcuts, a club strip headed by a count link, no organiser words", () => {
   const s = read("index.html");
-  assert.match(s, /<nav class="jump" aria-label="ทางลัด">(<a [^>]*>(Shop|Events|Community|About)<\/a>){4}<\/nav>/);
+  // 1 Jan 2027 (homepage flow): the shortcut row became Start here, four ways in named like the menu.
+  assert.doesNotMatch(s, /<nav class="jump"/);
+  assert.deepEqual([...s.matchAll(/<span class="hf-k">([^<]+)<\/span>/g)].map((m) => m[1]), ["Race Calendar", "Shop", "Journal", "Community"]);
   // C2 (26 Dec 2026): numbered header line, then the heading with the count (filled from the run list) and the link.
   assert.match(s, /<div class="ds-folio" aria-hidden="true"><span>\(01\)&#160;&#160;Local Run Clubs<\/span><span>NORX · <span class="ds-yr">2026<\/span><\/span><\/div><div class="clubs-top"><h2 id="clubs-h" class="c2-h">นัดวิ่ง <span class="clubs-n ac"><\/span>จากคลับในเชียงราย<\/h2><a class="clubs-all ds-link" href="\/events\/#others" data-internal>ดูนัดวิ่งทั้งหมด<\/a><\/div>/);
   assert.doesNotMatch(s.slice(s.indexOf('<section id="clubs"'), s.indexOf("</section>", s.indexOf('<section id="clubs"'))), /จัดโดย|ดูนัดจากรันคลับ/);
@@ -181,8 +183,8 @@ test("one year style: the payment panel's deadline is in ค.ศ. too (แมน
 test("home section numbers match the page and the design doc", () => {
   const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
   const doc = readFileSync(new URL("../docs/DESIGN-SYSTEM.md", import.meta.url), "utf8");
-  const a = html.indexOf("(01)&#160;&#160;Local Run Clubs"), b2 = html.indexOf("(02)&#160;&#160;Preorder"), c = html.indexOf("(03)&#160;&#160;Field Notes");
-  assert.ok(a > 0 && a < b2 && b2 < c, "page order (01) clubs, (02) preorder, (03) field notes");
-  assert.match(doc, /Local Run Clubs \(01\), Preorder \(02\) and Field Notes \(03\)/);
-  assert.doesNotMatch(doc, /Field Notes \(02\)|Preorder \(03\)/);
+  // 1 Jan 2027 (homepage flow, แมน "ใช้ทั้งชุด"): preorder steps moved to /help/, Field Notes to /community/.
+  assert.ok(html.indexOf("(01)&#160;&#160;Local Run Clubs") > 0, "(01) clubs stays");
+  assert.ok(!html.includes("(02)&#160;&#160;Preorder") && !html.includes("(03)&#160;&#160;Field Notes"), "no (02)/(03) left on the homepage");
+  assert.match(doc, /Local Run Clubs \(01\)\. Since 1 Jan 2027/);
 });

@@ -105,7 +105,8 @@ test("sitemap lists published articles; menus on every page have Journal", async
   assert.match(x, /\/journal\/<\/loc>/); assert.match(x, /\/journal\/running-cold-wind-wet-weather\/<\/loc>/); assert.ok(!x.includes("draft-one"));
   for (const f of ["index.html", "community/index.html", "story/index.html", "events/races/index.html", "events/index.html", "woven-stride/index.html", "events/clubs/index.html", "cart/index.html", "home-terrain/index.html", "help/index.html", "journal/shell.html"]) {
     const h = readFileSync(new URL("../" + f, import.meta.url), "utf8");
-    assert.equal((h.match(/href="\/journal\/"/g) || []).length, 3, f + ": top bar, menu and footer");
+    // the homepage also has Journal in Start here (1 Jan 2027, homepage flow)
+    assert.equal((h.match(/href="\/journal\/"/g) || []).length, f === "index.html" ? 4 : 3, f + ": top bar, menu and footer");
   }
   assert.equal(chipOf({ contentType: "safety", category: "gear" }), "safety");
   assert.equal(paras("a\nb\n\nc"), "<p>a<br>b</p><p>c</p>");

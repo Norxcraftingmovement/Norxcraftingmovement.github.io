@@ -1,0 +1,118 @@
+/* [Claude] 1 Jan 2027 (แมน "ใช้ทั้งชุด", mockup D after the AD round): homepage flow.
+   Start here (4 ways in), Race Calendar teaser (only races still taking sign-ups), one Community band
+   (one big photo, one filled button for the page chat). Lists, not boxed cards; square buttons; one primary per section.
+   Tokens come from norx-ds.css. */
+.hf-in{max-width:var(--maxw,1600px);margin:0 auto;padding:0 var(--gutter,20px);box-sizing:border-box}
+@media (min-width:1024px){.hf-in{padding-inline:var(--edge,40px)}}
+.hf-lab{margin:0;font-family:var(--font-mono);font-size:11px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--muted-dark)}
+.hf-h{margin:10px 0 4px;font-family:var(--font-thai);font-size:clamp(26px,3.2vw,34px);line-height:1.3;font-weight:700;color:var(--ink)}
+.hf-h .ac{color:var(--orange-text)}
+.hf-sub{margin:0;font-family:var(--font-thai);font-size:15px;line-height:1.6;color:var(--muted-dark)}
+.hf-btn{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;min-height:var(--btn-h,48px);padding:0 22px;border:1px solid var(--ink);background:var(--ink);color:var(--paper);font-family:var(--font-thai);font-size:15px;font-weight:700;text-decoration:none;border-radius:0}
+.hf-btn:hover{background:#000}
+.hf-btn.light{background:var(--paper);color:var(--ink);border-color:var(--paper)}
+.hf-btn.light:hover{background:#fff}
+.hf-btn:focus-visible,.hf-list a:focus-visible,.hf-rlist a:focus-visible{outline:3px solid var(--orange);outline-offset:3px}
+
+/* Start here */
+.hf-start{background:var(--paper);color:var(--ink);padding:24px 0 28px}
+.hf-list{list-style:none;margin:8px 0 0;padding:0;border-top:1px solid var(--ink)}
+.hf-list li{border-bottom:1px solid var(--line)}
+.hf-list a{display:grid;grid-template-columns:34px minmax(0,1fr);gap:10px;padding:14px 0;min-height:64px;box-sizing:border-box;color:var(--ink);text-decoration:none}
+.hf-list a:active{background:var(--stone)}
+.hf-n{font-family:var(--font-mono);font-size:12px;font-weight:700;color:var(--muted-dark);padding-top:2px}
+.hf-b{display:flex;flex-direction:column;gap:3px;min-width:0}
+.hf-k{font-family:var(--font-mono);font-size:11px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--orange-text)}
+.hf-t{font-family:var(--font-thai);font-size:16px;line-height:1.4;font-weight:700;text-wrap:balance}
+.hf-m{font-family:var(--font-thai);font-size:13px;line-height:1.45;color:var(--muted-dark)}
+@media (hover:hover){.hf-list a:hover .hf-t{text-decoration:underline;text-underline-offset:4px}}
+@media (min-width:1024px){
+  .hf-start{padding:32px 0 40px}
+  .hf-list{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:32px;border-top:0;margin-top:14px}
+  .hf-list li{border-bottom:0;border-top:1px solid var(--ink)}
+  .hf-list a{display:flex;flex-direction:column;gap:6px;padding:14px 0 0;min-height:0}
+  .hf-list a .hf-n{display:none}
+  .hf-t{font-size:18px}.hf-m{font-size:14px}
+}
+
+/* Race Calendar teaser */
+.hf-races{background:var(--paper);color:var(--ink);padding:32px 0 36px;border-top:1px solid #CFC9BC}
+.hf-races[hidden]{display:none}
+.hf-races .hf-in{display:grid;grid-template-columns:minmax(0,1fr)}
+.hf-head{display:flex;flex-direction:column;gap:6px}
+.hf-rlist{list-style:none;margin:14px 0 0;padding:0;border-top:1px solid var(--ink)}
+.hf-rlist li{border-bottom:1px solid var(--line)}
+.hf-rlist a{display:grid;grid-template-columns:64px minmax(0,1fr);gap:12px;padding:16px 0;color:var(--ink);text-decoration:none}
+.hf-rlist a:active{background:var(--stone)}
+.hf-date{display:flex;flex-direction:column;line-height:1}
+.hf-date strong{font-family:var(--font-sans);font-size:34px;font-weight:700;letter-spacing:-.04em}
+.hf-date .m{font-family:var(--font-thai);font-size:14px;font-weight:700;margin-top:4px}
+.hf-date .w{font-family:var(--font-thai);font-size:12px;color:var(--muted-dark);margin-top:2px}
+.hf-rb{display:flex;flex-direction:column;gap:6px;min-width:0}
+.hf-rk{font-family:var(--font-mono);font-size:11px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--muted-dark)}
+.hf-rt{font-family:var(--font-sans);font-size:18px;line-height:1.25;font-weight:700;letter-spacing:-.02em}
+.hf-rd{font-family:var(--font-mono);font-size:13px;font-weight:700;letter-spacing:.02em}
+.hf-rs{font-family:var(--font-thai);font-size:13px;line-height:1.45;color:var(--muted-dark)}
+.hf-races .hf-btn{width:100%;margin-top:18px}
+@media (hover:hover){.hf-rlist a:hover .hf-rt{text-decoration:underline;text-underline-offset:4px}.hf-rlist a:hover{background:rgba(227,222,211,.5)}}
+@media (min-width:1024px){
+  .hf-races{padding:44px 0 52px}
+  .hf-races .hf-in{grid-template-columns:minmax(0,1fr) auto;column-gap:24px;align-items:end}
+  .hf-races .hf-lab,.hf-races .hf-rlist{grid-column:1/-1}
+  .hf-races .hf-hd{grid-column:1;grid-row:2}
+  .hf-races .hf-btn{grid-column:2;grid-row:2;width:auto;margin-top:0;align-self:end}
+  .hf-rlist a{grid-template-columns:80px minmax(0,1.5fr) minmax(0,1fr) minmax(0,1.2fr);gap:24px;align-items:center;padding:18px 0}
+  .hf-rb{display:contents}
+  .hf-rt{font-size:20px}.hf-rd{font-size:14px}.hf-rs{font-size:14px}
+  .hf-date strong{font-size:36px}
+}
+
+/* Shop: the four preorder steps now live on /help/ */
+.hf-help{margin-top:14px}
+
+/* Community band */
+.hf-comm{background:var(--ink);color:var(--paper)}
+.hf-cimg img{display:block;width:100%;height:240px;object-fit:cover}
+.hf-cbody{padding:24px var(--gutter,20px) 34px}
+.hf-cbody .hf-lab{color:var(--muted-light)}
+.hf-cbody .hf-h{color:var(--paper);font-size:clamp(28px,3.6vw,40px);line-height:1.25}
+.hf-cbody .hf-h .ac{color:var(--orange)}
+.hf-cbody>p.hf-say{margin:0 0 20px;font-family:var(--font-thai);font-size:15px;line-height:1.6}
+.hf-cbody .hf-btn{width:100%}
+.hf-note{margin:8px 0 0;font-family:var(--font-thai);font-size:13px;line-height:1.45;color:var(--muted-light)}
+.hf-chan{list-style:none;margin:20px 0 0;padding:0;border-top:1px solid rgba(238,234,225,.35)}
+.hf-chan[hidden]{display:none}
+.hf-chan a{display:flex;flex-direction:column;gap:2px;padding:14px 0;min-height:44px;border-bottom:1px solid rgba(238,234,225,.35);color:var(--paper);text-decoration:none}
+.hf-chan a span:first-child{font-family:var(--font-thai);font-size:16px;font-weight:700;text-decoration:underline;text-underline-offset:4px}
+.hf-chan a span+span{font-family:var(--font-thai);font-size:13px;line-height:1.45;color:var(--muted-light)}
+.hf-comm .ds-link{color:var(--paper);margin-top:14px;font-family:var(--font-thai);font-size:14px}
+.hf-comm a:focus-visible{outline:3px solid var(--orange);outline-offset:3px}
+@media (min-width:1024px){
+  .hf-comm{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+  .hf-cimg img{height:100%;min-height:520px}
+  .hf-cbody{padding:56px var(--edge,40px) 56px 56px;align-self:center;max-width:620px}
+  .hf-cbody>p.hf-say{font-size:17px;max-width:460px;text-wrap:balance}
+  .hf-cbody .hf-btn{width:100%}
+}
+
+/* NORX has no run of its own but clubs do: show the club runs only (one message, not two). */
+html body .fl .pair:has(#clubs:not([hidden])) #next.is-empty{display:none!important}
+html body .fl .pair:has(#next.is-empty):has(#clubs:not([hidden])){display:block!important;border-top:0!important}
+@media (min-width:1024px){
+html body .fl .pair:has(#next.is-empty):has(#clubs:not([hidden])) #clubs .clubs-in{max-width:var(--maxw,1600px)!important;margin:0 auto;padding-left:var(--edge,40px)!important;padding-right:var(--edge,40px)!important;box-sizing:border-box}
+html body .fl .pair:has(#next.is-empty):has(#clubs:not([hidden])) #clubs .clubs-list{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+
+/* the site's own link colours must not repaint these buttons */
+html body .fl a.hf-btn{color:var(--paper);text-decoration:none}
+html body .fl a.hf-btn.light{color:var(--ink)}
+html body .fl .hf-list a,html body .fl .hf-rlist a{color:var(--ink)}
+html body .fl .hf-chan a,html body .fl .hf-comm a.ds-link{color:var(--paper)}
+/* old anchors inside the band take no room in its grid */
+.hf-comm{position:relative}
+.hf-comm>.norx-alias{position:absolute;top:0;left:0;width:0;height:0;overflow:hidden}
+@media (min-width:1024px){
+  .hf-comm>.hf-cimg{grid-column:1;grid-row:1}
+  .hf-comm>.hf-cbody{grid-column:2;grid-row:1}
+  .hf-races .hf-rlist{margin-top:22px}
+}

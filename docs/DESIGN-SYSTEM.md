@@ -86,7 +86,7 @@ wording (never "no run"). E/F stale snapshot and recovery: unchanged logic in `e
 Runimate's share cards; no code, pictures or layouts were copied.
 
 - **Section header line** (`.ds-folio`): `(01)  LOCAL RUN CLUBS ........ NORX · 2026` in Cousine with a 1.5px ink rule. The year
-  follows Thailand's calendar. Used on the homepage for Local Run Clubs (01), Preorder (02) and Field Notes (03), in page order.
+  follows Thailand's calendar. Used on the homepage for Local Run Clubs (01). Since 1 Jan 2027 (homepage flow, แมน "ใช้ทั้งชุด") the preorder steps live on /help/ and Field Notes on /community/, so the homepage has no (02) or (03).
   `.ds-folio.is-dark` is the paper version on a photo.
 - **One phrase in orange** (`.ac`): orange-text `#A6461F` on Paper; the bright `#EB7947` only on the dark hero photo.
 - **A number always says what it counts.** Club cards show "ระยะ 6 กม." and "เริ่ม 06:30 น."; Field Notes cards show the date

@@ -90,19 +90,12 @@ test("MOVE KIDS link opens the new system's meetup page once the old static page
   assert.throws(() => cat.cleanSlug("move-kids-2026"), "the name still can't be reused for a new meetup");
 });
 
-test("homepage Field notes: Community cards from /admin and the hand-written ones, newest first, 5 cards", () => {
-  const card = (slug, date) => ({ slug, url: "/events/" + slug + "/", title: "RUN " + slug.toUpperCase(), date, area: "เมืองเชียงราย", tags: ["12K", "Trail"], photos: [{ url: "/media/events/e/" + slug + "/p/" + pid(1), w: 800, h: 1000 }, { url: "/x" }] });
-  const out = renderFieldNotes(HOME, [card("run-new", "2026-12-20"), card("run-old", "2026-12-13")]);
-  const rail = out.slice(out.indexOf('<div class="rail"'), out.indexOf('<div class="more">'));
-  const ids = [...rail.matchAll(/<div role="listitem" id="([^"]+)"/g)].map((m) => m[1]);
-  assert.deepEqual(ids, ["field-run-new", "field-run-old", "mae-mon-17k", "teaw-waed-thoeng-ep5", "sunday-coffee-run"]);
-  assert.match(rail, /<a class="rc" href="\/events\/run-new\/"[^>]*><span class="im"><img width="800" height="1000"[^>]*src="\/media\/events\/e\/run-new\/p\//);
-  assert.match(rail, /<span class="badge">2 รูป<\/span>/);
-  assert.match(rail, /<span class="d">20 ธ.ค. · เมืองเชียงราย<\/span>/);
-  assert.match(out, /aria-label="นัดวิ่งที่ผ่านมา 5 ครั้ง"/);
-  assert.equal(renderFieldNotes(HOME, []), HOME, "no cards: static rail as it is");
-  assert.match(HOME, /<a class="lnk" href="\/community\/" data-internal>ดูรูปทั้งหมดใน Community<\/a>/);
-  NO_ARROWS(out);
+test("homepage Field notes moved to /community/ (1 Jan 2027): the homepage keeps no rail, so /admin cards leave it as it is", () => {
+  const card = (slug, date) => ({ slug, url: "/events/" + slug + "/", title: "RUN " + slug.toUpperCase(), date, area: "เมืองเชียงราย", tags: ["12K", "Trail"], photos: [{ url: "/media/events/e/" + slug + "/p/" + pid(1), w: 800, h: 1000 }] });
+  assert.doesNotMatch(HOME, /<section id="runs"/);
+  assert.equal(renderFieldNotes(HOME, [card("run-new", "2026-12-20")]), HOME);
+  assert.match(HOME, /<a class="ds-link" href="\/community\/" data-internal>ดูรูปจากวันที่เราวิ่งด้วยกัน<\/a>/);
+  NO_ARROWS(HOME.slice(HOME.indexOf('<section id="community-band"'), HOME.indexOf("</section>", HOME.indexOf('<section id="community-band"'))));
 });
 
 test("homepage Local Run Clubs strip: up to 2 club runs, real facts only, hidden when none", () => {

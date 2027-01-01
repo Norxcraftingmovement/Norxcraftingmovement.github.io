@@ -60,7 +60,9 @@ test("events page: NORX runs stay in #upcoming, other groups go in #others; home
   assert.doesNotMatch(part(out, "upcoming"), /ทดสอบวิ่งเช้า 5K/);
   assert.match(part(out, "others"), /<section id="others" class="section others" aria-labelledby="others-h">/);
   assert.match(part(out, "others"), /ทดสอบวิ่งเช้า 5K/);
-  assert.match(out, /<a href="#others" data-others>Run Clubs<\/a>/);
+  // 1 Jan 2027 (mockup E): the Run Clubs shortcut to #others became the Upcoming Runs tab, which shows #upcoming and #others.
+  assert.match(out, /<a href="#upcoming" data-tab="upcoming" aria-current="page">Upcoming Runs<\/a>/);
+  assert.doesNotMatch(out, /data-others/);
   assert.match(part(out, "others"), /<p class="others-label">RUNNING TOGETHER<\/p>\s*<h2 id="others-h">Local Run Clubs<\/h2>/);
   assert.match(part(out, "others"), /รวมนัดวิ่งจากรันคลับและคอมมูนิตี้ทั่วเชียงราย ค้นหานัดวิ่งที่ใช่ แล้วออกไปวิ่งด้วยกัน/);
   // 24 Dec 2026 (แมน "ทำตามเอกสาร"): the separate contact line is gone; each card's own button goes to the club.
@@ -69,7 +71,7 @@ test("events page: NORX runs stay in #upcoming, other groups go in #others; home
   assert.match(part(out, "others"), /<p class="others-none" hidden>/, "club runs on the page: the empty line is hidden");
   // 24 Dec 2026 (แมน "เริ่มรอบข้อ 3"): with no club runs the section still shows and says so, so "Run Clubs" links land on it.
   const none = renderEvents(EVENTS, [norx], NOW, null);
-  assert.match(none, /<a href="#others" data-others>Run Clubs<\/a>/);
+  assert.match(none, /<a href="#upcoming" data-tab="upcoming"/);
   assert.match(part(none, "others"), /aria-labelledby="others-h">/, "no other runs: section still shows");
   assert.match(part(none, "others"), /<p class="others-none">ตอนนี้ยังไม่มีนัดวิ่งจากรันคลับในเชียงราย<\/p>/);
   const ended = part(renderEvents(EVENTS, [other()], Date.parse("2027-01-11T09:00:00+07:00"), null), "others");
