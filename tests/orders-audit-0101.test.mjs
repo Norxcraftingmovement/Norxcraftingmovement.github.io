@@ -72,4 +72,9 @@ test("#10/#11 admin API: total, offset and the CSV route pass search and step th
   const page2=await (await call(worker,env,ctx,"/api/admin/orders?includeTest=0&limit=2&offset=4")).json();assert.equal(page2.orders.length,1);
   const csv=await (await call(worker,env,ctx,"/api/admin/orders/export.csv?includeTest=0&q="+encodeURIComponent("บี"))).text();
   assert.equal(csv.trimEnd().split("\r\n").length,2);assert.match(csv,/ลูกค้า บี/);assert.ok(!csv.includes("ลูกค้า เอ"));
+  // Codex review on #142: a queue (e.g. slips to check) limits the file the same way it limits the count
+  const b=(await svc.listOrders(env,{q:"บี"}))[0].id;sqlite.prepare("UPDATE orders SET payment_status='slip_received' WHERE order_no=?").run(b);
+  const qn=(await (await call(worker,env,ctx,"/api/admin/orders?includeTest=0&queue=review&limit=1")).json()).total;
+  const qcsv=await (await call(worker,env,ctx,"/api/admin/orders/export.csv?includeTest=0&queue=review")).text();
+  assert.equal(qn,1);assert.equal(qcsv.trimEnd().split("\r\n").length-1,qn);assert.match(qcsv,/ลูกค้า บี/);
 });

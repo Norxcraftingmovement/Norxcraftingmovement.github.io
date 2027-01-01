@@ -13,6 +13,11 @@ const over = (p) => p.evaluate(() => document.documentElement.scrollWidth > inne
   const p = await page(), U = "http://127.0.0.1:" + ORD;
   await p.goto(U + "/admin/orders/"); await p.waitForSelector("#orders li:not(.muted)");
   ok(await p.isVisible("#partial") && (await p.textContent("#partialText")).includes("จาก 524"), "11 says it shows part: " + (await p.textContent("#partialText")));
+  // Codex review on #142: a page asked for before the round changed is dropped, not added under the new round
+  await p.route("**/api/admin/orders?*offset=*", async (r) => { await new Promise((z) => setTimeout(z, 1200)); await r.continue(); });
+  await p.click("#loadMore"); await p.selectOption("#round", "ROUND-000"); await p.waitForTimeout(2500);
+  ok(!(await p.locator("#orders li strong").allTextContents()).some((t) => t.startsWith("NORX-OLD")), "11 late page of the old round is dropped");
+  await p.unroute("**/api/admin/orders?*offset=*"); await p.selectOption("#round", ""); await p.waitForSelector("#partial:not([hidden])");
   await p.click("#loadMore"); await p.waitForFunction(() => document.getElementById("partial").hidden);
   ok(true, "11 load more reaches all 524");
   await p.fill("#q", "OLD0520"); await p.waitForFunction(() => [...document.querySelectorAll("#orders li strong")].some((e) => e.textContent === "NORX-OLD0520"));

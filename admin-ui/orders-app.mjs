@@ -81,9 +81,9 @@ function ask({ title, text, label, label2, validate, ok, no }) {
 
 // Codex review on #142: a load asked for while another runs (a new search typed meanwhile) runs again once that one ends,
 // so the list always matches the newest search and filter.
-let again = false;
+let again = false, gen = 0;
 async function load({ quiet = false } = {}) {
-  if (busy) { again = true; return; } busy = true;
+  if (busy) { again = true; return; } busy = true; gen++;
   try {
     const [r, o, n, l, p] = await Promise.all([api("/api/admin/rounds"), fetchOrders(), api("/api/admin/notifications"), api("/api/admin/metrics/latency"), api("/api/admin/pulse")]);
     rounds = r.rounds; orders = o.orders; total = o.total; errs = 0; paintRolling();
@@ -369,7 +369,9 @@ $("q").oninput = () => { draw(lastN, lastL); clearTimeout(searchTimer); searchTi
 $("status").onchange = () => { const u = new URL(location.href); if ($("status").value) u.searchParams.set("status", $("status").value); else u.searchParams.delete("status"); history.replaceState(null, "", u); pageSize = 500; draw(lastN, lastL); load(); };
 $("loadMore").onclick = async () => {
   $("loadMore").disabled = true; $("loadMore").textContent = "กำลังโหลด…";
-  try { const more = await api(orderListUrl(orders.length)); const seen = new Set(orders.map((o) => o.id));
+  // Codex review on #142: a page that arrives after the round, search or filter changed (or the list reloaded) is dropped.
+  const asked = orderFilters().toString(), g = gen;
+  try { const more = await api(orderListUrl(orders.length)); if (g !== gen || asked !== orderFilters().toString()) return; const seen = new Set(orders.map((o) => o.id));
     orders = orders.concat(more.orders.filter((o) => !seen.has(o.id))); total = more.total ?? total; pageSize = orders.length; draw(lastN, lastL); }
   catch (e) { notice($("notice"), msg(e), true); }
   finally { $("loadMore").disabled = false; $("loadMore").textContent = "โหลดเพิ่มอีก 500"; }

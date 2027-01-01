@@ -678,9 +678,9 @@ export async function setItemsStatus(env, actor, { round, from, to, product = nu
 
 // Codex audit #10/#11: the file holds what the owner is looking at (round, status, step, search; test orders left out unless asked)
 // and every matching order, read 500 at a time, not the newest 500 of the round.
-export async function ordersCsv(env, actor, { round, status, q, step, includeTest = true } = {}) {
+export async function ordersCsv(env, actor, { round, status, q, step, queue, includeTest = true } = {}) {
   const list = [];
-  for (let offset = 0; ; offset += 500) { const page = await listOrders(env, { round, status, q, step, includeTest, limit: 500, offset }); list.push(...page); if (page.length < 500) break; }
+  for (let offset = 0; ; offset += 500) { const page = await listOrders(env, { round, status, q, step, queue, includeTest, limit: 500, offset }); list.push(...page); if (page.length < 500) break; }
   const addr = new Map((await rowsOf(env.ORDERS_DB.prepare("SELECT o.order_no n, a.address a FROM shipping_addresses a JOIN orders o ON o.id=a.order_id"))).map((r) => [r.n, r.a]));
   const csv = toCsv([["เลขออเดอร์", "สั่งเมื่อ", "รอบ", "ชื่อ", "เบอร์โทร", "วิธีรับ", "ที่อยู่จัดส่ง", "รายการ", "ค่าเสื้อ", "ค่าส่ง", "ยอดรวม", "สถานะ", "สถานะชำระเงิน", "สถานะจัดส่ง", "ออเดอร์ทดสอบ", "หมายเหตุ"],
     ...list.map((o) => [o.id, o.createdAt, o.roundId, o.name, o.phone, core.DELIVERY[o.delivery], addr.get(o.id) ?? "", o.items.map((i) => i.name + " " + core.sleeveName(i.sleeve) + " " + i.size + "×" + i.qty).join("; "), o.subtotal, o.shipping, o.total, o.status, o.paymentStatus, o.fulfillmentStatus, o.isTest ? "ใช่" : "", o.note])]);
