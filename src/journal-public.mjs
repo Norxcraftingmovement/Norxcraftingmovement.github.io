@@ -118,7 +118,8 @@ ${ld ? `<script type="application/ld+json">${JSON.stringify(ld).replace(/</g, "\
 }
 const SHARE = `<script>(()=>{const b=document.getElementById("jn-share");if(!b)return;b.hidden=false;b.addEventListener("click",async()=>{const d={title:document.title,url:location.href.split("#")[0].split("?")[0]};try{if(navigator.share){await navigator.share(d);return}await navigator.clipboard.writeText(d.url);b.textContent="คัดลอกลิงก์แล้ว";setTimeout(()=>{b.textContent="แชร์บทความ"},2000)}catch{}});document.querySelectorAll(".jn-pgroup").forEach(g=>{const l=g.querySelector(".jn-plist"),m=g.querySelector(".jn-pmore");if(l&&m){m.hidden=false;m.addEventListener("click",()=>{delete l.dataset.collapsed;m.hidden=true})}else if(l)delete l.dataset.collapsed})})();</script>`;
 export function fill(shell, headHtml, mainHtml, script = "") {
-  return shell.replace(/<title>[^<]*<\/title>\s*<!--J_HEAD-->/, headHtml).replace("<!--J_MAIN-->", mainHtml).replace("<!--J_SCRIPT-->", script);
+  // Callbacks insert the text as is: a string replacement would read "$'", "$&" or "$$" in article text as tokens (Codex #122).
+  return shell.replace(/<title>[^<]*<\/title>\s*<!--J_HEAD-->/, () => headHtml).replace("<!--J_MAIN-->", () => mainHtml).replace("<!--J_SCRIPT-->", () => script);
 }
 
 async function shellText(env, origin) {

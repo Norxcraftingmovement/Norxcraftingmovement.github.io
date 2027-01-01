@@ -118,3 +118,16 @@ test("preview sample (?demo=journal): only on a preview host, never indexed, lin
   assert.match(route, /ร้านกาแฟปางขอนต้นตำหรับ/);
   assert.equal((await get("https://x.workers.dev/journal/no-such/?demo=journal")).status, 302);
 });
+
+test("Codex #122 P2: $ patterns in article text are inserted literally, not as replacement tokens", async () => {
+  const { s, env } = setup();
+  const x = { ...cold, id: "dollar-title", title: "ค่าสมัคร $' และ $$ และ $& และ $1", teaser: "ทดสอบ $` ในคำโปรย" };
+  s.prepare("INSERT INTO journal_articles(id,slug,status,article,cover,received_at,updated_at,published_at) VALUES (?,?,'published',?,?,?,?,?)")
+    .run(x.id, x.id, JSON.stringify(x), JSON.stringify({ state: "pending" }), "2027-01-01T04:00:00Z", "2027-01-01T04:00:00Z", "2027-01-01T04:00:00Z");
+  const t = await (await journalFetch(new Request("https://norxcraftingmovement.com/journal/dollar-title/"), env)).text();
+  assert.match(t, /ค่าสมัคร \$&#39; และ \$\$ และ \$&amp; และ \$1|ค่าสมัคร \$' และ \$\$ และ \$&amp; และ \$1/);
+  const ld = t.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/);
+  assert.ok(ld, "JSON-LD present"); assert.equal(JSON.parse(ld[1]).headline, x.title);
+  assert.equal((t.match(/<html/g) || []).length, 1, "shell not repeated");
+  assert.equal((t.match(/<\/main>/g) || []).length, 1);
+});
