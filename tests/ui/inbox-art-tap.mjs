@@ -20,6 +20,9 @@ const cards = p.locator(".ib-card.art");
 ok((await cards.count()) === 2, "two article drafts: " + await cards.count());
 ok((await chip("บทความ").getAttribute("aria-pressed")) === "true", "article chip pressed");
 ok(await p.locator("#arts-link").isVisible() && (await p.locator("#arts").count()) === 0, "inbox links to บทความบนเว็บ instead of listing them (1 Jan 2027)");
+const jc = (sel, k) => p.locator(sel + ' [data-jcount="' + k + '"]');
+await p.waitForFunction(() => !document.querySelector('#arts-link [data-jcount="live"]').hidden);
+ok((await jc("#arts-link", "live").textContent()) === "1" && await jc("#arts-link", "ideas").isHidden(), "link counts: 1 on the website, no ideas so no 0 (แมน เพิ่มจำนวนด้วย)");
 const cold = cards.filter({ hasText: "ตอนวิ่งไม่หนาว" }), flask = cards.filter({ hasText: "ขวดน้ำ" });
 ok(/บทความใหม่/.test(await cold.locator(".ib-tags").textContent()) && /ความปลอดภัย/.test(await cold.locator(".ib-tags").textContent()), "new + safety tags");
 ok(/ฉบับแก้/.test(await flask.locator(".ib-tags").textContent()), "revision tag");
@@ -62,7 +65,9 @@ await tap(flask.locator("button", { hasText: "แสดงบนเว็บ" })
 await p.waitForTimeout(800);
 ok((await p.locator(".ib-card.art").count()) === 0, "no drafts left");
 await tap(chip("งานแข่ง")); ok(await p.locator("#arts-link").isHidden(), "link hidden on race chip");
-await tap(chip("บทความ"));
+ok((await chip("บทความ").count()) === 0, "no 'บทความ 0' chip once nothing waits (แมน 'ทำไมมีศูนย์')");
+await p.goto(U + "/admin/inbox/?type=article"); await p.waitForSelector("#chips button");
+ok((await chip("บทความ").textContent()) === "บทความ 0" && /ไม่มีบทความรอตรวจ/.test(await p.textContent("#empty")), "opened on articles: its chip stays and says none wait");
 // บทความบนเว็บ is its own page now (แมน "แยก ควรแยก", 1 Jan 2027 18:39)
 await tap(p.locator("#arts-link a", { hasText: "บทความบนเว็บ" }));
 await p.waitForURL(/\/admin\/inbox\/articles\/$/); await p.waitForSelector("#arts .ib-mrow");
@@ -72,7 +77,9 @@ ok((await p.locator("#arts-chips button").allTextContents()).join("|") === "ท�
 await tap(p.locator("#arts-chips button", { hasText: "รอนักเขียนแก้" }));
 ok((await p.locator("#arts .ib-mrow").count()) === 1 && (await p.locator("#arts-chips button[aria-pressed=true]").textContent()) === "รอนักเขียนแก้ 1", "filter to returned");
 await tap(p.locator("#arts-chips button", { hasText: "ทั้งหมด" }));
-ok((await p.locator(".ji-tabs a[aria-current=page]").textContent()) === "บทความบนเว็บ", "tab marks this page");
+ok(/^บทความบนเว็บ/.test(await p.locator(".ji-tabs a[aria-current=page]").textContent()), "tab marks this page");
+ok(await p.locator("#arts-total").isHidden(), "status chips already count, so no second total line");
+ok((await jc(".ji-tabs", "live").textContent()) === "2" && await jc(".ji-tabs", "inbox").isHidden() && await jc(".ji-tabs", "ideas").isHidden(), "tab counts: 2 live, nothing waiting shows no number");
 ok((await p.locator("nav.desktop-nav a[aria-current=page], details.mobile-nav nav a[aria-current=page]").first().textContent()) === "บทความ", "menu marks บทความ");
 await p.screenshot({ path: "/home/user/shots/ia-" + tag + "-2.png", fullPage: true });
 // take one off and put it back
@@ -86,10 +93,18 @@ await tap(live.locator("button", { hasText: "เอาออกจากเว�
 await p.waitForTimeout(800);
 const off = p.locator("#arts .ib-mrow", { hasText: "ขวดน้ำ" });
 ok(/เอาออกแล้ว/.test(await off.textContent()), "hidden state");
+ok((await p.locator("#arts-chips button").allTextContents()).join("|") === "ทั้งหมด 3|บนเว็บ 1|เอาออกแล้ว 1|รอนักเขียนแก้ 1" && (await jc(".ji-tabs", "live").textContent()) === "1", "counts follow a take-off");
 await tap(off.locator("button", { hasText: "ขึ้นเว็บอีกครั้ง" })); await p.waitForTimeout(800);
 ok(/บนเว็บ/.test(await p.locator("#arts .ib-mrow", { hasText: "ขวดน้ำ" }).textContent()), "shown again");
 ok((await small()) === 0, "44px targets after " + await small());
 await noOverflow("end");
+// every article on the website (as live today): no chips, so the count sits at the top instead
+await p.route("**/api/admin/journal", async (r) => { const res = await r.fetch(), d = await res.json();
+  d.articles = d.articles.filter((x) => x.status === "published"); await r.fulfill({ response: res, json: d }); });
+await p.reload(); await p.waitForSelector("#arts .ib-mrow");
+ok(await p.locator("#arts-chips").isHidden() && (await p.textContent("#arts-total")) === "บนเว็บ 2 เรื่อง" && await p.locator("#arts-total").isVisible(), "one status: total line shows " + await p.textContent("#arts-total"));
+await p.screenshot({ path: "/home/user/shots/ia-" + tag + "-3.png" });
+await p.unroute("**/api/admin/journal");
 // old links to the list on รอตรวจ land on the new page
 await p.goto(U + "/admin/inbox/?type=article#arts"); await p.waitForURL(/\/admin\/inbox\/articles\/$/);
 ok((await p.locator("h1").textContent()) === "บทความบนเว็บ", "old #arts link goes to the new page");

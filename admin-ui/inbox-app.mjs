@@ -4,6 +4,7 @@
 import { $, api, notice, el, errText } from "./common.mjs";
 import { articleEditor } from "./journal-edit.mjs";
 import { cropper, applyCrop, cropFromCover, shareJpeg } from "./cover-crop.mjs";
+import { setJournalCount, loadJournalCounts } from "./journal-counts.mjs";
 const BASE = "/api/admin/event-manager";
 const MONTHS = ["ม.ค.", "ก.พ.", "มี.ค.", "เม.ย.", "พ.ค.", "มิ.ย.", "ก.ค.", "ส.ค.", "ก.ย.", "ต.ค.", "พ.ย.", "ธ.ค."];
 const DAYS = ["อา.", "จ.", "อ.", "พ.", "พฤ.", "ศ.", "ส."];
@@ -410,6 +411,11 @@ function renderManaged() {
   $("arts-chips").replaceChildren(...M_FILTERS.filter(([k]) => k === "all" || n(k)).map(([k, t]) => {
     const b = btn(t + " " + n(k), "ib-chip", () => { mfilter = k; renderManaged(); }); b.setAttribute("aria-pressed", String(mfilter === k)); return b; }));
   $("arts-chips").hidden = M_FILTERS.filter(([k]) => k !== "all" && n(k)).length < 2; // one kind only: nothing to pick
+  // 1 Jan 2027 (แมน "เพิ่มจำนวนด้วย"): how many articles there are, at the top, when the status chips (which carry the same
+  // numbers) are not showing, as when every article is on the website.
+  const tot = $("arts-total"); if (tot) { tot.hidden = !mloaded || !managed.length || !$("arts-chips").hidden;
+    tot.textContent = ["บนเว็บ " + n("published") + " เรื่อง", ...M_FILTERS.slice(2).filter(([k]) => n(k)).map(([k, t]) => t + " " + n(k))].join(" · "); }
+  if (mloaded) setJournalCount("live", n("published"));
   const shown = mfilter === "all" ? managed : managed.filter((x) => x.status === mfilter);
   $("arts-empty").hidden = !mloaded || !!shown.length;
   $("arts-list").replaceChildren(...shown.map(managedRow));
@@ -417,7 +423,7 @@ function renderManaged() {
 async function loadManaged() {
   if (!ARTS_PAGE) return;
   try { managed = (await api(JBASE)).articles || []; } catch (e) { managed = []; notice(msg, e.userMessage || errText(e), true); }
-  mloaded = true; renderManaged();
+  mloaded = true; renderManaged(); loadJournalCounts(["inbox", "ideas"]);
 }
 
 export function cardFor(it, now = Date.now()) {
@@ -480,7 +486,10 @@ export function summaryText(list) {
 
 function chips() {
   const box = $("chips"), n = (k) => k === "all" ? items.length : items.filter((x) => kindOf(x) === k).length;
-  box.replaceChildren(...[["all", "ทั้งหมด"], ["race", "งานแข่ง"], ["run", "นัดวิ่ง"], ["article", "บทความ"]].map(([k, t]) => {
+  // 1 Jan 2027 (แมน "ทำไมมีศูนย์"): a kind with nothing waiting shows no chip, and with nothing at all there are no chips.
+  // The kind the page was opened on stays, so "ไม่มีบทความรอตรวจ" still says which kind is empty.
+  box.hidden = !items.length;
+  box.replaceChildren(...[["all", "ทั้งหมด"], ["race", "งานแข่ง"], ["run", "นัดวิ่ง"], ["article", "บทความ"]].filter(([k]) => k === "all" || n(k) || filter === k).map(([k, t]) => {
     const b = btn(t + " " + n(k), "ib-chip", () => { filter = k; render(); });
     b.setAttribute("aria-pressed", String(filter === k));
     return b; }));
@@ -505,6 +514,7 @@ async function load() {
   try {
     items = (await api(BASE + "/inbox")).items || [];
     loadManaged();
+    if (!ARTS_PAGE) loadJournalCounts(["live", "ideas"]); // the links under บทความ; re-read after each action
     const want = Number(new URLSearchParams(location.search).get("race"));
     if (want && !items.some((x) => x.id === want)) {
       const ev = (await api(BASE + "/" + want)).event;

@@ -5,7 +5,8 @@
      for a decision and its count matches what it shows. Same rows and buttons as before (แก้บทความ, เปลี่ยนภาพปก, เอาออก, แสดงอีกครั้ง). -->
 <p class="eyebrow">JOURNAL</p>
 <h1>บทความบนเว็บ</h1>
-<nav class="ji-tabs" aria-label="บทความ"><a class="btn secondary" href="/admin/inbox/?type=article">รอตรวจ</a><a class="btn secondary" href="/admin/inbox/ideas/">ไอเดียบทความ</a><a class="btn" href="/admin/inbox/articles/" aria-current="page">บทความบนเว็บ</a></nav>
+<nav class="ji-tabs" aria-label="บทความ"><a class="btn secondary" href="/admin/inbox/?type=article">รอตรวจ<span class="tab-count" data-jcount="inbox" hidden></span></a><a class="btn secondary" href="/admin/inbox/ideas/">ไอเดียบทความ<span class="tab-count" data-jcount="ideas" hidden></span></a><a class="btn" href="/admin/inbox/articles/" aria-current="page">บทความบนเว็บ<span class="tab-count" data-jcount="live" hidden></span></a></nav>
+<p id="arts-total" class="ja-total" hidden></p>
 <div id="notice" class="notice" role="status" aria-live="polite" hidden></div>
 <p class="muted ja-lead">บทความที่ขึ้นเว็บแล้ว ที่เอาออก และที่ส่งกลับให้นักเขียนแก้ แก้ข้อความหรือเปลี่ยนภาพปกได้ที่นี่ บทความบนเว็บเปลี่ยนทันทีหลังกดยืนยัน</p>
 <div class="ib-chips" role="group" aria-label="เลือกสถานะ" id="arts-chips"></div>
