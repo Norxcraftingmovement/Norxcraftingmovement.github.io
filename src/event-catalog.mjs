@@ -13,9 +13,12 @@ export const KINDS = { trail: "เทรล", road: "ถนน" };
 export const TYPES = { event: "Event", practice: "Group Run", other: "Community Run" };
 export const typeOf = (c) => (c?.type === "practice" ? "practice" : c?.type === "other" ? "other" : "event");
 export const isOther = (c) => c?.type === "other";
+// Race Calendar (30 Dec 2026, แมน approved the mockup): a race another organiser holds, added from /admin. It has no NORX
+// page and never shows in the run lists, the past runs, the sitemap or the homepage; only on /events/races/.
+export const isRace = (c) => c?.type === "race";
 export const STATUSES = ["draft", "published", "archived"];
 // Paths that already exist as static pages on the website. An event may not take one of these slugs.
-export const RESERVED_SLUGS = new Set(["move-kids-2026", "new", "list", "e", "admin", "community", "events"]);
+export const RESERVED_SLUGS = new Set(["move-kids-2026", "new", "list", "e", "admin", "community", "events", "races", "clubs"]); // races: Race Calendar, clubs: Run Clubs (30 Dec 2026)
 const SLUG = /^[a-z0-9](?:[a-z0-9-]{1,58}[a-z0-9])$/;
 const DATE = /^(\d{4})-(\d{2})-(\d{2})$/;
 const TIME = /^([01]\d|2[0-3]):([0-5]\d)$/;
@@ -203,6 +206,8 @@ export async function adminUpdate(db, actor, id, body, now = Date.now()) {
   if (cur.content?.after) content.after = cur.content.after;
   // A run sent in from the public form keeps who sent it and how to reach them (admin only; never public).
   if (cur.content?.submission) content.submission = cur.content.submission;
+  // A run that came in from Scout keeps its candidate ID and evidence links (admin only; never public), so a retry adds nothing.
+  if (cur.content?.scout) content.scout = cur.content.scout;
   let slug = cur.slug;
   if (body?.slug !== undefined && body.slug !== cur.slug) {
     if (cur.status !== "draft" || cur.registrations) bad("เปลี่ยนชื่อลิงก์ได้เฉพาะตอนเป็นฉบับร่างและยังไม่มีคนสมัคร");
@@ -320,7 +325,9 @@ const publicView = (r, now) => {
   const c = r.content, full = r.capacity !== null && r.registrations >= r.capacity, past = isPast(c, now);
   const other = isOther(c);
   const open = !other && r.status === "published" && r.registration_open === 1 && !full && !past && Date.parse(closesAt(c)) > now;
-  return { slug: r.slug, url: other ? c.sourceUrl || null : "/events/" + r.slug + "/", poster: r.poster_key ? "/media/events/e/" + r.slug + "/poster" : null,
+  // A race's poster belongs to its organiser: offered only while the owner's tick says they allowed it (review P1, 30 Dec 2026).
+  const posterOk = !!r.poster_key && (!isRace(c) || c.posterOk === true);
+  return { slug: r.slug, url: other ? c.sourceUrl || null : "/events/" + r.slug + "/", poster: posterOk ? "/media/events/e/" + r.slug + "/poster" : null,
     // A club run's link picture is drawn from its poster; this short mark changes when the poster file does (26 Dec 2026).
     ...(other && r.poster_key ? { posterV: keyMark(r.poster_key) } : {}),
     cover: r.cover_key ? "/media/events/e/" + r.slug + "/cover" : null, content: publicContent(c),
@@ -331,8 +338,9 @@ const publicView = (r, now) => {
 /** Short mark of a storage key, so a picture drawn from a file can tell when the file changed. Not a secret. */
 export const keyMark = (k) => { let h = 2166136261; for (const ch of String(k)) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619) >>> 0; } return h.toString(36); };
 const withoutAfter = (c) => { if (!c || !("after" in c)) return c; const { after, ...rest } = c; return rest; };
-/** What the public may see of a meetup's content: no after-meetup section, and never who sent a run in or their contact. */
-const publicContent = (c) => { const rest = withoutAfter(c); if (!rest || !("submission" in rest)) return rest; const { submission, ...out } = rest; return out; };
+/** What the public may see of a meetup's content: no after-meetup section, never who sent a run in or their contact,
+ *  and never the Scout candidate ID, receipt or evidence list that the admin keeps with a run from Scout (28 Dec 2026). */
+const publicContent = (c) => { const rest = withoutAfter(c); if (!rest || !("submission" in rest || "scout" in rest)) return rest; const { submission, scout, ...out } = rest; return out; };
 const PUBLIC_SQL = `SELECT e.*,(SELECT COUNT(*) FROM event_registrations r WHERE r.event_id=e.id) AS registrations FROM events e WHERE e.status='published'`;
 /** Published events whose day has not ended yet, soonest first (Thai time), at most LIST_MAX.
  *  Data Contract P0-01 (Phase 3 handover, 23 Dec 2026): the cap comes after ended events are taken out, so 50 or more
@@ -344,7 +352,7 @@ export async function publicList(db, now = Date.now()) {
   const { results } = await db.prepare(PUBLIC_SQL + " AND e.starts_at >= ?1 ORDER BY e.starts_at, e.id")
     .bind(ictDay(now - 2 * 86400e3)).all();
   const at = (r) => { const t = Date.parse(r.starts_at); return Number.isFinite(t) ? t : Infinity; };
-  return results.map(parse).filter((r) => Date.parse(showUntil(r.content)) > now)
+  return results.map(parse).filter((r) => !isRace(r.content) && Date.parse(showUntil(r.content)) > now)
     .sort((a, b) => at(a) - at(b) || a.id - b.id).slice(0, LIST_MAX).map((r) => publicView(r, now));
 }
 /** Pages for the sitemap (Master Blueprint sequence 5 "dynamic sitemap"; consistency report item 14, 23 Dec 2026):
@@ -355,7 +363,7 @@ export const SITEMAP_MAX = 1000;
 export async function publicSitemap(db) {
   const { results } = await db.prepare("SELECT e.slug,e.content,e.updated_at FROM events e WHERE e.status='published' ORDER BY e.starts_at DESC, e.id DESC LIMIT ?1")
     .bind(SITEMAP_MAX).all();
-  return results.map(parse).filter((r) => !isOther(r.content) && (!RESERVED_SLUGS.has(r.slug) || r.slug === "move-kids-2026"))
+  return results.map(parse).filter((r) => !isOther(r.content) && !isRace(r.content) && (!RESERVED_SLUGS.has(r.slug) || r.slug === "move-kids-2026"))
     .map((r) => ({ slug: r.slug, lastmod: /^\d{4}-\d{2}-\d{2}/.test(String(r.updated_at)) ? String(r.updated_at).slice(0, 10) : null }));
 }
 /** "กิจกรรมที่ผ่านมา" on the Events page (แมน picked layout A, 22 Dec 2026): published NORX meetups whose day has ended,
@@ -363,7 +371,7 @@ export async function publicSitemap(db) {
  *  Another group's run (content type "other") is not a NORX meetup, so it stays out of this list. */
 export async function publicPast(db, now = Date.now()) {
   const { results } = await db.prepare("SELECT e.id,e.slug,e.poster_key,e.cover_key,e.content,e.starts_at FROM events e WHERE e.status='published' ORDER BY e.starts_at DESC, e.id DESC LIMIT 300").all();
-  return results.map(parse).filter((r) => r.content?.type !== "other" && isPast(r.content, now))
+  return results.map(parse).filter((r) => r.content?.type !== "other" && !isRace(r.content) && isPast(r.content, now))
     .sort((a, b) => String(b.starts_at).localeCompare(String(a.starts_at)) || b.id - a.id).slice(0, 50)
     .map((r) => { const c = r.content, story = communityReady(c, now);
       // A run that is over shows the first photo from that day (แมน "คิวไว้แก้", 25 Dec 2026: the poster is the invitation,
@@ -407,6 +415,26 @@ export async function adminPreview(db, id, now = Date.now()) {
   return { ...v, id: row.id, status: row.status, poster: row.poster_key ? admin + "poster" : null, cover: row.cover_key ? admin + "cover" : null,
     registration: { ...v.registration, open: false } };
 }
+/** Race Calendar: published races whose last day has not ended (Thai time), soonest first, at most RACES_MAX.
+ *  Only what the calendar shows. The poster is offered only when the owner ticked that the race owner allowed it. */
+export const RACES_MAX = 100;
+const raceUntil = (c) => (c.endDate || c.date) + "T23:59:59+07:00";
+export async function publicRaces(db, now = Date.now()) {
+  const { results } = await db.prepare("SELECT e.id,e.slug,e.poster_key,e.content,e.starts_at FROM events e WHERE e.status='published' AND json_extract(e.content,'$.type')='race' AND e.starts_at >= ?1 ORDER BY e.starts_at, e.id")
+    .bind(ictDay(now - 40 * 86400e3)).all();
+  return results.map(parse).filter((r) => isRace(r.content) && Date.parse(raceUntil(r.content)) > now).slice(0, RACES_MAX).map((r) => raceView(r));
+}
+const raceView = (r) => {
+  const c = r.content, ev = c.scout?.evidence || [], main = ev.find((e) => e.sourceType !== "secondary");
+  const poster = r.poster_key && c.posterOk === true;
+  return { slug: r.slug, title: c.title, organizer: c.organizer || "", raceType: c.raceType || "", date: c.date, endDate: c.endDate || "",
+    startTime: c.startTime || "", distances: Array.isArray(c.distances) ? c.distances : [], distanceBasis: c.distanceBasis || "exact",
+    place: c.place || "", area: c.area || "", province: c.province || "", registrationUrl: c.registrationUrl,
+    registrationStatus: c.registrationStatus || "unknown", registrationDeadline: c.registrationDeadline || "", priceNote: c.priceNote || "",
+    eventStatus: c.eventStatus || "scheduled", previousDate: c.previousDate || "",
+    poster: poster ? "/media/events/e/" + r.slug + "/poster" : null, posterCredit: poster ? c.posterCredit || c.organizer || "" : "",
+    source: main?.sourceType || "official-registration", sourceUrl: main?.url || c.registrationUrl, checkedAt: c.scout?.checkedAt || c.checked || null };
+};
 export async function publicGet(db, slug, now = Date.now()) {
   if (!SLUG.test(slug)) return null;
   const row = parse(await db.prepare(PUBLIC_SQL + " AND e.slug=?1").bind(slug).first());

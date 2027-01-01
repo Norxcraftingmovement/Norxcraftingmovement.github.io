@@ -9,7 +9,7 @@ import { publicSitemap } from "./event-catalog.mjs";
 const PROD = "https://norxcraftingmovement.com";
 // Same pages as the old static sitemap.xml, minus /events/move-kids-2026/ (now a meetup page from the events table).
 // Cart and payment pages stay out on purpose.
-export const SITE_PAGES = ["/", "/story/", "/help/", "/community/", "/events/", "/home-terrain/", "/woven-stride/"];
+export const SITE_PAGES = ["/", "/story/", "/help/", "/community/", "/events/", "/events/races/", "/events/clubs/", "/home-terrain/", "/woven-stride/"]; // races: Race Calendar, clubs: Run Clubs (30 Dec 2026)
 const xml = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
 export function renderSitemap(runs) {

@@ -7,12 +7,12 @@ import { renderEventPage, WORDS, shareCard } from "../src/event-page.mjs";
 import { card } from "../events/event-view.mjs";
 
 const read = (p) => readFileSync(new URL("../" + p, import.meta.url), "utf8");
-const PAGES = ["index.html", "events/index.html", "community/index.html", "story/index.html", "help/index.html", "home-terrain/index.html", "woven-stride/index.html", "cart/index.html", "src/event-page.mjs"];
+const PAGES = ["index.html", "events/index.html", "events/races/index.html", "events/clubs/index.html", "community/index.html", "story/index.html", "help/index.html", "home-terrain/index.html", "woven-stride/index.html", "cart/index.html", "src/event-page.mjs"];
 
-test("menu and footer: the same Events ways on every page, วิธีสั่งซื้อ everywhere (MOVE KIDS page left as it is)", () => {
+test("menu and footer: the same Events ways on every page (Race Calendar and Run Clubs page added 30 Dec 2026), วิธีสั่งซื้อ everywhere (MOVE KIDS page left as it is)", () => {
   for (const p of PAGES) {
     const s = read(p), foot = s.slice(s.indexOf('<nav class="fnav"'));
-    assert.match(foot, /<a href="\/events\/#upcoming" data-internal>Upcoming Runs<\/a><\/li><li><a href="\/events\/#others" data-internal>Run Clubs<\/a><\/li><li><a href="\/events\/#past" data-internal>Past Runs<\/a><\/li><li><a href="\/events\/\?send=1#send-run" data-internal>ส่งนัดวิ่ง<\/a><\/li><\/ul>/, p + " footer (ส่งนัดวิ่ง added 26 Dec 2026)");
+    assert.match(foot, /<a href="\/events\/#upcoming" data-internal>Upcoming Runs<\/a><\/li><li><a href="\/events\/clubs\/" data-internal>Run Clubs<\/a><\/li><li><a href="\/events\/races\/" data-internal>Race Calendar<\/a><\/li><li><a href="\/events\/#past" data-internal>Past Runs<\/a><\/li><li><a href="\/events\/\?send=1#send-run" data-internal>ส่งนัดวิ่ง<\/a><\/li><\/ul>/, p + " footer (ส่งนัดวิ่ง added 26 Dec 2026)");
     assert.match(foot, /<p class="h"><a href="\/events\/" data-internal>Events<\/a><\/p>/, p + " footer group name opens Events");
     const nav = foot.slice(0, foot.indexOf('<div class="ffollow">'));
     assert.ok(foot.indexOf('<div class="ffollow"><p class="h">Follow</p><p class="fsoc">') > 0 && foot.indexOf('<div class="ffollow">') < foot.indexOf("</nav>"), p + " socials sit in the link grid under Follow (แมน 25 Dec)");
@@ -21,7 +21,7 @@ test("menu and footer: the same Events ways on every page, วิธีสั่
     const soc = foot.slice(foot.indexOf('<p class="fsoc">'), foot.indexOf("</p>", foot.indexOf('<p class="fsoc">')));
     for (const [n, u] of [["Facebook", "facebook.com"], ["Instagram", "instagram.com/norx.craftingmovement/"], ["TikTok", "tiktok.com/@norx.craftingmovement"]]) assert.ok((soc.includes(u) || (n === "Facebook" && soc.includes("${PAGE_FB}"))) && soc.includes('aria-label="NORX บน ' + n + '"'), p + " social icon " + n);
     assert.ok((soc.match(/<svg /g) || []).length === 3, p + " three icons");
-    assert.match(s, /<div class="msub"><a href="\/events\/#upcoming" data-internal>Upcoming Runs<\/a><a href="\/events\/#others" data-internal>Run Clubs<\/a><a href="\/events\/#past" data-internal>Past Runs<\/a><\/div>/, p + " menu");
+    assert.match(s, /<div class="msub"><a href="\/events\/#upcoming" data-internal>Upcoming Runs<\/a><a href="\/events\/clubs\/" data-internal>Run Clubs<\/a><a href="\/events\/races\/" data-internal>Race Calendar<\/a><a href="\/events\/#past" data-internal>Past Runs<\/a><\/div>/, p + " menu");
     assert.doesNotMatch(s, /วิธีสั่งซื้อและจัดส่ง/, p);
   }
   assert.match(read("events/index.html"), /id="past"/, "the Past Runs link has a place to land");

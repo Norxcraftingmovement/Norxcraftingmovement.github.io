@@ -1,0 +1,32 @@
+/* [Claude] 30 Dec 2026: Run Clubs page (แมน approved the mockups ClubsPhone and ClubsDesk, 16:22, logos 16:22).
+   Shares the Race Calendar's page styles (races.css); only the club cards are here. */
+.cb-count{margin:0;font-family:var(--font-mono);font-size:12px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--muted-dark,#524F49)}
+.cb-list{display:grid;gap:14px;align-items:start}
+.cb-card{background:#F6F3EC;border:1px solid var(--ink,#161512);padding:16px;display:flex;flex-direction:column;gap:12px;min-width:0}
+.cb-id{display:flex;gap:12px;align-items:center}
+.cb-logo{width:56px;height:56px;flex:none;display:flex;align-items:center;justify-content:center;overflow:hidden;background:var(--ink,#161512);color:var(--paper,#EEEAE1);font-weight:700;font-size:20px;border:1px solid var(--ink,#161512)}
+.cb-logo img{width:100%;height:100%;object-fit:contain;background:#fff}
+.cb-card h2{margin:0;font-size:20px;line-height:1.25;overflow-wrap:anywhere}
+.cb-tags{display:flex;flex-wrap:wrap;gap:6px;margin:0;padding:0;list-style:none}
+.cb-tags li{font-family:var(--font-mono);font-size:13px;font-weight:700;padding:4px 8px;border:1px solid var(--ink,#161512)}
+.cb-tags li.new{background:var(--orange,#EB7947);border-color:var(--orange,#EB7947);color:var(--ink,#161512)}
+.cb-sched{list-style:none;margin:0;padding:0;font-size:15px}
+.cb-sched li{display:flex;gap:10px;padding:8px 0;border-top:1px solid var(--line,#C9C3B7)}
+.cb-day{font-weight:700;min-width:96px;flex:none;color:var(--orange-text,#A6461F)}
+.cb-time{font-family:var(--font-mono);font-size:13px;font-weight:700}
+.cb-none{margin:0;font-size:15px;line-height:1.5;color:var(--muted-dark,#524F49)}
+.cb-next{background:var(--ink,#161512);color:var(--paper,#EEEAE1);padding:10px 12px;display:flex;flex-direction:column;gap:4px;text-decoration:none}
+.cb-next span{font-family:var(--font-mono);font-size:11px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--orange,#EB7947)}
+.cb-next strong{font-size:15px;overflow-wrap:anywhere}
+.rc a.cb-next{color:var(--paper,#EEEAE1)}
+.cb-links{display:flex;flex-wrap:wrap;gap:8px}
+.cb-links a{min-height:44px;display:inline-flex;align-items:center;padding:0 14px;border:1px solid var(--ink,#161512);text-decoration:none;font-weight:700;font-size:14px}
+@media (hover:hover){.cb-links a:hover{background:var(--stone,#E3DED3)}}
+.cb-links a:focus-visible,.cb-next:focus-visible,.cb-chat:focus-visible{outline:2px solid var(--orange-text,#A6461F);outline-offset:3px}
+.cb-checked{margin:0;font-size:13px;color:var(--muted-dark,#524F49)}
+.cb-chat{font-weight:700;white-space:nowrap}
+@media (min-width:760px){.cb-list{grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}.cb-card h2{font-size:22px}.cb-day{min-width:110px}}
+@media (min-width:1100px){.cb-list{grid-template-columns:repeat(3,minmax(0,1fr))}}
+/* Orange (แมน "ใช้ตามนี้", 30 Dec 16:44), the homepage rule: one phrase of the heading, the run days, the next-run label on black,
+   and the beginners tag. Thai in the heading keeps normal letter-spacing. */
+.cb .cb-h-th{display:inline-block;font-size:.78em;color:var(--orange-text,#A6461F);font-family:var(--font-thai);letter-spacing:normal;line-height:1.35;white-space:nowrap}

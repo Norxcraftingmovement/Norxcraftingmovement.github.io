@@ -13,6 +13,9 @@ import * as cat from "./event-catalog.mjs";
 import { renderEventPage } from "./event-page.mjs";
 import { PLACES } from "./places-library.mjs";
 import { OTHERS_DEMO, wantsOthersDemo } from "./others-demo.mjs";
+import { RACES_DEMO, wantsRacesDemo } from "./races-demo.mjs";
+import { publicClubs, publicLogoKey } from "./run-clubs-public.mjs";
+import { CLUBS_DEMO, wantsClubsDemo } from "./clubs-demo.mjs";
 import { shareKey } from "./event-share-image.mjs";
 import { longDate, clubShareUrl, clubAnchor } from "../events/event-view.mjs";
 
@@ -25,6 +28,8 @@ const PLACES_API = /^\/api\/events\/places$/;
 const PHOTO = /^\/media\/events\/e\/([a-z0-9-]{3,60})\/p\/([a-f0-9]{32})$/;
 const POSTER = /^\/media\/events\/e\/([a-z0-9-]{3,60})\/(poster|cover)$/, PAGE = /^\/events\/([a-z0-9-]{3,60})\/?$/;
 const CLUB = /^\/events\/c\/([a-z0-9-]{3,60})\/?$/;
+const RACES = /^\/api\/events\/races$/; // Race Calendar list (30 Dec 2026)
+const CLUBS_LIST = /^\/api\/events\/clubs$/, CLUB_LOGO = /^\/media\/events\/clubs\/([a-z0-9][a-z0-9-]{1,59})\/logo$/; // Run Clubs directory (30 Dec 2026)
 
 /** Who may write sign-ups: the real site (with rate limiter), or localhost in explicit test mode. */
 export function writeMode(url, env) {
@@ -65,11 +70,42 @@ export async function eventPublicFetch(request, env, now = Date.now()) {
     }
     catch { return unavailable(); }
   }
+  if (RACES.test(p)) {
+    if (request.method !== "GET" && request.method !== "HEAD") return json({ error: "METHOD" }, 405);
+    if (wantsRacesDemo(url)) return json({ races: RACES_DEMO }, 200, { "Cache-Control": "no-store" }); // preview only
+    // Same contract as the run list: only a database that answered may say "no races" (200, empty list).
+    if (!env.EVENTS_DB) return unavailable();
+    try { return json({ races: await cat.publicRaces(env.EVENTS_DB, now) }, 200, { "Cache-Control": "public, max-age=60" }); }
+    catch { return unavailable(); }
+  }
+  if (CLUBS_LIST.test(p)) {
+    if (request.method !== "GET" && request.method !== "HEAD") return json({ error: "METHOD" }, 405);
+    if (wantsClubsDemo(url)) return json({ clubs: CLUBS_DEMO }, 200, { "Cache-Control": "no-store" }); // preview only
+    // Same contract as the run list: only a database that answered may say "no clubs" (200, empty list).
+    if (!env.EVENTS_DB) return unavailable();
+    try { return json({ clubs: await publicClubs(env.EVENTS_DB, now) }, 200, { "Cache-Control": "public, max-age=60" }); }
+    catch { return unavailable(); }
+  }
+  if ((m = CLUB_LOGO.exec(p))) {
+    if (request.method !== "GET" && request.method !== "HEAD") return json({ error: "METHOD" }, 405);
+    try {
+      // A club's logo is theirs: served only while the owner's tick says the club allowed NORX to use it.
+      const key = env.EVENTS_DB && (await publicLogoKey(env.EVENTS_DB, m[1]));
+      const obj = key && env.MEDIA_BUCKET && (await env.MEDIA_BUCKET.get(key));
+      if (!obj) return new Response(null, { status: 404, headers: { "Cache-Control": "no-store" } });
+      // Codex r3: no-cache, so browsers and Cloudflare ask again each time and a withdrawn logo stops showing at once.
+      const etag = obj.httpEtag || (obj.etag ? '"' + obj.etag + '"' : "");
+      const h = { "Content-Type": obj.httpMetadata?.contentType || "image/png", "Cache-Control": "no-cache", "X-Content-Type-Options": "nosniff", ...(etag ? { ETag: etag } : {}) };
+      if (etag && request.headers.get("If-None-Match") === etag) return new Response(null, { status: 304, headers: h });
+      return new Response(request.method === "HEAD" ? null : obj.body, { headers: h });
+    } catch { return new Response(null, { status: 404 }); }
+  }
   if ((m = ONE.exec(p))) {
     if (request.method !== "GET" && request.method !== "HEAD") return json({ error: "METHOD" }, 405);
     // Same contract for one event: 404 only when the database answered that it has no such published event.
     if (!env.EVENTS_DB) return unavailable();
-    try { const ev = await cat.publicGet(env.EVENTS_DB, m[1], now); return ev ? json({ event: strip(ev) }) : json({ error: "NOT_FOUND" }, 404); }
+    // A race has no NORX page; it is read only through the Race Calendar list (review P1, 30 Dec 2026).
+    try { const ev = await cat.publicGet(env.EVENTS_DB, m[1], now); return ev && !cat.isRace(ev.content) ? json({ event: strip(ev) }) : json({ error: "NOT_FOUND" }, 404); }
     catch { return unavailable(); }
   }
   if (PLACES_API.test(p)) {
@@ -92,7 +128,8 @@ export async function eventPublicFetch(request, env, now = Date.now()) {
     if (request.method !== "GET" && request.method !== "HEAD") return json({ error: "METHOD" }, 405);
     try {
       const ev = env.EVENTS_DB && (await cat.publicGet(env.EVENTS_DB, m[1], now));
-      const key = m[2] === "cover" ? ev?.coverKey : ev?.posterKey;
+      // A race's poster belongs to its organiser: served only while the owner's tick says they allowed it (30 Dec 2026).
+      const key = cat.isRace(ev?.content) ? (m[2] === "poster" && ev.content.posterOk === true ? ev.posterKey : null) : m[2] === "cover" ? ev?.coverKey : ev?.posterKey;
       const obj = key && env.MEDIA_BUCKET && (await env.MEDIA_BUCKET.get(key));
       if (!obj) return new Response(null, { status: 404, headers: { "Cache-Control": "no-store" } });
       return new Response(obj.body, { headers: { "Content-Type": obj.httpMetadata?.contentType || "image/jpeg", "Cache-Control": "public, max-age=300", "X-Content-Type-Options": "nosniff" } });
@@ -124,7 +161,7 @@ export async function eventPublicFetch(request, env, now = Date.now()) {
     // Only a database that answers and has no such run gives the 404 page.
     if (!env.EVENTS_DB) return pageUnavailable(request);
     try { ev = await cat.publicGet(env.EVENTS_DB, m[1], now); } catch { return pageUnavailable(request); }
-    if (!ev || cat.isOther(ev.content)) return asset; // another group's run has no NORX page: its card links to the organiser's post
+    if (!ev || cat.isOther(ev.content) || cat.isRace(ev.content)) return asset; // another group's run or a race has no NORX page: its card links to the organiser's post
     if (!p.endsWith("/")) return Response.redirect(url.origin + p + "/" + url.search, 301);
     let hidden = new Set(), added = [];
     try { hidden = await hiddenPlaces(env.EVENTS_DB); } catch { /* the page still shows; a hidden place may show until the database answers */ }
