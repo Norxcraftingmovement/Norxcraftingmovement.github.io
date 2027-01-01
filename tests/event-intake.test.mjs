@@ -90,11 +90,12 @@ test("held, not queued: conflict, unknown, no first-hand source, past, cancelled
     { kind: "gear", id: "gear-1" },
   ], "b-0002"), { now: NOW });
   const want = { "race-conflict": "CONFLICT", "race-unknown": "UNKNOWN", "race-secondary": "NO_PRIMARY", "race-past": "PAST", "race-off": "CANCELLED_NEW",
-    "race-twin": "POSSIBLE_DUPLICATE", "race-dup": "REPEATED_ID", "article-1": "JOURNAL_NOT_READY" };
+    "race-twin": "POSSIBLE_DUPLICATE", "race-dup": "REPEATED_ID" };
   for (const [id, reason] of Object.entries(want)) {
     for (const r of out.results.filter((x) => x.id === id)) { assert.equal(r.status, "held", id); assert.equal(r.reason, reason, id); }
   }
   assert.equal(res(out, "gear-1").status, "rejected");
+  assert.equal(res(out, "article-1").status, "rejected", "an incomplete article is refused, not drafted");
   assert.equal(s.prepare("SELECT COUNT(*) n FROM events").get().n, 1, "nothing held became a draft");
 });
 
@@ -489,4 +490,39 @@ test("review round 2 P1: a hand-made database gets the migrations it lacks (inta
   await assert.rejects(ensureEventsSchema(d1(bad)), /partly made/);
   assert.equal(bad.prepare("SELECT COUNT(*) n FROM events_schema_applied WHERE name='0009_event_checkins.sql'").get().n, 0, "never marked done");
   resetEventsSchemaFlag();
+});
+
+test("intake ?feed=1: read only; the writer gets the owner's waiting ideas and article states, nothing is written", async () => {
+  const { k, jwk } = await keys();
+  const realFetch = globalThis.fetch;
+  globalThis.fetch = async (u, i) => (String(u).startsWith(GITHUB_ISSUER) ? github(jwk)(u) : realFetch(u, i));
+  try {
+    resetIntakeKeys();
+    const E = await setup(); const s = eventsDb(); E.env.EVENTS_DB = d1(s);
+    const j = await import("../src/journal.mjs");
+    await j.addIdea(E.env.EVENTS_DB, "owner", { title: "เส้นทางที่ผมชอบ", note: "ขึ้นชันช่วงกิโล 3", kind: "routes", author: "แมน" });
+    // Codex #124 P2: the feed must not reach the schema setup (CREATE / INSERT into events_schema_applied) either.
+    const seen = []; const inner = E.env.EVENTS_DB;
+    const spy = { prepare: (sql) => { seen.push(sql); return inner.prepare(sql); }, batch: (l) => { seen.push("BATCH"); return inner.batch(l); } };
+    resetEventsSchemaFlag();
+    const env = { ...E.env, EVENTS_DB: spy, ...intakeEnv() };
+    const feed = (t) => worker.fetch(new Request(origin + "/api/admin/event-manager/intake?feed=1", { method: "POST", headers: t ? { Authorization: "Bearer " + t } : {} }), env, E.ctx);
+    assert.equal((await feed(null)).status, 403, "the same GitHub token check as a batch");
+    const r = await feed(await jwt(k, claims()));
+    assert.equal(r.status, 200);
+    const body = await r.json();
+    assert.deepEqual(body.journal, []);
+    assert.deepEqual(body.ideas.map((x) => [x.title, x.note, x.kind, x.author]), [["เส้นทางที่ผมชอบ", "ขึ้นชันช่วงกิโล 3", "routes", "แมน"]]);
+    assert.equal(s.prepare("SELECT COUNT(*) n FROM events").get().n, 0);
+    assert.deepEqual(seen.filter((q) => !/^\s*SELECT/i.test(q)), [], "feed runs SELECT only: " + seen.filter((q) => !/^\s*SELECT/i.test(q)).join(" | ").slice(0, 200));
+    // a run started by hand (workflow_dispatch) may read the feed, never send a batch
+    const disp = await jwt(k, claims({ event_name: "workflow_dispatch" }));
+    assert.equal((await feed(disp)).status, 200, "hand-started run reads the feed");
+    const batchByDispatch = await worker.fetch(new Request(origin + "/api/admin/event-manager/intake", { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + disp }, body: JSON.stringify(batch([wrace()])) }), env, E.ctx);
+    assert.equal(batchByDispatch.status, 403, "hand-started run cannot send a batch");
+    assert.equal(s.prepare("SELECT COUNT(*) n FROM events").get().n, 0);
+    assert.equal((await feed(await jwt(k, claims({ event_name: "pull_request" })))).status, 403, "other events cannot read");
+    const off = await worker.fetch(new Request(origin + "/api/admin/event-manager/intake?feed=1", { method: "POST" }), E.env, E.ctx);
+    assert.equal(off.status, 404, "production-like config: no such path");
+  } finally { globalThis.fetch = realFetch; }
 });

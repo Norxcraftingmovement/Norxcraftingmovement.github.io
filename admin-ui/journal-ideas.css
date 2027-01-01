@@ -1,0 +1,34 @@
+/* [Claude] 1 Jan 2027. Article ideas (approved mockup "หลังบ้าน: ไอเดียบทความ"). Uses the admin's colours from style.css. */
+.ji-main{max-width:1120px}
+.ji-main h1{margin:2px 0 0}
+.ji-tabs{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0 18px}
+.ji-tabs a.btn{min-height:44px}
+.ji-tabs a.btn.secondary{background:var(--paper);color:var(--ink);border-color:var(--ink)}
+.ji-grid{display:grid;gap:28px}
+@media (min-width:960px){.ji-grid{grid-template-columns:420px 1fr;gap:40px;align-items:start}.ji-form{position:sticky;top:16px}}
+.ji-form h2,.ji-list h2{margin:0;font-size:20px}
+.ji-hint{font-size:14px;margin:6px 0 0;line-height:1.5}
+.ji-fld{display:block;font-weight:700;margin:16px 0 6px}
+.ji-form input,.ji-form textarea{width:100%;font:inherit;font-size:16px;padding:10px 12px;border:1px solid var(--ink);background:var(--paper);min-height:44px}
+.ji-form textarea{line-height:1.6;resize:vertical}
+.ji-chips{display:flex;gap:8px;flex-wrap:wrap}
+.ji-chips button{background:var(--paper);color:var(--ink);border:1px solid var(--ink)}
+.ji-chips button[aria-pressed=true]{background:var(--ink);color:var(--cream)}
+.ji-acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:18px}
+.ji-acts #send{flex:1 1 auto;justify-content:center;min-height:48px}
+.ji-rows{list-style:none;margin:8px 0 0;padding:0}
+.ji-row{border-top:1px solid var(--line);padding:14px 0}
+.ji-top{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
+.ji-top h3{margin:0;font-size:17px;line-height:1.4;overflow-wrap:anywhere}
+.ji-st{font-size:13px;font-weight:700;padding:3px 8px;border:1px solid var(--ink);white-space:nowrap;background:var(--cream)}
+.ji-st.review{background:#f2d9c9;border-color:var(--earth);color:#7a3216}
+.ji-st.live{background:var(--ink);color:var(--cream)}
+.ji-st.returned{background:var(--paper);border-style:dashed}
+.ji-st.hidden,.ji-st.rejected{border-color:var(--line);color:var(--muted)}
+.ji-meta{font-size:14px;color:var(--muted);margin:4px 0 0}
+.ji-text{font-size:14px;line-height:1.5;margin:6px 0 0;white-space:pre-line;overflow-wrap:anywhere}
+.ji-row .ib-acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.ji-row .ib-acts button,.ji-row .ib-acts a.btn{background:var(--paper);color:var(--ink);border:1px solid var(--ink)}
+.ji-row .ib-acts button.danger{background:#8c2f23;border-color:#8c2f23;color:#fff}
+.ji-main [hidden]{display:none!important}
+.ji-list .ib-chips{flex-wrap:wrap;overflow:visible}

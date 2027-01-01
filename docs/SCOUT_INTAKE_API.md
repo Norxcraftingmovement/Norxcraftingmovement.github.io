@@ -70,9 +70,23 @@ Asia/Bangkok), `startTime` and `meetTime` (HH:MM or null), `venue`, `district`, 
 
 ### `article`
 
-The full article as `validateArticle` accepts it (the Writer contract kept from `norx-website-v2`
-`backend/scripts/content/article-inbox.mjs`). Drafted by Claude; the owner reviews it in the /admin inbox. No images in v1.
-Until the Journal step is built the API answers `held` with reason `JOURNAL_NOT_READY`.
+GPT's Writer contract (`norx-website-v2` `backend/scripts/content/article-inbox.mjs`), read by `src/journal.mjs`:
+`id` (`[a-z0-9-]`, stays the same across fixes), `title`, `teaser`, `summary`, `category`
+(`training` | `gear` | `problems` | `news` | `routes`), `contentType` (`guide` | `safety` | `news`), 1 to 8 `sections`
+as `[heading, body]`, 3 to 5 `takeaways`, 1 to 12 `sources` as `{ name, url }` (https), `checkedAt` (YYYY-MM-DD,
+not after today), `norxNote`, optional `reviewTrigger`, `scope`, `rightsStatus`, `author` (default NORX),
+`meetPoint` ("lat, lng" in Chiang Rai, route articles only) and `eventSlug` (a NORX run page).
+From the owner's ideas (1 Jan 2027): `ideaId` (the idea's id from the feed, links the idea to this article) and
+`ownerNote` (the idea's note copied word for word; for the reviewer only, never stored or shown).
+Draft only: no `image`, no `publishedAt`. Chat leftovers and tracking parameters are removed on arrival.
+`imageBrief.cover`: a Wikimedia Commons `externalFile.title` ("File:...jpg|png"), checked with Commons' own answer
+(CC BY, CC BY-SA or CC0; no restrictions; up to 1.5 MB) and copied; anything else makes the cover `pending`.
+Results: `created`, `changed` (a new version; one sent back counts as the fix), `unchanged`, `held`
+(`LIVE` already on the website, `FULL` 20 drafts waiting, `SLUG` the web address is taken), `rejected`.
+The response also lists every article as `journal: [{ id, title, status, feedback? }]` and the owner's waiting ideas
+as `ideas: [{ id, title, note, link, kind, author }]` (oldest first); the courier prints both.
+`POST ...?feed=1` (no body) returns only those two lists and writes nothing; a hand-started run
+(`workflow_dispatch`) of the same workflow on `claude/scout-inbox` may read it, but only a push may send a batch.
 
 Leads (races found only on a listing or news site, not yet checked on their own page) are not sent.
 

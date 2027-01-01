@@ -29,5 +29,9 @@ if (EVENTS_D1_NAME && EVENTS_D1_ID) config.d1_databases.push({ binding: "EVENTS_
 // The deploy workflow sets it (owner OK 17 Dec 2026).
 if (EVENT_MEDIA_BUCKET === "norx-event-media") config.r2_buckets = [{ binding: "EVENT_MEDIA", bucket_name: EVENT_MEDIA_BUCKET }];
 if (/^[0-9a-f]{32}$/.test(CLOUDFLARE_ACCOUNT_ID ?? "")) config.vars = { CF_ACCOUNT_ID: CLOUDFLARE_ACCOUNT_ID };
+// [Claude] 1 Jan 2027. แมน "เข้าเว็บจริง": the Journal writer sends its articles to the live review inbox as drafts
+// (articles only; GitHub's signed token of journal-intake.yml; src/intake-access.mjs). "1" only when the workflow says
+// "on"; anything else writes "0", so turning it off also clears a value kept from an earlier deploy (keep_vars).
+config.vars = { ...(config.vars || {}), WRITER_INTAKE_ENABLED: process.env.WRITER_INTAKE === "on" ? "1" : "0" };
 writeFileSync(out, JSON.stringify(config, null, 2) + "\n");
 console.log("wrote " + out + " for " + WORKER_NAME);

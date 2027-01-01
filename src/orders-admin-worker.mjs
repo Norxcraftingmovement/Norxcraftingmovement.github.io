@@ -1,6 +1,6 @@
 import { verifiedCheckinRole, verifiedOwner, verifiedPrintRole } from "./orders-access.mjs";
 import * as printApi from "./orders-print-api.mjs";
-import { environmentGuard, eventsStagingGuard } from "./orders-guard.mjs";
+import { environmentGuard, eventsStagingGuard, eventsProductionGuard } from "./orders-guard.mjs";
 import { assets } from "./generated/orders-admin-assets.mjs";
 import * as api from "./orders-admin-api.mjs";
 import * as svc from "./orders-service.mjs";
@@ -12,9 +12,9 @@ import { siteStats, runStats, runList } from "./site-stats.mjs";
 import * as eventManager from "./event-manager.mjs";
 import { checkinEvents, checkinGift, checkinList, checkinSet, walkinAdd, walkinRemove } from "./event-checkin.mjs";
 import * as places from "./admin-places.mjs";
-import { intakeCaller, intakeConfigured } from "./intake-access.mjs";
+import { intakeCaller, intakeConfigured, intakeProfile } from "./intake-access.mjs";
 import { ensureEventsSchema } from "./events-staging-setup.mjs";
-import { runIntake, IntakeError } from "./event-intake.mjs";
+import { runIntake, IntakeError, writerFeedAll } from "./event-intake.mjs";
 
 import { productPublicationState, reviewProduct, publishProduct } from "./product-publication.mjs";
 import { saveContentRequest } from "./product-content-request.mjs";
@@ -61,6 +61,7 @@ const routes = [
   ["GET", /^\/admin\/event-manager\/clubs\/?$/, "page", () => page("clubs.html")],
   // Review inbox (30 Dec 2026, แมน "ผ่าน"): everything that came in by itself, waiting for the owner.
   ["GET", /^\/admin\/inbox\/?$/, "page", () => page("inbox.html")],
+  ["GET", /^\/admin\/inbox\/ideas\/?$/, "page", () => page("journal-ideas.html")],
   // NORX place library (18 Dec 2026): list comes from the site's /api/events/places, the hide switch is here.
   ["GET", /^\/admin\/places\/?$/, "page", () => page("places.html")],
   ["GET", /^\/api\/admin\/places\/hidden$/, "api", places.hidden],
@@ -80,6 +81,17 @@ const routes = [
   ["POST", /^\/api\/admin\/event-manager\/(\d{1,12})\/scout-apply$/, "write", eventManager.applyNews],
   ["POST", /^\/api\/admin\/event-manager\/(\d{1,12})\/scout-dismiss$/, "write", eventManager.skipNews],
   ["POST", /^\/api\/admin\/event-manager\/held\/dismiss$/, "write", eventManager.dismissHeld],
+  // Journal articles (1 Jan 2027): list for the owner, the owner's buttons, and the cover preview.
+  ["GET", /^\/api\/admin\/journal$/, "api", eventManager.articleList],
+  ["GET", /^\/api\/admin\/journal\/ideas$/, "api", eventManager.ideaList],
+  ["POST", /^\/api\/admin\/journal\/ideas$/, "write", eventManager.ideaAdd],
+  ["POST", /^\/api\/admin\/journal\/ideas\/(idea-[a-z0-9]{10,32})$/, "write", eventManager.ideaEdit],
+  ["POST", /^\/api\/admin\/journal\/ideas\/(idea-[a-z0-9]{10,32})\/remove$/, "write", eventManager.ideaRemove],
+  ["POST", /^\/api\/admin\/journal\/([a-zA-Z0-9_-]{1,100})\/(publish|return|reject|hide|show)$/, "write", eventManager.articleMove],
+  ["GET", /^\/api\/admin\/journal\/([a-zA-Z0-9_-]{1,100})\/cover$/, "api", eventManager.articleCover],
+  ["POST", /^\/api\/admin\/journal\/([a-zA-Z0-9_-]{1,100})\/cover\/check$/, "write", eventManager.coverCheck],
+  ["POST", /^\/api\/admin\/journal\/([a-zA-Z0-9_-]{1,100})\/cover$/, "write", eventManager.coverSet],
+  ["POST", /^\/api\/admin\/journal\/([a-zA-Z0-9_-]{1,100})\/cover\/photo$/, "write", eventManager.coverUpload],
   ["GET", /^\/api\/admin\/event-manager\/clubs$/, "api", eventManager.clubList],
   ["POST", /^\/api\/admin\/event-manager\/clubs$/, "write", eventManager.clubCreate],
   ["PUT", /^\/api\/admin\/event-manager\/clubs\/([a-z0-9][a-z0-9-]{1,59})$/, "write", eventManager.clubUpdate],
@@ -230,21 +242,35 @@ const printRoutes = [
 ];
 const intakeHits = new Map();
 async function intakeRoute(request, env) {
-  if (!(await intakeCaller(request, env))) return reply(env.INTAKE_ENABLED === "1" && env.ENVIRONMENT === "staging" ? "ACCESS_REQUIRED" : "NOT_FOUND", env.INTAKE_ENABLED === "1" && env.ENVIRONMENT === "staging" ? 403 : 404);
+  const feedOnly = new URL(request.url).searchParams.get("feed") === "1";
+  const profile = intakeProfile(env);
+  if (!profile) return reply("NOT_FOUND", 404);
+  if (!(await intakeCaller(request, env, undefined, undefined, { readOnly: feedOnly }))) return reply("ACCESS_REQUIRED", 403);
   if (request.method !== "POST") return reply("METHOD", 405);
   if (!env.EVENTS_DB) return reply("NOT_CONFIGURED", 503);
-  // Review P0 (30 Dec 2026): prove this is the staging database before the tables are made or anything is written.
-  if (!(await eventsStagingGuard(env))) return reply("ENVIRONMENT_MISMATCH", 503);
-  try { await ensureEventsSchema(env.EVENTS_DB); } catch { return reply("SETUP_FAILED", 503); }
+  const live = profile.mode === "writer";
+  // Review P0 (30 Dec 2026): prove which database this is before anything is read, made or written.
+  // Test system: the staging marker. Live Journal writer (1 Jan 2027): the production marker.
+  if (!(await (live ? eventsProductionGuard(env) : eventsStagingGuard(env)))) return reply("ENVIRONMENT_MISMATCH", 503);
   // At most 30 batches a minute per Worker instance: enough for a daily job, small enough to stop a loop.
   const minute = Math.floor(Date.now() / 60000);
   for (const k of intakeHits.keys()) if (k !== minute) intakeHits.delete(k);
   const n = (intakeHits.get(minute) || 0) + 1; intakeHits.set(minute, n);
   if (n > 30) return reply("RATE_LIMITED", 429);
+  // ?feed=1: read only. What the writer needs before it writes (ideas typed in /admin, articles sent back), with no batch.
+  // It answers before the schema setup, so it never writes (Codex #124 P2); a missing table reads as an empty list.
+  if (feedOnly) {
+    try { return Response.json({ ok: true, ...(await writerFeedAll(env.EVENTS_DB)) }, { headers }); }
+    catch { return reply("SERVER_ERROR", 500); }
+  }
+  // The live database's tables are made by hand at release; the live path never runs the schema setup.
+  if (!live) { try { await ensureEventsSchema(env.EVENTS_DB); } catch { return reply("SETUP_FAILED", 503); } }
   try {
     const body = await eventManager.readJson(request);
+    // Live: Journal articles only. One item of any other kind and nothing in the batch is read or written.
+    if (live && !(Array.isArray(body?.items) && body.items.length && body.items.every((it) => it && typeof it === "object" && it.kind === "article"))) return reply("ARTICLES_ONLY", 400);
     const dryRun = new URL(request.url).searchParams.get("dry") === "1";
-    return Response.json({ ok: true, ...(await runIntake(env.EVENTS_DB, body, { actor: "intake:github", dryRun, via: "api" })) }, { headers });
+    return Response.json({ ok: true, ...(await runIntake(env.EVENTS_DB, body, { actor: live ? "intake:github-writer" : "intake:github", dryRun, via: "api", media: env.EVENT_MEDIA || null, withFeed: !live })) }, { headers });
   } catch (e) {
     if (e instanceof IntakeError) return Response.json({ ok: false, error: e.code }, { status: e.status, headers });
     return reply("SERVER_ERROR", 500);
@@ -260,8 +286,8 @@ export default {
   async fetch(request, env, ctx) {
     const u = new URL(request.url);
     if (u.origin !== env.ORDERS_ALLOWED_ORIGIN) return reply("NOT_FOUND", 404);
-    // Machine intake (test system only, 30 Dec 2026): its own Access app (Bypass on that one path) and GitHub's signed token, never the owner's sign-in.
-    // Answers 404 wherever it is not switched on, so production shows no such path.
+    // Machine intake (test system, 30 Dec 2026; live Journal writer, articles only, 1 Jan 2027): its own Access app
+    // (Bypass on that one path) and GitHub's signed token, never the owner's sign-in. Answers 404 wherever it is not switched on.
     if (u.pathname === "/api/admin/event-manager/intake") return intakeRoute(request, env);
     const print = printRoutes.some((r) => r[1].test(u.pathname)), desk = !print && checkinRoutes.some((r) => r[1].test(u.pathname));
     const hits = (print ? printRoutes : desk ? checkinRoutes : routes).map((r) => [r, u.pathname.match(r[1])]).filter(([, m]) => m);

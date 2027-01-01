@@ -24,11 +24,11 @@ export function factText(field, v) {
   if (field === "_eventStatus") return EV[v] || String(v);
   return String(v);
 }
-const typeName = (it) => it.type === "race" ? "งานแข่ง" : "นัดวิ่ง";
-const kindOf = (it) => it.type === "race" ? "race" : "run";
+const typeName = (it) => it.type === "race" ? "งานแข่ง" : it.type === "article" ? "บทความ" : "นัดวิ่ง";
+const kindOf = (it) => it.type === "race" ? "race" : it.type === "article" ? "article" : "run";
 const cancelNews = (it) => it.change?.changes.find((c) => c.field === "_eventStatus" && c.scout === "cancelled");
 const postponeNews = (it) => it.change?.changes.find((c) => c.field === "_eventStatus" && c.scout === "postponed");
-let items = [], filter = "all";
+let items = [], filter = ["race", "run", "article"].includes(new URLSearchParams(location.search).get("type")) ? new URLSearchParams(location.search).get("type") : "all";
 const msg = $("notice");
 
 /** The card's first evidence line: the item's own page if there is one, with the day it was last checked. */
@@ -146,8 +146,237 @@ function metaLine(it) {
   return parts.filter(Boolean).join(" · ");
 }
 
+// ---- Journal articles (1 Jan 2027, approved mockup "หลังบ้าน: การ์ดบทความ") ----
+const JBASE = "/api/admin/journal";
+export const CATEGORY = { training: "เทคนิคและการซ้อม", gear: "อุปกรณ์", problems: "ปัญหาที่พบบ่อย", news: "ข่าววงการวิ่ง", routes: "เส้นทาง" };
+const catName = (a) => a?.contentType === "safety" ? "ความปลอดภัย" : CATEGORY[a?.category] || "บทความ";
+const dayText = (d) => dateText(d).replace(/^\S+ /, "");
+const moveArticle = (card, it, move, done, body) => act(card, it, async () => { await api(JBASE + "/" + encodeURIComponent(it.articleId) + "/" + move, { method: "POST", body: { ...(body || {}), revision: it.revision } }); loadManaged(); }, done);
+/** The whole article as the website will show it, text only (the owner reads it before deciding). */
+export function articleBody(a) {
+  const box = el("div", "ib-art");
+  if (a.summary) box.append(el("p", "ib-art-lead", a.summary));
+  const tk = el("div", "ib-art-sum"); tk.append(el("p", "ib-art-lab", "สรุปสั้น")); const ul = el("ul"); for (const t of a.takeaways || []) ul.append(el("li", "", t)); tk.append(ul); box.append(tk);
+  (a.sections || []).forEach((sec, i) => {
+    box.append(el("p", "ib-art-num", String(i + 1).padStart(2, "0")), el("h3", "ib-art-h", sec.heading));
+    for (const para of String(sec.body).split(/\n{2,}/)) box.append(el("p", "ib-art-p", para));
+  });
+  const nn = el("div", "ib-art-norx"); nn.append(el("p", "ib-art-lab", "NORX Notes"), el("p", "", a.norxNote)); box.append(nn);
+  const src = el("div", "ib-art-src"); src.append(el("p", "ib-art-lab", "แหล่งที่มา"));
+  const sl = el("ul"); for (const x of a.sources || []) { const li = el("li"), l = el("a", "", x.name); l.href = x.url; l.target = "_blank"; l.rel = "noopener noreferrer"; li.append(l); if (x.note) li.append(" · " + x.note); sl.append(li); }
+  src.append(sl, el("p", "muted small-note", "ตรวจแหล่งที่มาล่าสุด " + dayText(a.checkedAt))); box.append(src);
+  if (a.meetPoint) box.append(el("p", "muted small-note", "ท้ายบทความจะมี \"วิ่งเสร็จแล้วไปไหนต่อ\" จากคลังร้านรอบจุดนัดพบ"));
+  return box;
+}
+function articleCard(it) {
+  const a = it.article || {}, card = el("article", "ib-card art"); card.dataset.id = it.id;
+  const tags = el("div", "ib-tags");
+  tags.append(el("span", "ib-tag warn", it.feedback ? "ฉบับแก้" : "บทความใหม่"), el("span", "ib-tag", catName(a)));
+  const head = el("div"); head.append(el("h2", "ib-title", a.title || it.title), el("p", "ib-meta", a.teaser || ""));
+  card.append(tags, head);
+  card.append(coverBlock(it, () => { load(); loadManaged(); }));
+  card.append(el("p", "ib-note", "แหล่งที่มา " + (a.sources || []).length + " แหล่ง · ตรวจล่าสุด " + dayText(a.checkedAt) + " · อ่าน " + it.readMinutes + " นาที"));
+  if (it.feedback) card.append(el("p", "ib-note muted", "ที่ขอให้แก้รอบก่อน: " + it.feedback));
+  card.append(el("p", "ib-note muted", "ร่างโดย " + (a.author?.name || "NORX") + " · " + dayText(it.date)));
+  const full = articleBody(a); full.hidden = true; full.id = "art-" + it.articleId;
+  const read = btn("อ่านทั้งบทความก่อน", "secondary ib-read", () => { full.hidden = !full.hidden; read.textContent = full.hidden ? "อ่านทั้งบทความก่อน" : "ย่อบทความ"; read.setAttribute("aria-expanded", String(!full.hidden)); });
+  read.setAttribute("aria-expanded", "false"); read.setAttribute("aria-controls", full.id);
+  const row = el("div", "ib-acts");
+  const ask = () => {
+    const w = el("div", "ib-ask"), l = el("label", "f", "บอกนักเขียนว่าต้องแก้อะไร"), t = el("textarea"); t.id = "fb-" + it.articleId; l.htmlFor = t.id; t.rows = 4; t.maxLength = 2000;
+    const err = el("p", "ib-warn"); err.hidden = true; err.setAttribute("role", "alert");
+    w.append(l, t, err);
+    row.replaceChildren(w, btn("ส่งให้นักเขียน", "", () => { if (!t.value.trim()) { err.hidden = false; err.textContent = "พิมพ์สิ่งที่อยากให้แก้ก่อน"; t.focus(); return; }
+      moveArticle(card, it, "return", "ส่งกลับให้นักเขียนแก้แล้ว", { note: t.value.trim() }); }), btn("ยกเลิก", "secondary", () => render()));
+    t.focus();
+  };
+  const no = () => { row.replaceChildren(el("p", "ib-note", "ไม่ใช้บทความนี้ใช่ไหม บทความจะออกจากกล่องรอตรวจ และไม่ขึ้นเว็บ"),
+    btn("ไม่ใช้", "danger", () => moveArticle(card, it, "reject", "ไม่ใช้บทความนี้แล้ว")), btn("ยกเลิก", "secondary", () => render())); row.querySelector("button").focus(); };
+  row.append(btn("แสดงบนเว็บ", "", () => moveArticle(card, it, "publish", "แสดงบนเว็บแล้ว")), btn("แก้ก่อน", "secondary", ask), btn("ไม่ใช้", "secondary danger-text", no));
+  card.append(read, full, row, el("p", "ib-src", "\"แก้ก่อน\" ส่งความเห็นกลับให้นักเขียนแก้ในรอบถัดไป ไม่ต้องแก้เองในหลังบ้าน"));
+  return card;
+}
+// ---- the owner's cover editor (1 Jan 2027, mockup "ผ่าน" 11:09) ----
+// Two ways: a Commons page link (the system checks its rights; credit comes from Commons) or NORX's own photo (ticked as allowed).
+// The website shows covers at 16:9, so the owner picks which part of the photo stays in the frame.
+const FOCUS_NAME = { top: "บน", center: "กลาง", bottom: "ล่าง" };
+const coverSrc = (it) => JBASE + "/" + encodeURIComponent(it.articleId) + "/cover?v=" + encodeURIComponent(it.revision || "");
+export const coverCaption = (c) => (c.source === "norx" ? "ภาพ: " + (c.credit || "NORX : Crafting Movement") : "ภาพ: " + c.author + " · " + c.license + " (Wikimedia Commons)");
+const okFocus = (f) => typeof f === "string" && Object.hasOwn(FOCUS_NAME, f);
+const focusClass = (f) => "ib-f-" + (okFocus(f) ? f : "center");
+function coverBlock(it, reload, live = false) {
+  const box = el("div", "ib-coverbox"), c = it.cover || {};
+  const show = () => {
+    box.replaceChildren();
+    if (c.ok) {
+      const fig = el("figure", "ib-cover"), img = el("img", focusClass(c.focus)); img.src = coverSrc(it); img.alt = c.alt || ""; img.loading = "lazy";
+      fig.append(img, el("figcaption", "muted small-note", coverCaption(c))); box.append(fig);
+    } else box.append(el("p", "ib-warn", "ยังไม่มีภาพปก บทความจะขึ้นเป็นกล่องดำชื่อหมวด" + (c.why ? " (" + c.why + ")" : "")));
+    const row = el("div", "ib-acts");
+    row.append(btn(c.ok ? "เปลี่ยนภาพปก" : "ใส่ภาพปก", "secondary", () => { box.replaceChildren(coverEditor(it, reload, show)); box.querySelector("button[aria-pressed=true]")?.focus(); }));
+    if (c.ok) row.append(btn("เอาภาพออก", "secondary danger-text", () => {
+      row.replaceChildren(el("p", "ib-note", "เอาภาพปกออกใช่ไหม บทความจะขึ้นเป็นกล่องดำชื่อหมวด" + (live ? " หน้าเว็บเปลี่ยนทันที" : "")),
+        btn("เอาออก", "danger", () => saveCover(box, it, { source: "remove" }, reload, "เอาภาพปกออกแล้ว")), btn("ยกเลิก", "secondary", show));
+      row.querySelector("button").focus(); }));
+    box.append(row);
+    if (live) box.append(el("p", "ib-src", "เปลี่ยนภาพของบทความที่ขึ้นเว็บแล้ว หน้าเว็บเปลี่ยนตามทันทีที่กดบันทึก"));
+  };
+  show();
+  return box;
+}
+async function saveCover(box, it, body, reload, done, file) {
+  for (const b of box.querySelectorAll("button,input")) b.disabled = true;
+  try {
+    if (file) {
+      const q = new URLSearchParams({ ok: "1", credit: body.credit || "", alt: body.alt || "", focus: body.focus || "center", revision: it.revision });
+      const r = await fetch(JBASE + "/" + encodeURIComponent(it.articleId) + "/cover/photo?" + q, { method: "POST", headers: { "Content-Type": file.type }, body: file, credentials: "same-origin" });
+      const d = await r.json().catch(() => null);
+      if (!r.ok || !d?.ok) { const err = new Error(d?.error || "HTTP_" + r.status); err.userMessage = d?.message; throw err; }
+    } else await api(JBASE + "/" + encodeURIComponent(it.articleId) + "/cover", { method: "POST", body: { ...body, revision: it.revision } });
+    notice(msg, done + ": " + (it.article?.title || it.title)); reload();
+  } catch (e) { for (const b of box.querySelectorAll("button,input")) b.disabled = false; notice(msg, e.userMessage || errText(e), true); }
+}
+// Phones take 5–12 MB photos: shrink on the device to 1600px JPEG (also drops the location the camera wrote into the file).
+async function shrinkPhoto(file) {
+  const url = URL.createObjectURL(file);
+  try {
+    const img = await new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = url; });
+    const scale = Math.min(1, 1600 / Math.max(img.naturalWidth, img.naturalHeight));
+    const c = document.createElement("canvas"); c.width = Math.round(img.naturalWidth * scale); c.height = Math.round(img.naturalHeight * scale);
+    c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+    const blob = await new Promise((ok) => c.toBlob(ok, "image/jpeg", 0.85));
+    if (!blob) throw new Error("shrink");
+    return { blob, w: c.width, h: c.height };
+  } finally { URL.revokeObjectURL(url); }
+}
+let editorSeq = 0;
+function coverEditor(it, reload, cancel) {
+  const c = it.cover || {}, n = ++editorSeq, wrap = el("div", "ib-cv");
+  const st = { tab: c.ok && c.source === "norx" ? "norx" : "commons", focus: okFocus(c.focus) ? c.focus : "center", checked: null, checkedLink: "", photo: null, photoUrl: "", shape: "", pick: 0, preparing: false };
+  const keepCommons = c.ok && c.source !== "norx", keepNorx = c.ok && c.source === "norx";
+  wrap.append(el("h3", "ib-cv-h", c.ok ? "เปลี่ยนภาพปก" : "ใส่ภาพปก"));
+  const seg = el("div", "ib-seg"); seg.setAttribute("role", "group"); seg.setAttribute("aria-label", "ที่มาของรูป");
+  const tabN = btn("รูปของ NORX", "", () => pick("norx")), tabC = btn("จาก Wikimedia Commons", "", () => pick("commons")); seg.append(tabN, tabC);
+  // Commons
+  const pc = el("div", "ib-cv-pane"), li = el("input"); li.type = "url"; li.id = "cv-link-" + n; li.inputMode = "url"; li.autocomplete = "off"; li.placeholder = "https://commons.wikimedia.org/wiki/File:...";
+  const ll = el("label", "f", "ลิงก์หน้ารูปใน Commons"); ll.htmlFor = li.id;
+  const result = el("div", "ib-cv-res"); result.setAttribute("aria-live", "polite");
+  const check = btn("ตรวจรูปนี้", "secondary", async () => {
+    const link = li.value.trim(); if (!link) { li.focus(); return; }
+    check.disabled = true; li.readOnly = true; check.textContent = "กำลังตรวจ…"; result.replaceChildren();
+    try {
+      const d = await api(JBASE + "/" + encodeURIComponent(it.articleId) + "/cover/check", { method: "POST", body: { link } });
+      // The answer counts only for the link still in the box (Codex #125 P2).
+      if (li.value.trim() !== link) throw Object.assign(new Error("changed"), { userMessage: "ลิงก์เปลี่ยนระหว่างตรวจ กดตรวจรูปนี้อีกครั้ง" });
+      st.checked = d; st.checkedLink = link; st.shape = "";
+      result.replaceChildren(Object.assign(el("div", "ib-ok"), { textContent: "" }));
+      const okBox = result.firstChild; okBox.append(el("strong", "", "ใช้ได้"), " · " + d.license + " · ภาพ: " + d.author);
+      result.append(el("p", "ib-hint", "เครดิตขึ้นใต้ภาพตามนี้ แก้ไม่ได้ เพราะต้องตรงกับที่เจ้าของรูปกำหนด"));
+    } catch (e) { st.checked = null; st.badLink = link; const bad = el("div", "ib-bad"); bad.setAttribute("role", "alert"); bad.append(el("strong", "", "ใช้ไม่ได้"), " · " + (e.userMessage || errText(e))); result.replaceChildren(bad); }
+    check.disabled = false; li.readOnly = false; check.textContent = "ตรวจรูปนี้"; update();
+  });
+  li.addEventListener("input", () => { if (st.checked && li.value.trim() !== st.checkedLink) { st.checked = null; result.replaceChildren(); } update(); });
+  pc.append(ll, li, el("p", "ib-hint", "เปิดรูปใน commons.wikimedia.org แล้วคัดลอกลิงก์จากแถบที่อยู่มาวาง" + (keepCommons ? " ถ้าไม่วางลิงก์ใหม่ จะใช้รูปเดิม" : "")), check, result);
+  // NORX
+  const pn = el("div", "ib-cv-pane"), file = el("input"); file.type = "file"; file.accept = "image/jpeg,image/png,image/webp"; file.hidden = true; file.id = "cv-file-" + n;
+  const chosen = el("p", "ib-hint");
+  const choose = btn("เลือกรูป", "secondary", () => file.click());
+  file.addEventListener("change", async () => {
+    const f = file.files[0]; file.value = ""; if (!f) return;
+    // Save waits until the newest photo is ready; an older pick that finishes later is dropped (Codex #125 P2).
+    const mine = ++st.pick; st.preparing = true; chosen.textContent = "กำลังเตรียมรูป…"; update();
+    let r = null; try { r = await shrinkPhoto(f); } catch { r = null; }
+    if (mine !== st.pick) return;
+    st.preparing = false;
+    if (r) { if (st.photoUrl) URL.revokeObjectURL(st.photoUrl); st.photo = r.blob; st.photoUrl = URL.createObjectURL(r.blob); st.shape = r.w >= r.h * 1.6 ? "" : r.w > r.h ? "wide" : "tall"; chosen.textContent = "เลือกรูปแล้ว: " + f.name; }
+    else { st.photo = null; chosen.textContent = "เปิดรูปนี้ไม่ได้ ลองรูป JPG หรือ PNG"; }
+    update();
+  });
+  const cr = el("input"); cr.id = "cv-credit-" + n; cr.maxLength = 80; cr.value = keepNorx ? c.credit || "" : "NORX : Crafting Movement";
+  const cl = el("label", "f", "เครดิตรูป"); cl.htmlFor = cr.id;
+  const tick = el("input"); tick.type = "checkbox"; tick.id = "cv-ok-" + n; const tl = el("label", "ib-chk"); tl.htmlFor = tick.id; tl.append(tick, el("span", "", "NORX ถ่ายเอง หรือเจ้าของรูปอนุญาตให้ NORX ใช้แล้ว"));
+  const tickHint = el("p", "ib-hint", "ต้องติ๊กก่อนถึงจะบันทึกรูปได้");
+  tick.addEventListener("change", update); cr.addEventListener("input", update);
+  pn.append(choose, file, chosen, el("p", "ib-hint", "JPG PNG หรือ WebP รูปจากมือถือใช้ได้เลย ระบบย่อรูปให้เอง รูปแนวนอนดูดีที่สุด"), cl, cr, el("p", "ib-hint", "ขึ้นใต้ภาพว่า \"ภาพ: ...\" ถ้าเพื่อนถ่ายให้ ใส่ชื่อเพื่อนได้"), tl, tickHint);
+  // position + what the website shows
+  const fl = el("p", "f", "ตำแหน่งภาพในกรอบ"), chips = el("div", "ib-chips"); chips.setAttribute("role", "group"); chips.setAttribute("aria-label", "ตำแหน่งภาพในกรอบ");
+  const chipBtns = Object.entries(FOCUS_NAME).map(([k, name]) => { const b = btn(name, "ib-chip", () => { st.focus = k; update(); }); b.dataset.f = k; return b; });
+  chips.append(...chipBtns);
+  const focusHint = el("p", "ib-hint");
+  const pv = el("div", "ib-pv"), pvA = el("figure", "ib-pv-f"), pvB = el("figure", "ib-pv-f big");
+  const imA = el("img"), imB = el("img"); imA.alt = ""; imB.alt = "";
+  pvA.append(el("div", "ib-pv-frame"), el("figcaption", "ib-hint", "การ์ดในหน้า Journal")); pvB.append(el("div", "ib-pv-frame"), el("figcaption", "ib-hint", "หัวบทความ"));
+  pvA.firstChild.append(imA); pvB.firstChild.append(imB);
+  const pvEmpty = el("p", "ib-hint", "ตรวจรูปหรือเลือกรูปก่อน แล้วจะเห็นตัวอย่างตรงนี้");
+  pv.append(el("p", "f", "บนเว็บจะเห็นแบบนี้"), pvEmpty, pvA, pvB);
+  const al = el("label", "f", "คำอธิบายภาพ (สำหรับคนที่มองไม่เห็นภาพ)"), alt = el("input"); alt.id = "cv-alt-" + n; alt.maxLength = 200; alt.value = c.alt || ""; al.htmlFor = alt.id;
+  const err = el("p", "ib-warn"); err.hidden = true; err.setAttribute("role", "alert");
+  const save = btn("บันทึกภาพปก", "", () => {
+    if (st.preparing) return;
+    const common = { alt: alt.value.trim(), focus: st.focus };
+    if (st.tab === "commons") {
+      if (st.checked) return saveCover(wrap, it, { source: "commons", link: st.checkedLink, ...common }, reload, "บันทึกภาพปกแล้ว");
+      if (keepCommons && !li.value.trim()) return saveCover(wrap, it, { source: "keep", ...common }, reload, "บันทึกภาพปกแล้ว");
+      err.hidden = false; err.textContent = !li.value.trim() ? "วางลิงก์หน้ารูปก่อน" : st.badLink === li.value.trim() ? "รูปนี้ใช้ไม่ได้ ลองรูปอื่น" : "กดตรวจรูปนี้ก่อน"; return;
+    }
+    if (st.photo) { if (!tick.checked) { err.hidden = false; err.textContent = "ติ๊กก่อนว่า NORX ถ่ายเอง หรือเจ้าของรูปอนุญาตให้ใช้แล้ว"; tick.focus(); return; }
+      return saveCover(wrap, it, { credit: cr.value.trim(), ...common }, reload, "บันทึกภาพปกแล้ว", st.photo); }
+    if (keepNorx) return saveCover(wrap, it, { source: "keep", credit: cr.value.trim(), ...common }, reload, "บันทึกภาพปกแล้ว");
+    err.hidden = false; err.textContent = "เลือกรูปก่อน";
+  });
+  const acts = el("div", "ib-acts"); acts.append(save, btn("ยกเลิก", "secondary", () => { if (st.photoUrl) URL.revokeObjectURL(st.photoUrl); cancel(); }));
+  wrap.append(seg, pc, pn, fl, chips, focusHint, pv, al, alt, err, acts);
+  function pick(t) { st.tab = t; err.hidden = true; update(); (t === "commons" ? li : choose).focus(); }
+  function update() {
+    tabN.setAttribute("aria-pressed", String(st.tab === "norx")); tabC.setAttribute("aria-pressed", String(st.tab === "commons"));
+    pc.hidden = st.tab !== "commons"; pn.hidden = st.tab !== "norx";
+    for (const b of chipBtns) b.setAttribute("aria-pressed", String(b.dataset.f === st.focus));
+    const src = st.tab === "commons" ? (st.checked ? st.checked.preview : keepCommons && !li.value.trim() ? coverSrc(it) : "")
+      : st.photo ? st.photoUrl : keepNorx ? coverSrc(it) : "";
+    pvEmpty.hidden = !!src; pvA.hidden = pvB.hidden = !src;
+    for (const im of [imA, imB]) { if (src && im.getAttribute("src") !== src) im.src = src; im.className = focusClass(st.focus); }
+    focusHint.textContent = st.shape === "tall" ? "รูปนี้เป็นแนวตั้ง บนเว็บจะตัดเป็นแนวนอน 16:9 เลือกว่าจะเก็บส่วนบน กลาง หรือล่างของภาพ"
+      : "ถ้ารูปไม่ใช่แนวนอน 16:9 บนเว็บจะตัดขอบออก เลือกว่าจะเก็บส่วนบน กลาง หรือล่างของภาพ";
+    tickHint.hidden = !st.photo || tick.checked;
+    save.disabled = st.preparing; choose.disabled = false;
+    err.hidden = true;
+  }
+  update();
+  return wrap;
+}
+/** Articles already decided on: on the website, taken off, or waiting for the writer's fix. */
+let managed = [];
+const M_STATE = { published: "บนเว็บ", hidden: "เอาออกแล้ว", returned: "รอนักเขียนแก้" };
+function managedRow(x) {
+  const li = el("li", "ib-mrow"), top = el("div", "ib-mtop");
+  top.append(el("span", "ib-tag" + (x.status === "published" ? "" : " quiet"), M_STATE[x.status] || x.status), el("span", "ib-mtitle", x.title));
+  const acts = el("div", "ib-acts");
+  const move = async (m, done) => { for (const b of li.querySelectorAll("button")) b.disabled = true;
+    try { await api(JBASE + "/" + encodeURIComponent(x.articleId) + "/" + m, { method: "POST", body: { revision: x.revision } }); notice(msg, done + ": " + x.title); await loadManaged(); }
+    catch (e) { for (const b of li.querySelectorAll("button")) b.disabled = false; notice(msg, e.userMessage || errText(e), true); } };
+  if (x.status === "published" || x.status === "hidden") li.append(coverBlock(x, () => loadManaged(), true));
+  if (x.status === "published") {
+    acts.append(Object.assign(el("a", "btn secondary", "เปิดหน้าเว็บ"), { href: "/journal/" + x.slug + "/", target: "_blank", rel: "noopener" }),
+      btn("เอาออกจากเว็บ", "secondary danger-text", () => { acts.replaceChildren(el("p", "ib-note", "เอาบทความนี้ออกจากเว็บใช่ไหม ขึ้นใหม่ได้ภายหลัง"),
+        btn("เอาออก", "danger", () => move("hide", "เอาออกจากเว็บแล้ว")), btn("ยกเลิก", "secondary", () => renderManaged())); acts.querySelector("button").focus(); }));
+  } else if (x.status === "hidden") acts.append(btn("ขึ้นเว็บอีกครั้ง", "secondary", () => move("show", "ขึ้นเว็บอีกครั้งแล้ว")));
+  else if (x.feedback) li.append(el("p", "ib-note muted", "ที่ขอให้แก้: " + x.feedback));
+  li.prepend(top); if (acts.childElementCount) li.append(acts);
+  return li;
+}
+function renderManaged() {
+  const box = $("arts"); if (!box) return;
+  box.hidden = filter !== "article";
+  $("arts-empty").hidden = !!managed.length;
+  $("arts-list").replaceChildren(...managed.map(managedRow));
+}
+let jumped = false; // "บทความบนเว็บ" on the ideas page links here with #arts: scroll there once the list is in
+async function loadManaged() { try { managed = (await api(JBASE)).articles || []; } catch { managed = []; } renderManaged();
+  if (!jumped && location.hash === "#arts" && !$("arts").hidden) { jumped = true; $("arts").scrollIntoView({ block: "start" }); } }
+
 export function cardFor(it, now = Date.now()) {
   if (it.held) return heldCard(it);
+  if (it.type === "article") return articleCard(it);
   const live = it.status === "published", card = el("article", "ib-card" + (it.change && live ? " live" : "")); card.dataset.id = it.id;
   const tags = el("div", "ib-tags"), cancel = cancelNews(it), postpone = postponeNews(it);
   if (it.standalone) tags.append(el("span", "ib-tag", it.status === "published" ? "บนเว็บ" : it.status === "archived" ? "เก็บแล้ว" : "ร่าง"));
@@ -198,16 +427,16 @@ export function cardFor(it, now = Date.now()) {
 /** Changes to things already on the website first (they affect what people see now), then the rest by date. */
 export const order = (list) => [...list].sort((a, b) => (a.held ? 1 : 0) - (b.held ? 1 : 0) || (b.change && b.status === "published" ? 1 : 0) - (a.change && a.status === "published" ? 1 : 0) || String(a.date).localeCompare(String(b.date)));
 export function summaryText(list) {
-  const live = list.filter((x) => x.change && x.status === "published").length, held = list.filter((x) => x.held).length, fresh = list.length - live - held;
+  const live = list.filter((x) => x.change && x.status === "published").length, held = list.filter((x) => x.held).length, arts = list.filter((x) => x.type === "article").length, fresh = list.length - live - held - arts;
   if (!list.length) return "";
-  return [live && live + " งานบนเว็บมีข้อมูลใหม่", fresh && fresh + " งานใหม่รอตรวจ", held && held + " รายการพักไว้เพราะข้อมูลไม่ตรงกัน"].filter(Boolean).join(" และ ");
+  return [live && live + " งานบนเว็บมีข้อมูลใหม่", fresh && fresh + " งานใหม่รอตรวจ", arts && arts + " บทความรอตรวจ", held && held + " รายการพักไว้เพราะข้อมูลไม่ตรงกัน"].filter(Boolean).join(" และ ");
 }
 
 function chips() {
   const box = $("chips"), n = (k) => k === "all" ? items.length : items.filter((x) => kindOf(x) === k).length;
   box.replaceChildren(...[["all", "ทั้งหมด"], ["race", "งานแข่ง"], ["run", "นัดวิ่ง"], ["article", "บทความ"]].map(([k, t]) => {
-    const b = btn(t + " " + (k === "article" ? 0 : n(k)), "ib-chip", () => { filter = k; render(); });
-    b.setAttribute("aria-pressed", String(filter === k)); if (k === "article") { b.disabled = true; b.title = "รอเปิด Journal"; }
+    const b = btn(t + " " + n(k), "ib-chip", () => { filter = k; render(); });
+    b.setAttribute("aria-pressed", String(filter === k));
     return b; }));
 }
 
@@ -222,12 +451,14 @@ function render() {
   $("solo").hidden = !solo || inList; if (solo && !inList) $("solo-list").replaceChildren(cardFor(solo));
   $("list").replaceChildren(...shown.map((it) => cardFor(it)));
   $("empty").hidden = !!shown.length;
-  $("empty").textContent = items.length ? "ไม่มี" + (filter === "race" ? "งานแข่ง" : "นัดวิ่ง") + "รอตรวจ" : "ไม่มีอะไรรอตรวจ";
+  $("empty").textContent = items.length ? "ไม่มี" + (filter === "race" ? "งานแข่ง" : filter === "article" ? "บทความ" : "นัดวิ่ง") + "รอตรวจ" : "ไม่มีอะไรรอตรวจ";
+  renderManaged();
 }
 
 async function load() {
   try {
     items = (await api(BASE + "/inbox")).items || [];
+    loadManaged();
     const want = Number(new URLSearchParams(location.search).get("race"));
     if (want && !items.some((x) => x.id === want)) {
       const ev = (await api(BASE + "/" + want)).event;
