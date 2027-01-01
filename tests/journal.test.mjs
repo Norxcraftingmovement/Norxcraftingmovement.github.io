@@ -173,4 +173,8 @@ test("cover set by the owner: NORX's photo is credited by name with no licence l
     licenseUrl: "https://creativecommons.org/licenses/by/4.0/", pageUrl: "https://commons.wikimedia.org/wiki/File:Runner.jpg", focus: "nowhere" }), "running-cold-wind-wet-weather");
   const c = await (await get(env, "/journal/running-cold-wind-wet-weather/")).text();
   assert.match(c, /class="jn-img" src=/, "unknown position falls back to the middle"); assert.match(c, /rel="noopener noreferrer license">CC BY 4.0</);
+  for (const f of ["constructor", "toString", "__proto__", "hasOwnProperty"]) {
+    s.prepare("UPDATE journal_articles SET cover=json_set(cover,'$.focus',?) WHERE id=?").run(f, "running-cold-wind-wet-weather");
+    for (const page of ["/journal/running-cold-wind-wet-weather/", "/journal/"]) assert.match(await (await get(env, page)).text(), /class="jn-img" src=/, f + " on " + page);
+  }
 });
