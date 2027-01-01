@@ -353,7 +353,9 @@ export async function setCover(db, id, input, { media, fetchImpl = (...a) => glo
       if (!(bytes instanceof Uint8Array) || !["image/jpeg", "image/png", "image/webp"].includes(mime)) throw new JournalError("ใช้รูป JPG PNG หรือ WebP");
       extra = { source: "norx", credit: cleanText(String(input.credit || "")).slice(0, 80) || NORX_CREDIT };
     }
-    const key = "journal/" + x.slug + "/cover-" + (await hex(bytes)).slice(0, 16) + ({ "image/png": ".png", "image/webp": ".webp" }[mime] || ".jpg");
+    // One file per save (hash + random part): a save that loses the revision race removes only its own file (Codex #125 P2).
+    const rnd = [...crypto.getRandomValues(new Uint8Array(4))].map((n) => n.toString(16).padStart(2, "0")).join("");
+    const key = "journal/" + x.slug + "/cover-" + (await hex(bytes)).slice(0, 16) + "-" + rnd + ({ "image/png": ".png", "image/webp": ".webp" }[mime] || ".jpg");
     await media.put(key, bytes, { httpMetadata: { contentType: mime }, customMetadata: { purpose: "journal-cover", source: extra.pageUrl || "norx" } });
     cover = { state: "ok", by: "owner", key, mime, alt, focus, ...extra };
   } else throw new JournalError("ไม่รู้ว่าจะเปลี่ยนภาพแบบไหน");
@@ -361,10 +363,10 @@ export async function setCover(db, id, input, { media, fetchImpl = (...a) => glo
   const res = await db.prepare("UPDATE journal_articles SET cover=?2, updated_at=?3, updated_by=?4 WHERE id=?1 AND updated_at=?5")
     .bind(id, JSON.stringify(cover), t, actor, x.updated_at).run();
   if (!res.meta?.changes) {
-    if (cover.key && cover.key !== old?.key && media) { try { await media.delete(cover.key); } catch { /* an orphan file is harmless */ } }
+    if (cover.key && media && input.source !== "keep") { try { await media.delete(cover.key); } catch { /* an orphan file is harmless */ } }
     throw new JournalError("บทความนี้เพิ่งถูกแก้ เปิดหน้าใหม่แล้วลองอีกครั้ง");
   }
-  // The old file goes once nothing points at it (a key names one article's photo by its bytes).
+  // The old file goes once nothing points at it (each save has its own key).
   if (old?.key && old.key !== cover.key && media && old.key.startsWith("journal/")) { try { await media.delete(old.key); } catch { /* an orphan file is harmless */ } }
   return { id, revision: t, cover: card({ ...x, cover: JSON.stringify(cover), updated_at: t }).cover };
 }

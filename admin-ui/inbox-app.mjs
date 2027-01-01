@@ -202,7 +202,8 @@ function articleCard(it) {
 const FOCUS_NAME = { top: "บน", center: "กลาง", bottom: "ล่าง" };
 const coverSrc = (it) => JBASE + "/" + encodeURIComponent(it.articleId) + "/cover?v=" + encodeURIComponent(it.revision || "");
 export const coverCaption = (c) => (c.source === "norx" ? "ภาพ: " + (c.credit || "NORX : Crafting Movement") : "ภาพ: " + c.author + " · " + c.license + " (Wikimedia Commons)");
-const focusClass = (f) => "ib-f-" + (FOCUS_NAME[f] ? f : "center");
+const okFocus = (f) => typeof f === "string" && Object.hasOwn(FOCUS_NAME, f);
+const focusClass = (f) => "ib-f-" + (okFocus(f) ? f : "center");
 function coverBlock(it, reload, live = false) {
   const box = el("div", "ib-coverbox"), c = it.cover || {};
   const show = () => {
@@ -251,7 +252,7 @@ async function shrinkPhoto(file) {
 let editorSeq = 0;
 function coverEditor(it, reload, cancel) {
   const c = it.cover || {}, n = ++editorSeq, wrap = el("div", "ib-cv");
-  const st = { tab: c.ok && c.source === "norx" ? "norx" : "commons", focus: FOCUS_NAME[c.focus] ? c.focus : "center", checked: null, checkedLink: "", photo: null, photoUrl: "", shape: "" };
+  const st = { tab: c.ok && c.source === "norx" ? "norx" : "commons", focus: okFocus(c.focus) ? c.focus : "center", checked: null, checkedLink: "", photo: null, photoUrl: "", shape: "" };
   const keepCommons = c.ok && c.source !== "norx", keepNorx = c.ok && c.source === "norx";
   wrap.append(el("h3", "ib-cv-h", c.ok ? "เปลี่ยนภาพปก" : "ใส่ภาพปก"));
   const seg = el("div", "ib-seg"); seg.setAttribute("role", "group"); seg.setAttribute("aria-label", "ที่มาของรูป");
@@ -262,15 +263,17 @@ function coverEditor(it, reload, cancel) {
   const result = el("div", "ib-cv-res"); result.setAttribute("aria-live", "polite");
   const check = btn("ตรวจรูปนี้", "secondary", async () => {
     const link = li.value.trim(); if (!link) { li.focus(); return; }
-    check.disabled = true; check.textContent = "กำลังตรวจ…"; result.replaceChildren();
+    check.disabled = true; li.readOnly = true; check.textContent = "กำลังตรวจ…"; result.replaceChildren();
     try {
       const d = await api(JBASE + "/" + encodeURIComponent(it.articleId) + "/cover/check", { method: "POST", body: { link } });
+      // The answer counts only for the link still in the box (Codex #125 P2).
+      if (li.value.trim() !== link) throw Object.assign(new Error("changed"), { userMessage: "ลิงก์เปลี่ยนระหว่างตรวจ กดตรวจรูปนี้อีกครั้ง" });
       st.checked = d; st.checkedLink = link; st.shape = "";
       result.replaceChildren(Object.assign(el("div", "ib-ok"), { textContent: "" }));
       const okBox = result.firstChild; okBox.append(el("strong", "", "ใช้ได้"), " · " + d.license + " · ภาพ: " + d.author);
       result.append(el("p", "ib-hint", "เครดิตขึ้นใต้ภาพตามนี้ แก้ไม่ได้ เพราะต้องตรงกับที่เจ้าของรูปกำหนด"));
     } catch (e) { st.checked = null; st.badLink = link; const bad = el("div", "ib-bad"); bad.setAttribute("role", "alert"); bad.append(el("strong", "", "ใช้ไม่ได้"), " · " + (e.userMessage || errText(e))); result.replaceChildren(bad); }
-    check.disabled = false; check.textContent = "ตรวจรูปนี้"; update();
+    check.disabled = false; li.readOnly = false; check.textContent = "ตรวจรูปนี้"; update();
   });
   li.addEventListener("input", () => { if (st.checked && li.value.trim() !== st.checkedLink) { st.checked = null; result.replaceChildren(); } update(); });
   pc.append(ll, li, el("p", "ib-hint", "เปิดรูปใน commons.wikimedia.org แล้วคัดลอกลิงก์จากแถบที่อยู่มาวาง" + (keepCommons ? " ถ้าไม่วางลิงก์ใหม่ จะใช้รูปเดิม" : "")), check, result);

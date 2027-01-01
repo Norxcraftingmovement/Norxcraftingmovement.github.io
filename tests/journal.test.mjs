@@ -422,3 +422,12 @@ test("cover editor routes: same-origin only; upload a NORX photo; check a Common
   const items = (await (await call(worker, env, E.ctx, "/api/admin/event-manager/inbox")).json()).items.filter((x) => x.type === "article");
   assert.equal(items[0].cover.source, "commons"); assert.equal(media.m.size, 1, "NORX's upload replaced by the Commons photo");
 });
+
+test("cover editor: two saves of the same photo on one version: one wins, and the losing save never removes the winner's file (Codex #125 P2)", async () => {
+  const { s, db, media } = await drafted(), r = rev(s);
+  const go = () => j.setCover(db, ID, { source: "norx", bytes: PHOTO, mime: "image/jpeg", ok: true, revision: r }, { media, now: NOW + 1000 });
+  const out = await Promise.allSettled([go(), go()]);
+  assert.equal(out.filter((x) => x.status === "fulfilled").length, 1); assert.match(String(out.find((x) => x.status === "rejected").reason), /เพิ่งถูกแก้/);
+  const key = one(s).cover.key;
+  assert.ok(media.m.has(key), "the saved photo's file is still there"); assert.equal(media.m.size, 1, "no leftover file");
+});
