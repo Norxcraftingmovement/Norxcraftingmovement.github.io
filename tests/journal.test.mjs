@@ -14,6 +14,17 @@ function d1(s) {
   return { prepare: (sql) => stmt(sql) };
 }
 const SHELL = readFileSync(new URL("../journal/shell.html", import.meta.url), "utf8");
+
+// Models wrangler.jsonc assets.html_handling "auto-trailing-slash": a ".html" URL answers 307 to the same path without ".html",
+// and the extensionless path serves the file (Codex #122 P1: the old mock always answered 200).
+function assetsLikeCloudflare() {
+  return { fetch: async (r) => {
+    const u = new URL(r.url);
+    if (u.pathname === "/journal/shell.html") return new Response(null, { status: 307, headers: { Location: "/journal/shell" } });
+    if (u.pathname === "/journal/shell") return new Response(SHELL, { headers: { "Content-Type": "text/html" } });
+    return new Response("no", { status: 404 });
+  } };
+}
 const cold = { id: "running-cold-wind-wet-weather", title: "ตอนวิ่งไม่หนาว แต่พอหยุดแล้วทำไมหนาวสั่น", teaser: "เตรียมเสื้อผ้าสำหรับวิ่งเช้ามืด", summary: "เสื้อที่พอดีตอนวิ่ง อาจไม่พอเมื่อหยุด",
   category: "problems", contentType: "safety", author: { name: "NORX" }, sections: [{ heading: "อย่าดูแค่อุณหภูมิ", body: "ลมและเสื้อเปียก\n\n- ดูลม\n- ดูฝน" }, { heading: "เมื่อไหร่ควรหยุด <b>", body: "หยุด <script>alert(1)</script>" }],
   takeaways: ["ดูลม", "ดูฝน", "ไม่ฝืน"], sources: [{ name: "CDC", url: "https://wwwnc.cdc.gov/travel/page/travel-to-cold-climates", note: null }], checkedAt: "2026-12-31", norxNote: "ถามตัวเองก่อนออกวิ่ง", meetPoint: null, eventSlug: null };
@@ -31,7 +42,7 @@ function setup() {
   s.prepare("INSERT INTO events(slug,status,registration_open,starts_at,content,created_at,updated_at) VALUES (?,'published',0,?,?,'t','t')")
     .run("doi-pang-khon-12k", "2026-12-20T06:00:00+07:00", JSON.stringify({ type: "norx", title: "Running Together – Doi Pang Khon 12K", date: "2026-12-20" }));
   const files = new Map([["journal/cold/cover-1.jpg", "JPEG"]]);
-  return { s, env: { EVENTS_DB: d1(s), ASSETS: { fetch: async (r) => new URL(r.url).pathname === "/journal/shell.html" ? new Response(SHELL) : new Response("no", { status: 404 }) },
+  return { s, env: { EVENTS_DB: d1(s), ASSETS: assetsLikeCloudflare(),
     MEDIA_BUCKET: { get: async (k) => files.has(k) ? { body: files.get(k), httpMetadata: { contentType: "image/jpeg" } } : null } } };
 }
 const get = (env, path) => journalFetch(new Request("https://norxcraftingmovement.com" + path), env);

@@ -123,7 +123,9 @@ export function fill(shell, headHtml, mainHtml, script = "") {
 }
 
 async function shellText(env, origin) {
-  const r = await env.ASSETS.fetch(new Request(origin + "/journal/shell.html"));
+  // html_handling "auto-trailing-slash" answers "/journal/shell.html" with a 307, so ask for the extensionless path (Codex #122 P1).
+  let r = await env.ASSETS.fetch(new Request(origin + "/journal/shell"));
+  if (r.status >= 300 && r.status < 400 && r.headers.get("Location")) r = await env.ASSETS.fetch(new Request(new URL(r.headers.get("Location"), origin)));
   if (!r.ok) throw new Error("SHELL");
   return r.text();
 }
