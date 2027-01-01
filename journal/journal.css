@@ -104,3 +104,29 @@ figure.jn-cover.big{aspect-ratio:auto;height:auto;background:none;overflow:visib
   .jn-after h2{font-size:32px}
 }
 
+/* [Claude] 1 Jan 2027 round 2 (แมน's 11 rewritten articles; the live look stays): what the new text needs and nothing else.
+   Bold, numbered lists, a quoted message, the one key instruction (a quiet stone tint), words that must not break, the note
+   above the sources, related articles, and one centred column when an article has no "สรุปสั้น". */
+.jn-stand p{margin:0}.jn-stand p+p{margin-top:12px}
+.jn-intro p{margin:0}.jn-intro p+p,.jn-intro p+ol,.jn-intro p+ul,.jn-intro ol+p,.jn-intro ul+p,.jn-intro blockquote+p,.jn-intro p+blockquote{margin-top:14px}
+.jn-art strong{font-weight:700}
+.jn-nw{white-space:nowrap}
+.jn-ol{margin:12px 0 0;padding-left:24px}.jn-ol li{margin:6px 0;font-size:17px;line-height:1.6}
+.jn-ol li::marker{font-weight:700;font-variant-numeric:tabular-nums}
+.jn-intro .jn-ul,.jn-intro .jn-ol{margin-top:14px}
+.jn-quote{margin:12px 0 0;padding:14px 16px;background:var(--stone,#E3DED3)}
+.jn-quote p{margin:0!important;font-size:17px;line-height:1.7}.jn-quote p+p{margin-top:8px!important}
+.jn-sec p.jn-key,.jn-intro p.jn-key{padding:14px 16px;background:var(--stone,#E3DED3)}
+.jn-src-note p{margin:8px 0 0;font-size:15px;line-height:1.6}
+.jn-rel{margin-top:40px;border-top:3px solid var(--ink,#161512);padding-top:16px}
+.jn-rel h2{margin:0 0 8px;font-size:22px}
+.jn-rel-list{display:grid;grid-template-columns:minmax(0,1fr);gap:0}
+.jn-rel .jn-card-title{font-size:18px}
+@media (min-width:760px){.jn-rel-list{grid-template-columns:repeat(3,minmax(0,1fr));gap:24px;margin-top:8px}.jn-rel .jn-card{padding:0;border:0}}
+@media (min-width:980px){
+  .jn-art.jn-one{grid-template-columns:minmax(0,720px)}
+  .jn-sec p,.jn-intro,.jn-ul li,.jn-ol li,.jn-quote p{font-size:18px}
+}
+/* a tap anywhere on a card (photo included) opens the article: the title link covers the card; one tab stop */
+.jn-card{position:relative}
+.jn-card-title a::after{content:"";position:absolute;inset:0}

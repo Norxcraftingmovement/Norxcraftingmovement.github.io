@@ -125,9 +125,9 @@ test("preview sample (?demo=journal): only on a preview host, never indexed, lin
   assert.match(t, /ตัวอย่าง/);
   assert.match(t, /href="\/journal\/running-cold-wind-wet-weather\/\?demo=journal"/);
   assert.match(t, /href="\/journal\/\?c=gear&amp;demo=journal"/);
-  const route = await (await get("https://x.workers.dev/journal/demo-route-doi-pang-khon/?demo=journal")).text();
-  assert.match(route, /วิ่งเสร็จแล้วไปไหนต่อ/);
-  assert.match(route, /ร้านกาแฟปางขอนต้นตำหรับ/);
+  // round 2: the preview shows แมน's 11 rewritten articles (src/journal-11.mjs)
+  const one = await (await get("https://x.workers.dev/journal/lightning-on-trail/?demo=journal")).text();
+  assert.match(one, /ได้ยินฟ้าร้องตอนอยู่บนดอย จะหลบที่ไหนได้บ้าง/); assert.match(one, /<meta name="robots" content="noindex">/);
   assert.equal((await get("https://x.workers.dev/journal/no-such/?demo=journal")).status, 302);
 });
 
