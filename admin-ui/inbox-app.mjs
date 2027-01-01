@@ -252,7 +252,7 @@ async function shrinkPhoto(file) {
 let editorSeq = 0;
 function coverEditor(it, reload, cancel) {
   const c = it.cover || {}, n = ++editorSeq, wrap = el("div", "ib-cv");
-  const st = { tab: c.ok && c.source === "norx" ? "norx" : "commons", focus: okFocus(c.focus) ? c.focus : "center", checked: null, checkedLink: "", photo: null, photoUrl: "", shape: "" };
+  const st = { tab: c.ok && c.source === "norx" ? "norx" : "commons", focus: okFocus(c.focus) ? c.focus : "center", checked: null, checkedLink: "", photo: null, photoUrl: "", shape: "", pick: 0, preparing: false };
   const keepCommons = c.ok && c.source !== "norx", keepNorx = c.ok && c.source === "norx";
   wrap.append(el("h3", "ib-cv-h", c.ok ? "เปลี่ยนภาพปก" : "ใส่ภาพปก"));
   const seg = el("div", "ib-seg"); seg.setAttribute("role", "group"); seg.setAttribute("aria-label", "ที่มาของรูป");
@@ -283,9 +283,13 @@ function coverEditor(it, reload, cancel) {
   const choose = btn("เลือกรูป", "secondary", () => file.click());
   file.addEventListener("change", async () => {
     const f = file.files[0]; file.value = ""; if (!f) return;
-    chosen.textContent = "กำลังเตรียมรูป…";
-    try { const r = await shrinkPhoto(f); if (st.photoUrl) URL.revokeObjectURL(st.photoUrl); st.photo = r.blob; st.photoUrl = URL.createObjectURL(r.blob); st.shape = r.w >= r.h * 1.6 ? "" : r.w > r.h ? "wide" : "tall"; chosen.textContent = "เลือกรูปแล้ว: " + f.name; }
-    catch { st.photo = null; chosen.textContent = "เปิดรูปนี้ไม่ได้ ลองรูป JPG หรือ PNG"; }
+    // Save waits until the newest photo is ready; an older pick that finishes later is dropped (Codex #125 P2).
+    const mine = ++st.pick; st.preparing = true; chosen.textContent = "กำลังเตรียมรูป…"; update();
+    let r = null; try { r = await shrinkPhoto(f); } catch { r = null; }
+    if (mine !== st.pick) return;
+    st.preparing = false;
+    if (r) { if (st.photoUrl) URL.revokeObjectURL(st.photoUrl); st.photo = r.blob; st.photoUrl = URL.createObjectURL(r.blob); st.shape = r.w >= r.h * 1.6 ? "" : r.w > r.h ? "wide" : "tall"; chosen.textContent = "เลือกรูปแล้ว: " + f.name; }
+    else { st.photo = null; chosen.textContent = "เปิดรูปนี้ไม่ได้ ลองรูป JPG หรือ PNG"; }
     update();
   });
   const cr = el("input"); cr.id = "cv-credit-" + n; cr.maxLength = 80; cr.value = keepNorx ? c.credit || "" : "NORX : Crafting Movement";
@@ -308,6 +312,7 @@ function coverEditor(it, reload, cancel) {
   const al = el("label", "f", "คำอธิบายภาพ (สำหรับคนที่มองไม่เห็นภาพ)"), alt = el("input"); alt.id = "cv-alt-" + n; alt.maxLength = 200; alt.value = c.alt || ""; al.htmlFor = alt.id;
   const err = el("p", "ib-warn"); err.hidden = true; err.setAttribute("role", "alert");
   const save = btn("บันทึกภาพปก", "", () => {
+    if (st.preparing) return;
     const common = { alt: alt.value.trim(), focus: st.focus };
     if (st.tab === "commons") {
       if (st.checked) return saveCover(wrap, it, { source: "commons", link: st.checkedLink, ...common }, reload, "บันทึกภาพปกแล้ว");
@@ -333,6 +338,7 @@ function coverEditor(it, reload, cancel) {
     focusHint.textContent = st.shape === "tall" ? "รูปนี้เป็นแนวตั้ง บนเว็บจะตัดเป็นแนวนอน 16:9 เลือกว่าจะเก็บส่วนบน กลาง หรือล่างของภาพ"
       : "ถ้ารูปไม่ใช่แนวนอน 16:9 บนเว็บจะตัดขอบออก เลือกว่าจะเก็บส่วนบน กลาง หรือล่างของภาพ";
     tickHint.hidden = !st.photo || tick.checked;
+    save.disabled = st.preparing; choose.disabled = false;
     err.hidden = true;
   }
   update();
