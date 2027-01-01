@@ -186,8 +186,8 @@ export async function journalFetch(request, env) {
     let list, shell;
     try { [list, shell] = await Promise.all([publicArticles(env.EVENTS_DB), shellText(env, url.origin)]); } catch { return unavailable(); }
     const chip = url.searchParams.get("c") || "";
-    const desc = "บทความเรื่องวิ่งถนนและเทรล อุปกรณ์ ความปลอดภัย และเส้นทางวิ่งในเชียงราย จาก NORX : Crafting Movement";
-    return html(fill(shell, head({ title: "Journal — NORX", desc, url: origin + "/journal/" }), listMain(list, chip)), request.method);
+    const desc = "บทความเรื่องวิ่งถนนและเทรล อุปกรณ์ ความปลอดภัย และเส้นทางวิ่งในเชียงราย จาก NORX : Crafting Movement · Running and trail running in Chiang Rai";
+    return html(fill(shell, head({ title: "เรื่องวิ่งถนนและเทรลเชียงราย · Journal — NORX", desc, url: origin + "/journal/" }), listMain(list, chip)), request.method);
   }
   m = ONE.exec(p);
   if (!m[2]) return Response.redirect(origin + "/journal/" + m[1] + "/", 301);
