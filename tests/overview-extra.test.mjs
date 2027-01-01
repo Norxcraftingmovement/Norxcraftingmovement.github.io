@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { daysLeft, upcoming, eventState } from "../admin-ui/overview-extra.mjs";
+import { daysLeft, upcoming, eventState, isNorxRun } from "../admin-ui/overview-extra.mjs";
 
 test("overview: days left counts Bangkok calendar days", () => {
   assert.equal(daysLeft("2026-12-18", "2026-12-18"), "วันนี้");
@@ -23,4 +23,12 @@ test("overview: a draft is flagged as not on the web yet", () => {
 test("overview: a club's Community Run is just on the web, with no NORX sign-up state (Brand Voice V1.0)", () => {
   assert.deepEqual(eventState({ status: "published", registrationOpen: false, content: { type: "other" } }), { text: "แสดงบนเว็บ", tone: "ok" });
   assert.equal(eventState({ status: "draft", content: { type: "other" } }).tone, "todo");
+});
+
+test("next runs box: races and other clubs' runs stay out, NORX runs stay in (แมน, 1 Jan 2027)", () => {
+  assert.equal(isNorxRun({ content: { type: "race" } }), false);
+  assert.equal(isNorxRun({ content: { type: "other" } }), false);
+  assert.equal(isNorxRun({ content: { type: "event" } }), true);
+  assert.equal(isNorxRun({ content: { type: "practice" } }), true);
+  assert.equal(isNorxRun({ content: {} }), true);
 });
