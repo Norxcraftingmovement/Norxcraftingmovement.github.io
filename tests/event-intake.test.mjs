@@ -90,11 +90,12 @@ test("held, not queued: conflict, unknown, no first-hand source, past, cancelled
     { kind: "gear", id: "gear-1" },
   ], "b-0002"), { now: NOW });
   const want = { "race-conflict": "CONFLICT", "race-unknown": "UNKNOWN", "race-secondary": "NO_PRIMARY", "race-past": "PAST", "race-off": "CANCELLED_NEW",
-    "race-twin": "POSSIBLE_DUPLICATE", "race-dup": "REPEATED_ID", "article-1": "JOURNAL_NOT_READY" };
+    "race-twin": "POSSIBLE_DUPLICATE", "race-dup": "REPEATED_ID" };
   for (const [id, reason] of Object.entries(want)) {
     for (const r of out.results.filter((x) => x.id === id)) { assert.equal(r.status, "held", id); assert.equal(r.reason, reason, id); }
   }
   assert.equal(res(out, "gear-1").status, "rejected");
+  assert.equal(res(out, "article-1").status, "rejected", "an incomplete article is refused, not drafted");
   assert.equal(s.prepare("SELECT COUNT(*) n FROM events").get().n, 1, "nothing held became a draft");
 });
 

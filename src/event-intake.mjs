@@ -5,6 +5,7 @@
 // What it never does: publish, change anything the website shows, overwrite a field the owner edited, or guess a value.
 import * as cat from "./event-catalog.mjs";
 import { judge, slugFor, PENDING_SCOUT_MAX } from "./event-scout-intake.mjs";
+import * as journal from "./journal.mjs";
 
 export const SCHEMA = "norx-intake-v1";
 export const MAX_BYTES = 512 * 1024;
@@ -102,12 +103,13 @@ function evidenceOf(item, now) {
 /** One item into { kind, id, checkedAt, evidence, evidenceStatus, content | decision }. Pure. */
 export function readItem(item, now = Date.now()) {
   if (!item || typeof item !== "object" || Array.isArray(item)) return { decision: "INVALID" };
+  // Journal articles (1 Jan 2027) have their own contract (journal.mjs): GPT's writer ids may have capitals.
+  if (item.kind === "article") { const { kind, ...a } = item, r = journal.readArticle(a); return { kind: "article", id: typeof a.id === "string" ? a.id : null, title: r.article?.title || "", ...(r.problems ? { decision: "INVALID", detail: r.problems.join(", ") } : {}) }; }
   const kind = item.kind, id = typeof item.id === "string" && ID.test(item.id) ? item.id : null;
   if (id && typeof kind === "string" && kind.startsWith("other_")) return { kind, id, decision: "NOT_RUN" };
   if (!id || !["club_run", "race", "article"].includes(kind)) return { kind: String(kind || ""), id, decision: "INVALID" };
   const base = { kind, id, title: str(item.title, 300) || id, evidenceStatus: String(item.evidenceStatus || ""),
     checkedAt: realTime(item.checkedAt, now), evidence: evidenceOf(item, now) };
-  if (kind === "article") return { ...base, decision: "JOURNAL_NOT_READY" };
   if (!base.checkedAt) return { ...base, decision: "INVALID" };
   if (base.evidenceStatus === "CONFLICT") return { ...base, decision: "CONFLICT" };
   if (base.evidenceStatus !== "SUPPORTED" && base.evidenceStatus !== "PARTIAL") return { ...base, decision: "UNKNOWN" };
@@ -154,7 +156,7 @@ const factsOf = (r) => (r.kind === "club_run" ? { ...r.facts, _eventStatus: r.ev
  * Run one batch. dryRun: decide only (nothing is written). Returns { batchId, results:[{kind,id,status,reason?,eventId?}] }.
  * status: created | changed | cancelled | unchanged | held | rejected.
  */
-export async function runIntake(db, body, { actor = "intake", now = Date.now(), dryRun = false, via = "api" } = {}) {
+export async function runIntake(db, body, { actor = "intake", now = Date.now(), dryRun = false, via = "api", media = null, fetchImpl } = {}) {
   const { batchId, items } = parseEnvelope(body, now);
   const rows = await existing(db);
   const t = new Date(now).toISOString(), today = thaiToday(now);
@@ -165,6 +167,7 @@ export async function runIntake(db, body, { actor = "intake", now = Date.now(), 
   for (const it of items) {
     const key = it && typeof it.id === "string" ? it.kind + "|" + it.id : null;
     if (key && keyCount.get(key) > 1) { results.push({ kind: it.kind, id: it.id, status: "held", reason: "REPEATED_ID" }); continue; }
+    if (it?.kind === "article") { results.push(await journal.intakeArticle(db, it, { batchId, now, dryRun, media, actor, ...(fetchImpl ? { fetchImpl } : {}) })); continue; }
     const r = readItem(it, now);
     const out = (status, reason, extra) => results.push({ kind: r.kind, id: r.id, status, ...(reason ? { reason, message: REASONS[reason] || r.detail || REASONS.INVALID } : {}), ...extra });
     if (r.decision === "INVALID") { out("rejected", "INVALID", r.detail ? { message: r.detail } : undefined); continue; }
@@ -205,7 +208,7 @@ export async function runIntake(db, body, { actor = "intake", now = Date.now(), 
     if (row) { waiting++; rows.push({ id: row.id, slug: slugOf(r), status: "draft", c: content }); out("created", undefined, { eventId: row.id }); }
     else out("unchanged");
   }
-  return { batchId, results };
+  return { batchId, results, journal: dryRun ? undefined : await journal.writerFeed(db) };
 }
 
 // Held conflicts (table intake_held, events migration 0012). Where the table is not there yet (production before its

@@ -168,5 +168,22 @@ export const EVENTS_SCHEMA = [
     "name": "run_clubs_visible"
    }
   ]
+ },
+ {
+  "name": "0014_journal.sql",
+  "statements": [
+   "CREATE TABLE IF NOT EXISTS journal_articles (\n  id TEXT PRIMARY KEY,\n  slug TEXT NOT NULL UNIQUE,\n  status TEXT NOT NULL CHECK (status IN ('draft','returned','published','hidden','rejected')),\n  article TEXT NOT NULL,\n  cover TEXT,\n  feedback TEXT,\n  receipt TEXT,\n  received_at TEXT NOT NULL,\n  updated_at TEXT NOT NULL,\n  updated_by TEXT,\n  published_at TEXT\n)",
+   "CREATE INDEX IF NOT EXISTS journal_articles_status ON journal_articles(status, published_at)"
+  ],
+  "objects": [
+   {
+    "type": "table",
+    "name": "journal_articles"
+   },
+   {
+    "type": "index",
+    "name": "journal_articles_status"
+   }
+  ]
  }
 ];

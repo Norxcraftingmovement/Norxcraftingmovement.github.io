@@ -1,0 +1,257 @@
+// [Claude] 1 Jan 2027. Journal articles (แมน "ผ่าน" the Journal mockup, 1 Jan 2027 08:30; writing moved to Claude the same
+// morning: "เราจะย้ายมาให้ cluade ทำแล้วไม่ใช่เหรอ"). A draft comes in by the intake (test system) or the owner's file import,
+// waits in the /admin inbox, and shows on the website only after the owner presses "แสดงบนเว็บ". Nothing here publishes
+// by itself. The article contract is the Writer contract kept from norx-website-v2 (backend/scripts/content/
+// article-inbox.mjs, validateArticle), so GPT's drafts still fit, plus an optional byline (author) and the "routes" category.
+//
+// Cleaning (GPT's 31 Dec draft showed both): tracking parameters are taken off every link, and chat leftovers
+// ("CDC+1", "[image](...)", "&#x20;", markdown marks) are taken out of the text. The website shows text only, never HTML.
+//
+// Cover photo: only a Wikimedia Commons file, checked against Commons' own answer (licence, author, no restriction),
+// never the sender's word. The file is copied once into the event media bucket and credited on the page. Anything else
+// (NORX photo key, no file, a failed check) leaves the cover "pending": the page shows a black box with the category.
+
+export const ARTICLE_ID = /^[a-zA-Z0-9_-]{1,100}$/;
+export const CATEGORIES = { training: "เทคนิคและการซ้อม", gear: "อุปกรณ์", problems: "ปัญหาที่พบบ่อย", news: "ข่าววงการวิ่ง", routes: "เส้นทาง" };
+export const CONTENT_TYPES = ["guide", "current", "safety"];
+export const DRAFTS_MAX = 20;
+const STATUSES = ["draft", "returned", "published", "hidden", "rejected"];
+
+export class JournalError extends Error { constructor(message) { super(message); this.userMessage = message; } }
+
+// ---- text and links ----
+const ENT = { "&amp;": "&", "&nbsp;": " ", "&#x20;": " ", "&#32;": " ", "&quot;": '"', "&#39;": "'", "&lt;": "<", "&gt;": ">" };
+/** Plain text as the website shows it. Chat leftovers out; paragraphs kept (blank line between). */
+export function cleanText(v) {
+  if (typeof v !== "string") return "";
+  let s = v.replace(/\r\n?/g, "\n").replace(/[\u200b\u200c\u200d\u2060\ufeff]/g, "")
+    .replace(/&(?:amp|nbsp|quot|lt|gt|#x20|#32|#39);/gi, (m) => ENT[m.toLowerCase()])
+    .replace(/!?\[image\]\([^)\n]*\)/gi, "")                     // chat favicon pictures
+    .replace(/\[([^\]\n]+)\]\((?:https?:)?[^)\s]+\)/g, "$1")     // markdown link: keep its words
+    .replace(/<[^>\n]*>/g, "")                                   // stray tags
+    .replace(/\*\*|__/g, "")
+    .replace(/\\([&*_\[\]()#])/g, "$1");
+  const lines = s.split("\n").map((l) => l.replace(/[ \t]+/g, " ").trim())
+    .filter((l) => !/^[\w.-]{2,40}\+\d{1,2}$/.test(l));            // citation chips such as "CDC+1", "prod.nyrr.org+1"
+  return lines.join("\n").replace(/^#{1,6}\s+/gm, "").replace(/\n{3,}/g, "\n\n").trim();
+}
+const TRACKING = /^(utm_[a-z0-9_]+|fbclid|gclid|dclid|gbraid|wbraid|msclkid|igshid|mc_cid|mc_eid|_hsenc|_hsmi|srsltid|yclid)$/i;
+/** https only, no user or password, tracking parameters removed. null when not a usable link. */
+export function cleanUrl(v) {
+  if (typeof v !== "string" || v.length > 1000) return null;
+  let u; try { u = new URL(v.trim()); } catch { return null; }
+  if (u.protocol !== "https:" || u.username || u.password) return null;
+  for (const k of [...u.searchParams.keys()]) if (TRACKING.test(k)) u.searchParams.delete(k);
+  return u.href;
+}
+/** "19.9, 99.62" inside Chiang Rai province's box only (NORX covers Chiang Rai, แมน 30 Dec 2026). */
+export function latLng(v) {
+  const m = typeof v === "string" && /^\s*(-?\d{1,2}(?:\.\d+)?)\s*,\s*(-?\d{1,3}(?:\.\d+)?)\s*$/.exec(v);
+  if (!m) return null;
+  const lat = +m[1], lng = +m[2];
+  return lat >= 19.0 && lat <= 20.6 && lng >= 99.2 && lng <= 100.7 ? lat + ", " + lng : null;
+}
+const text = (v, n = 12000) => { const s = cleanText(v); return s && s.length <= n ? s : null; };
+const day = (v) => typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v) && new Date(v + "T00:00:00Z").toISOString().slice(0, 10) === v;
+export const slugOf = (id) => String(id).toLowerCase().replace(/_/g, "-").replace(/-+/g, "-").replace(/^-|-$/g, "") || "article";
+export const commonsTitle = (v) => typeof v === "string" && v.length <= 230 && /^File:[^\x00-\x1f|#?<>\\/]+\.(jpe?g|png)$/i.test(v);
+
+/**
+ * One article as the website will show it, or { problems } in Thai. now = the intake day (YYYY-MM-DD, Thai time).
+ * Accepts GPT's fields (teaser, summary, sections as [heading, body] pairs, takeaways, sources {name,url}, checkedAt,
+ * reviewTrigger, norxNote, scope, rightsStatus, imageBrief) and Claude's optional author.
+ */
+export function readArticle(a, today) {
+  const bad = [];
+  if (!a || typeof a !== "object" || Array.isArray(a)) return { problems: ["ไม่ใช่บทความ"] };
+  const id = typeof a.id === "string" && ARTICLE_ID.test(a.id) ? a.id : null;
+  const title = text(a.title, 240), teaser = text(a.teaser, 500), summary = text(a.summary, 1200);
+  if (!id || !title || !teaser) bad.push("ชื่อเรื่องและคำโปรย");
+  const category = Object.hasOwn(CATEGORIES, a.category) ? a.category : null, contentType = CONTENT_TYPES.includes(a.contentType) ? a.contentType : "guide";
+  if (!category) bad.push("หมวด");
+  const sections = Array.isArray(a.sections) && a.sections.length >= 1 && a.sections.length <= 8
+    ? a.sections.map((x) => { const h = Array.isArray(x) ? x[0] : x?.heading, b = Array.isArray(x) ? x[1] : x?.body; return { heading: text(h, 240), body: text(b) }; }) : null;
+  if (!sections || sections.some((x) => !x.heading || !x.body)) bad.push("เนื้อหาบทความ");
+  const takeaways = Array.isArray(a.takeaways) ? a.takeaways.map((x) => text(x, 500)) : [];
+  if (takeaways.length < 3 || takeaways.length > 5 || takeaways.some((x) => !x)) bad.push("สรุปสั้น 3 ถึง 5 ข้อ");
+  const sources = Array.isArray(a.sources) && a.sources.length >= 1 && a.sources.length <= 12
+    ? a.sources.map((x) => ({ name: text(x?.name, 300), url: cleanUrl(x?.url), note: text(x?.note, 300) })) : null;
+  if (!sources || sources.some((x) => !x.name || !x.url)) bad.push("แหล่งที่มา (ลิงก์ https)");
+  if (!day(a.checkedAt) || (today && a.checkedAt > today)) bad.push("วันที่ตรวจแหล่งที่มา");
+  const norxNote = text(a.norxNote, 2000);
+  if (!norxNote) bad.push("NORX Notes");
+  const name = a.author === undefined || a.author === null ? "NORX" : text(typeof a.author === "string" ? a.author : a.author?.name, 80);
+  if (!name) bad.push("ชื่อผู้เขียน");
+  if (a.image || (a.publishedAt !== undefined && a.publishedAt !== null)) bad.push("ต้องเป็นร่าง ยังไม่มีรูปหรือวันเผยแพร่");
+  const cov = a.imageBrief?.cover;
+  const coverBrief = cov && typeof cov === "object" ? {
+    alt: text(cov.alt, 300), sourceType: ["norx", "external", "diagram"].includes(cov.sourceType) ? cov.sourceType : null,
+    file: commonsTitle(cov.externalFile?.title) ? cov.externalFile.title : null, assetKey: typeof cov.assetKey === "string" ? cov.assetKey.slice(0, 60) : null,
+    referenceUrl: cleanUrl(cov.referenceUrl), visual: text(cov.visual, 800), note: text(cov.rightsNote, 500) } : null;
+  // Route articles (แมน "ใส่", 1 Jan 2027): the meet point ("lat, lng") lets the page show "วิ่งเสร็จแล้วไปไหนต่อ" from the
+  // NORX place library, and eventSlug links the NORX run on that route.
+  const meetPoint = a.meetPoint === undefined || a.meetPoint === null ? null : latLng(a.meetPoint);
+  if (a.meetPoint !== undefined && a.meetPoint !== null && !meetPoint) bad.push("จุดนัดพบ (ละติจูด, ลองจิจูด)");
+  const eventSlug = typeof a.eventSlug === "string" && /^[a-z0-9][a-z0-9-]{1,79}$/.test(a.eventSlug) ? a.eventSlug : null;
+  if (bad.length) return { problems: bad };
+  return { article: { id, title, teaser, summary: summary && summary !== teaser ? summary : null, category, contentType, author: { name },
+    sections, takeaways, sources, checkedAt: a.checkedAt, norxNote,
+    reviewTrigger: text(a.reviewTrigger, 1000), scope: text(a.scope, 2000), rightsStatus: text(a.rightsStatus, 1000), coverBrief, meetPoint, eventSlug } };
+}
+
+/** Minutes to read: Thai has no spaces between words, so count characters (about 500 a minute). */
+export function readMinutes(article) {
+  const n = [article.teaser, article.summary, ...article.sections.flatMap((s) => [s.heading, s.body]), ...article.takeaways, article.norxNote].join("").length;
+  return Math.max(1, Math.round(n / 500));
+}
+
+// ---- cover photo from Wikimedia Commons ----
+const UA = "NORXJournal/1.0 (https://norxcraftingmovement.com/)";
+const MAX_PHOTO = 1500000;
+const LICENSES = { "CC BY 4.0": "https://creativecommons.org/licenses/by/4.0/", "CC BY 3.0": "https://creativecommons.org/licenses/by/3.0/",
+  "CC BY 2.0": "https://creativecommons.org/licenses/by/2.0/", "CC BY-SA 4.0": "https://creativecommons.org/licenses/by-sa/4.0/",
+  "CC BY-SA 3.0": "https://creativecommons.org/licenses/by-sa/3.0/", "CC BY-SA 2.0": "https://creativecommons.org/licenses/by-sa/2.0/",
+  "CC0": "https://creativecommons.org/publicdomain/zero/1.0/" };
+const meta = (v) => (typeof v === "string" ? v.replace(/<[^>]*>/g, " ").replace(/&amp;/g, "&").replace(/&nbsp;/g, " ").replace(/\s+/g, " ").trim().slice(0, 200) : "");
+const commonsImage = (v) => { try { const u = new URL(v); return u.protocol === "https:" && u.hostname === "upload.wikimedia.org" && u.pathname.startsWith("/wikipedia/commons/") && !u.search && !/\.svg/i.test(u.pathname) ? u.href : null; } catch { return null; } };
+async function limited(res, max) {
+  if (res.status !== 200 || Number(res.headers.get("content-length") || 0) > max || !res.body) throw new Error("UNAVAILABLE");
+  const reader = res.body.getReader(), parts = []; let size = 0;
+  try { for (;;) { const { done, value } = await reader.read(); if (done) break; size += value.length; if (size > max) throw new Error("TOO_LARGE"); parts.push(value); } }
+  finally { await reader.cancel().catch(() => {}); }
+  const out = new Uint8Array(size); let o = 0; for (const p of parts) { out.set(p, o); o += p.length; } return out;
+}
+const magic = (b, mime) => (mime === "image/jpeg" ? b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff : mime === "image/png" ? b[0] === 0x89 && b[1] === 0x50 && b[2] === 0x4e && b[3] === 0x47 : false);
+const hex = async (bytes) => [...new Uint8Array(await crypto.subtle.digest("SHA-256", bytes))].map((n) => n.toString(16).padStart(2, "0")).join("");
+
+/**
+ * Check a Commons file by Commons' own answer and fetch a 1200px copy. Returns { bytes, mime, credit } or throws.
+ * credit = { author, license, licenseUrl, pageUrl }.
+ */
+export async function commonsPhoto(title, fetchImpl = fetch) {
+  if (!commonsTitle(title)) throw new Error("NAME");
+  const q = new URL("https://commons.wikimedia.org/w/api.php");
+  for (const [k, v] of Object.entries({ action: "query", format: "json", formatversion: "2", titles: title, prop: "imageinfo", iiprop: "url|mime|mediatype|extmetadata",
+    iiurlwidth: "1200", iiextmetadatafilter: "Artist|Attribution|LicenseShortName|LicenseUrl|Restrictions" })) q.searchParams.set(k, v);
+  const opts = { redirect: "manual", headers: { "User-Agent": UA, "Api-User-Agent": UA } };
+  const data = JSON.parse(new TextDecoder().decode(await limited(await fetchImpl(q.href, opts), 300000)));
+  const page = data?.query?.pages?.[0], info = page?.imageinfo?.[0], m = info?.extmetadata;
+  if (!info || page.missing || info.mediatype !== "BITMAP" || meta(m?.Restrictions?.value)) throw new Error("RIGHTS");
+  const license = meta(m?.LicenseShortName?.value), licenseUrl = LICENSES[license];
+  let declared = meta(m?.LicenseUrl?.value).replace(/^http:/, "https:"); if (declared && !declared.endsWith("/")) declared += "/";
+  const author = meta(m?.Attribution?.value) || meta(m?.Artist?.value);
+  if (!licenseUrl || (license !== "CC0" && declared !== licenseUrl) || !author) throw new Error("RIGHTS");
+  let pageUrl; try { const p = new URL(info.descriptionurl); pageUrl = p.protocol === "https:" && p.hostname === "commons.wikimedia.org" && p.pathname.startsWith("/wiki/File:") ? p.href : null; } catch { pageUrl = null; }
+  const mime = info.thumbmime || info.mime, fileUrl = commonsImage(String(info.thumburl || info.url || "").replace(/^\/\//, "https://"));
+  if (!pageUrl || !fileUrl || !["image/jpeg", "image/png"].includes(mime)) throw new Error("FILE");
+  const res = await fetchImpl(fileUrl, opts);
+  if ((res.headers.get("content-type") || "").split(";")[0] !== mime) throw new Error("FILE");
+  const bytes = await limited(res, MAX_PHOTO);
+  if (!magic(bytes, mime)) throw new Error("FILE");
+  return { bytes, mime, credit: { author, license, licenseUrl, pageUrl } };
+}
+const COVER_WHY = { none: "นักเขียนยังไม่ได้เลือกรูป", norx: "รูปจากคลัง NORX ยังไม่ได้ต่อเข้าระบบ", NAME: "ชื่อไฟล์รูปไม่ถูกต้อง",
+  RIGHTS: "ตรวจสิทธิ์รูปจาก Wikimedia Commons ไม่ผ่าน", FILE: "เปิดไฟล์รูปไม่ได้", TOO_LARGE: "ไฟล์รูปใหญ่เกิน", UNAVAILABLE: "ติดต่อ Wikimedia Commons ไม่ได้" };
+/** Cover state for an article: copies a checked Commons photo into media, or says why the cover waits. */
+async function coverFor(article, { media, fetchImpl, dryRun }) {
+  const b = article.coverBrief, alt = b?.alt || article.title;
+  if (!b?.file) return { state: "pending", why: COVER_WHY[b?.sourceType === "norx" ? "norx" : "none"], alt };
+  if (dryRun) return { state: "pending", why: "ตรวจรูปตอนนำเข้าจริง", alt };
+  if (!media) return { state: "pending", why: "ยังไม่ได้เชื่อมที่เก็บรูป", alt };
+  try {
+    const p = await commonsPhoto(b.file, fetchImpl), sha = await hex(p.bytes);
+    const key = "journal/" + slugOf(article.id) + "/cover-" + sha.slice(0, 16) + (p.mime === "image/png" ? ".png" : ".jpg");
+    await media.put(key, p.bytes, { httpMetadata: { contentType: p.mime }, customMetadata: { purpose: "journal-cover", source: p.credit.pageUrl } });
+    return { state: "ok", key, mime: p.mime, alt, file: b.file, ...p.credit };
+  } catch (e) { return { state: "pending", why: COVER_WHY[e.message] || COVER_WHY.UNAVAILABLE, alt }; }
+}
+
+// ---- database ----
+const canon = (v) => (Array.isArray(v) ? "[" + v.map(canon).join(",") + "]"
+  : v && typeof v === "object" ? "{" + Object.keys(v).sort().map((k) => JSON.stringify(k) + ":" + canon(v[k])).join(",") + "}" : JSON.stringify(v ?? null));
+const parse = (s) => { try { return JSON.parse(s); } catch { return null; } };
+async function row(db, id) { return db.prepare("SELECT id,slug,status,article,cover,feedback,receipt,received_at,updated_at,published_at FROM journal_articles WHERE id=?1").bind(id).first(); }
+const REASON = { INVALID: "บทความไม่ครบ", LIVE: "บทความนี้อยู่บนเว็บแล้ว ระบบไม่ทับ", REJECTED: "แมนไม่ใช้บทความนี้แล้ว", FULL: "บทความรอตรวจครบ " + DRAFTS_MAX + " เรื่องแล้ว ตรวจของเดิมก่อน", SLUG: "ชื่อลิงก์ซ้ำกับบทความอื่น" };
+
+/**
+ * One article item of an intake batch. Returns { kind:"article", id, status, reason?, message? }.
+ * status: created | changed | unchanged | held | rejected. A returned article sent again becomes a draft again.
+ */
+export async function intakeArticle(db, item, { batchId, now = Date.now(), dryRun = false, media = null, fetchImpl = (...a) => globalThis.fetch(...a), actor = "intake" } = {}) {
+  const today = new Date(now + 7 * 3600e3).toISOString().slice(0, 10), t = new Date(now).toISOString();
+  const { kind, ...raw } = item || {};
+  const r = readArticle(raw, today), id = r.article?.id ?? (typeof raw.id === "string" ? raw.id : null);
+  const out = (status, reason, extra = {}) => ({ kind: "article", id, status, ...(reason ? { reason, message: reason === "INVALID" ? REASON.INVALID + ": " + r.problems.join(", ") : REASON[reason] } : {}), ...extra });
+  if (r.problems) return out("rejected", "INVALID");
+  const a = r.article, old = await row(db, a.id);
+  if (old) {
+    if (old.status === "rejected") return out("unchanged", "REJECTED");
+    const same = canon(parse(old.article)) === canon(a);
+    if (["published", "hidden"].includes(old.status)) return same ? out("unchanged") : out("held", "LIVE");
+    if (same) return out("unchanged");
+    if (dryRun) return out("changed");
+    const cover = canon(parse(old.article)?.coverBrief) === canon(a.coverBrief) && parse(old.cover) ? parse(old.cover) : await coverFor(a, { media, fetchImpl });
+    const res = await db.prepare("UPDATE journal_articles SET status='draft', article=?2, cover=?3, receipt=?4, received_at=?5, updated_at=?5, updated_by=?6 WHERE id=?1 AND updated_at=?7")
+      .bind(a.id, JSON.stringify(a), JSON.stringify(cover), batchId, t, actor, old.updated_at).run();
+    if (!res.meta?.changes) return out("unchanged");
+    return out("changed", null, { revision: old.status === "returned" });
+  }
+  const waiting = await db.prepare("SELECT COUNT(*) AS n FROM journal_articles WHERE status IN ('draft','returned')").first();
+  if ((waiting?.n || 0) >= DRAFTS_MAX) return out("held", "FULL");
+  let slug = slugOf(a.id);
+  const clash = await db.prepare("SELECT id FROM journal_articles WHERE slug=?1").bind(slug).first();
+  if (clash) slug = slug.slice(0, 90) + "-" + (await hex(new TextEncoder().encode(a.id))).slice(0, 6);
+  if (dryRun) return out("created");
+  const cover = await coverFor(a, { media, fetchImpl });
+  try {
+    await db.prepare("INSERT INTO journal_articles(id,slug,status,article,cover,receipt,received_at,updated_at,updated_by) VALUES (?1,?2,'draft',?3,?4,?5,?6,?6,?7)")
+      .bind(a.id, slug, JSON.stringify(a), JSON.stringify(cover), batchId, t, actor).run();
+  } catch (e) { if (/UNIQUE/i.test(String(e?.message))) return out("held", "SLUG"); throw e; }
+  return out("created");
+}
+
+const card = (x) => {
+  const a = parse(x.article) || {}, c = parse(x.cover) || { state: "pending" };
+  return { id: "article:" + x.id, articleId: x.id, slug: x.slug, type: "article", status: x.status, title: a.title, date: String(x.received_at || "").slice(0, 10),
+    receivedAt: x.received_at, publishedAt: x.published_at, feedback: x.feedback || null, article: a, readMinutes: a.sections ? readMinutes(a) : 1,
+    cover: c.state === "ok" ? { ok: true, alt: c.alt, author: c.author, license: c.license, pageUrl: c.pageUrl } : { ok: false, why: c.why || COVER_WHY.none } };
+};
+/** Drafts waiting for the owner (the inbox). */
+export async function inboxArticles(db) {
+  try { return ((await db.prepare("SELECT * FROM journal_articles WHERE status='draft' ORDER BY received_at").all()).results || []).map(card); }
+  catch (e) { if (/no such table/i.test(String(e?.message))) return []; throw e; }
+}
+/** Everything the owner has decided on, except articles not used (the management list under "บทความ"). */
+export async function managedArticles(db) {
+  try { return ((await db.prepare("SELECT * FROM journal_articles WHERE status IN ('returned','published','hidden') ORDER BY COALESCE(published_at, received_at) DESC LIMIT 100").all()).results || []).map(card); }
+  catch (e) { if (/no such table/i.test(String(e?.message))) return []; throw e; }
+}
+/** What the writer needs to see next time: every article's id, title, state and the owner's note. */
+export async function writerFeed(db) {
+  try {
+    const { results } = await db.prepare("SELECT id,status,article,feedback FROM journal_articles ORDER BY received_at DESC LIMIT 200").all();
+    return results.map((x) => ({ id: x.id, title: parse(x.article)?.title || x.id, status: x.status, ...(x.status === "returned" && x.feedback ? { feedback: x.feedback } : {}) }));
+  } catch { return []; }
+}
+
+const MOVES = { publish: ["draft", "published"], return: ["draft", "returned"], reject: ["draft", "rejected"], hide: ["published", "hidden"], show: ["hidden", "published"] };
+/** Owner's buttons. publish/show put it on the website; hide takes it off; return sends the note to the writer. */
+export async function decide(db, actor, id, move, note, now = Date.now()) {
+  if (typeof id !== "string" || !ARTICLE_ID.test(id) || !Object.hasOwn(MOVES, move)) throw new JournalError("ไม่พบบทความนี้");
+  const x = await row(db, id);
+  if (!x) throw new JournalError("ไม่พบบทความนี้");
+  const [from, to] = MOVES[move];
+  if (x.status !== from) throw new JournalError(x.status === "published" ? "บทความนี้อยู่บนเว็บแล้ว" : "บทความนี้เปลี่ยนสถานะไปแล้ว ลองเปิดหน้าใหม่");
+  let feedback = x.feedback;
+  if (move === "return") { feedback = typeof note === "string" ? note.trim().slice(0, 2000) : ""; if (!feedback) throw new JournalError("บอกนักเขียนก่อนว่าต้องแก้อะไร"); }
+  const t = new Date(now).toISOString(), published = to === "published" ? x.published_at || t : x.published_at;
+  const res = await db.prepare("UPDATE journal_articles SET status=?2, feedback=?3, published_at=?4, updated_at=?5, updated_by=?6 WHERE id=?1 AND updated_at=?7")
+    .bind(id, to, feedback, published, t, actor || null, x.updated_at).run();
+  if (!res.meta?.changes) throw new JournalError("บทความนี้เพิ่งถูกแก้ ลองเปิดหน้าใหม่");
+  return { id, slug: x.slug, status: to };
+}
+export async function coverKey(db, id) {
+  const x = typeof id === "string" && ARTICLE_ID.test(id) ? await row(db, id) : null, c = parse(x?.cover);
+  return c?.state === "ok" ? c.key : null;
+}
+export { STATUSES };

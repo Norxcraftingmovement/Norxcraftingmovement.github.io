@@ -4,7 +4,7 @@
 <!-- [Claude] 30 Dec 2026, layout approved by แมน ("ผ่าน", 30 Dec 14:13): one review inbox for everything that comes in by itself.
      Nothing here goes on the website until the owner presses a button. -->
 <div class="ib-top"><div><h1>รอตรวจ <span id="total" class="ib-count" hidden></span></h1>
-  <p class="muted">งานแข่ง นัดวิ่ง และนัดจากฟอร์มที่เข้ามาเอง ไม่มีอะไรขึ้นเว็บจนกว่าจะกดเอง</p></div>
+  <p class="muted">งานแข่ง นัดวิ่ง บทความ และนัดจากฟอร์มที่เข้ามาเอง ไม่มีอะไรขึ้นเว็บจนกว่าจะกดเอง</p></div>
   <div class="ib-top-act"><button type="button" class="secondary" id="file-open">นำเข้าไฟล์</button><input type="file" id="file" accept=".json,application/json" hidden></div></div>
 <div id="notice" class="notice" role="status" aria-live="polite" hidden></div>
 <section class="panel ib-file" id="file-box" aria-labelledby="file-h" hidden>
@@ -18,6 +18,7 @@
 <p id="summary" class="ib-summary" role="status">กำลังโหลด…</p>
 <div id="list" class="ib-list"></div>
 <p id="empty" class="ib-empty panel" hidden>ไม่มีอะไรรอตรวจ</p>
+<section id="arts" class="ib-arts" aria-labelledby="arts-h" hidden><h2 id="arts-h">บทความในระบบ</h2><ul id="arts-list" class="ib-mlist"></ul></section>
 </main>
 <script type="module" src="/admin/assets/inbox-app.mjs"></script>
 </body></html>

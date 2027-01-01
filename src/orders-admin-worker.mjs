@@ -80,6 +80,10 @@ const routes = [
   ["POST", /^\/api\/admin\/event-manager\/(\d{1,12})\/scout-apply$/, "write", eventManager.applyNews],
   ["POST", /^\/api\/admin\/event-manager\/(\d{1,12})\/scout-dismiss$/, "write", eventManager.skipNews],
   ["POST", /^\/api\/admin\/event-manager\/held\/dismiss$/, "write", eventManager.dismissHeld],
+  // Journal articles (1 Jan 2027): list for the owner, the owner's buttons, and the cover preview.
+  ["GET", /^\/api\/admin\/journal$/, "api", eventManager.articleList],
+  ["POST", /^\/api\/admin\/journal\/([a-zA-Z0-9_-]{1,100})\/(publish|return|reject|hide|show)$/, "write", eventManager.articleMove],
+  ["GET", /^\/api\/admin\/journal\/([a-zA-Z0-9_-]{1,100})\/cover$/, "api", eventManager.articleCover],
   ["GET", /^\/api\/admin\/event-manager\/clubs$/, "api", eventManager.clubList],
   ["POST", /^\/api\/admin\/event-manager\/clubs$/, "write", eventManager.clubCreate],
   ["PUT", /^\/api\/admin\/event-manager\/clubs\/([a-z0-9][a-z0-9-]{1,59})$/, "write", eventManager.clubUpdate],
@@ -244,7 +248,7 @@ async function intakeRoute(request, env) {
   try {
     const body = await eventManager.readJson(request);
     const dryRun = new URL(request.url).searchParams.get("dry") === "1";
-    return Response.json({ ok: true, ...(await runIntake(env.EVENTS_DB, body, { actor: "intake:github", dryRun, via: "api" })) }, { headers });
+    return Response.json({ ok: true, ...(await runIntake(env.EVENTS_DB, body, { actor: "intake:github", dryRun, via: "api", media: env.EVENT_MEDIA || null })) }, { headers });
   } catch (e) {
     if (e instanceof IntakeError) return Response.json({ ok: false, error: e.code }, { status: e.status, headers });
     return reply("SERVER_ERROR", 500);

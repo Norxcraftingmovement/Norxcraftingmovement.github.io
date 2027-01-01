@@ -7,6 +7,7 @@ import * as cat from "./event-catalog.mjs";
 import { resolvePoint } from "./map-point.mjs";
 import * as scout from "./event-scout-intake.mjs";
 import * as intake from "./event-intake.mjs";
+import * as journal from "./journal.mjs";
 
 const headers = { "Cache-Control": "no-store", "X-Robots-Tag": "noindex, nofollow", "X-Content-Type-Options": "nosniff" };
 const json = (d, s = 200) => Response.json(d, { status: s, headers });
@@ -119,11 +120,11 @@ export async function readJson(r, max = intake.MAX_BYTES) {
 }
 const intakeJson = readJson;
 const intakeWrap = (fn) => wrap(async (...a) => { try { return await fn(...a); } catch (e) { if (e instanceof intake.IntakeError) throw new UserError(e.code === "TOO_LARGE" ? "ไฟล์ใหญ่เกิน 512 KB" : e.code === "NOT_JSON" ? "ไฟล์นี้ไม่ใช่ JSON" : "ไฟล์ไม่ตรงรูปแบบ norx-intake-v1 (" + e.code + ")"); throw e; } });
-export const inbox = ready(async (r, env) => json({ ok: true, items: await intake.inbox(db(env)) }));
+export const inbox = ready(async (r, env) => json({ ok: true, items: [...(await intake.inbox(db(env))), ...(await journal.inboxArticles(db(env)))] }));
 export const fileImport = ready(intakeWrap(async (r, env, a) => {
   const b = await intakeJson(r);
   const dryRun = new URL(r.url).searchParams.get("dry") === "1";
-  return json({ ok: true, ...(await intake.runIntake(db(env), b, { actor: a, dryRun, via: "file" })) });
+  return json({ ok: true, ...(await intake.runIntake(db(env), b, { actor: a, dryRun, via: "file", media: env.EVENT_MEDIA || null })) });
 }));
 export const applyNews = ready(wrap(async (r, env, a, m) => json({ ok: true, ...(await intake.applyPending(db(env), a, +m[1])) })));
 export const skipNews = ready(wrap(async (r, env, a, m) => json({ ok: true, ...(await intake.dismissPending(db(env), a, +m[1])) })));
@@ -165,4 +166,26 @@ export const clubLogo = clubsReady(async (r, env, a, m) => {
   const obj = key && (await env.EVENT_MEDIA.get(key));
   if (!obj) return new Response(null, { status: 404, headers: h });
   return new Response(obj.body, { headers: { ...h, "Content-Type": obj.httpMetadata?.contentType || "image/png" } });
+});
+
+// [Claude] 1 Jan 2027. Journal articles (approved mockup): the owner's buttons in the inbox and the list of articles on
+// the website. Nothing reaches the website except by "แสดงบนเว็บ" (publish) or "ขึ้นเว็บอีกครั้ง" (show).
+const art = (fn) => ready(async (...a) => {
+  try { return await fn(...a); }
+  catch (e) {
+    if (e instanceof journal.JournalError) throw new UserError(e.message);
+    if (/no such table: journal_articles/i.test(String(e?.message))) throw new UserError("ฐานข้อมูลกิจกรรมยังไม่ได้ตั้งตารางบทความ (รอติดตั้ง 0014)");
+    throw e;
+  }
+});
+export const articleList = art(async (r, env) => json({ ok: true, articles: await journal.managedArticles(db(env)) }));
+export const articleMove = art(async (r, env, a, m) => {
+  const b = m[2] === "return" ? await body(r) : null;
+  return json({ ok: true, ...(await journal.decide(db(env), a, m[1], m[2], b?.note)) });
+});
+export const articleCover = art(async (r, env, a, m) => {
+  const key = env.EVENT_MEDIA && (await journal.coverKey(db(env), m[1]));
+  const obj = key && (await env.EVENT_MEDIA.get(key));
+  if (!obj) return new Response(null, { status: 404, headers });
+  return new Response(obj.body, { headers: { ...headers, "Content-Type": obj.httpMetadata?.contentType || "image/jpeg" } });
 });

@@ -24,8 +24,8 @@ export function factText(field, v) {
   if (field === "_eventStatus") return EV[v] || String(v);
   return String(v);
 }
-const typeName = (it) => it.type === "race" ? "งานแข่ง" : "นัดวิ่ง";
-const kindOf = (it) => it.type === "race" ? "race" : "run";
+const typeName = (it) => it.type === "race" ? "งานแข่ง" : it.type === "article" ? "บทความ" : "นัดวิ่ง";
+const kindOf = (it) => it.type === "race" ? "race" : it.type === "article" ? "article" : "run";
 const cancelNews = (it) => it.change?.changes.find((c) => c.field === "_eventStatus" && c.scout === "cancelled");
 const postponeNews = (it) => it.change?.changes.find((c) => c.field === "_eventStatus" && c.scout === "postponed");
 let items = [], filter = "all";
@@ -146,8 +146,88 @@ function metaLine(it) {
   return parts.filter(Boolean).join(" · ");
 }
 
+// ---- Journal articles (1 Jan 2027, approved mockup "หลังบ้าน: การ์ดบทความ") ----
+const JBASE = "/api/admin/journal";
+export const CATEGORY = { training: "เทคนิคและการซ้อม", gear: "อุปกรณ์", problems: "ปัญหาที่พบบ่อย", news: "ข่าววงการวิ่ง", routes: "เส้นทาง" };
+const catName = (a) => a?.contentType === "safety" ? "ความปลอดภัย" : CATEGORY[a?.category] || "บทความ";
+const dayText = (d) => dateText(d).replace(/^\S+ /, "");
+const moveArticle = (card, it, move, done, body) => act(card, it, () => api(JBASE + "/" + encodeURIComponent(it.articleId) + "/" + move, { method: "POST", body: body || {} }), done);
+/** The whole article as the website will show it, text only (the owner reads it before deciding). */
+export function articleBody(a) {
+  const box = el("div", "ib-art");
+  if (a.summary) box.append(el("p", "ib-art-lead", a.summary));
+  const tk = el("div", "ib-art-sum"); tk.append(el("p", "ib-art-lab", "สรุปสั้น")); const ul = el("ul"); for (const t of a.takeaways || []) ul.append(el("li", "", t)); tk.append(ul); box.append(tk);
+  (a.sections || []).forEach((sec, i) => {
+    box.append(el("p", "ib-art-num", String(i + 1).padStart(2, "0")), el("h3", "ib-art-h", sec.heading));
+    for (const para of String(sec.body).split(/\n{2,}/)) box.append(el("p", "ib-art-p", para));
+  });
+  const nn = el("div", "ib-art-norx"); nn.append(el("p", "ib-art-lab", "NORX Notes"), el("p", "", a.norxNote)); box.append(nn);
+  const src = el("div", "ib-art-src"); src.append(el("p", "ib-art-lab", "แหล่งที่มา"));
+  const sl = el("ul"); for (const x of a.sources || []) { const li = el("li"), l = el("a", "", x.name); l.href = x.url; l.target = "_blank"; l.rel = "noopener noreferrer"; li.append(l); if (x.note) li.append(" · " + x.note); sl.append(li); }
+  src.append(sl, el("p", "muted small-note", "ตรวจแหล่งที่มาล่าสุด " + dayText(a.checkedAt))); box.append(src);
+  if (a.meetPoint) box.append(el("p", "muted small-note", "ท้ายบทความจะมี \"วิ่งเสร็จแล้วไปไหนต่อ\" จากคลังร้านรอบจุดนัดพบ"));
+  return box;
+}
+function articleCard(it) {
+  const a = it.article || {}, card = el("article", "ib-card art"); card.dataset.id = it.id;
+  const tags = el("div", "ib-tags");
+  tags.append(el("span", "ib-tag warn", it.feedback ? "ฉบับแก้" : "บทความใหม่"), el("span", "ib-tag", catName(a)));
+  const head = el("div"); head.append(el("h2", "ib-title", a.title || it.title), el("p", "ib-meta", a.teaser || ""));
+  card.append(tags, head);
+  if (it.cover?.ok) {
+    const fig = el("figure", "ib-cover"), img = el("img"); img.src = JBASE + "/" + encodeURIComponent(it.articleId) + "/cover"; img.alt = it.cover.alt || ""; img.loading = "lazy";
+    fig.append(img, el("figcaption", "muted small-note", "ภาพ: " + it.cover.author + " · " + it.cover.license + " (Wikimedia Commons)")); card.append(fig);
+  } else card.append(el("p", "ib-warn", "ยังไม่มีภาพปก บทความจะขึ้นเป็นกล่องดำชื่อหมวด" + (it.cover?.why ? " (" + it.cover.why + ")" : "")));
+  card.append(el("p", "ib-note", "แหล่งที่มา " + (a.sources || []).length + " แหล่ง · ตรวจล่าสุด " + dayText(a.checkedAt) + " · อ่าน " + it.readMinutes + " นาที"));
+  if (it.feedback) card.append(el("p", "ib-note muted", "ที่ขอให้แก้รอบก่อน: " + it.feedback));
+  card.append(el("p", "ib-note muted", "ร่างโดย " + (a.author?.name || "NORX") + " · " + dayText(it.date)));
+  const full = articleBody(a); full.hidden = true; full.id = "art-" + it.articleId;
+  const read = btn("อ่านทั้งบทความก่อน", "secondary ib-read", () => { full.hidden = !full.hidden; read.textContent = full.hidden ? "อ่านทั้งบทความก่อน" : "ย่อบทความ"; read.setAttribute("aria-expanded", String(!full.hidden)); });
+  read.setAttribute("aria-expanded", "false"); read.setAttribute("aria-controls", full.id);
+  const row = el("div", "ib-acts");
+  const ask = () => {
+    const w = el("div", "ib-ask"), l = el("label", "f", "บอกนักเขียนว่าต้องแก้อะไร"), t = el("textarea"); t.id = "fb-" + it.articleId; l.htmlFor = t.id; t.rows = 4; t.maxLength = 2000;
+    const err = el("p", "ib-warn"); err.hidden = true; err.setAttribute("role", "alert");
+    w.append(l, t, err);
+    row.replaceChildren(w, btn("ส่งให้นักเขียน", "", () => { if (!t.value.trim()) { err.hidden = false; err.textContent = "พิมพ์สิ่งที่อยากให้แก้ก่อน"; t.focus(); return; }
+      moveArticle(card, it, "return", "ส่งกลับให้นักเขียนแก้แล้ว", { note: t.value.trim() }); }), btn("ยกเลิก", "secondary", () => render()));
+    t.focus();
+  };
+  const no = () => { row.replaceChildren(el("p", "ib-note", "ไม่ใช้บทความนี้ใช่ไหม บทความจะออกจากกล่องรอตรวจ และไม่ขึ้นเว็บ"),
+    btn("ไม่ใช้", "danger", () => moveArticle(card, it, "reject", "ไม่ใช้บทความนี้แล้ว")), btn("ยกเลิก", "secondary", () => render())); row.querySelector("button").focus(); };
+  row.append(btn("แสดงบนเว็บ", "", () => moveArticle(card, it, "publish", "แสดงบนเว็บแล้ว")), btn("แก้ก่อน", "secondary", ask), btn("ไม่ใช้", "secondary danger-text", no));
+  card.append(read, full, row, el("p", "ib-src", "\"แก้ก่อน\" ส่งความเห็นกลับให้นักเขียนแก้ในรอบถัดไป ไม่ต้องแก้เองในหลังบ้าน"));
+  return card;
+}
+/** Articles already decided on: on the website, taken off, or waiting for the writer's fix. */
+let managed = [];
+const M_STATE = { published: "บนเว็บ", hidden: "เอาออกแล้ว", returned: "รอนักเขียนแก้" };
+function managedRow(x) {
+  const li = el("li", "ib-mrow"), top = el("div", "ib-mtop");
+  top.append(el("span", "ib-tag" + (x.status === "published" ? "" : " quiet"), M_STATE[x.status] || x.status), el("span", "ib-mtitle", x.title));
+  const acts = el("div", "ib-acts");
+  const move = async (m, done) => { for (const b of li.querySelectorAll("button")) b.disabled = true;
+    try { await api(JBASE + "/" + encodeURIComponent(x.articleId) + "/" + m, { method: "POST", body: {} }); notice(msg, done + ": " + x.title); await loadManaged(); }
+    catch (e) { for (const b of li.querySelectorAll("button")) b.disabled = false; notice(msg, e.userMessage || errText(e), true); } };
+  if (x.status === "published") {
+    acts.append(Object.assign(el("a", "btn secondary", "เปิดหน้าเว็บ"), { href: "/journal/" + x.slug + "/", target: "_blank", rel: "noopener" }),
+      btn("เอาออกจากเว็บ", "secondary danger-text", () => { acts.replaceChildren(el("p", "ib-note", "เอาบทความนี้ออกจากเว็บใช่ไหม ขึ้นใหม่ได้ภายหลัง"),
+        btn("เอาออก", "danger", () => move("hide", "เอาออกจากเว็บแล้ว")), btn("ยกเลิก", "secondary", () => renderManaged())); acts.querySelector("button").focus(); }));
+  } else if (x.status === "hidden") acts.append(btn("ขึ้นเว็บอีกครั้ง", "secondary", () => move("show", "ขึ้นเว็บอีกครั้งแล้ว")));
+  else if (x.feedback) li.append(el("p", "ib-note muted", "ที่ขอให้แก้: " + x.feedback));
+  li.prepend(top); if (acts.childElementCount) li.append(acts);
+  return li;
+}
+function renderManaged() {
+  const box = $("arts"); if (!box) return;
+  box.hidden = filter !== "article" || !managed.length;
+  $("arts-list").replaceChildren(...managed.map(managedRow));
+}
+async function loadManaged() { try { managed = (await api(JBASE)).articles || []; } catch { managed = []; } renderManaged(); }
+
 export function cardFor(it, now = Date.now()) {
   if (it.held) return heldCard(it);
+  if (it.type === "article") return articleCard(it);
   const live = it.status === "published", card = el("article", "ib-card" + (it.change && live ? " live" : "")); card.dataset.id = it.id;
   const tags = el("div", "ib-tags"), cancel = cancelNews(it), postpone = postponeNews(it);
   if (it.standalone) tags.append(el("span", "ib-tag", it.status === "published" ? "บนเว็บ" : it.status === "archived" ? "เก็บแล้ว" : "ร่าง"));
@@ -198,16 +278,16 @@ export function cardFor(it, now = Date.now()) {
 /** Changes to things already on the website first (they affect what people see now), then the rest by date. */
 export const order = (list) => [...list].sort((a, b) => (a.held ? 1 : 0) - (b.held ? 1 : 0) || (b.change && b.status === "published" ? 1 : 0) - (a.change && a.status === "published" ? 1 : 0) || String(a.date).localeCompare(String(b.date)));
 export function summaryText(list) {
-  const live = list.filter((x) => x.change && x.status === "published").length, held = list.filter((x) => x.held).length, fresh = list.length - live - held;
+  const live = list.filter((x) => x.change && x.status === "published").length, held = list.filter((x) => x.held).length, arts = list.filter((x) => x.type === "article").length, fresh = list.length - live - held - arts;
   if (!list.length) return "";
-  return [live && live + " งานบนเว็บมีข้อมูลใหม่", fresh && fresh + " งานใหม่รอตรวจ", held && held + " รายการพักไว้เพราะข้อมูลไม่ตรงกัน"].filter(Boolean).join(" และ ");
+  return [live && live + " งานบนเว็บมีข้อมูลใหม่", fresh && fresh + " งานใหม่รอตรวจ", arts && arts + " บทความรอตรวจ", held && held + " รายการพักไว้เพราะข้อมูลไม่ตรงกัน"].filter(Boolean).join(" และ ");
 }
 
 function chips() {
   const box = $("chips"), n = (k) => k === "all" ? items.length : items.filter((x) => kindOf(x) === k).length;
   box.replaceChildren(...[["all", "ทั้งหมด"], ["race", "งานแข่ง"], ["run", "นัดวิ่ง"], ["article", "บทความ"]].map(([k, t]) => {
-    const b = btn(t + " " + (k === "article" ? 0 : n(k)), "ib-chip", () => { filter = k; render(); });
-    b.setAttribute("aria-pressed", String(filter === k)); if (k === "article") { b.disabled = true; b.title = "รอเปิด Journal"; }
+    const b = btn(t + " " + n(k), "ib-chip", () => { filter = k; render(); });
+    b.setAttribute("aria-pressed", String(filter === k));
     return b; }));
 }
 
@@ -222,12 +302,14 @@ function render() {
   $("solo").hidden = !solo || inList; if (solo && !inList) $("solo-list").replaceChildren(cardFor(solo));
   $("list").replaceChildren(...shown.map((it) => cardFor(it)));
   $("empty").hidden = !!shown.length;
-  $("empty").textContent = items.length ? "ไม่มี" + (filter === "race" ? "งานแข่ง" : "นัดวิ่ง") + "รอตรวจ" : "ไม่มีอะไรรอตรวจ";
+  $("empty").textContent = items.length ? "ไม่มี" + (filter === "race" ? "งานแข่ง" : filter === "article" ? "บทความ" : "นัดวิ่ง") + "รอตรวจ" : "ไม่มีอะไรรอตรวจ";
+  renderManaged();
 }
 
 async function load() {
   try {
     items = (await api(BASE + "/inbox")).items || [];
+    loadManaged();
     const want = Number(new URLSearchParams(location.search).get("race"));
     if (want && !items.some((x) => x.id === want)) {
       const ev = (await api(BASE + "/" + want)).event;

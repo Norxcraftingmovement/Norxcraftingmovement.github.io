@@ -50,3 +50,22 @@
 .ib-card.held{border-style:dashed}
 .ib-ev{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:6px;font-size:14px;line-height:1.5}
 .ib-ev a{display:inline-flex;align-items:center;min-height:44px;color:#98421f}
+
+/* [Claude] 1 Jan 2027: Journal article card and the list of articles in the system. */
+.ib-card.art .ib-meta{color:var(--ink)}
+.ib-cover{margin:0}.ib-cover img{display:block;width:100%;max-height:260px;object-fit:cover;background:#e3ded3}
+.ib-cover figcaption{margin-top:4px}
+.ib-read{align-self:flex-start}
+.ib-art{border-top:1px solid #e3ded3;padding-top:8px;display:flex;flex-direction:column;gap:8px;line-height:1.7}
+.ib-art-lead{margin:0}.ib-art-p{margin:0;overflow-wrap:anywhere}
+.ib-art-lab{margin:0 0 4px;font-size:12px;font-weight:700;letter-spacing:.08em;color:#98421f}
+.ib-art-sum{border:1px solid var(--line);padding:10px 12px}.ib-art-sum ul{margin:0;padding-left:20px}
+.ib-art-num{margin:8px 0 0;font-size:12px;font-weight:700;color:#98421f}
+.ib-art-h{margin:0;font-size:17px;line-height:1.4}
+.ib-art-norx{background:var(--ink);color:var(--cream);padding:12px}.ib-art-norx p{margin:0}.ib-art-norx .ib-art-lab{color:#EB7947}
+.ib-art-src ul{margin:0;padding-left:18px}.ib-art-src li{overflow-wrap:anywhere}.ib-art-src a{display:inline-flex;align-items:center;min-height:44px;color:#98421f}
+.ib-ask{display:flex;flex-direction:column;gap:4px;width:100%}.ib-ask textarea{width:100%;box-sizing:border-box;font:inherit}
+.ib-arts{margin-top:24px}.ib-arts h2{font-size:18px;margin:0 0 8px}
+.ib-mlist{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.ib-mrow{background:var(--paper);border:1px solid var(--line);border-radius:8px;padding:12px;display:flex;flex-direction:column;gap:8px}
+.ib-mtop{display:flex;gap:8px;align-items:flex-start;flex-wrap:wrap}.ib-mtitle{font-weight:700;overflow-wrap:anywhere;flex:1;min-width:0}
