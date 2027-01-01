@@ -45,10 +45,12 @@ test("every line of every article shows on its page, in order, once; no marks an
     // the opening text once (the teaser is its first paragraph, not a second copy above it)
     const first = plain(d.a.teaser);
     assert.equal(text.split(first).length - 1, 1, x.slug + ": opening shown once");
-    // title, sources count, no summary box or NORX Notes for the new format
+    // title, sources count, the short summary back (his "เอากลับมา"), no NORX Notes for the new format
     assert.ok(text.includes(plain(d.a.title)));
     assert.equal((h.match(/<li><a href="https:/g) || []).length, d.a.sources.length, x.slug + " sources");
-    assert.ok(!h.includes("jn-sum") && !h.includes("NORX Notes"));
+    assert.ok(d.a.takeaways.length >= 4 && d.a.takeaways.length <= 5, x.slug + " takeaways 4-5");
+    for (const t of d.a.takeaways) assert.ok(h.includes(`<li>${inline(t)}</li>`), x.slug + " takeaway shown: " + t);
+    assert.ok(h.includes('aria-label="สรุปสั้น"') && !h.includes("NORX Notes") && !h.includes("jn-one"));
   });
 });
 

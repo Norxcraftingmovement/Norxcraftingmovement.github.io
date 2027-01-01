@@ -5,6 +5,10 @@
 // and "### แหล่งข้อมูล" (an optional note, then "- [name](https url)" lines). The file's own header (before the first "---")
 // is his review note and is not part of any article.
 import { readFileSync } from "node:fs";
+// "สรุปสั้น" is not in his file. On his "เอากลับมา" (1 Jan 2027 21:41) the short summaries come back from takeaways.json:
+// the live points, word for word, where they still match the new text; points that did not match were rewritten from his
+// own sentences in the new text and listed to him for approval.
+const TAKEAWAYS = JSON.parse(readFileSync(new URL("takeaways.json", import.meta.url), "utf8"));
 
 // His numbering, in the order the articles are on the website now (checked on the live /journal/ list, 1 Jan 2027).
 const SLUGS = ["chiang-rai-13-trail-training-spots", "heatstroke-runners-warning-signs", "solo-trail-run-safety-plan",
@@ -46,7 +50,7 @@ export function parseJournal(md) {
     const paras = lede.split(/\n{2,}/);
     const teaser = paras[0].trim();
     return { slug: SLUGS[i], n: i + 1, label, fields: {
-      title: t[1].trim(), teaser, summary: paras.length > 1 ? lede : null, sections, takeaways: [], norxNote: "",
+      title: t[1].trim(), teaser, summary: paras.length > 1 ? lede : null, sections, takeaways: TAKEAWAYS[SLUGS[i]] || [], norxNote: "",
       sources, sourcesNote: noteLines.join("\n\n") || null, ...(file.label ? { label: file.label } : { label: null }),
       ...(file.category ? { category: file.category } : {}), contentType: file.contentType || "guide" } };
   });
