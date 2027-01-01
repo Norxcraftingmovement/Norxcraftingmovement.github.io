@@ -159,3 +159,22 @@ test("GPT review 1 Jan P2: pages and covers revalidate, so an article taken off 
   assert.equal(gone.status, 404, "hidden: no 304 from an old copy");
   assert.equal((await journalFetch(new Request("https://norxcraftingmovement.com/journal/running-cold-wind-wet-weather/"), env)).status, 404);
 });
+
+test("cover set by the owner: NORX's photo is credited by name with no licence link; the chosen part of the photo stays in the frame", async () => {
+  const { s, env } = setup();
+  s.prepare("UPDATE journal_articles SET cover=? WHERE id=?").run(JSON.stringify({ state: "ok", by: "owner", source: "norx", key: "journal/cold/cover-1.jpg", alt: "ทางขึ้นดอย",
+    credit: "เพื่อน <NORX>", focus: "bottom" }), "running-cold-wind-wet-weather");
+  const h = await (await get(env, "/journal/running-cold-wind-wet-weather/")).text();
+  assert.match(h, /<figcaption>ภาพ: เพื่อน &lt;NORX&gt;<\/figcaption>/); assert.ok(!h.includes("license"), "no licence link for NORX's own photo");
+  assert.match(h, /class="jn-img jn-f-bottom"/);
+  const l = await (await get(env, "/journal/")).text();
+  assert.match(l, /class="jn-img jn-f-bottom"/, "the card in the list keeps the same part");
+  s.prepare("UPDATE journal_articles SET cover=? WHERE id=?").run(JSON.stringify({ state: "ok", key: "journal/cold/cover-1.jpg", alt: "x", author: "A", license: "CC BY 4.0",
+    licenseUrl: "https://creativecommons.org/licenses/by/4.0/", pageUrl: "https://commons.wikimedia.org/wiki/File:Runner.jpg", focus: "nowhere" }), "running-cold-wind-wet-weather");
+  const c = await (await get(env, "/journal/running-cold-wind-wet-weather/")).text();
+  assert.match(c, /class="jn-img" src=/, "unknown position falls back to the middle"); assert.match(c, /rel="noopener noreferrer license">CC BY 4.0</);
+  for (const f of ["constructor", "toString", "__proto__", "hasOwnProperty"]) {
+    s.prepare("UPDATE journal_articles SET cover=json_set(cover,'$.focus',?) WHERE id=?").run(f, "running-cold-wind-wet-weather");
+    for (const page of ["/journal/running-cold-wind-wet-weather/", "/journal/"]) assert.match(await (await get(env, page)).text(), /class="jn-img" src=/, f + " on " + page);
+  }
+});
