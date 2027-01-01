@@ -99,3 +99,22 @@ test("sitemap lists published articles; menus on every page have Journal", async
   assert.equal(chipOf({ contentType: "safety", category: "gear" }), "safety");
   assert.equal(paras("a\nb\n\nc"), "<p>a<br>b</p><p>c</p>");
 });
+
+test("preview sample (?demo=journal): only on a preview host, never indexed, links keep the sample", async () => {
+  const ASSETS = { fetch: async () => new Response(SHELL) };
+  const get = (u) => journalFetch(new Request(u), { ASSETS });
+  const live = await get("https://norxcraftingmovement.com/journal/?demo=journal");
+  assert.equal(live.status, 503, "real site ignores the sample (no database here)");
+  for (const host of ["https://www.norxcraftingmovement.com", "https://staging.norxcraftingmovement.com"]) assert.equal((await get(host + "/journal/?demo=journal")).status, 503);
+  const list = await get("https://x.workers.dev/journal/?demo=journal");
+  assert.equal(list.status, 200); assert.equal(list.headers.get("Cache-Control"), "no-store");
+  const t = await list.text();
+  assert.match(t, /<meta name="robots" content="noindex">/);
+  assert.match(t, /ตัวอย่าง/);
+  assert.match(t, /href="\/journal\/running-cold-wind-wet-weather\/\?demo=journal"/);
+  assert.match(t, /href="\/journal\/\?c=gear&amp;demo=journal"/);
+  const route = await (await get("https://x.workers.dev/journal/demo-route-doi-pang-khon/?demo=journal")).text();
+  assert.match(route, /วิ่งเสร็จแล้วไปไหนต่อ/);
+  assert.match(route, /ร้านกาแฟปางขอนต้นตำหรับ/);
+  assert.equal((await get("https://x.workers.dev/journal/no-such/?demo=journal")).status, 302);
+});

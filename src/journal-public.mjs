@@ -129,6 +129,9 @@ async function shellText(env, origin) {
 const html = (body, method, status = 200, cache = "public, max-age=300") => new Response(method === "HEAD" ? null : body, { status, headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": cache, "X-Content-Type-Options": "nosniff" } });
 const unavailable = () => new Response("<!doctype html><meta charset=utf-8><title>NORX</title><p>โหลดบทความไม่ได้ตอนนี้ ลองใหม่อีกครั้ง</p>", { status: 503, headers: { "Content-Type": "text/html; charset=utf-8", "Retry-After": "300", "Cache-Control": "no-store" } });
 
+import { JOURNAL_DEMO, wantsJournalDemo, demoLinks } from "./journal-demo.mjs";
+const demoHtml = (body, method) => html(demoLinks(body).replace("<head>", '<head><meta name="robots" content="noindex">'), method, 200, "no-store");
+
 export async function journalFetch(request, env) {
   const url = new URL(request.url), p = url.pathname;
   let m;
@@ -144,6 +147,13 @@ export async function journalFetch(request, env) {
     } catch { return new Response(null, { status: 404 }); }
   }
   if (p === "/journal") return Response.redirect(origin + "/journal/" + url.search, 301);
+  if (wantsJournalDemo(url)) { // preview only: sample articles, the place library without the database
+    let shell; try { shell = await shellText(env, url.origin); } catch { return unavailable(); }
+    if (LIST.test(p)) return demoHtml(fill(shell, head({ title: "Journal — NORX", desc: "ตัวอย่าง", url: origin + "/journal/" }), listMain(JOURNAL_DEMO, url.searchParams.get("c") || "")), request.method);
+    const d = JOURNAL_DEMO.find((x) => x.slug === ONE.exec(p)?.[1]);
+    if (!d) return Response.redirect(origin + "/journal/?demo=journal", 302);
+    return demoHtml(fill(shell, head({ title: d.a.title + " — NORX Journal", desc: d.a.teaser, url: origin + "/journal/" + d.slug + "/" }), articleMain(d, { library: PLACES, event: null }), SHARE), request.method);
+  }
   if (!env.EVENTS_DB) return unavailable();
   if (LIST.test(p)) {
     let list, shell;
