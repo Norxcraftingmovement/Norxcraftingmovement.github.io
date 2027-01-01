@@ -77,7 +77,7 @@
 .hf-cbody .hf-lab{color:var(--muted-light)}
 .hf-cbody .hf-h{color:var(--paper);font-size:clamp(28px,3.6vw,40px);line-height:1.25}
 .hf-cbody .hf-h .ac{color:var(--orange)}
-.hf-cbody>p.hf-say{margin:0 0 20px;font-family:var(--font-thai);font-size:15px;line-height:1.6;text-wrap:balance}
+.hf-cbody>p.hf-say{margin:0 0 20px;font-family:var(--font-thai);font-size:15px;line-height:1.6}
 .hf-cbody .hf-btn{width:100%}
 .hf-note{margin:8px 0 0;font-family:var(--font-thai);font-size:13px;line-height:1.45;color:var(--muted-light)}
 .hf-chan{list-style:none;margin:20px 0 0;padding:0;border-top:1px solid rgba(238,234,225,.35)}
@@ -91,7 +91,7 @@
   .hf-comm{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
   .hf-cimg img{height:100%;min-height:520px}
   .hf-cbody{padding:56px var(--edge,40px) 56px 56px;align-self:center;max-width:620px}
-  .hf-cbody>p.hf-say{font-size:17px;max-width:460px}
+  .hf-cbody>p.hf-say{font-size:17px;max-width:460px;text-wrap:balance}
   .hf-cbody .hf-btn{width:100%}
 }
 
@@ -108,3 +108,11 @@ html body .fl a.hf-btn{color:var(--paper);text-decoration:none}
 html body .fl a.hf-btn.light{color:var(--ink)}
 html body .fl .hf-list a,html body .fl .hf-rlist a{color:var(--ink)}
 html body .fl .hf-chan a,html body .fl .hf-comm a.ds-link{color:var(--paper)}
+/* old anchors inside the band take no room in its grid */
+.hf-comm{position:relative}
+.hf-comm>.norx-alias{position:absolute;top:0;left:0;width:0;height:0;overflow:hidden}
+@media (min-width:1024px){
+  .hf-comm>.hf-cimg{grid-column:1;grid-row:1}
+  .hf-comm>.hf-cbody{grid-column:2;grid-row:1}
+  .hf-races .hf-rlist{margin-top:22px}
+}
