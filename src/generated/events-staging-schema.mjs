@@ -185,5 +185,22 @@ export const EVENTS_SCHEMA = [
     "name": "journal_articles_status"
    }
   ]
+ },
+ {
+  "name": "0015_journal_ideas.sql",
+  "statements": [
+   "CREATE TABLE IF NOT EXISTS journal_ideas (\n  id TEXT PRIMARY KEY,\n  title TEXT NOT NULL,\n  note TEXT,\n  link TEXT,\n  kind TEXT,\n  author TEXT NOT NULL,\n  created_at TEXT NOT NULL,\n  updated_at TEXT NOT NULL,\n  created_by TEXT\n)",
+   "CREATE INDEX IF NOT EXISTS journal_ideas_created ON journal_ideas(created_at)"
+  ],
+  "objects": [
+   {
+    "type": "table",
+    "name": "journal_ideas"
+   },
+   {
+    "type": "index",
+    "name": "journal_ideas_created"
+   }
+  ]
  }
 ];

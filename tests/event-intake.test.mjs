@@ -491,3 +491,26 @@ test("review round 2 P1: a hand-made database gets the migrations it lacks (inta
   assert.equal(bad.prepare("SELECT COUNT(*) n FROM events_schema_applied WHERE name='0009_event_checkins.sql'").get().n, 0, "never marked done");
   resetEventsSchemaFlag();
 });
+
+test("intake ?feed=1: read only; the writer gets the owner's waiting ideas and article states, nothing is written", async () => {
+  const { k, jwk } = await keys();
+  const realFetch = globalThis.fetch;
+  globalThis.fetch = async (u, i) => (String(u).startsWith(GITHUB_ISSUER) ? github(jwk)(u) : realFetch(u, i));
+  try {
+    resetIntakeKeys();
+    const E = await setup(); const s = eventsDb(); E.env.EVENTS_DB = d1(s);
+    const j = await import("../src/journal.mjs");
+    await j.addIdea(E.env.EVENTS_DB, "owner", { title: "เส้นทางที่ผมชอบ", note: "ขึ้นชันช่วงกิโล 3", kind: "routes", author: "แมน" });
+    const env = { ...E.env, ...intakeEnv() };
+    const feed = (t) => worker.fetch(new Request(origin + "/api/admin/event-manager/intake?feed=1", { method: "POST", headers: t ? { Authorization: "Bearer " + t } : {} }), env, E.ctx);
+    assert.equal((await feed(null)).status, 403, "the same GitHub token check as a batch");
+    const r = await feed(await jwt(k, claims()));
+    assert.equal(r.status, 200);
+    const body = await r.json();
+    assert.deepEqual(body.journal, []);
+    assert.deepEqual(body.ideas.map((x) => [x.title, x.note, x.kind, x.author]), [["เส้นทางที่ผมชอบ", "ขึ้นชันช่วงกิโล 3", "routes", "แมน"]]);
+    assert.equal(s.prepare("SELECT COUNT(*) n FROM events").get().n, 0);
+    const off = await worker.fetch(new Request(origin + "/api/admin/event-manager/intake?feed=1", { method: "POST" }), E.env, E.ctx);
+    assert.equal(off.status, 404, "production-like config: no such path");
+  } finally { globalThis.fetch = realFetch; }
+});

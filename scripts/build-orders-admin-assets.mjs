@@ -24,9 +24,9 @@ export const DAILY = ["overview.html", "orders.html", "production.html", "packin
 const SHIP_TAB = ["shipping.html", "pickup.html"];
 // Batch 4 (แมน 23 Dec 2026): on the meetup pages the bottom bar holds meetup work instead of shirt work.
 // 30 Dec 2026 (แมน "ผ่าน" the inbox mockup): รอตรวจ sits under ภาพรวม and shows how many items wait.
-export const EVENT_PAGES = ["inbox.html", "event-manager.html", "clubs.html", "places.html", "place-add.html", "stats.html", "stats-run.html", "stats-link.html"];
+export const EVENT_PAGES = ["inbox.html", "journal-ideas.html", "event-manager.html", "clubs.html", "places.html", "place-add.html", "stats.html", "stats-run.html", "stats-link.html"];
 export const EVENT_DAILY = [["overview.html", "/admin/", "ภาพรวม"], ["inbox.html", "/admin/inbox/", "รอตรวจ"], ["event-manager.html", "/admin/event-manager/", "นัดวิ่ง"], [null, "/admin/checkin/", "เช็กอิน"], ["places.html", "/admin/places/", "ที่กินที่พัก"]];
-const isCurrent = (f, page) => f === page || (page === "clubs.html" && f === "event-manager.html") || (page === "product-content.html" && f === "products.html") || (page === "place-add.html" && f === "places.html") || ((page === "stats-run.html" || page === "stats-link.html") && f === "stats.html");
+const isCurrent = (f, page) => f === page || (page === "journal-ideas.html" && f === "inbox.html") || (page === "clubs.html" && f === "event-manager.html") || (page === "product-content.html" && f === "products.html") || (page === "place-add.html" && f === "places.html") || ((page === "stats-run.html" || page === "stats-link.html") && f === "stats.html");
 const COUNT = '<span class="nav-count" data-inbox-count hidden></span>';
 const nav = (page) => {
   const links = MENU.map(([f, href, label, group]) => (group === "-" ? '<hr class="nav-sep">' : group ? '<p class="nav-group">' + group + "</p>" : "") + `<a href="${href}"${isCurrent(f, page) ? ' aria-current="page"' : ""}>${label}${f === "inbox.html" ? COUNT : ""}</a>`).join("");

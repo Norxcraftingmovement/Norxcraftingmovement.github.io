@@ -1,0 +1,33 @@
+<!doctype html><html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>NORX | ไอเดียบทความ</title><link rel="stylesheet" href="/admin/assets/style.css?v=menu-1218c"><link rel="stylesheet" href="/admin/assets/inbox.css"><link rel="stylesheet" href="/admin/assets/journal-ideas.css"></head>
+<body class="ib-page"><a class="skip" href="#main">ข้ามไปเนื้อหา</a><!--NAV-->
+<main id="main" class="ji-main">
+<!-- [Claude] 1 Jan 2027, layout approved by แมน ("ผ่าน", 1 Jan 09:53): ideas typed here go to the writer, who writes them
+     before any topic of its own. Nothing here goes on the website. -->
+<p class="eyebrow">JOURNAL</p>
+<h1>ไอเดียบทความ</h1>
+<nav class="ji-tabs" aria-label="บทความ"><a class="btn secondary" href="/admin/inbox/?type=article">รอตรวจ</a><a class="btn" href="/admin/inbox/ideas/" aria-current="page">ไอเดียบทความ</a><a class="btn secondary" href="/admin/inbox/?type=article#arts">บทความบนเว็บ</a></nav>
+<div id="notice" class="notice" role="status" aria-live="polite" hidden></div>
+<div class="ji-grid">
+<section class="panel ji-form" aria-labelledby="form-h">
+  <h2 id="form-h">ส่งไอเดียให้นักเขียน</h2>
+  <p class="muted ji-hint" id="next-run">นักเขียนหยิบไอเดียของแมนไปเขียนก่อนหัวข้ออื่น</p>
+  <form id="form" novalidate>
+    <label class="ji-fld" for="f-title">อยากให้เขียนเรื่องอะไร</label><input id="f-title" maxlength="200" autocomplete="off" required>
+    <label class="ji-fld" for="f-note">อยากเล่าอะไรบ้าง <span class="muted">(ไม่ใส่ก็ได้)</span></label><textarea id="f-note" maxlength="3000" rows="5"></textarea>
+    <p class="muted ji-hint">ชื่อร้านหรือสถานที่ที่แมนพิมพ์ นักเขียนใช้ได้ ที่ไม่ได้พิมพ์ นักเขียนจะไม่ใส่เอง</p>
+    <label class="ji-fld" for="f-link">ลิงก์ที่เกี่ยวข้อง <span class="muted">(ไม่ใส่ก็ได้)</span></label><input id="f-link" type="url" inputmode="url" placeholder="https://" autocomplete="off">
+    <p class="ji-fld" id="kind-h">หมวด <span class="muted">(ไม่เลือกก็ได้)</span></p><div class="ji-chips" id="kinds" role="group" aria-labelledby="kind-h"></div>
+    <p class="ji-fld" id="who-h">เขียนในชื่อ</p><div class="ji-chips" id="authors" role="group" aria-labelledby="who-h"></div>
+    <div class="ji-acts"><button type="submit" id="send">ส่งให้นักเขียน</button><button type="button" class="secondary" id="cancel-edit" hidden>ยกเลิกการแก้</button></div>
+  </form>
+</section>
+<section class="ji-list" aria-labelledby="list-h">
+  <h2 id="list-h">ไอเดียที่ส่งไปแล้ว</h2>
+  <div class="ib-chips" id="filters" role="group" aria-label="เลือกสถานะ"></div>
+  <p id="summary" class="muted" role="status">กำลังโหลด…</p>
+  <ul id="ideas" class="ji-rows"></ul>
+</section>
+</div>
+</main>
+<script type="module" src="/admin/assets/journal-ideas-app.mjs"></script>
+</body></html>

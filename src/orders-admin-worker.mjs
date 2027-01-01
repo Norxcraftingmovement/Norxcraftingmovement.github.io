@@ -14,7 +14,7 @@ import { checkinEvents, checkinGift, checkinList, checkinSet, walkinAdd, walkinR
 import * as places from "./admin-places.mjs";
 import { intakeCaller, intakeConfigured } from "./intake-access.mjs";
 import { ensureEventsSchema } from "./events-staging-setup.mjs";
-import { runIntake, IntakeError } from "./event-intake.mjs";
+import { runIntake, IntakeError, writerFeedAll } from "./event-intake.mjs";
 
 import { productPublicationState, reviewProduct, publishProduct } from "./product-publication.mjs";
 import { saveContentRequest } from "./product-content-request.mjs";
@@ -61,6 +61,7 @@ const routes = [
   ["GET", /^\/admin\/event-manager\/clubs\/?$/, "page", () => page("clubs.html")],
   // Review inbox (30 Dec 2026, แมน "ผ่าน"): everything that came in by itself, waiting for the owner.
   ["GET", /^\/admin\/inbox\/?$/, "page", () => page("inbox.html")],
+  ["GET", /^\/admin\/inbox\/ideas\/?$/, "page", () => page("journal-ideas.html")],
   // NORX place library (18 Dec 2026): list comes from the site's /api/events/places, the hide switch is here.
   ["GET", /^\/admin\/places\/?$/, "page", () => page("places.html")],
   ["GET", /^\/api\/admin\/places\/hidden$/, "api", places.hidden],
@@ -82,6 +83,10 @@ const routes = [
   ["POST", /^\/api\/admin\/event-manager\/held\/dismiss$/, "write", eventManager.dismissHeld],
   // Journal articles (1 Jan 2027): list for the owner, the owner's buttons, and the cover preview.
   ["GET", /^\/api\/admin\/journal$/, "api", eventManager.articleList],
+  ["GET", /^\/api\/admin\/journal\/ideas$/, "api", eventManager.ideaList],
+  ["POST", /^\/api\/admin\/journal\/ideas$/, "write", eventManager.ideaAdd],
+  ["POST", /^\/api\/admin\/journal\/ideas\/(idea-[a-z0-9]{10,32})$/, "write", eventManager.ideaEdit],
+  ["POST", /^\/api\/admin\/journal\/ideas\/(idea-[a-z0-9]{10,32})\/remove$/, "write", eventManager.ideaRemove],
   ["POST", /^\/api\/admin\/journal\/([a-zA-Z0-9_-]{1,100})\/(publish|return|reject|hide|show)$/, "write", eventManager.articleMove],
   ["GET", /^\/api\/admin\/journal\/([a-zA-Z0-9_-]{1,100})\/cover$/, "api", eventManager.articleCover],
   ["GET", /^\/api\/admin\/event-manager\/clubs$/, "api", eventManager.clubList],
@@ -246,6 +251,8 @@ async function intakeRoute(request, env) {
   const n = (intakeHits.get(minute) || 0) + 1; intakeHits.set(minute, n);
   if (n > 30) return reply("RATE_LIMITED", 429);
   try {
+    // ?feed=1: read only. What the writer needs before it writes (ideas typed in /admin, articles sent back), with no batch.
+    if (new URL(request.url).searchParams.get("feed") === "1") return Response.json({ ok: true, ...(await writerFeedAll(env.EVENTS_DB)) }, { headers });
     const body = await eventManager.readJson(request);
     const dryRun = new URL(request.url).searchParams.get("dry") === "1";
     return Response.json({ ok: true, ...(await runIntake(env.EVENTS_DB, body, { actor: "intake:github", dryRun, via: "api", media: env.EVENT_MEDIA || null })) }, { headers });

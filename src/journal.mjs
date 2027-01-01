@@ -95,10 +95,12 @@ export function readArticle(a, today) {
   const meetPoint = a.meetPoint === undefined || a.meetPoint === null ? null : latLng(a.meetPoint);
   if (a.meetPoint !== undefined && a.meetPoint !== null && !meetPoint) bad.push("จุดนัดพบ (ละติจูด, ลองจิจูด)");
   const eventSlug = typeof a.eventSlug === "string" && /^[a-z0-9][a-z0-9-]{1,79}$/.test(a.eventSlug) ? a.eventSlug : null;
+  // The owner's idea this article was written from (ideas typed in /admin, 1 Jan 2027); only its id shape is checked here.
+  const ideaId = typeof a.ideaId === "string" && IDEA_ID.test(a.ideaId) ? a.ideaId : null;
   if (bad.length) return { problems: bad };
   return { article: { id, title, teaser, summary: summary && summary !== teaser ? summary : null, category, contentType, author: { name },
     sections, takeaways, sources, checkedAt: a.checkedAt, norxNote,
-    reviewTrigger: text(a.reviewTrigger, 1000), scope: text(a.scope, 2000), rightsStatus: text(a.rightsStatus, 1000), coverBrief, meetPoint, eventSlug } };
+    reviewTrigger: text(a.reviewTrigger, 1000), scope: text(a.scope, 2000), rightsStatus: text(a.rightsStatus, 1000), coverBrief, meetPoint, eventSlug, ...(ideaId ? { ideaId } : {}) } };
 }
 
 /** Minutes to read: Thai has no spaces between words, so count characters (about 500 a minute). */
@@ -273,3 +275,80 @@ export async function coverKey(db, id) {
   return c?.state === "ok" ? c.key : null;
 }
 export { STATUSES };
+
+// ---- ideas the owner types in /admin (1 Jan 2027, mockup "ผ่าน" 09:53) ----
+// The writer reads the waiting ones (see writerIdeas) and writes them before any topic of its own. Shops and places the
+// owner types may be used; the writer adds none of its own (collector AGENTS.md). An idea's state is read from the
+// article that names it in ideaId, so there is one source of truth: the article.
+export const IDEA_ID = /^idea-[a-z0-9]{10,32}$/;
+export const IDEA_KINDS = { safety: "ความปลอดภัย", ...CATEGORIES };
+export const IDEA_AUTHORS = ["NORX", "แมน"];
+const plain = (v, max) => typeof v === "string" ? v.replace(/\r\n?/g, "\n").replace(/[\u0000-\u0009\u000b-\u001f\u007f]/g, "").replace(/[ \t]+/g, " ").replace(/\n{3,}/g, "\n\n").trim().slice(0, max) : "";
+/** What the form sends, checked. Throws JournalError with the words the owner sees. */
+export function readIdea(b) {
+  const title = plain(b?.title, 200).replace(/\n/g, " ");
+  if (title.length < 3) throw new JournalError("พิมพ์หัวข้อที่อยากให้เขียนก่อน");
+  const note = plain(b?.note, 3000);
+  let link = null;
+  if (typeof b?.link === "string" && b.link.trim()) { link = cleanUrl(b.link.trim()); if (!link) throw new JournalError("ลิงก์ต้องขึ้นต้นด้วย https://"); }
+  const kind = b?.kind === undefined || b?.kind === null || b?.kind === "" ? null : Object.hasOwn(IDEA_KINDS, b.kind) ? b.kind : undefined;
+  if (kind === undefined) throw new JournalError("เลือกหมวดใหม่อีกครั้ง");
+  const author = IDEA_AUTHORS.includes(b?.author) ? b.author : "NORX";
+  return { title, note: note || null, link, kind, author };
+}
+const IDEA_STATE = { draft: "review", returned: "returned", published: "live", hidden: "hidden", rejected: "rejected" };
+async function ideaArticles(db) {
+  try {
+    const { results } = await db.prepare("SELECT id,slug,status,article,feedback,updated_at,published_at FROM journal_articles WHERE article LIKE '%\"ideaId\"%' ORDER BY received_at DESC LIMIT 500").all();
+    const by = new Map();
+    for (const x of results) { const id = parse(x.article)?.ideaId; if (id && !by.has(id)) by.set(id, x); }
+    return by;
+  } catch (e) { if (/no such table/i.test(String(e?.message))) return new Map(); throw e; }
+}
+const ideaRow = (i, a) => ({ id: i.id, title: i.title, note: i.note, link: i.link, kind: i.kind, kindName: i.kind ? IDEA_KINDS[i.kind] || null : null,
+  author: i.author, createdAt: i.created_at, revision: i.updated_at,
+  state: a ? IDEA_STATE[a.status] || "review" : "waiting",
+  ...(a ? { articleId: a.id, slug: a.slug, articleTitle: parse(a.article)?.title || a.id, feedback: a.status === "returned" ? a.feedback || null : null, decidedAt: a.published_at || a.updated_at } : {}) });
+/** The owner's list, newest first, each with where its article stands. */
+export async function listIdeas(db) {
+  let rows;
+  try { rows = (await db.prepare("SELECT * FROM journal_ideas ORDER BY created_at DESC LIMIT 200").all()).results || []; }
+  catch (e) { if (/no such table/i.test(String(e?.message))) return []; throw e; }
+  const arts = await ideaArticles(db);
+  return rows.map((i) => ideaRow(i, arts.get(i.id)));
+}
+export async function addIdea(db, actor, b, now = Date.now(), random = () => crypto.getRandomValues(new Uint8Array(8))) {
+  const v = readIdea(b), t = new Date(now).toISOString();
+  const id = "idea-" + now.toString(36) + Array.from(random(), (x) => (x % 36).toString(36)).join("");
+  await db.prepare("INSERT INTO journal_ideas (id,title,note,link,kind,author,created_at,updated_at,created_by) VALUES (?1,?2,?3,?4,?5,?6,?7,?7,?8)")
+    .bind(id, v.title, v.note, v.link, v.kind, v.author, t, actor || null).run();
+  return { id };
+}
+async function ideaFor(db, id, revision) {
+  if (typeof id !== "string" || !IDEA_ID.test(id)) throw new JournalError("ไม่พบไอเดียนี้");
+  const i = await db.prepare("SELECT * FROM journal_ideas WHERE id=?1").bind(id).first();
+  if (!i) throw new JournalError("ไม่พบไอเดียนี้");
+  if ((await ideaArticles(db)).has(id)) throw new JournalError("นักเขียนเขียนเรื่องนี้แล้ว แก้หรือลบไอเดียไม่ได้ ดูที่บทความแทน");
+  if (typeof revision !== "string" || revision !== i.updated_at) throw new JournalError("ไอเดียนี้เพิ่งถูกแก้ เปิดหน้าใหม่แล้วลองอีกครั้ง");
+  return i;
+}
+/** Edit or remove: only while the writer has not written it yet, and only the version the owner is looking at. */
+export async function editIdea(db, id, b, now = Date.now()) {
+  const i = await ideaFor(db, id, b?.revision), v = readIdea(b), t = new Date(now).toISOString();
+  const res = await db.prepare("UPDATE journal_ideas SET title=?2,note=?3,link=?4,kind=?5,author=?6,updated_at=?7 WHERE id=?1 AND updated_at=?8")
+    .bind(id, v.title, v.note, v.link, v.kind, v.author, t, i.updated_at).run();
+  if (!res.meta?.changes) throw new JournalError("ไอเดียนี้เพิ่งถูกแก้ เปิดหน้าใหม่แล้วลองอีกครั้ง");
+  return { id };
+}
+export async function removeIdea(db, id, revision) {
+  const i = await ideaFor(db, id, revision);
+  await db.prepare("DELETE FROM journal_ideas WHERE id=?1 AND updated_at=?2").bind(id, i.updated_at).run();
+  return { id, removed: true };
+}
+/** For the writer: ideas not written yet, oldest first (the owner's order of asking). */
+export async function writerIdeas(db) {
+  try {
+    const all = await listIdeas(db);
+    return all.filter((x) => x.state === "waiting").reverse().map(({ id, title, note, link, kind, author }) => ({ id, title, note, link, kind, author }));
+  } catch { return []; }
+}

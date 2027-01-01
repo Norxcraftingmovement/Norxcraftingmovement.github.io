@@ -175,6 +175,7 @@ const art = (fn) => ready(async (...a) => {
   catch (e) {
     if (e instanceof journal.JournalError) throw new UserError(e.message);
     if (/no such table: journal_articles/i.test(String(e?.message))) throw new UserError("ฐานข้อมูลกิจกรรมยังไม่ได้ตั้งตารางบทความ (รอติดตั้ง 0014)");
+    if (/no such table: journal_ideas/i.test(String(e?.message))) throw new UserError("ฐานข้อมูลกิจกรรมยังไม่ได้ตั้งตารางไอเดียบทความ (รอติดตั้ง 0015)");
     throw e;
   }
 });
@@ -183,6 +184,11 @@ export const articleMove = art(async (r, env, a, m) => {
   const b = await body(r);
   return json({ ok: true, ...(await journal.decide(db(env), a, m[1], m[2], b?.note, Date.now(), b?.revision)) });
 });
+// Ideas the owner types for the writer (1 Jan 2027, mockup "ผ่าน" 09:53). They never reach the website by themselves.
+export const ideaList = art(async (r, env) => json({ ok: true, ideas: await journal.listIdeas(db(env)) }));
+export const ideaAdd = art(async (r, env, a) => json({ ok: true, ...(await journal.addIdea(db(env), a, await body(r))) }));
+export const ideaEdit = art(async (r, env, a, m) => json({ ok: true, ...(await journal.editIdea(db(env), m[1], await body(r))) }));
+export const ideaRemove = art(async (r, env, a, m) => { const b = await body(r); return json({ ok: true, ...(await journal.removeIdea(db(env), m[1], b?.revision)) }); });
 export const articleCover = art(async (r, env, a, m) => {
   const key = env.EVENT_MEDIA && (await journal.coverKey(db(env), m[1]));
   const obj = key && (await env.EVENT_MEDIA.get(key));

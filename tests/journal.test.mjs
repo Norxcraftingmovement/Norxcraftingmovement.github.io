@@ -201,3 +201,68 @@ test("GPT review 1 Jan P2: a cover that waited on Commons not answering is tried
   assert.equal((await intake.runIntake(db3, batch([art], "w-2"), { now: NOW, media, fetchImpl: commons() })).results[0].status, "unchanged");
   assert.equal(one(s3).cover.state, "pending");
 });
+
+// ---- ideas the owner types in /admin (1 Jan 2027, mockup "ผ่าน" 09:53) ----
+test("ideas: owner types an idea; the writer sees it until an article names it; its state follows that article", async () => {
+  const { s, db } = fresh();
+  await assert.rejects(j.addIdea(db, "owner", { title: "a" }, NOW), /พิมพ์หัวข้อ/);
+  await assert.rejects(j.addIdea(db, "owner", { title: "เส้นทางดอย", link: "http://x.example/" }, NOW), /https/);
+  await assert.rejects(j.addIdea(db, "owner", { title: "เส้นทางดอย", kind: "nope" }, NOW), /หมวด/);
+  const { id } = await j.addIdea(db, "owner", { title: "  เส้นทางเทรลที่ผมชอบ\n", note: "ขึ้นชันช่วงกิโล 3-5\n\n\n\nจอดรถที่วัด", link: "https://www.facebook.com/x/posts/1?utm_source=fb", kind: "routes", author: "แมน" }, NOW);
+  assert.match(id, j.IDEA_ID);
+  let [x] = await j.listIdeas(db);
+  assert.deepEqual([x.title, x.note, x.link, x.kind, x.kindName, x.author, x.state], ["เส้นทางเทรลที่ผมชอบ", "ขึ้นชันช่วงกิโล 3-5\n\nจอดรถที่วัด", "https://www.facebook.com/x/posts/1", "routes", "เส้นทาง", "แมน", "waiting"]);
+  assert.deepEqual((await j.writerIdeas(db)).map((i) => i.id), [id]);
+  const fed = await intake.runIntake(db, batch([{ ...cold(), id: "trail-i-like", ideaId: id }]), { now: NOW });
+  assert.equal(fed.results[0].status, "created");
+  assert.deepEqual(fed.ideas, [], "written: no longer waiting");
+  [x] = await j.listIdeas(db);
+  assert.equal(x.state, "review"); assert.equal(x.articleId, "trail-i-like");
+  await assert.rejects(j.editIdea(db, id, { title: "ใหม่", revision: x.revision }), /เขียนเรื่องนี้แล้ว/);
+  await assert.rejects(j.removeIdea(db, id, x.revision), /เขียนเรื่องนี้แล้ว/);
+  await j.decide(db, "owner", "trail-i-like", "return", "เพิ่มเรื่องจุดน้ำ", NOW, rev(s, "trail-i-like"));
+  [x] = await j.listIdeas(db); assert.equal(x.state, "returned"); assert.equal(x.feedback, "เพิ่มเรื่องจุดน้ำ");
+  await intake.runIntake(db, batch([{ ...cold(), id: "trail-i-like", ideaId: id, summary: "แก้แล้ว" }], "w-2"), { now: NOW + 1000 });
+  await j.decide(db, "owner", "trail-i-like", "publish", null, NOW + 2000, rev(s, "trail-i-like"));
+  [x] = await j.listIdeas(db); assert.equal(x.state, "live"); assert.equal(x.slug, one(s, "trail-i-like").slug);
+  assert.equal(s.prepare("SELECT COUNT(*) n FROM events").get().n, 0, "ideas never make a run");
+});
+
+test("ideas: edit and remove only the version the owner sees, only while waiting; writer gets them oldest first", async () => {
+  const { db } = fresh();
+  const a = await j.addIdea(db, "owner", { title: "เรื่องแรก" }, NOW), b = await j.addIdea(db, "owner", { title: "เรื่องสอง", author: "ใครก็ได้" }, NOW + 1);
+  assert.deepEqual((await j.writerIdeas(db)).map((i) => i.title), ["เรื่องแรก", "เรื่องสอง"]);
+  assert.equal((await j.writerIdeas(db))[1].author, "NORX", "only NORX or แมน as byline");
+  const [, first] = await j.listIdeas(db);
+  await assert.rejects(j.editIdea(db, a.id, { title: "แก้", revision: "old" }), /เพิ่งถูกแก้/);
+  await j.editIdea(db, a.id, { title: "เรื่องแรก (แก้)", revision: first.revision }, NOW + 5);
+  await assert.rejects(j.removeIdea(db, a.id, first.revision), /เพิ่งถูกแก้/, "the old revision no longer matches");
+  const now1 = (await j.listIdeas(db)).find((x) => x.id === a.id);
+  assert.equal(now1.title, "เรื่องแรก (แก้)");
+  await j.removeIdea(db, a.id, now1.revision);
+  assert.deepEqual((await j.listIdeas(db)).map((x) => x.id), [b.id]);
+  await assert.rejects(j.removeIdea(db, "idea-nope", "x"), /ไม่พบ/);
+  const r = j.readArticle({ ...(({ kind, ...x }) => x)(cold()), ideaId: "not an id" }, "2027-01-01");
+  assert.equal(r.article.ideaId, undefined, "a bad idea id is dropped, not stored");
+});
+
+test("ideas routes: owner only through the worker, same-origin writes, the page is served", async () => {
+  const E = await setup(); const s = eventsDb(); E.env.EVENTS_DB = d1(s); const env = E.env;
+  const add = await call(worker, env, E.ctx, "/api/admin/journal/ideas", { method: "POST", body: { title: "เส้นทางดอยช้างมูบ", kind: "routes", author: "แมน" } });
+  assert.equal(add.status, 200, await add.clone().text());
+  const { id } = await add.json();
+  const cross = await call(worker, env, E.ctx, "/api/admin/journal/ideas", { method: "POST", headers: { Origin: "https://evil.example" }, body: { title: "x x x" } });
+  assert.equal(cross.status, 403);
+  const list = (await (await call(worker, env, E.ctx, "/api/admin/journal/ideas")).json()).ideas;
+  assert.equal(list.length, 1); assert.equal(list[0].state, "waiting");
+  const bad = await call(worker, env, E.ctx, "/api/admin/journal/ideas", { method: "POST", body: { title: "x" } });
+  assert.equal(bad.status, 400);
+  const ed = await call(worker, env, E.ctx, "/api/admin/journal/ideas/" + id, { method: "POST", body: { title: "เส้นทางดอยช้างมูบ หน้าหนาว", revision: list[0].revision } });
+  assert.equal(ed.status, 200, await ed.clone().text());
+  const rev2 = (await (await call(worker, env, E.ctx, "/api/admin/journal/ideas")).json()).ideas[0].revision;
+  const rm = await call(worker, env, E.ctx, "/api/admin/journal/ideas/" + id + "/remove", { method: "POST", body: { revision: rev2 } });
+  assert.equal(rm.status, 200);
+  const page = await call(worker, env, E.ctx, "/admin/inbox/ideas/");
+  assert.equal(page.status, 200); const html = await page.text();
+  assert.match(html, /ไอเดียบทความ/); assert.doesNotMatch(html, /จัด/);
+});

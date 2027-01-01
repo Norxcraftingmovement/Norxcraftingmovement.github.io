@@ -208,7 +208,7 @@ export async function runIntake(db, body, { actor = "intake", now = Date.now(), 
     if (row) { waiting++; rows.push({ id: row.id, slug: slugOf(r), status: "draft", c: content }); out("created", undefined, { eventId: row.id }); }
     else out("unchanged");
   }
-  return { batchId, results, journal: dryRun ? undefined : await journal.writerFeed(db) };
+  return { batchId, results, ...(dryRun ? {} : await writerFeedAll(db)) };
 }
 
 // Held conflicts (table intake_held, events migration 0012). Where the table is not there yet (production before its
@@ -332,3 +332,6 @@ export async function inbox(db) {
     .sort((a, b) => String(a.date).localeCompare(String(b.date)))
     .concat(await heldItems(db));
 }
+
+/** Read only: every article and where it stands (with the owner's note on one sent back), and the owner's ideas not written yet. */
+export async function writerFeedAll(db) { return { journal: await journal.writerFeed(db), ideas: await journal.writerIdeas(db) }; }

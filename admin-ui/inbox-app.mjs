@@ -28,7 +28,7 @@ const typeName = (it) => it.type === "race" ? "งานแข่ง" : it.type 
 const kindOf = (it) => it.type === "race" ? "race" : it.type === "article" ? "article" : "run";
 const cancelNews = (it) => it.change?.changes.find((c) => c.field === "_eventStatus" && c.scout === "cancelled");
 const postponeNews = (it) => it.change?.changes.find((c) => c.field === "_eventStatus" && c.scout === "postponed");
-let items = [], filter = "all";
+let items = [], filter = ["race", "run", "article"].includes(new URLSearchParams(location.search).get("type")) ? new URLSearchParams(location.search).get("type") : "all";
 const msg = $("notice");
 
 /** The card's first evidence line: the item's own page if there is one, with the day it was last checked. */
@@ -220,10 +220,13 @@ function managedRow(x) {
 }
 function renderManaged() {
   const box = $("arts"); if (!box) return;
-  box.hidden = filter !== "article" || !managed.length;
+  box.hidden = filter !== "article";
+  $("arts-empty").hidden = !!managed.length;
   $("arts-list").replaceChildren(...managed.map(managedRow));
 }
-async function loadManaged() { try { managed = (await api(JBASE)).articles || []; } catch { managed = []; } renderManaged(); }
+let jumped = false; // "บทความบนเว็บ" on the ideas page links here with #arts: scroll there once the list is in
+async function loadManaged() { try { managed = (await api(JBASE)).articles || []; } catch { managed = []; } renderManaged();
+  if (!jumped && location.hash === "#arts" && !$("arts").hidden) { jumped = true; $("arts").scrollIntoView({ block: "start" }); } }
 
 export function cardFor(it, now = Date.now()) {
   if (it.held) return heldCard(it);

@@ -69,3 +69,5 @@
 .ib-mlist{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
 .ib-mrow{background:var(--paper);border:1px solid var(--line);border-radius:8px;padding:12px;display:flex;flex-direction:column;gap:8px}
 .ib-mtop{display:flex;gap:8px;align-items:flex-start;flex-wrap:wrap}.ib-mtitle{font-weight:700;overflow-wrap:anywhere;flex:1;min-width:0}
+.ib-ideas-link{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:8px 0 12px}
+.ib-ideas-link a.btn{background:var(--paper);color:var(--ink);border-color:var(--ink)}
