@@ -34,7 +34,8 @@ test("homepage: Next Run words, no Next Run button on the photo when NORX has no
   const none = s.slice(s.indexOf('<div class="fn-none'), s.indexOf("</section>", s.indexOf('<div class="fn-none')));
   assert.match(none, /ตอนนี้ NORX ยังไม่มีนัดวิ่งครั้งถัดไป/);
   assert.match(none, /ติดตามนัดวิ่งครั้งต่อไปที่เพจ NORX/); assert.match(none, /data-internal>All Runs</);
-  assert.match(s, /<nav class="jump" aria-label="ทางลัด"><a class="arrow" href="#shop">Shop<\/a><a class="arrow" href="\/events\/" data-internal>Events<\/a><a class="arrow" href="\/community\/" data-internal>Community<\/a><a class="arrow" href="\/story\/" data-internal>About<\/a>/, "shortcuts use the menu's own names (แมน 24 Dec)");
+  // 1 Jan 2027 (homepage flow): Start here replaces the shortcut row; its labels keep the menu's own names (แมน 24 Dec).
+  for (const w of ["Race Calendar", "Shop", "Journal", "Community"]) assert.match(s, new RegExp('<span class="hf-k">' + w + "</span>"), "shortcuts use the menu's own names (แมน 24 Dec)");
   assert.doesNotMatch(s, /เร็ว ?ๆ ?นี้/);
 });
 
