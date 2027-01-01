@@ -52,6 +52,7 @@ await tap(live.locator("button", { hasText: "เปลี่ยนภาพป�
 const ed = live.locator(".ib-cv"), frame = ed.locator(".cc-frame"), img = frame.locator("img");
 await p.waitForFunction(() => { const i = document.querySelector(".ib-cv .cc-frame img"); return i && i.complete && i.naturalWidth > 0; });
 ok(await ed.locator(".ib-chip").count() === 0, "top/middle/bottom buttons are gone");
+ok(await ed.getByText("รูปนี้เป็นแนวตั้ง").count() === 0 && await ed.locator(".cc-hint").isVisible(), "one hint under the frame for a wide or square photo");
 let c = await shown(img); ok(near(c.y, 1) && near(c.x, 0.5) && c.z === 1, "editor starts from the saved place " + JSON.stringify(c));
 ok(await ed.locator(".cc-reset").isEnabled(), "reset on when not centred");
 ok(await ed.locator(".cc-step[aria-label='ซูมออก']").isDisabled(), "zoom out off at 1x");
@@ -113,7 +114,7 @@ await ed2.locator("input[type=file]").setInputFiles(tall);
 await p.waitForFunction(() => { const i = [...document.querySelectorAll(".ib-card.art .cc-frame img")].find((x) => x.offsetParent); return i && i.complete && i.naturalWidth > 0; });
 const f2 = ed2.locator(".cc-frame"), i2 = f2.locator("img");
 c = await shown(i2); ok(c.x === 0.5 && c.y === 0.5 && c.z === 1, "new photo starts centred");
-ok(/แนวตั้ง/.test(await ed2.locator(".ib-hint").filter({ hasText: "ลากภาพ" }).first().textContent()), "tall photo hint");
+ok(await ed2.getByText("รูปนี้เป็นแนวตั้ง").isVisible(), "tall photo hint");
 await drag(f2, 0, 80); c = await shown(i2); ok(c.y < 0.45, "drag a tall photo down " + JSON.stringify(c));
 await tap(ed2.locator(".ib-chk"));
 sent.length = 0;

@@ -314,7 +314,7 @@ function coverEditor(it, reload, cancel) {
     let r = null; try { r = await shrinkPhoto(f); } catch { r = null; }
     if (mine !== st.pick) return;
     st.preparing = false;
-    if (r) { if (st.photoUrl) URL.revokeObjectURL(st.photoUrl); st.photo = r.blob; st.photoUrl = URL.createObjectURL(r.blob); st.shape = r.w >= r.h * 1.6 ? "" : r.w > r.h ? "wide" : "tall"; chosen.textContent = "เลือกรูปแล้ว: " + f.name; }
+    if (r) { if (st.photoUrl) URL.revokeObjectURL(st.photoUrl); st.photo = r.blob; st.photoUrl = URL.createObjectURL(r.blob); st.shape = r.w >= r.h * 1.6 ? "" : r.w >= r.h ? "wide" : "tall"; chosen.textContent = "เลือกรูปแล้ว: " + f.name; }
     else { st.photo = null; chosen.textContent = "เปิดรูปนี้ไม่ได้ ลองรูป JPG หรือ PNG"; }
     update();
   });
@@ -363,8 +363,8 @@ function coverEditor(it, reload, cancel) {
     if (src !== st.src) { crop.set(src, src === saved ? cropFromCover(c) : null); st.crop = crop.get(); st.src = src; }
     for (const p of pvs) { if (src && p.im.getAttribute("src") !== src) p.im.src = src; if (!src) p.im.removeAttribute("src"); applyCrop(p.im, st.crop); }
     pvEmpty.hidden = !!src; cropBox.hidden = !src;
-    focusHint.textContent = st.shape === "tall" ? "รูปนี้เป็นแนวตั้ง บนเว็บจะตัดเป็นแนวนอน 16:9 ลากภาพให้ส่วนที่อยากให้เห็นอยู่ในกรอบ"
-      : "ลากภาพให้ส่วนที่อยากให้เห็นอยู่ในกรอบ ซูมได้ถ้าอยากให้ภาพใกล้ขึ้น";
+    focusHint.textContent = st.shape === "tall" ? "รูปนี้เป็นแนวตั้ง บนเว็บจะตัดเป็นแนวนอน 16:9 ลากภาพให้ส่วนที่อยากให้เห็นอยู่ในกรอบ" : "";
+    focusHint.hidden = !focusHint.textContent || !src;
     tickHint.hidden = !st.photo || tick.checked;
     save.disabled = st.preparing; choose.disabled = false;
     err.hidden = true;
