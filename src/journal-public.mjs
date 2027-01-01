@@ -45,11 +45,14 @@ const thaiDay = (d) => (typeof d === "string" && /^\d{4}-\d{2}-\d{2}/.test(d) ? 
 // A paragraph that is bold from end to end is the article's key instruction: it gets a thin rule at the left, nothing more.
 // Everything is escaped first; only these marks turn into tags.
 const UNITS = "เมตร|กิโลเมตร|เซนติเมตร|นาที|ชั่วโมง|โมง|น\\.|µg/m³|km-effort|ครั้ง|คน|เรื่อง|จุด";
-const keepTogether = (h) => h.replace(new RegExp("(\\d)\\s+(" + UNITS + ")", "g"), "$1\u00a0$2");
+// numbers stay with their unit, and an English word with a hyphen (km-effort, cut-off) never breaks at the hyphen
+const keepTogether = (t) => t.replace(new RegExp("(\\d)\\s+(" + UNITS + ")", "g"), "$1\u00a0$2")
+  .replace(/(^|[\s(])([A-Za-z0-9]+(?:-[A-Za-z0-9]+)+)(?=$|[\s),.])/g, '$1<span class="jn-nw">$2</span>');
 export function inline(text) {
-  return keepTogether(esc(String(text || "")))
+  return esc(String(text || ""))
     .replace(/\[([^\]\n]+)\]\((https:\/\/[^)\s"'<>]+)\)/g, (m, t, u) => `<a href="${u}" target="_blank" rel="noopener noreferrer">${t}</a>`)
-    .replace(/\*\*([^*\n][^*]*?)\*\*/g, "<strong>$1</strong>");
+    .replace(/\*\*([^*\n][^*]*?)\*\*/g, "<strong>$1</strong>")
+    .split(/(<[^>]+>)/).map((part, i) => (i % 2 ? part : keepTogether(part))).join(""); // text only, never inside a tag
 }
 /** The same text without the marks, for cards, search results and share previews. */
 export const plain = (text) => String(text || "").replace(/\[([^\]\n]+)\]\((https:\/\/[^)\s]+)\)/g, "$1").replace(/\*\*([^*]+?)\*\*/g, "$1").replace(/\s+/g, " ").trim();

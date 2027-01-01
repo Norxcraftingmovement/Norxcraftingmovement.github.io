@@ -74,6 +74,7 @@ figure.jn-cover.big{aspect-ratio:auto;height:auto;background:none;overflow:visib
 .jn-sec{margin-top:2.2em}
 .jn-sec h2{margin:0 0 .6em;font-size:22px;font-weight:700;line-height:1.45;text-wrap:balance}
 .jn-body strong{font-weight:700}
+.jn-nw{white-space:nowrap}
 .jn-ul,.jn-ol{margin:0 0 1em;padding-left:1.4em}
 .jn-ul li,.jn-ol li{margin:.35em 0;padding-left:.2em}
 .jn-ol li::marker{font-family:var(--font-sans);font-variant-numeric:tabular-nums;font-weight:700}
