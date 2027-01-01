@@ -235,7 +235,8 @@ export async function journalFetch(request, env) {
     try { [list, shell] = await Promise.all([publicArticles(env.EVENTS_DB), shellText(env, url.origin)]); } catch { return unavailable(); }
     const chip = url.searchParams.get("c") || "";
     const desc = "บทความเรื่องวิ่งถนนและเทรล อุปกรณ์ ความปลอดภัย และเส้นทางวิ่งในเชียงราย จาก NORX : Crafting Movement · Running and trail running in Chiang Rai";
-    return html(fill(shell, head({ title: "เรื่องวิ่งถนนและเทรลเชียงราย · Journal — NORX", desc, url: origin + "/journal/" }), listMain(list, chip)), request.method);
+    // Codex audit 1 Jan 2027 #21 (แมน "ทำตามที่แนะนำ", 2 Jan): the Journal list shares with the site's own picture.
+    return html(fill(shell, head({ title: "เรื่องวิ่งถนนและเทรลเชียงราย · Journal — NORX", desc, url: origin + "/journal/", share: origin + "/assets/og/og-home-v2.jpg" }), listMain(list, chip)), request.method);
   }
   m = ONE.exec(p);
   if (!m[2]) return Response.redirect(origin + "/journal/" + m[1] + "/", 301);

@@ -52,3 +52,8 @@ test("#13 a link to the NORX Facebook page says it opens the page", () => {
   for (const f of ["index.html", "cart/index.html", "events/clubs/index.html", "journal/shell.html", "src/event-page.mjs", "src/journal-public.mjs"]) assert.doesNotMatch(read(f), />ทักแชทเพจ NORX<\/a>/, f);
   assert.match(read("index.html"), /<span class="hf-m">ดูช่องทางติดต่อ<\/span>/);
 });
+test("#15 #21 #22 แมน's picks (2 Jan): Admin exception written down, Journal list shares a picture, cart has the manifest and stays indexable", () => {
+  assert.match(read("docs/DESIGN-SYSTEM.md"), /### Admin keeps its own look/);
+  assert.match(read("src/journal-public.mjs"), /url: origin \+ "\/journal\/", share: origin \+ "\/assets\/og\/og-home-v2\.jpg"/);
+  const c = read("cart/index.html"); assert.match(c, /<link rel="manifest" href="\/manifest\.webmanifest">/); assert.doesNotMatch(c, /noindex/);
+});

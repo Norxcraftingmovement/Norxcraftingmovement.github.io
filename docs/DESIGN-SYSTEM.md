@@ -111,3 +111,8 @@ Runimate's share cards; no code, pictures or layouts were copied.
 - Every corner is square: buttons, cards, photos, panels, fields. Only true circles stay round: social icons, numbered step dots, + and - quantity buttons, radio choices. This replaces the pill rule of V1.1.
 - Labels you cannot press (run tags like 17K, "ปิดลงชื่อแล้ว" on Events, home countdown cells) are a flat stone fill with no outline, so they never read as a square button.
 - Top bar: logo left; right side is a bag icon with an orange count (shown only when the cart has something) and, on phones, a three-line menu icon. Desktop keeps its text links. The words "ตะกร้า" and "เมนู" stay in the page for screen readers; tap area 44px; bar height unchanged.
+
+### Admin keeps its own look (2 Jan 2027, แมน "ทำตามที่แนะนำ" on Codex audit #15)
+- The rules above are for the public site. /admin/ is a work tool only the NORX team sees: it keeps its own theme (Sarabun, cream #F3F0EA, ink #20211F, accent #ED713B, 8px button corners, 16px panels, status colours and print sheets) from `admin-ui/style.css` and `admin-ui/theme.css` on deploy/orders-admin.
+- Admin still follows the shared basics: 44px tap targets, visible focus, no arrow icons in buttons or links, plain Thai labels.
+- Bringing Admin onto V1.2 (square corners, #EB7947) is a separate UI round that starts from a mockup.
