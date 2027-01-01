@@ -205,3 +205,14 @@ test("check-in desk: a club's Community Run is never listed and cannot be opened
   const r = await call(worker, c.env, c.ctx, "/api/admin/checkin/e/club-run");
   assert.notEqual(r.status, 200);
 });
+
+test("check-in desk: a race from the Race Calendar is never listed and cannot be opened (แมน, 1 Jan 2027)", async () => {
+  const c = await env();
+  c.events.prepare("INSERT INTO events (id,slug,status,registration_open,starts_at,content,created_at,updated_at) VALUES (?,?,?,0,?,?,?,?)")
+    .run(10, "race-x", "published", "2027-01-17T05:00:00+07:00", content({ title: "งานแข่งสมมติ", type: "race", organizer: "ผู้ดูแลงานสมมติ", date: "2027-01-17" }), "2026-12-01T00:00:00Z", "2026-12-01T00:00:00Z");
+  const data = await (await call(worker, c.env, c.ctx, "/api/admin/checkin")).json();
+  assert.ok(!data.events.some((e) => e.slug === "race-x"));
+  assert.ok(data.events.length > 0, "NORX runs are still listed");
+  const r = await call(worker, c.env, c.ctx, "/api/admin/checkin/e/race-x");
+  assert.notEqual(r.status, 200);
+});

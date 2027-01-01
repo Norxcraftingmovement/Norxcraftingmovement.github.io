@@ -55,6 +55,24 @@ if (process.env.ART === "1") {
   await journal.decide(env.EVENTS_DB, "owner", "doi-pang-khon-12k", "publish", null, NOW, s.prepare("SELECT updated_at FROM journal_articles WHERE id=?").get("doi-pang-khon-12k").updated_at);
   await put([cold({ id: "flask-vs-bladder", title: "ขวดน้ำด้านหน้าหรือถุงน้ำด้านหลัง", category: "gear", contentType: "guide", summary: "ฉบับแก้: เพิ่มวิธีล้างถุงน้ำ" })], "art-2");
 }
+// IDEAS=1: owner's article ideas in every state: two waiting, one written (draft), one sent back, one on the website.
+if (process.env.IDEAS === "1") {
+  const journal = await import(R + "/src/journal.mjs");
+  const { cold } = await import(R + "/tests/helpers/journal-sample.mjs");
+  const add = async (o, t) => (await journal.addIdea(env.EVENTS_DB, "owner", o, t)).id;
+  const live = await add({ title: "เส้นทางดอยปางขอน 12K พร้อมร้านหลังวิ่ง", kind: "routes", author: "แมน" }, NOW - 5e8);
+  const back = await add({ title: "ซ้อมขึ้นเขาให้ขาไม่ล้าก่อนผาตั้ง", kind: "training" }, NOW - 4e8);
+  const rev = await add({ title: "ขวดน้ำด้านหน้าหรือถุงน้ำด้านหลัง", kind: "gear" }, NOW - 3e8);
+  await add({ title: "วิ่งกลางคืนในเมืองเชียงรายให้ปลอดภัย", kind: "safety", note: "ไฟหน้า เสื้อสะท้อนแสง ถนนที่รถน้อย" }, NOW - 2e8);
+  await add({ title: "เส้นทางเทรลดอยช้างมูบ ที่ผมชอบวิ่งช่วงหน้าหนาว ชื่อยาวเพื่อดูการตัดบรรทัดบนจอเล็ก", kind: "routes", author: "แมน", note: "ขึ้นชันช่วงกิโล 3-5\nจอดรถที่วัดได้", link: "https://example.com/post/1" }, NOW - 1e8);
+  const put = (items, id) => intake.runIntake(env.EVENTS_DB, batch(items, id), { now: NOW, media: env.EVENT_MEDIA, fetchImpl: async () => new Response("no", { status: 404 }) });
+  await put([cold({ id: "idea-live-a", title: "เส้นทางดอยปางขอน 12K", category: "routes", contentType: "guide", ideaId: live }),
+    cold({ id: "idea-back-a", title: "ซ้อมขึ้นเขา", category: "training", contentType: "guide", ideaId: back }),
+    cold({ id: "idea-rev-a", title: "ขวดน้ำหรือถุงน้ำ", category: "gear", contentType: "guide", ideaId: rev })], "seed-ideas");
+  const u = (id) => s.prepare("SELECT updated_at FROM journal_articles WHERE id=?").get(id).updated_at;
+  await journal.decide(env.EVENTS_DB, "owner", "idea-live-a", "publish", null, NOW, u("idea-live-a"));
+  await journal.decide(env.EVENTS_DB, "owner", "idea-back-a", "return", "เพิ่มเรื่องเดินขึ้นชัน", NOW, u("idea-back-a"));
+}
 http.createServer(async (req, res) => {
   const chunks = []; for await (const c of req) chunks.push(c);
   const body = chunks.length ? Buffer.concat(chunks) : undefined;

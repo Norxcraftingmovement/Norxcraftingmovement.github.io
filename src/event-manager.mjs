@@ -175,6 +175,7 @@ const art = (fn) => ready(async (...a) => {
   catch (e) {
     if (e instanceof journal.JournalError) throw new UserError(e.message);
     if (/no such table: journal_articles/i.test(String(e?.message))) throw new UserError("ฐานข้อมูลกิจกรรมยังไม่ได้ตั้งตารางบทความ (รอติดตั้ง 0014)");
+    if (/no such table: journal_ideas/i.test(String(e?.message))) throw new UserError("ฐานข้อมูลกิจกรรมยังไม่ได้ตั้งตารางไอเดียบทความ (รอติดตั้ง 0015)");
     throw e;
   }
 });
@@ -182,6 +183,25 @@ export const articleList = art(async (r, env) => json({ ok: true, articles: awai
 export const articleMove = art(async (r, env, a, m) => {
   const b = await body(r);
   return json({ ok: true, ...(await journal.decide(db(env), a, m[1], m[2], b?.note, Date.now(), b?.revision)) });
+});
+// Ideas the owner types for the writer (1 Jan 2027, mockup "ผ่าน" 09:53). They never reach the website by themselves.
+export const ideaList = art(async (r, env) => json({ ok: true, ideas: await journal.listIdeas(db(env)) }));
+export const ideaAdd = art(async (r, env, a) => json({ ok: true, ...(await journal.addIdea(db(env), a, await body(r))) }));
+export const ideaEdit = art(async (r, env, a, m) => json({ ok: true, ...(await journal.editIdea(db(env), m[1], await body(r))) }));
+export const ideaRemove = art(async (r, env, a, m) => { const b = await body(r); return json({ ok: true, ...(await journal.removeIdea(db(env), m[1], b?.revision)) }); });
+// The owner's cover editor (1 Jan 2027, mockup "ผ่าน" 11:09): check a Commons link, save a choice, or upload NORX's own photo.
+export const coverCheck = art(async (r, env, a, m) => json({ ...(await journal.checkCover(db(env), m[1], (await body(r))?.link)) }));
+export const coverSet = art(async (r, env, a, m) => {
+  const b = (await body(r)) || {};
+  return json({ ok: true, ...(await journal.setCover(db(env), m[1], { source: b.source, link: b.link, alt: b.alt, focus: b.focus, credit: b.credit, revision: b.revision },
+    { media: env.EVENT_MEDIA, actor: a })) });
+});
+export const coverUpload = art(async (r, env, a, m) => {
+  const u = new URL(r.url), q = (k) => u.searchParams.get(k) || "";
+  const type = (r.headers.get("content-type") || "").split(";")[0].trim();
+  const bytes = await boundedBody(r); imageType(bytes, type);
+  return json({ ok: true, ...(await journal.setCover(db(env), m[1], { source: "norx", bytes, mime: type, ok: q("ok") === "1", credit: q("credit"), alt: q("alt"), focus: q("focus"), revision: q("revision") },
+    { media: env.EVENT_MEDIA, actor: a })) });
 });
 export const articleCover = art(async (r, env, a, m) => {
   const key = env.EVENT_MEDIA && (await journal.coverKey(db(env), m[1]));

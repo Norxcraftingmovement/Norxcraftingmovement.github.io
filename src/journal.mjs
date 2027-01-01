@@ -95,10 +95,12 @@ export function readArticle(a, today) {
   const meetPoint = a.meetPoint === undefined || a.meetPoint === null ? null : latLng(a.meetPoint);
   if (a.meetPoint !== undefined && a.meetPoint !== null && !meetPoint) bad.push("จุดนัดพบ (ละติจูด, ลองจิจูด)");
   const eventSlug = typeof a.eventSlug === "string" && /^[a-z0-9][a-z0-9-]{1,79}$/.test(a.eventSlug) ? a.eventSlug : null;
+  // The owner's idea this article was written from (ideas typed in /admin, 1 Jan 2027); only its id shape is checked here.
+  const ideaId = typeof a.ideaId === "string" && IDEA_ID.test(a.ideaId) ? a.ideaId : null;
   if (bad.length) return { problems: bad };
   return { article: { id, title, teaser, summary: summary && summary !== teaser ? summary : null, category, contentType, author: { name },
     sections, takeaways, sources, checkedAt: a.checkedAt, norxNote,
-    reviewTrigger: text(a.reviewTrigger, 1000), scope: text(a.scope, 2000), rightsStatus: text(a.rightsStatus, 1000), coverBrief, meetPoint, eventSlug } };
+    reviewTrigger: text(a.reviewTrigger, 1000), scope: text(a.scope, 2000), rightsStatus: text(a.rightsStatus, 1000), coverBrief, meetPoint, eventSlug, ...(ideaId ? { ideaId } : {}) } };
 }
 
 /** Minutes to read: Thai has no spaces between words, so count characters (about 500 a minute). */
@@ -115,7 +117,10 @@ const LICENSES = { "CC BY 4.0": "https://creativecommons.org/licenses/by/4.0/", 
   "CC BY-SA 3.0": "https://creativecommons.org/licenses/by-sa/3.0/", "CC BY-SA 2.0": "https://creativecommons.org/licenses/by-sa/2.0/",
   "CC0": "https://creativecommons.org/publicdomain/zero/1.0/" };
 const meta = (v) => (typeof v === "string" ? v.replace(/<[^>]*>/g, " ").replace(/&amp;/g, "&").replace(/&nbsp;/g, " ").replace(/\s+/g, " ").trim().slice(0, 200) : "");
-const commonsImage = (v) => { try { const u = new URL(v); return u.protocol === "https:" && u.hostname === "upload.wikimedia.org" && u.pathname.startsWith("/wikipedia/commons/") && !u.search && !/\.svg/i.test(u.pathname) ? u.href : null; } catch { return null; } };
+// Commons answers with upload.wikimedia.org or, since around Jan 2027, thumb.wikimedia.org plus utm_ parameters. Both are
+// Wikimedia's own image hosts; the parameters are dropped, so none is sent or kept.
+const IMAGE_HOSTS = new Set(["upload.wikimedia.org", "thumb.wikimedia.org"]);
+const commonsImage = (v) => { try { const u = new URL(v); if (u.protocol !== "https:" || !IMAGE_HOSTS.has(u.host) || u.username || u.password || !u.pathname.startsWith("/wikipedia/commons/") || /\.svg/i.test(u.pathname)) return null; u.search = ""; u.hash = ""; return u.href; } catch { return null; } };
 async function limited(res, max) {
   if (res.status !== 200 || Number(res.headers.get("content-length") || 0) > max || !res.body) throw new Error("UNAVAILABLE");
   const reader = res.body.getReader(), parts = []; let size = 0;
@@ -194,8 +199,10 @@ export async function intakeArticle(db, item, { batchId, now = Date.now(), dryRu
     if (["published", "hidden"].includes(old.status)) return same ? out("unchanged") : out("held", "LIVE");
     if (same) {
       // Same draft sent again: try the cover once more if it waited on a passing fault. The text and status stay as they are.
-      const oc = parse(old.cover);
-      if (dryRun || !(oc?.state === "pending" && oc.retry && a.coverBrief?.file)) return out("unchanged");
+      const oc = parse(old.cover), retry = oc?.state === "pending" && oc.retry && a.coverBrief?.file;
+      // The preview says so, so the import button can be pressed for a retry (1 Jan 2027: it stayed grey before).
+      if (dryRun) return retry ? out("changed", null, { message: "ลองดึงภาพปกอีกครั้ง" }) : out("unchanged");
+      if (!retry) return out("unchanged");
       const cover = await coverFor(a, { media, fetchImpl });
       if (cover.state !== "ok") return out("unchanged");
       const res = await db.prepare("UPDATE journal_articles SET cover=?2, updated_at=?3, updated_by=?4 WHERE id=?1 AND updated_at=?5 AND status IN ('draft','returned')")
@@ -203,7 +210,9 @@ export async function intakeArticle(db, item, { batchId, now = Date.now(), dryRu
       return res.meta?.changes ? out("changed", null, { cover: "ok" }) : out("unchanged");
     }
     if (dryRun) return out("changed");
-    const cover = canon(parse(old.article)?.coverBrief) === canon(a.coverBrief) && parse(old.cover) ? parse(old.cover) : await coverFor(a, { media, fetchImpl });
+    // A cover the owner set or took off himself stays; otherwise a new photo brief is checked again.
+    const oldCover = parse(old.cover);
+    const cover = oldCover?.by === "owner" || (canon(parse(old.article)?.coverBrief) === canon(a.coverBrief) && oldCover) ? oldCover : await coverFor(a, { media, fetchImpl });
     const res = await db.prepare("UPDATE journal_articles SET status='draft', article=?2, cover=?3, receipt=?4, received_at=?5, updated_at=?5, updated_by=?6 WHERE id=?1 AND updated_at=?7")
       .bind(a.id, JSON.stringify(a), JSON.stringify(cover), batchId, t, actor, old.updated_at).run();
     if (!res.meta?.changes) return out("unchanged");
@@ -227,7 +236,8 @@ const card = (x) => {
   const a = parse(x.article) || {}, c = parse(x.cover) || { state: "pending" };
   return { id: "article:" + x.id, articleId: x.id, slug: x.slug, type: "article", status: x.status, title: a.title, date: String(x.received_at || "").slice(0, 10),
     receivedAt: x.received_at, publishedAt: x.published_at, revision: x.updated_at, feedback: x.feedback || null, article: a, readMinutes: a.sections ? readMinutes(a) : 1,
-    cover: c.state === "ok" ? { ok: true, alt: c.alt, author: c.author, license: c.license, pageUrl: c.pageUrl } : { ok: false, why: c.why || COVER_WHY.none } };
+    cover: c.state === "ok" ? { ok: true, source: c.source === "norx" ? "norx" : "commons", alt: c.alt, author: c.author, license: c.license, pageUrl: c.pageUrl,
+      credit: c.credit, focus: FOCUS.includes(c.focus) ? c.focus : "center" } : { ok: false, why: c.why || COVER_WHY.none } };
 };
 /** Drafts waiting for the owner (the inbox). */
 export async function inboxArticles(db) {
@@ -273,3 +283,187 @@ export async function coverKey(db, id) {
   return c?.state === "ok" ? c.key : null;
 }
 export { STATUSES };
+
+// ---- the owner changes a cover himself (1 Jan 2027, mockup "ผ่าน" 11:09) ----
+// Two ways: a Commons photo (checked like the writer's, credit from Commons) or NORX's own photo (the owner ticks that NORX took it
+// or may use it). Works on drafts and on articles already on the website; a published one changes at once.
+export const FOCUS = ["top", "center", "bottom"];
+const OWNED = ["draft", "returned", "published", "hidden"];
+const NORX_CREDIT = "NORX : Crafting Movement";
+/** The File: name from a Commons page link (or a pasted File: name), or null. */
+export function commonsFromLink(v) {
+  if (typeof v !== "string" || v.length > 600) return null;
+  let t = v.trim();
+  if (/^File:/.test(t)) { t = t.replace(/_/g, " "); return commonsTitle(t) ? t : null; } // new URL() would read "File:" as a file: link
+  try {
+    const u = new URL(t);
+    if (u.protocol !== "https:" || !["commons.wikimedia.org", "commons.m.wikimedia.org"].includes(u.hostname) || u.username || u.password || u.port) return null;
+    const m = /^\/wiki\/(File:.+)$/.exec(u.pathname); if (!m) return null;
+    t = decodeURIComponent(m[1]);
+  } catch { return null; }
+  t = t.replace(/_/g, " ").trim();
+  return commonsTitle(t) ? t : null;
+}
+const altOf = (v, title) => cleanText(typeof v === "string" ? v : "").slice(0, 200) || title;
+const focusOf = (v) => (FOCUS.includes(v) ? v : "center");
+async function ownedRow(db, id, revision) {
+  if (typeof id !== "string" || !ARTICLE_ID.test(id)) throw new JournalError("ไม่พบบทความนี้");
+  const x = await row(db, id);
+  if (!x || !OWNED.includes(x.status)) throw new JournalError("ไม่พบบทความนี้");
+  if (typeof revision !== "string" || revision !== x.updated_at) throw new JournalError("บทความนี้เพิ่งถูกแก้ เปิดหน้าใหม่แล้วลองอีกครั้ง");
+  return x;
+}
+async function commonsOrWhy(link, fetchImpl) {
+  const title = commonsFromLink(link);
+  if (!title) throw new JournalError("วางลิงก์หน้ารูปจาก commons.wikimedia.org (ขึ้นต้นด้วย /wiki/File:)");
+  try { return { title, ...(await commonsPhoto(title, fetchImpl)) }; }
+  catch (e) {
+    const why = e.message === "RIGHTS" ? "รูปนี้สงวนสิทธิ์ หรือไม่บอกชื่อเจ้าของรูป ลองหารูปอื่น"
+      : e.message === "TOO_LARGE" ? "ไฟล์รูปใหญ่เกิน ลองรูปอื่น" : e.message === "NAME" ? "ชื่อไฟล์รูปไม่ถูกต้อง ใช้ได้เฉพาะ JPG หรือ PNG"
+      : "เปิดรูปนี้จาก Commons ไม่ได้ตอนนี้ ลองอีกครั้ง";
+    throw new JournalError(why);
+  }
+}
+const b64 = (bytes) => { let s = ""; for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode(...bytes.subarray(i, i + 0x8000)); return btoa(s); };
+/** "ตรวจรูปนี้": checks a Commons link without saving anything. preview is the photo itself, for the 16:9 preview. */
+export async function checkCover(db, id, link, { fetchImpl = (...a) => globalThis.fetch(...a) } = {}) {
+  if (typeof id !== "string" || !ARTICLE_ID.test(id) || !(await row(db, id))) throw new JournalError("ไม่พบบทความนี้");
+  const p = await commonsOrWhy(link, fetchImpl);
+  return { ok: true, author: p.credit.author, license: p.credit.license, pageUrl: p.credit.pageUrl, preview: "data:" + p.mime + ";base64," + b64(p.bytes) };
+}
+/**
+ * Saves the owner's choice. input.source: "commons" { link }, "norx" { bytes, mime, ok: true, credit }, "keep" (same photo, new
+ * position or description) or "remove". alt and focus go with each. revision = the card's updated_at.
+ */
+export async function setCover(db, id, input, { media, fetchImpl = (...a) => globalThis.fetch(...a), now = Date.now(), actor = null } = {}) {
+  const x = await ownedRow(db, id, input?.revision), a = parse(x.article) || {}, old = parse(x.cover), title = a.title || id;
+  const alt = altOf(input.alt, title), focus = focusOf(input.focus);
+  let cover;
+  if (input.source === "remove") cover = { state: "pending", by: "owner", why: "แมนเอาภาพปกออก", alt: old?.alt || title };
+  else if (input.source === "keep") {
+    if (old?.state !== "ok") throw new JournalError("บทความนี้ยังไม่มีภาพปก เลือกรูปก่อน");
+    cover = { ...old, by: "owner", alt, focus, ...(old.source === "norx" ? { credit: cleanText(String(input.credit || "")).slice(0, 80) || old.credit || NORX_CREDIT } : {}) };
+  } else if (input.source === "commons" || input.source === "norx") {
+    if (!media) throw new JournalError("ยังไม่ได้เชื่อมที่เก็บรูป");
+    let bytes, mime, extra;
+    if (input.source === "commons") { const p = await commonsOrWhy(input.link, fetchImpl); bytes = p.bytes; mime = p.mime; extra = { source: "commons", file: p.title, ...p.credit }; }
+    else {
+      if (input.ok !== true) throw new JournalError("ติ๊กก่อนว่า NORX ถ่ายเอง หรือเจ้าของรูปอนุญาตให้ใช้แล้ว");
+      bytes = input.bytes; mime = input.mime;
+      if (!(bytes instanceof Uint8Array) || !["image/jpeg", "image/png", "image/webp"].includes(mime)) throw new JournalError("ใช้รูป JPG PNG หรือ WebP");
+      extra = { source: "norx", credit: cleanText(String(input.credit || "")).slice(0, 80) || NORX_CREDIT };
+    }
+    // One file per save (hash + random part): a save that loses the revision race removes only its own file (Codex #125 P2).
+    const rnd = [...crypto.getRandomValues(new Uint8Array(4))].map((n) => n.toString(16).padStart(2, "0")).join("");
+    const key = "journal/" + x.slug + "/cover-" + (await hex(bytes)).slice(0, 16) + "-" + rnd + ({ "image/png": ".png", "image/webp": ".webp" }[mime] || ".jpg");
+    await media.put(key, bytes, { httpMetadata: { contentType: mime }, customMetadata: { purpose: "journal-cover", source: extra.pageUrl || "norx" } });
+    cover = { state: "ok", by: "owner", key, mime, alt, focus, ...extra };
+  } else throw new JournalError("ไม่รู้ว่าจะเปลี่ยนภาพแบบไหน");
+  const t = new Date(now).toISOString();
+  const res = await db.prepare("UPDATE journal_articles SET cover=?2, updated_at=?3, updated_by=?4 WHERE id=?1 AND updated_at=?5")
+    .bind(id, JSON.stringify(cover), t, actor, x.updated_at).run();
+  if (!res.meta?.changes) {
+    if (cover.key && media && input.source !== "keep") { try { await media.delete(cover.key); } catch { /* an orphan file is harmless */ } }
+    throw new JournalError("บทความนี้เพิ่งถูกแก้ เปิดหน้าใหม่แล้วลองอีกครั้ง");
+  }
+  // The old file goes once nothing points at it (each save has its own key).
+  if (old?.key && old.key !== cover.key && media && old.key.startsWith("journal/")) { try { await media.delete(old.key); } catch { /* an orphan file is harmless */ } }
+  return { id, revision: t, cover: card({ ...x, cover: JSON.stringify(cover), updated_at: t }).cover };
+}
+
+// ---- ideas the owner types in /admin (1 Jan 2027, mockup "ผ่าน" 09:53) ----
+// The writer reads the waiting ones (see writerIdeas) and writes them before any topic of its own. Shops and places the
+// owner types may be used; the writer adds none of its own (collector AGENTS.md). An idea's state is read from the
+// article that names it in ideaId, so there is one source of truth: the article.
+export const IDEA_ID = /^idea-[a-z0-9]{10,32}$/;
+export const IDEA_KINDS = { safety: "ความปลอดภัย", ...CATEGORIES };
+export const IDEA_AUTHORS = ["NORX", "แมน"];
+const plain = (v, max) => typeof v === "string" ? v.replace(/\r\n?/g, "\n").replace(/[\u0000-\u0009\u000b-\u001f\u007f]/g, "").replace(/[ \t]+/g, " ").replace(/\n{3,}/g, "\n\n").trim().slice(0, max) : "";
+/** What the form sends, checked. Throws JournalError with the words the owner sees. */
+export function readIdea(b) {
+  const title = plain(b?.title, 200).replace(/\n/g, " ");
+  if (title.length < 3) throw new JournalError("พิมพ์หัวข้อที่อยากให้เขียนก่อน");
+  const note = plain(b?.note, 3000);
+  let link = null;
+  if (typeof b?.link === "string" && b.link.trim()) { link = cleanUrl(b.link.trim()); if (!link) throw new JournalError("ลิงก์ต้องขึ้นต้นด้วย https://"); }
+  const kind = b?.kind === undefined || b?.kind === null || b?.kind === "" ? null : Object.hasOwn(IDEA_KINDS, b.kind) ? b.kind : undefined;
+  if (kind === undefined) throw new JournalError("เลือกหมวดใหม่อีกครั้ง");
+  const author = IDEA_AUTHORS.includes(b?.author) ? b.author : "NORX";
+  return { title, note: note || null, link, kind, author };
+}
+const IDEA_STATE = { draft: "review", returned: "returned", published: "live", hidden: "hidden", rejected: "rejected" };
+async function ideaArticles(db) {
+  try {
+    const { results } = await db.prepare("SELECT id,slug,status,article,feedback,updated_at,published_at FROM journal_articles WHERE json_extract(article,'$.ideaId') IS NOT NULL ORDER BY received_at DESC").all();
+    const by = new Map();
+    for (const x of results) { const id = parse(x.article)?.ideaId; if (id && !by.has(id)) by.set(id, x); }
+    return by;
+  } catch (e) { if (/no such table/i.test(String(e?.message))) return new Map(); throw e; }
+}
+const ideaRow = (i, a) => ({ id: i.id, title: i.title, note: i.note, link: i.link, kind: i.kind, kindName: i.kind ? IDEA_KINDS[i.kind] || null : null,
+  author: i.author, createdAt: i.created_at, revision: i.updated_at,
+  state: a ? IDEA_STATE[a.status] || "review" : "waiting",
+  ...(a ? { articleId: a.id, slug: a.slug, articleTitle: parse(a.article)?.title || a.id, feedback: a.status === "returned" ? a.feedback || null : null, decidedAt: a.published_at || a.updated_at } : {}) });
+// Ideas no article names yet, oldest first. Chosen in SQL before any limit, so an old idea still waiting is never cut off
+// by newer ones that were already written (Codex #124 P2).
+const NOT_WRITTEN = "NOT EXISTS (SELECT 1 FROM journal_articles a WHERE json_extract(a.article,'$.ideaId')=journal_ideas.id)";
+async function waitingIdeas(db) {
+  try { return (await db.prepare("SELECT * FROM journal_ideas WHERE " + NOT_WRITTEN + " ORDER BY created_at ASC LIMIT 200").all()).results || []; }
+  catch (e) {
+    if (!/no such table/i.test(String(e?.message))) throw e;
+    try { return (await db.prepare("SELECT * FROM journal_ideas ORDER BY created_at ASC LIMIT 200").all()).results || []; }
+    catch (e2) { if (/no such table/i.test(String(e2?.message))) return []; throw e2; }
+  }
+}
+/** The owner's list, newest first, each with where its article stands: the newest 200, plus every idea still waiting. */
+export async function listIdeas(db) {
+  let rows;
+  try { rows = (await db.prepare("SELECT * FROM journal_ideas ORDER BY created_at DESC LIMIT 200").all()).results || []; }
+  catch (e) { if (/no such table/i.test(String(e?.message))) return []; throw e; }
+  const have = new Set(rows.map((i) => i.id));
+  for (const i of await waitingIdeas(db)) if (!have.has(i.id)) rows.push(i);
+  rows.sort((x, y) => (x.created_at < y.created_at ? 1 : x.created_at > y.created_at ? -1 : 0));
+  const arts = await ideaArticles(db);
+  return rows.map((i) => ideaRow(i, arts.get(i.id)));
+}
+export async function addIdea(db, actor, b, now = Date.now(), random = () => crypto.getRandomValues(new Uint8Array(8))) {
+  const v = readIdea(b), t = new Date(now).toISOString();
+  const id = "idea-" + now.toString(36) + Array.from(random(), (x) => (x % 36).toString(36)).join("");
+  await db.prepare("INSERT INTO journal_ideas (id,title,note,link,kind,author,created_at,updated_at,created_by) VALUES (?1,?2,?3,?4,?5,?6,?7,?7,?8)")
+    .bind(id, v.title, v.note, v.link, v.kind, v.author, t, actor || null).run();
+  return { id };
+}
+async function ideaFor(db, id, revision) {
+  if (typeof id !== "string" || !IDEA_ID.test(id)) throw new JournalError("ไม่พบไอเดียนี้");
+  const i = await db.prepare("SELECT * FROM journal_ideas WHERE id=?1").bind(id).first();
+  if (!i) throw new JournalError("ไม่พบไอเดียนี้");
+  if ((await ideaArticles(db)).has(id)) throw new JournalError("นักเขียนเขียนเรื่องนี้แล้ว แก้หรือลบไอเดียไม่ได้ ดูที่บทความแทน");
+  if (typeof revision !== "string" || revision !== i.updated_at) throw new JournalError("ไอเดียนี้เพิ่งถูกแก้ เปิดหน้าใหม่แล้วลองอีกครั้ง");
+  return i;
+}
+// The write itself checks that no article names the idea, so an article that lands between the check and the write
+// still stops it (Codex #124 P2). When nothing changed, say which of the two reasons it was.
+async function whyNot(db, id) {
+  if ((await ideaArticles(db)).has(id)) return new JournalError("นักเขียนเขียนเรื่องนี้แล้ว แก้หรือลบไอเดียไม่ได้ ดูที่บทความแทน");
+  return new JournalError("ไอเดียนี้เพิ่งถูกแก้ เปิดหน้าใหม่แล้วลองอีกครั้ง");
+}
+/** Edit or remove: only while the writer has not written it yet, and only the version the owner is looking at. */
+export async function editIdea(db, id, b, now = Date.now()) {
+  const i = await ideaFor(db, id, b?.revision), v = readIdea(b), t = new Date(now).toISOString();
+  const res = await db.prepare("UPDATE journal_ideas SET title=?2,note=?3,link=?4,kind=?5,author=?6,updated_at=?7 WHERE id=?1 AND updated_at=?8 AND " + NOT_WRITTEN)
+    .bind(id, v.title, v.note, v.link, v.kind, v.author, t, i.updated_at).run();
+  if (!res.meta?.changes) throw await whyNot(db, id);
+  return { id };
+}
+export async function removeIdea(db, id, revision) {
+  const i = await ideaFor(db, id, revision);
+  const res = await db.prepare("DELETE FROM journal_ideas WHERE id=?1 AND updated_at=?2 AND " + NOT_WRITTEN).bind(id, i.updated_at).run();
+  if (!res.meta?.changes) throw await whyNot(db, id);
+  return { id, removed: true };
+}
+/** For the writer: ideas not written yet, oldest first (the owner's order of asking). */
+export async function writerIdeas(db) {
+  try {
+    return (await waitingIdeas(db)).map(({ id, title, note, link, kind, author }) => ({ id, title, note, link, kind, author: IDEA_AUTHORS.includes(author) ? author : "NORX" }));
+  } catch { return []; }
+}

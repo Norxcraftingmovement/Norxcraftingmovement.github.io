@@ -19,3 +19,16 @@ export async function eventsStagingGuard(env) {
     return row?.value === "staging";
   } catch { return false; }
 }
+
+// [Claude] 1 Jan 2027. The live Journal writer intake (intake-access.mjs, writerLiveConfigured): before it reads or writes,
+// the Worker must say it is production, the orders guard must pass, and the events database must carry its own marker
+// meta.environment = "production" (made once by hand on the live norx-events at release). Fails closed on anything else,
+// the test database included.
+export async function eventsProductionGuard(env) {
+  if (env.ENVIRONMENT !== "production" || !env.EVENTS_DB) return false;
+  if (!(await environmentGuard(env))) return false;
+  try {
+    const row = await env.EVENTS_DB.prepare("SELECT value FROM meta WHERE key='environment'").first();
+    return row?.value === "production";
+  } catch { return false; }
+}
