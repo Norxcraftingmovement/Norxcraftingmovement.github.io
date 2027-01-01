@@ -53,7 +53,13 @@ if (process.env.ART === "1") {
     cold({ id: "doi-pang-khon-12k", title: "ดอยปางขอน 12K เส้นทางที่เราวิ่งกันเมื่อ 20 ธ.ค.", category: "routes", contentType: "guide", meetPoint: "19.9405, 99.6478" })], "art-1");
   await journal.decide(env.EVENTS_DB, "owner", "flask-vs-bladder", "return", "เพิ่มเรื่องการล้างถุงน้ำ", NOW, s.prepare("SELECT updated_at FROM journal_articles WHERE id=?").get("flask-vs-bladder").updated_at);
   await journal.decide(env.EVENTS_DB, "owner", "doi-pang-khon-12k", "publish", null, NOW, s.prepare("SELECT updated_at FROM journal_articles WHERE id=?").get("doi-pang-khon-12k").updated_at);
-  await put([cold({ id: "flask-vs-bladder", title: "ขวดน้ำด้านหน้าหรือถุงน้ำด้านหลัง", category: "gear", contentType: "guide", summary: "ฉบับแก้: เพิ่มวิธีล้างถุงน้ำ" })], "art-2");
+  // EDIT=1 (owner edits, 1 Jan 2027): the owner changed the flask article's title before sending it back; the writer's fix changes the title too.
+  if (process.env.EDIT === "1") {
+    const fa = JSON.parse(s.prepare("SELECT article FROM journal_articles WHERE id=?").get("flask-vs-bladder").article);
+    await journal.editArticle(env.EVENTS_DB, "flask-vs-bladder", { revision: s.prepare("SELECT updated_at FROM journal_articles WHERE id=?").get("flask-vs-bladder").updated_at,
+      fields: { title: "ขวดน้ำหน้าหรือถุงน้ำหลัง แบบไหนเหมาะ", teaser: fa.teaser, summary: fa.summary || "", sections: fa.sections, takeaways: fa.takeaways, norxNote: fa.norxNote, sources: fa.sources } }, { now: NOW });
+  }
+  await put([cold({ id: "flask-vs-bladder", title: process.env.EDIT === "1" ? "ขวดน้ำหรือถุงน้ำ ใส่แบบไหนดี" : "ขวดน้ำด้านหน้าหรือถุงน้ำด้านหลัง", category: "gear", contentType: "guide", summary: "ฉบับแก้: เพิ่มวิธีล้างถุงน้ำ" })], "art-2");
 }
 // IDEAS=1: owner's article ideas in every state: two waiting, one written (draft), one sent back, one on the website.
 if (process.env.IDEAS === "1") {

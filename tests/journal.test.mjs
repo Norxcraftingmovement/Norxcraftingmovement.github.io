@@ -431,3 +431,85 @@ test("cover editor: two saves of the same photo on one version: one wins, and th
   const key = one(s).cover.key;
   assert.ok(media.m.has(key), "the saved photo's file is still there"); assert.equal(media.m.size, 1, "no leftover file");
 });
+
+// ---- [Claude] 1 Jan 2027: the owner edits the article text himself (แมน "เริ่มทำ" 16:58) ----
+const fieldsOf = (a, o = {}) => ({ title: a.title, teaser: a.teaser, summary: a.summary || "", sections: a.sections, takeaways: a.takeaways, norxNote: a.norxNote, sources: a.sources, ...o });
+
+test("edit: the owner's words go in, the writer's text waits beside them; giving a field back clears it", async () => {
+  const { s, db } = fresh();
+  await intake.runIntake(db, batch([cold()]), { now: NOW });
+  const a0 = one(s).a;
+  const r = await j.editArticle(db, "running-cold-wind-wet-weather", { revision: rev(s), fields: fieldsOf(a0, { title: "  หยุดวิ่งแล้วหนาวสั่น  ", norxNote: "พกเสื้อแห้งไว้ **เสมอ**" }) }, { now: NOW + 1000, actor: "o" });
+  const a1 = one(s).a;
+  assert.equal(a1.title, "หยุดวิ่งแล้วหนาวสั่น"); assert.equal(a1.norxNote, "พกเสื้อแห้งไว้ เสมอ", "cleaned like the writer's text");
+  assert.deepEqual(Object.keys(a1.writerVersion).sort(), ["norxNote", "title"]);
+  assert.equal(a1.writerVersion.title, a0.title); assert.equal(one(s).status, "draft", "still a draft");
+  assert.equal(r.card.article.title, "หยุดวิ่งแล้วหนาวสั่น"); assert.equal(r.revision, rev(s));
+  assert.equal(j.writerView(a1).title, a0.title); assert.equal(j.writerView(a1).writerVersion, undefined);
+  // same writer draft again: unchanged, the owner's words stay
+  assert.equal((await intake.runIntake(db, batch([cold()], "w-2"), { now: NOW + 2000 })).results[0].status, "unchanged");
+  assert.equal(one(s).a.title, "หยุดวิ่งแล้วหนาวสั่น");
+  // give the title back: it leaves writerVersion
+  await j.editArticle(db, "running-cold-wind-wet-weather", { revision: rev(s), fields: fieldsOf(one(s).a, { title: a0.title }) }, { now: NOW + 3000 });
+  assert.deepEqual(Object.keys(one(s).a.writerVersion), ["norxNote"]);
+  // nothing changed: nothing written
+  const before = rev(s);
+  const same = await j.editArticle(db, "running-cold-wind-wet-weather", { revision: before, fields: fieldsOf(one(s).a) }, { now: NOW + 4000 });
+  assert.equal(same.unchanged, true); assert.equal(rev(s), before);
+});
+
+test("edit: a newer writer draft keeps the owner's fields, updates the rest, and says which of his fields the writer changed", async () => {
+  const { s, db } = fresh();
+  await intake.runIntake(db, batch([cold()]), { now: NOW });
+  await j.editArticle(db, "running-cold-wind-wet-weather", { revision: rev(s), fields: fieldsOf(one(s).a, { title: "ชื่อของแมน", teaser: "โปรยของแมน" }) }, { now: NOW + 1000 });
+  await j.decide(db, "o", "running-cold-wind-wet-weather", "return", "เพิ่มเรื่องถุงมือ", NOW + 2000, rev(s));
+  const out = await intake.runIntake(db, batch([cold({ title: "ชื่อใหม่ของนักเขียน", summary: "ย่อหน้าใหม่", teaser: "โปรยของแมน" })], "w-2"), { now: NOW + 3000 });
+  assert.equal(out.results[0].status, "changed");
+  const a = one(s).a;
+  assert.equal(a.title, "ชื่อของแมน", "owner title kept"); assert.equal(a.summary, "ย่อหน้าใหม่", "writer's other changes go in");
+  assert.equal(a.writerVersion.title, "ชื่อใหม่ของนักเขียน"); assert.equal(a.writerVersion.teaser, undefined, "writer now says what the owner wrote");
+  assert.deepEqual(a.writerChangedOwned, ["title"]); assert.equal(one(s).status, "draft");
+  // the owner takes the writer's title: writerVersion empties, the banner list clears
+  await j.editArticle(db, "running-cold-wind-wet-weather", { revision: rev(s), fields: fieldsOf(a, { title: "ชื่อใหม่ของนักเขียน" }) }, { now: NOW + 4000 });
+  const b = one(s).a; assert.equal(b.writerVersion, undefined); assert.equal(b.writerChangedOwned, undefined); assert.equal(b.ownerEditedAt, undefined);
+});
+
+test("edit: a published article changes on the website at once; a later writer draft is still held; checks match the writer's rules", async () => {
+  const { s, db } = fresh();
+  await intake.runIntake(db, batch([cold()]), { now: NOW });
+  await j.decide(db, "o", "running-cold-wind-wet-weather", "publish", null, NOW + 1000, rev(s));
+  const a0 = one(s).a;
+  const r = await j.editArticle(db, "running-cold-wind-wet-weather", { revision: rev(s), fields: fieldsOf(a0, { sections: [...a0.sections.slice(1), a0.sections[0]] }) }, { now: NOW + 2000 });
+  assert.equal(r.live, true); assert.equal(one(s).status, "published"); assert.equal(one(s).a.sections[3].heading, a0.sections[0].heading);
+  assert.equal(one(s).published_at, new Date(NOW + 1000).toISOString(), "first publish date kept");
+  assert.equal((await intake.runIntake(db, batch([cold()], "w-2"), { now: NOW + 3000 })).results[0].status, "unchanged", "the writer's same text is not news");
+  assert.equal((await intake.runIntake(db, batch([cold({ norxNote: "ใหม่" })], "w-3"), { now: NOW + 3000 })).results[0].status, "held");
+  const bad = [
+    [{ title: "  " }, /หัวเรื่อง/], [{ takeaways: ["a", "b"] }, /สรุปสั้น/], [{ sections: [{ heading: "h", body: "" }] }, /หัวข้อในบทความ/],
+    [{ sources: [{ name: "x", url: "http://example.com" }] }, /แหล่งที่มา/], [{ norxNote: "" }, /NORX Notes/], [{ summary: "ก".repeat(1201) }, /ย่อหน้าเปิด/]];
+  for (const [o, re] of bad) await assert.rejects(j.editArticle(db, "running-cold-wind-wet-weather", { revision: rev(s), fields: fieldsOf(one(s).a, o) }), re);
+  await assert.rejects(j.editArticle(db, "running-cold-wind-wet-weather", { revision: "old", fields: fieldsOf(one(s).a) }), /เพิ่งถูกแก้/);
+  await assert.rejects(j.editArticle(db, "no-such", { revision: "x", fields: {} }), /ไม่พบ/);
+  // an empty opening paragraph is allowed; tracking parameters leave the links
+  await j.editArticle(db, "running-cold-wind-wet-weather", { revision: rev(s), fields: fieldsOf(one(s).a, { summary: "   ", sources: [{ name: "CDC", url: "https://example.org/a?utm_source=x&y=1" }] }) }, { now: NOW + 5000 });
+  assert.equal(one(s).a.summary, null); assert.equal(one(s).a.sources[0].url, "https://example.org/a?y=1");
+  await j.decide(db, "o", "running-cold-wind-wet-weather", "hide", null, NOW + 6000, rev(s));
+  await j.editArticle(db, "running-cold-wind-wet-weather", { revision: rev(s), fields: fieldsOf(one(s).a, { title: "แก้ตอนซ่อน" }) }, { now: NOW + 7000 });
+  assert.equal(one(s).status, "hidden"); assert.equal(one(s).a.title, "แก้ตอนซ่อน");
+  await intake.runIntake(db, batch([cold({ id: "gone" })], "w-9"), { now: NOW });
+  await j.decide(db, "o", "gone", "reject", null, NOW, rev(s, "gone"));
+  await assert.rejects(j.editArticle(db, "gone", { revision: rev(s, "gone"), fields: fieldsOf(one(s, "gone").a) }), /ไม่พบ/, "a rejected article is not edited");
+});
+
+test("edit route: owner only, same-origin, through the worker", async () => {
+  const E = await setup(); const s = eventsDb(); E.env.EVENTS_DB = d1(s); const env = E.env;
+  await intake.runIntake(env.EVENTS_DB, batch([cold()]), { now: NOW });
+  const body = { revision: rev(s), fields: fieldsOf(one(s).a, { title: "ผ่านเส้นทางจริง" }) };
+  const cross = await call(worker, env, E.ctx, "/api/admin/journal/running-cold-wind-wet-weather/edit", { method: "POST", headers: { Origin: "https://evil.example" }, body });
+  assert.equal(cross.status, 403); assert.notEqual(one(s).a.title, "ผ่านเส้นทางจริง");
+  const ok = await call(worker, env, E.ctx, "/api/admin/journal/running-cold-wind-wet-weather/edit", { method: "POST", body });
+  assert.equal(ok.status, 200, await ok.clone().text()); const j1 = await ok.json();
+  assert.equal(j1.card.article.title, "ผ่านเส้นทางจริง"); assert.equal(one(s).a.title, "ผ่านเส้นทางจริง");
+  const bad = await call(worker, env, E.ctx, "/api/admin/journal/running-cold-wind-wet-weather/edit", { method: "POST", body: { revision: rev(s), fields: { title: "" } } });
+  assert.equal(bad.status, 400);
+});

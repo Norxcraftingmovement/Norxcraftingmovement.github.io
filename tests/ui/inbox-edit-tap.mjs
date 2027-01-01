@@ -1,0 +1,131 @@
+// [Claude] 1 Jan 2027. Tap test for the owner's article editor in /admin/inbox/ (run tests/ui/inbox-serve.mjs with ART=1 EDIT=1;
+// needs a Chromium). Not part of node --test. Args: port width height tag [shotDir]
+import chromium from "/home/user/tools/node_modules/@sparticuz/chromium/build/index.js";
+import { chromium as pw } from "/home/user/tools/node_modules/playwright-core/index.mjs";
+const PORT = process.argv[2], [w, h, tag, shots] = [+process.argv[3], +process.argv[4], process.argv[5], process.argv[6]];
+const U = "http://127.0.0.1:" + PORT, wide = w >= 900;
+let fails = 0; const ok = (c, m) => { if (!c) { fails++; console.log("FAIL " + tag + " " + m); } };
+const b = await pw.launch({ executablePath: await chromium.executablePath(), args: chromium.args });
+const p = await b.newPage({ viewport: { width: w, height: h }, hasTouch: w < 800, isMobile: w < 800 });
+const errs = []; p.on("pageerror", (e) => errs.push(String(e))); p.on("console", (m) => { if (m.type() === "error" && !/status of (400|404|422)/.test(m.text())) errs.push(m.text()); });
+p.on("dialog", (d) => d.accept());
+const tap = (loc) => (w < 800 ? loc.tap() : loc.click());
+const shot = async (name) => { if (shots) await p.screenshot({ path: shots + "/" + tag + "-" + name + ".png", fullPage: false }); };
+const noOverflow = async (m) => ok(await p.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), "no sideways scroll " + m);
+const small = async () => p.evaluate(() => [...document.querySelectorAll(".ib-ed button, .ib-ed input, .ib-ed textarea")].filter((e) => e.offsetParent)
+  .map((e) => [e.textContent || e.id, e.getBoundingClientRect(), e.tagName]).filter(([, r, t]) => r.height < 44 || (t === "BUTTON" && r.width < 44))
+  .map(([t, r]) => t + " " + Math.round(r.width) + "x" + Math.round(r.height)));
+const bar = () => p.locator(".ib-ed-bar .ib-ed-bartext");
+const saveBtn = () => p.locator(".ib-ed-bar button", { hasText: /^บันทึก/ });
+
+await p.goto(U + "/admin/inbox/"); await p.waitForSelector(".ib-card");
+await tap(p.locator("#chips button", { hasText: "บทความ" }));
+const cold = p.locator(".ib-card.art").filter({ hasText: "ตอนวิ่งไม่หนาว" });
+ok(/แก้เอง/.test(await cold.locator(".ib-src").textContent()), "note names แก้เอง");
+await tap(cold.locator("button", { hasText: "แก้เอง" }));
+const ed = p.locator(".ib-ed").first(); await ed.waitFor();
+const title = ed.locator("input[id$='-title']");
+ok(await title.evaluate((e) => e === document.activeElement), "title has focus on open");
+ok(/ร่างรอตรวจ/.test(await ed.locator(".ib-ed-head").textContent()), "draft tag");
+ok(await ed.locator(".ib-ed-banner").isHidden(), "no writer banner on a fresh draft");
+ok(await saveBtn().isDisabled(), "save off before any change");
+ok(/ยังไม่ได้แก้อะไร/.test(await bar().textContent()), "bar says nothing changed");
+ok(await ed.locator(".ib-ed-lab .ib-tag.ink").first().isHidden(), "no แก้เอง tag yet");
+if (!wide) {
+  ok(await ed.locator(".ib-ed-tabs").isVisible(), "tabs on phone"); ok(await ed.locator(".ib-ed-prev").isHidden(), "preview hidden on phone");
+  await tap(ed.locator(".ib-ed-tabs button", { hasText: "ดูตัวอย่าง" }));
+  ok(await ed.locator(".ib-ed-prev").isVisible() && await ed.locator(".ib-ed-form").isHidden(), "preview tab shows preview only");
+  ok((await ed.locator(".ib-ed-tabs button", { hasText: "ดูตัวอย่าง" }).getAttribute("aria-pressed")) === "true", "preview tab pressed");
+  ok(await ed.locator(".ib-ed-tabs button", { hasText: "ดูตัวอย่าง" }).evaluate((e) => getComputedStyle(e).backgroundColor !== "rgba(0, 0, 0, 0)"), "pressed tab is filled");
+  await shot("preview");
+  await tap(ed.locator(".ib-ed-tabs button", { hasText: "แก้ไข" }));
+  ok(await ed.locator(".ib-ed-form").isVisible(), "edit tab back");
+} else {
+  ok(await ed.locator(".ib-ed-tabs").isHidden(), "no tabs on wide screen"); ok(await ed.locator(".ib-ed-prev").isVisible() && await ed.locator(".ib-ed-form").isVisible(), "form and preview side by side");
+}
+await title.fill("หยุดวิ่งแล้วหนาวสั่น ทำไม");
+ok(/หัวเรื่อง/.test(await bar().textContent()), "bar lists the changed field: " + await bar().textContent());
+ok(!(await saveBtn().isDisabled()), "save on after a change");
+ok(await ed.locator(".ib-ed-field").first().locator(".ib-tag.ink").isVisible(), "แก้เอง tag appears while typing");
+if (wide) ok(/หยุดวิ่งแล้วหนาวสั่น ทำไม/.test(await ed.locator(".ib-ed-prev .ib-title").textContent()), "preview follows typing");
+await tap(ed.locator(".ib-ed-field").first().locator(".ib-link"));
+ok((await title.inputValue()) === "ตอนวิ่งไม่หนาว แต่พอหยุดแล้วทำไมหนาวสั่น", "give back the writer's title");
+ok(await saveBtn().isDisabled(), "nothing to save after giving back");
+ok(await title.evaluate((e) => e === document.activeElement), "focus back on the title after giving back");
+// takeaways: 4 now; delete to 3 (delete turns off), add to 5 (add turns off)
+const tk = ed.locator("input[id*='-tk-']");
+ok((await tk.count()) === 4, "4 takeaways");
+await tap(ed.locator(".ib-ed-row button").nth(3)); ok((await tk.count()) === 3, "deleted one");
+ok(await ed.locator(".ib-ed-row button").first().isDisabled(), "cannot go below 3");
+await tap(ed.locator("button", { hasText: "เพิ่มข้อ" })); await tap(ed.locator("button", { hasText: "เพิ่มข้อ" }));
+ok((await tk.count()) === 5 && await ed.locator("button", { hasText: "เพิ่มข้อ" }).isDisabled(), "5 is the most");
+ok(await tk.nth(4).evaluate((e) => e === document.activeElement), "new takeaway has focus");
+// sections: move 2 up
+const sh = ed.locator("input[id*='-sh-']"); const second = await sh.nth(1).inputValue();
+await tap(ed.locator("button[aria-label='ย้ายหัวข้อ 2 ขึ้น']"));
+ok((await sh.nth(0).inputValue()) === second, "section 2 moved up");
+ok(await ed.locator("button[aria-label='ย้ายหัวข้อ 1 ขึ้น']").isDisabled(), "first section cannot go up");
+// empty takeaways are refused before sending; the field says why and gets focus
+await tap(saveBtn());
+ok(await ed.locator(".ib-ed-bar .ib-warn").isVisible(), "save refused with empty takeaways");
+ok(await ed.locator(".ib-ed-form .ib-warn", { hasText: "สรุปสั้น" }).isVisible(), "takeaways field says why");
+await tk.nth(3).fill("ใส่ถุงมือบางๆ ตอนเช้ามืด"); await tk.nth(4).fill("เปลี่ยนเสื้อแห้งที่จุดพัก");
+ok(await ed.locator(".ib-ed-form .ib-warn", { hasText: "สรุปสั้น" }).isHidden(), "takeaways message goes once fixed");
+await title.fill("");
+await tap(saveBtn());
+ok((await title.getAttribute("aria-invalid")) === "true", "empty title marked");
+ok(await title.evaluate((e) => e === document.activeElement), "focus goes to the empty title");
+await title.fill("หยุดวิ่งแล้วหนาวสั่น ทำไม");
+ok((await title.getAttribute("aria-invalid")) === null && await ed.locator(".ib-ed-form .ib-warn:visible").count() === 0, "title message goes while typing");
+ok(await ed.locator(".ib-ed-bar .ib-warn").isHidden(), "bar message goes once all is fixed");
+ok(await p.evaluate(() => { const s = document.querySelector(".ib-ed-save"); const c = getComputedStyle(s).backgroundColor; return c !== getComputedStyle(document.querySelector(".ib-ed-bar")).backgroundColor; }), "save button stands out on the bar");
+ok(await p.evaluate(() => { const bar = document.querySelector(".ib-ed-bar").getBoundingClientRect(), nav = document.querySelector(".daily-nav"); if (!nav || getComputedStyle(nav).position !== "fixed") return true; return bar.bottom <= nav.getBoundingClientRect().top + 1; }), "save bar sits above the bottom menu");
+ok((await small()).length === 0, "44px targets " + (await small()).join(", "));
+await noOverflow("editor");
+ok(await p.evaluate(() => { const r = document.querySelector(".ib-ed-bar").getBoundingClientRect(); return r.bottom <= innerHeight + 1 && r.top < innerHeight; }), "save bar stays on screen while editing");
+await shot("edit");
+await tap(saveBtn());
+await p.waitForSelector(".ib-ed", { state: "detached" });
+ok(/บันทึกร่างแล้ว/.test(await p.textContent("#notice")), "notice after draft save: " + await p.textContent("#notice"));
+await p.waitForSelector(".ib-card.art >> text=หยุดวิ่งแล้วหนาวสั่น ทำไม");
+ok(true, "");
+// the writer's fix came back over the owner's title: banner, the writer's text, use it, close without saving
+const flask = p.locator(".ib-card.art").filter({ hasText: "ขวดน้ำหน้าหรือถุงน้ำหลัง" });
+ok((await flask.count()) === 1, "owner's title kept over the writer's fix");
+await tap(flask.locator("button", { hasText: "แก้เอง" }));
+const ed2 = p.locator(".ib-ed").first(); await ed2.waitFor();
+ok(await ed2.locator(".ib-ed-banner").isVisible(), "writer banner shows");
+ok(/ขวดน้ำหรือถุงน้ำ ใส่แบบไหนดี/.test(await ed2.locator(".ib-ed-writer").first().textContent()), "writer's new title shown");
+ok(await ed2.locator(".ib-ed-field").first().locator(".ib-tag.ink").isVisible(), "owner's title tagged แก้เอง");
+await shot("writer");
+await tap(ed2.locator(".ib-ed-writer button", { hasText: "ใช้ของนักเขียน" }));
+ok((await ed2.locator("input[id$='-title']").inputValue()) === "ขวดน้ำหรือถุงน้ำ ใส่แบบไหนดี", "writer's title taken");
+ok(await ed2.locator(".ib-ed-writer").count() === 0, "writer box gone once taken");
+await tap(ed2.locator(".ib-ed-bar button", { hasText: /^ปิด$/ }));
+await p.waitForSelector(".ib-ed", { state: "detached" });
+ok((await p.locator(".ib-card.art").filter({ hasText: "ขวดน้ำหน้าหรือถุงน้ำหลัง" }).count()) === 1, "closing without saving keeps the stored title");
+// an article on the website: confirm first, back, confirm again, saved
+await p.waitForSelector("#arts:not([hidden])");
+const live = p.locator("#arts .ib-mrow").filter({ hasText: "ดอยปางขอน" });
+await tap(live.locator("button", { hasText: "แก้บทความ" }));
+const ed3 = p.locator("#arts .ib-ed"); await ed3.waitFor();
+ok(/แสดงบนเว็บอยู่/.test(await ed3.locator(".ib-ed-head").textContent()), "live tag");
+ok(/เปลี่ยนบนเว็บ/.test(await ed3.locator(".ib-ed-bar").textContent()), "save button says the website changes");
+await ed3.locator("textarea[id$='-norxNote']").fill("เจอกันที่ดอยปางขอนรอบหน้า");
+await tap(ed3.locator(".ib-ed-bar button", { hasText: "บันทึกและเปลี่ยนบนเว็บ" }));
+ok(await ed3.locator(".ib-ed-confirm").isVisible(), "confirm shows");
+ok(/NORX Notes/.test(await ed3.locator(".ib-ed-confirm").textContent()), "confirm names the changed part");
+await shot("confirm");
+await tap(ed3.locator(".ib-ed-confirm button", { hasText: "กลับไปแก้" }));
+ok(await ed3.locator(".ib-ed-confirm").isHidden(), "back to editing");
+await tap(ed3.locator(".ib-ed-bar button", { hasText: "บันทึกและเปลี่ยนบนเว็บ" }));
+await tap(ed3.locator(".ib-ed-confirm button", { hasText: "ยืนยัน" }));
+await p.waitForSelector("#arts .ib-ed", { state: "detached" });
+ok(/เว็บเปลี่ยนเป็นฉบับใหม่แล้ว/.test(await p.textContent("#notice")), "notice after live save");
+const list = await p.evaluate(async () => (await (await fetch("/api/admin/journal")).json()).articles);
+ok(list.find((x) => x.articleId === "doi-pang-khon-12k")?.article.norxNote === "เจอกันที่ดอยปางขอนรอบหน้า", "live article saved");
+await noOverflow("after");
+ok(!errs.length, "page errors: " + errs.join(" | "));
+await b.close();
+console.log(fails ? tag + " FAILED " + fails : tag + " ALL OK");
+process.exit(fails ? 1 : 0);
