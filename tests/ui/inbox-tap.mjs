@@ -23,7 +23,7 @@ await noOverflow("start");
 await p.screenshot({ path: tag + "-1-all.png", fullPage: true });
 // chips
 const chip = (t) => p.locator("#chips button", { hasText: t });
-ok(await chip("บทความ").isDisabled(), "article chip disabled");
+ok(!(await chip("บทความ").isDisabled()), "article chip enabled");
 await tap(chip("งานแข่ง")); ok((await p.locator(".ib-card").count()) === 3, "race filter 3");
 ok((await chip("งานแข่ง").getAttribute("aria-pressed")) === "true", "race chip pressed");
 await tap(chip("นัดวิ่ง")); ok((await p.locator(".ib-card").count()) === 3, "run filter 3");

@@ -4,12 +4,13 @@ import { DatabaseSync } from "node:sqlite";
 import { readFileSync, readdirSync } from "node:fs";
 const R = process.argv[2], PORT = +process.argv[3] || 8791;
 const worker = (await import(R + "/src/orders-admin-worker.mjs")).default;
-const { setup, d1 } = await import(R + "/tests/helpers/orders-env.mjs");
+const { setup, d1, markStagingEvents } = await import(R + "/tests/helpers/orders-env.mjs");
 const cat = await import(R + "/src/event-catalog.mjs");
 const intake = await import(R + "/src/event-intake.mjs");
 const { env, ctx } = await setup();
 const s = new DatabaseSync(":memory:"); s.exec("PRAGMA foreign_keys=ON");
 for (const f of readdirSync(R + "/migrations/events/").filter((f) => f.endsWith(".sql")).sort()) { if (!f.startsWith("0007")) s.exec(readFileSync(R + "/migrations/events/" + f, "utf8")); }
+markStagingEvents(s);
 env.EVENTS_DB = d1(s);
 const mem = new Map(); env.EVENT_MEDIA = { put: async (k, v, o) => { mem.set(k, { v: new Uint8Array(await new Response(v).arrayBuffer()), o }); }, get: async (k) => mem.has(k) ? { body: mem.get(k).v, httpMetadata: mem.get(k).o?.httpMetadata } : null, delete: async (k) => { mem.delete(k); } };
 const ORIGIN = "http://127.0.0.1:" + PORT; env.ORDERS_ALLOWED_ORIGIN = ORIGIN;
@@ -43,6 +44,17 @@ const f = await cat.adminCreate(env.EVENTS_DB, "public", { slug: "group-2027-01-
 if (process.env.HELD === "1") await intake.runIntake(env.EVENTS_DB, batch([race({ id: "race-held", title: "งานแข่งตัวอย่างที่หน้าไม่ตรงกัน", date: "2027-02-14", evidenceStatus: "CONFLICT",
   conflictNote: "หน้าสมัครบอก 14 ก.พ. เพจบอก 15 ก.พ.", registrationUrl: "https://example.com/race-h",
   evidence: [...ev("https://example.com/race-h"), { url: "https://www.facebook.com/example.race/", sourceType: "organizer-page", checkedAt: iso(1), note: "โพสต์บอก 15 ก.พ." }] })], "seed-3"), { now: NOW });
+// ART=1: three articles. A new one with no cover, a second draft after the owner asked for a fix, and one already on the website.
+if (process.env.ART === "1") {
+  const journal = await import(R + "/src/journal.mjs");
+  const { cold } = await import(R + "/tests/helpers/journal-sample.mjs");
+  const put = (items, id) => intake.runIntake(env.EVENTS_DB, batch(items, id), { now: NOW, media: env.EVENT_MEDIA, fetchImpl: async () => new Response("no", { status: 404 }) });
+  await put([cold(), cold({ id: "flask-vs-bladder", title: "ขวดน้ำด้านหน้าหรือถุงน้ำด้านหลัง", category: "gear", contentType: "guide" }),
+    cold({ id: "doi-pang-khon-12k", title: "ดอยปางขอน 12K เส้นทางที่เราวิ่งกันเมื่อ 20 ธ.ค.", category: "routes", contentType: "guide", meetPoint: "19.9405, 99.6478" })], "art-1");
+  await journal.decide(env.EVENTS_DB, "owner", "flask-vs-bladder", "return", "เพิ่มเรื่องการล้างถุงน้ำ", NOW);
+  await journal.decide(env.EVENTS_DB, "owner", "doi-pang-khon-12k", "publish", null, NOW);
+  await put([cold({ id: "flask-vs-bladder", title: "ขวดน้ำด้านหน้าหรือถุงน้ำด้านหลัง", category: "gear", contentType: "guide", summary: "ฉบับแก้: เพิ่มวิธีล้างถุงน้ำ" })], "art-2");
+}
 http.createServer(async (req, res) => {
   const chunks = []; for await (const c of req) chunks.push(c);
   const body = chunks.length ? Buffer.concat(chunks) : undefined;

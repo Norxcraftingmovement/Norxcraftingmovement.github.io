@@ -151,7 +151,7 @@ const JBASE = "/api/admin/journal";
 export const CATEGORY = { training: "เทคนิคและการซ้อม", gear: "อุปกรณ์", problems: "ปัญหาที่พบบ่อย", news: "ข่าววงการวิ่ง", routes: "เส้นทาง" };
 const catName = (a) => a?.contentType === "safety" ? "ความปลอดภัย" : CATEGORY[a?.category] || "บทความ";
 const dayText = (d) => dateText(d).replace(/^\S+ /, "");
-const moveArticle = (card, it, move, done, body) => act(card, it, () => api(JBASE + "/" + encodeURIComponent(it.articleId) + "/" + move, { method: "POST", body: body || {} }), done);
+const moveArticle = (card, it, move, done, body) => act(card, it, async () => { await api(JBASE + "/" + encodeURIComponent(it.articleId) + "/" + move, { method: "POST", body: body || {} }); loadManaged(); }, done);
 /** The whole article as the website will show it, text only (the owner reads it before deciding). */
 export function articleBody(a) {
   const box = el("div", "ib-art");
