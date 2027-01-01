@@ -19,20 +19,29 @@ export const httpsOnly = (u) => { try { const x = new URL(u); return x.protocol 
 export const cleanRaces = (list) => (Array.isArray(list) ? list : []).filter((x) => x && x.title && /^\d{4}-\d{2}-\d{2}$/.test(x.date))
   .map((x) => ({ ...x, distances: Array.isArray(x.distances) ? x.distances.filter((d) => typeof d === "number") : [] }));
 
-function info(r) {
+// Codex audit 1 Jan 2027 #08: a race whose sign-up is closed, or whose stated last day has passed, doesn't read as open.
+// "lapsed" = the deadline we were told has passed but nobody has marked it closed: maybe extended, so the card says to check.
+const todayTH = () => new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10);
+export function regState(r, today = todayTH()) {
+  if (r.registrationStatus === "closed") return "closed";
+  if (r.registrationDeadline && String(r.registrationDeadline).slice(0, 10) < today) return "lapsed";
+  return "open";
+}
+function info(r, reg) {
   const bits = [];
   if (r.startTime) bits.push("ปล่อยตัว " + r.startTime);
-  if (r.registrationStatus === "closed") bits.push("ปิดรับสมัครแล้ว");
+  if (reg === "closed") bits.push("ปิดรับสมัครแล้ว");
+  else if (reg === "lapsed") bits.push("เลยวันปิดรับที่แจ้งไว้ (" + day(r.registrationDeadline) + ") เช็กกับเจ้าของงานอีกครั้ง");
   else if (r.registrationDeadline) bits.push("รับสมัครถึง " + day(r.registrationDeadline));
   else if (r.registrationStatus === "open") bits.push("เปิดรับสมัคร");
   if (r.priceNote) bits.push("ค่าสมัคร " + r.priceNote);
-  if (!r.startTime && !r.priceNote && !r.registrationDeadline) bits.push(r.registrationStatus === "closed" ? "รายละเอียดอื่นดูที่หน้าสมัคร" : "เวลาปล่อยตัว ค่าสมัคร และวันปิดรับสมัคร ดูที่หน้าสมัคร");
+  if (!r.startTime && !r.priceNote && !r.registrationDeadline) bits.push(reg === "closed" ? "รายละเอียดอื่นดูที่หน้าสมัคร" : "เวลาปล่อยตัว ค่าสมัคร และวันปิดรับสมัคร ดูที่หน้าสมัคร");
   return bits.join(" · ");
 }
 
 /** One card. i = the race's place in the list being drawn (the poster button carries it for the full-size view). */
-export function raceCardHtml(r, withPh, i) {
-  const off = r.eventStatus === "cancelled", poster = !off && r.poster;
+export function raceCardHtml(r, withPh, i, today) {
+  const off = r.eventStatus === "cancelled", poster = !off && r.poster, reg = regState(r, today), open = reg === "open";
   let h = '<article class="rc-card' + (off ? " is-off" : "") + (poster ? " has-ph" : "") + '">';
   if (poster) {
     h += '<div class="rc-phw"><button type="button" class="rc-ph" data-i="' + i + '" aria-label="' + esc("ดูโปสเตอร์ " + r.title + " เต็มขนาด") + '">'
@@ -51,18 +60,18 @@ export function raceCardHtml(r, withPh, i) {
   const where = [r.place, r.area].filter(Boolean).join(" · ");
   if (where && !off) h += '<p class="rc-where">' + esc(where) + "</p>";
   h += '</div></div><div class="rc-rest">';
-  if (!off && r.distances.length) h += '<ul class="rc-dists" aria-label="ระยะที่เปิดรับ">' + r.distances.map((d) => "<li>" + esc(km(d)) + "</li>").join("") + "</ul>";
-  if (!off) h += '<p class="rc-info">' + esc(info(r)) + "</p>";
+  if (!off && r.distances.length) h += '<ul class="rc-dists" aria-label="ระยะวิ่ง">' + r.distances.map((d) => "<li>" + esc(km(d)) + "</li>").join("") + "</ul>";
+  if (!off) h += '<p class="rc-info">' + esc(info(r, reg)) + "</p>";
   const when = checked(r.checkedAt);
   h += '<p class="rc-src">' + esc("ที่มา: " + (SOURCE[r.source] || "หน้าสมัครของงาน") + (when ? " · เช็กล่าสุด " + when : "")) + "</p></div>";
   const url = httpsOnly(off ? r.sourceUrl || r.registrationUrl : r.registrationUrl);
   if (url) h += '<a class="rc-btn' + (off ? " ghost" : "") + '" href="' + esc(url) + '" target="_blank" rel="noopener noreferrer" aria-label="'
-    + esc((off ? "ดูประกาศของ " : "ดูหน้าสมัคร ") + r.title + " (เปิดหน้าใหม่)") + '">' + (off ? "ดูประกาศ" : "ดูหน้าสมัคร") + "</a>";
+    + esc((off ? "ดูประกาศของ " : open ? "ดูหน้าสมัคร " : "ดูรายละเอียดงาน ") + r.title + " (เปิดหน้าใหม่)") + '">' + (off ? "ดูประกาศ" : open ? "ดูหน้าสมัคร" : "ดูรายละเอียดงาน") + "</a>";
   return h + "</article>";
 }
 
 /** The list grouped by month, as drawn inside #rc-list. withPh: leave a poster slot on cards without one. */
-export function raceListHtml(shown) {
+export function raceListHtml(shown, today) {
   const withPh = shown.some((r) => r.poster && r.eventStatus !== "cancelled");
   const months = new Map();
   shown.forEach((r, i) => { const k = r.date.slice(0, 7); if (!months.has(k)) months.set(k, []); months.get(k).push([r, i]); });
@@ -70,7 +79,7 @@ export function raceListHtml(shown) {
   for (const [k, rs] of months) {
     const [y, m] = k.split("-").map(Number);
     h += '<section class="rc-month" aria-labelledby="rc-m-' + k + '"><div class="rc-mhead"><h2 id="rc-m-' + k + '">' + MONTHS[m - 1] + " " + y
-      + '</h2><span class="rc-count">' + rs.length + " งาน</span></div>" + rs.map(([r, i]) => raceCardHtml(r, withPh, i)).join("") + "</section>";
+      + '</h2><span class="rc-count">' + rs.length + " งาน</span></div>" + rs.map(([r, i]) => raceCardHtml(r, withPh, i, today)).join("") + "</section>";
   }
   return { html: h, withPh };
 }

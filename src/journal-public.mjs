@@ -125,7 +125,7 @@ export function afterRun(a, library) {
 <p>ร้านกาแฟ ร้านอาหาร และที่พัก รอบจุดนัดพบ ทุกที่มาจากแมนหรือคนในกลุ่ม แล้ว NORX เช็กบนแผนที่เอง</p>
 <div class="jn-pgroups">${group("ที่กิน ที่นั่งพัก", rows.filter((r) => r.kind !== "stay"))}${group("ที่พัก มาค้างก่อนวิ่ง", rows.filter((r) => r.kind === "stay"))}</div>
 <p class="jn-small">${checked ? "เช็กล่าสุด " + esc(shortDate(checked)) + " · " : ""}ระยะวัดเป็นเส้นตรงจากจุดนัดพบ · เวลาเปิดดูใน Google Maps เพราะร้านเปลี่ยนเวลาบ่อย</p>
-<div class="jn-ask"><p><strong>มีร้านที่ชอบแวะหลังวิ่งแถวนี้ไหม</strong></p><p>บอก NORX ได้ เราจะไปเช็กก่อนใส่ในหน้านี้</p><a class="jn-btn" href="${PAGE_FB}" target="_blank" rel="noopener noreferrer">ทักแชทเพจ NORX</a></div></section>`;
+<div class="jn-ask"><p><strong>มีร้านที่ชอบแวะหลังวิ่งแถวนี้ไหม</strong></p><p>บอก NORX ได้ เราจะไปเช็กก่อนใส่ในหน้านี้</p><a class="jn-btn" href="${PAGE_FB}" target="_blank" rel="noopener noreferrer">เปิดเพจ NORX</a></div></section>`;
 }
 
 // ---- one article ----

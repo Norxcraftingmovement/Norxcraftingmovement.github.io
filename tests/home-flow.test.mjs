@@ -28,7 +28,7 @@ test("homepage: Race Calendar teaser starts hidden and is filled from the races 
 test("homepage: one Community band, the page chat is the one filled button; old sections moved out", () => {
   const s = read("index.html");
   const a = s.indexOf('<section id="community-band"'), band = s.slice(a, s.indexOf("</section>", a));
-  assert.match(band, /<a class="hf-btn light" href="https:\/\/www\.facebook\.com\/profile\.php\?id=61587303667289" target="_blank" rel="noopener noreferrer">ทักแชทเพจ NORX<\/a>/);
+  assert.match(band, /<a class="hf-btn light" href="https:\/\/www\.facebook\.com\/profile\.php\?id=61587303667289" target="_blank" rel="noopener noreferrer">เปิดเพจ NORX<\/a>/);
   assert.equal((band.match(/class="hf-btn/g) || []).length, 1, "one primary button");
   assert.match(band, /<ul class="hf-chan"><li><a href="https:\/\/m\.me\/ch\/C6phq7TGD6VEKGU5\/" target="_blank" rel="noopener noreferrer">/, "NORX Community chat link from แมน, no tracking query");
   assert.match(band, /href="https:\/\/www\.facebook\.com\/share\/g\/1Cf2N627q4\/"/, "Facebook group link from แมน, no tracking query");
@@ -53,7 +53,7 @@ test("Events: tabs Upcoming Runs · Race Calendar · Past Runs on both pages; Ru
 
 test("homepage footer does not repeat the page chat button under the community band, but keeps the slip notice", () => {
   const foot = read("index.html").split('<footer class="ft">')[1];
-  assert.doesNotMatch(foot.split('<nav class="fnav"')[0], />ทักแชทเพจ NORX<\/a>/);
+  assert.doesNotMatch(foot.split('<nav class="fnav"')[0], />เปิดเพจ NORX<\/a>/);
   assert.match(foot, /ยืนยันคำสั่งซื้อโดยส่งชื่อและสลิปทาง/);
 });
 

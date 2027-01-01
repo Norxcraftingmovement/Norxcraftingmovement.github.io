@@ -426,3 +426,6 @@ html body .hdr .logo img{display:block}
 html body #close-h+div>a{border:1px solid transparent;box-sizing:border-box}
 /* Codex QA round 2 P2-02 and round 3: the menu is always the black panel, so its keyboard focus ring is always paper, whatever the link's own colour (the Story logo link is black) */
 html body #norx-menu :is(a,button):focus-visible{outline:2px solid #EEEAE1!important;outline-offset:3px}
+/* Codex audit 1 Jan 2027 #16/#18: the shop's skip link lands on main (no ring on the whole page), and the 99-per-line / cart-save notes. */
+html body main#top:focus{outline:none}
+html body .shop-note{margin:12px 0 0;font-size:16px;line-height:1.5}

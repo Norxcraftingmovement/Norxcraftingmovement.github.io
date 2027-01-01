@@ -3,6 +3,11 @@
 // Race Calendar is its own page. Run Clubs appears as a tab only when /api/events/clubs lists at least one club.
 (() => {
   const nav = document.querySelector(".ev-tabs"); if (!nav) return;
+  // Codex audit 1 Jan 2027 #12: on a phone the four tabs scroll sideways; the strip opens with the current tab in view.
+  const strip = nav.querySelector(".ev-tabs-in"), cur = () => nav.querySelector('[aria-current="page"]');
+  const reveal = () => { const c = cur(); if (!strip || !c || c.hidden) return; const l = c.offsetLeft - strip.offsetLeft, r = l + c.offsetWidth;
+    if (r > strip.scrollLeft + strip.clientWidth) strip.scrollLeft = r - strip.clientWidth; else if (l < strip.scrollLeft) strip.scrollLeft = l; };
+  reveal(); addEventListener("resize", reveal);
   const clubs = nav.querySelector("[data-tab-clubs]");
   if (clubs) fetch("/api/events/clubs", { headers: { Accept: "application/json" } }).then((r) => (r.ok ? r.json() : null))
     .then((j) => { if (j && Array.isArray(j.clubs) && j.clubs.length) clubs.hidden = false; }).catch(() => {});

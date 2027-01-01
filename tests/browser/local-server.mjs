@@ -32,7 +32,9 @@ const NORX = ["fx-norx-run", { type: "practice", title: "ซ้อมวิ่�
 const RACE = (slug, o, poster) => [slug, { type: "race", raceType: "road", distances: [21.1, 10], registrationUrl: "https://example.com/r", area: "อ.เมือง", province: "เชียงราย", title: "งานทดสอบ", ...o }, poster];
 const RACES = [RACE("fx-race-a", { title: "ฮาล์ฟทดสอบ", date: day(12), posterOk: true, posterCredit: "ทีมทดสอบ", priceNote: "500 บาท" }, true),
   RACE("fx-race-b", { title: "เทรลทดสอบ", raceType: "trail", distances: [50, 25], date: day(30), eventStatus: "postponed", previousDate: day(20) }),
-  RACE("fx-race-c", { title: "มินิทดสอบ", distances: [5], date: day(45), registrationStatus: "closed" })];
+  RACE("fx-race-c", { title: "มินิทดสอบ", distances: [5], date: day(45), registrationStatus: "closed" }),
+  // Codex audit 1 Jan 2027 #08: the stated last sign-up day has passed, nobody marked it closed.
+  RACE("fx-race-d", { title: "ไนท์รันทดสอบ", distances: [10, 5], date: day(50), registrationDeadline: day(-2) })];
 const SCEN = { clubs: [CLUB1, CLUB2], one: [CLUB1], norx: [NORX, CLUB1, CLUB2], norxonly: [NORX], empty: [], nodb: null, lists: RACES };
 let fx = "clubs", ordersMode = "open";
 function db(rows) {
