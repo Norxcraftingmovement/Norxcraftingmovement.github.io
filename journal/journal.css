@@ -19,7 +19,10 @@
 .jn-chip[aria-current=page]{color:var(--ink,#161512);border-bottom-color:var(--ink,#161512)}
 @media (hover:hover){.jn-chip:not([aria-current]):hover{color:var(--ink,#161512)}}
 .jn-n{font-family:var(--font-sans);font-weight:400;font-size:13px;font-variant-numeric:tabular-nums;color:var(--muted-dark,#524F49)}
-.jn-list{display:grid;grid-template-columns:minmax(0,1fr);gap:36px}
+.jn-list{display:grid;grid-template-columns:minmax(0,1fr);gap:0}
+/* 1 Jan 2027 (แมน: "ไม่มีตัวแบ่ง...ดูสับสนไหม"): a thin line above each card, so a title never reads as the caption of the next photo */
+.jn-list>.jn-card{padding:24px 0;border-top:1px solid var(--line,#C9C3B7)}
+.jn-list>.jn-card:first-child{padding-top:0;border-top:0}
 .jn-card{position:relative;display:flex;flex-direction:column;gap:12px}
 .jn-card-body{display:flex;flex-direction:column;gap:6px}
 .jn-cat{margin:0;font-family:var(--font-thai);font-size:13px;font-weight:700;line-height:1.4;color:var(--orange-text,#A6461F)}
@@ -44,14 +47,17 @@ figure.jn-cover.big{aspect-ratio:auto;height:auto;background:none;overflow:visib
 .jn-blank span{font-family:var(--font-thai);font-weight:700;font-size:16px;color:var(--paper,#EEEAE1)}
 .jn-blank.big span{font-size:20px}
 @media (min-width:640px){
-  .jn-list{grid-template-columns:repeat(2,minmax(0,1fr));gap:40px 24px}
+  .jn-list{grid-template-columns:repeat(2,minmax(0,1fr));gap:0 24px}
   .jn-lead{grid-column:1/-1}
+  .jn-list>.jn-card{padding:20px 0 32px}
+  .jn-list>.jn-lead{padding:0 0 32px}
   .jn-lead .jn-card-title{font-size:28px}
 }
 @media (min-width:1024px){
   .jn-top{margin-top:24px}
-  .jn-list{grid-template-columns:repeat(3,minmax(0,1fr));gap:48px 28px}
-  .jn-lead{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:32px;align-items:center;padding-bottom:48px;border-bottom:1px solid var(--line,#C9C3B7)}
+  .jn-list{grid-template-columns:repeat(3,minmax(0,1fr));gap:0 28px}
+  .jn-list>.jn-card{padding:20px 0 40px}
+  .jn-list>.jn-lead{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:32px;align-items:center;padding:0 0 40px}
   .jn-lead .jn-card-title{font-size:34px;line-height:1.3}
   .jn-lead .jn-teaser{font-size:18px;-webkit-line-clamp:4}
 }
