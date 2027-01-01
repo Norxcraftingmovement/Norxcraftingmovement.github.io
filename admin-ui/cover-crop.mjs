@@ -113,6 +113,10 @@ export function cropper({ onChange = () => {} } = {}) {
     last = pts.size === 1 ? { ...[...pts.values()][0] } : null;
     if (!pts.size) frame.classList.remove("is-moving");
   };
+  // Touches on the frame never become page gestures: without this, a quick flick counts as a fling, and Chrome then drops
+  // the next tap (on รีเซ็ต or บันทึก) to stop a fling that moves nothing.
+  const still = (e) => { if (e.cancelable) e.preventDefault(); };
+  frame.addEventListener("touchstart", still, { passive: false }); frame.addEventListener("touchmove", still, { passive: false });
   frame.addEventListener("pointerup", up); frame.addEventListener("pointercancel", up); frame.addEventListener("lostpointercapture", up);
   frame.addEventListener("wheel", (e) => {
     if (!nat || !e.ctrlKey) return; // plain wheel scrolls the page

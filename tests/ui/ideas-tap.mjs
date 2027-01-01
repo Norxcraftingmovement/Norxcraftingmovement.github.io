@@ -93,7 +93,7 @@ await p.screenshot({ path: "/home/user/shots/ji-" + tag + "-3.png", fullPage: tr
 await tap(p.locator(".ji-tabs a", { hasText: "รอตรวจ" }));
 await p.waitForSelector(".ib-card");
 ok((await p.locator("#chips button", { hasText: "บทความ" }).getAttribute("aria-pressed")) === "true", "inbox opens on articles");
-ok(await p.locator("#arts a.btn", { hasText: "ไอเดียบทความ" }).isVisible(), "inbox links back to ideas");
+ok(await p.locator("#arts-link a.btn", { hasText: "ไอเดียบทความ" }).isVisible(), "inbox links back to ideas");
 
 ok(!errs.length, "no page errors: " + errs.join(" | "));
 await b.close();

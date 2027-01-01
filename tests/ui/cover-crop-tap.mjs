@@ -41,7 +41,7 @@ async function pinch(frame, grow) {
 
 await p.goto(U + "/admin/inbox/"); await p.waitForSelector(".ib-card");
 // ---- 1. the article on the website: its old "bottom" cover reads as a crop, in a 16:9 frame ----
-await tap(p.locator("#chips button", { hasText: "บทความ" })); await p.waitForSelector("#arts:not([hidden])");
+await p.goto(U + "/admin/inbox/articles/"); await p.waitForSelector("#arts .ib-mrow");
 const live = p.locator("#arts .ib-mrow").filter({ hasText: "ดอยปางขอน" });
 await live.scrollIntoViewIfNeeded();
 const thumb = live.locator(".ib-cover-frame img");
@@ -105,6 +105,7 @@ await live2.locator(".ib-cover-frame img").waitFor(); t0 = await shown(live2.loc
 ok(near(t0.y, want.y, 0.002), "thumbnail shows the new crop");
 await noOverflow("after save");
 // ---- 6. a new tall NORX photo on a draft: starts centred, says it is tall, saves its crop with the upload ----
+await p.goto(U + "/admin/inbox/?type=article"); await p.waitForSelector(".ib-card.art");
 const cold = p.locator(".ib-card.art").filter({ hasText: "ตอนวิ่งไม่หนาว" });
 await tap(cold.locator("button", { hasText: /ใส่ภาพปก|เปลี่ยนภาพปก/ }));
 const ed2 = cold.locator(".ib-cv");

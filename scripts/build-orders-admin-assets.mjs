@@ -15,7 +15,7 @@ const types = { ".html": "text/html; charset=utf-8", ".css": "text/css; charset=
 export const MENU = [["overview.html", "/admin/", "ภาพรวม"], ["inbox.html", "/admin/inbox/", "รอตรวจ"],
   ["orders.html", "/admin/orders/", "ออเดอร์", "เสื้อ"], ["production.html", "/admin/production/", "รับของ"], ["packing.html", "/admin/packing/", "แพ็ก"],
   ["shipping.html", "/admin/shipping/", "ส่งพัสดุ"], ["pickup.html", "/admin/pickup/", "นัดรับ"], ["products.html", "/admin/products/", "สินค้า"],
-  ["event-manager.html", "/admin/event-manager/", "นัดวิ่ง", "นัดวิ่งและเว็บ"], [null, "/admin/checkin/", "เช็กอิน"], ["places.html", "/admin/places/", "ที่กินที่พัก"], ["stats.html", "/admin/stats/", "สถิติเข้าเว็บ"],
+  ["event-manager.html", "/admin/event-manager/", "นัดวิ่ง", "นัดวิ่งและเว็บ"], ["journal-articles.html", "/admin/inbox/articles/", "บทความ"], [null, "/admin/checkin/", "เช็กอิน"], ["places.html", "/admin/places/", "ที่กินที่พัก"], ["stats.html", "/admin/stats/", "สถิติเข้าเว็บ"],
   ["settings.html", "/admin/settings/", "ตั้งค่า", "-"]];
 // 25 Dec 2026 (แมน เลือกแบบ 2): one word per thing everywhere (นัดวิ่ง, ที่กินที่พัก, ส่งพัสดุ, สินค้า), and นัดรับ is in the menu.
 // Phone bottom bar: the five daily shirt-work pages, same words as the menu.
@@ -23,10 +23,11 @@ export const MENU = [["overview.html", "/admin/", "ภาพรวม"], ["inbox
 export const DAILY = ["overview.html", "orders.html", "production.html", "packing.html", "shipping.html"];
 const SHIP_TAB = ["shipping.html", "pickup.html"];
 // Batch 4 (แมน 23 Dec 2026): on the meetup pages the bottom bar holds meetup work instead of shirt work.
+// 1 Jan 2027 (แมน "แยก ควรแยก"): บทความ (articles on the website) is its own page; the ideas page counts as part of it.
 // 30 Dec 2026 (แมน "ผ่าน" the inbox mockup): รอตรวจ sits under ภาพรวม and shows how many items wait.
-export const EVENT_PAGES = ["inbox.html", "journal-ideas.html", "event-manager.html", "clubs.html", "places.html", "place-add.html", "stats.html", "stats-run.html", "stats-link.html"];
+export const EVENT_PAGES = ["inbox.html", "journal-ideas.html", "journal-articles.html", "event-manager.html", "clubs.html", "places.html", "place-add.html", "stats.html", "stats-run.html", "stats-link.html"];
 export const EVENT_DAILY = [["overview.html", "/admin/", "ภาพรวม"], ["inbox.html", "/admin/inbox/", "รอตรวจ"], ["event-manager.html", "/admin/event-manager/", "นัดวิ่ง"], [null, "/admin/checkin/", "เช็กอิน"], ["places.html", "/admin/places/", "ที่กินที่พัก"]];
-const isCurrent = (f, page) => f === page || (page === "journal-ideas.html" && f === "inbox.html") || (page === "clubs.html" && f === "event-manager.html") || (page === "product-content.html" && f === "products.html") || (page === "place-add.html" && f === "places.html") || ((page === "stats-run.html" || page === "stats-link.html") && f === "stats.html");
+const isCurrent = (f, page) => f === page || (page === "journal-ideas.html" && f === "journal-articles.html") || (page === "clubs.html" && f === "event-manager.html") || (page === "product-content.html" && f === "products.html") || (page === "place-add.html" && f === "places.html") || ((page === "stats-run.html" || page === "stats-link.html") && f === "stats.html");
 const COUNT = '<span class="nav-count" data-inbox-count hidden></span>';
 const nav = (page) => {
   const links = MENU.map(([f, href, label, group]) => (group === "-" ? '<hr class="nav-sep">' : group ? '<p class="nav-group">' + group + "</p>" : "") + `<a href="${href}"${isCurrent(f, page) ? ' aria-current="page"' : ""}>${label}${f === "inbox.html" ? COUNT : ""}</a>`).join("");
