@@ -81,13 +81,14 @@ function ask({ title, text, label, label2, validate, ok, no }) {
 
 // Codex review on #142: a load asked for while another runs (a new search typed meanwhile) runs again once that one ends,
 // so the list always matches the newest search and filter.
-let again = false, gen = 0;
+let again = false, gen = 0, listSig = "";
 async function load({ quiet = false } = {}) {
   if (busy) { again = true; return; } busy = true; gen++;
   try {
+    const sig = orderFilters().toString();
     const [r, o, n, l, p] = await Promise.all([api("/api/admin/rounds"), fetchOrders(), api("/api/admin/notifications"), api("/api/admin/metrics/latency"), api("/api/admin/pulse")]);
-    rounds = r.rounds; orders = o.orders; total = o.total; errs = 0; paintRolling();
-    if (current && !rounds.some((x) => x.id === current)) { current = ""; const again = await fetchOrders(); orders = again.orders; total = again.total; }
+    rounds = r.rounds; orders = o.orders; total = o.total; listSig = sig; errs = 0; paintRolling();
+    if (current && !rounds.some((x) => x.id === current)) { current = ""; const again = await fetchOrders(); orders = again.orders; total = again.total; listSig = orderFilters().toString(); }
     draw(n.notifications, l.latency, n.readiness); refresher?.setToken(p.token); $("fresh").hidden = true; $("live").textContent = "อัปเดตล่าสุด " + hhmm() + " · รีเฟรชอัตโนมัติทุก 15 วินาที";
     // A quiet reconciliation must not erase the reason an action was rejected.
     // Explicit refresh or a successful action clears it through the normal load.
@@ -368,6 +369,8 @@ let searchTimer = null;
 $("q").oninput = () => { draw(lastN, lastL); clearTimeout(searchTimer); searchTimer = setTimeout(() => { pageSize = 500; load({ quiet: true }); }, 350); };
 $("status").onchange = () => { const u = new URL(location.href); if ($("status").value) u.searchParams.set("status", $("status").value); else u.searchParams.delete("status"); history.replaceState(null, "", u); pageSize = 500; draw(lastN, lastL); load(); };
 $("loadMore").onclick = async () => {
+  // Only the list on screen can grow: while it reloads or after its round/search/filter changed, reload it instead.
+  if (busy || listSig !== orderFilters().toString()) { load({ quiet: true }); return; }
   $("loadMore").disabled = true; $("loadMore").textContent = "กำลังโหลด…";
   // Codex review on #142: a page that arrives after the round, search or filter changed (or the list reloaded) is dropped.
   const asked = orderFilters().toString(), g = gen;

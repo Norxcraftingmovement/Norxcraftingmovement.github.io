@@ -18,6 +18,13 @@ const over = (p) => p.evaluate(() => document.documentElement.scrollWidth > inne
   await p.click("#loadMore"); await p.selectOption("#round", "ROUND-000"); await p.waitForTimeout(2500);
   ok(!(await p.locator("#orders li strong").allTextContents()).some((t) => t.startsWith("NORX-OLD")), "11 late page of the old round is dropped");
   await p.unroute("**/api/admin/orders?*offset=*"); await p.selectOption("#round", ""); await p.waitForSelector("#partial:not([hidden])");
+  // Codex review round 3: "โหลดเพิ่ม" pressed while a new round is still loading asks for no page of the new round from the old offset
+  const offs = []; p.on("request", (r) => { const u = new URL(r.url()); if (u.pathname === "/api/admin/orders" && u.searchParams.get("offset")) offs.push(u.searchParams.get("round") + "@" + u.searchParams.get("offset")); });
+  await p.route("**/api/admin/orders?*round=ROUND-000*", async (r) => { await new Promise((z) => setTimeout(z, 1200)); await r.continue(); });
+  await p.click("#loadMore"); await p.waitForFunction(() => document.getElementById("partial").hidden);
+  await p.selectOption("#round", "ROUND-000"); await p.click("#loadMore", { force: true }).catch(() => {}); await p.waitForTimeout(2500);
+  ok(!offs.some((x) => x.startsWith("ROUND-000@")), "11 no page of the new round from the old offset " + JSON.stringify(offs));
+  await p.unroute("**/api/admin/orders?*round=ROUND-000*"); await p.selectOption("#round", ""); await p.waitForSelector("#partial:not([hidden])");
   await p.click("#loadMore"); await p.waitForFunction(() => document.getElementById("partial").hidden);
   ok(true, "11 load more reaches all 524");
   await p.fill("#q", "OLD0520"); await p.waitForFunction(() => [...document.querySelectorAll("#orders li strong")].some((e) => e.textContent === "NORX-OLD0520"));
