@@ -42,7 +42,9 @@ test("cleaning: chat leftovers and tracking parameters never reach the article",
 
 test("contract: missing parts are named; dates in the future, bad points and published drafts are refused", () => {
   const bad = (o) => j.readArticle((({ kind, ...a }) => a)(cold(o)), "2027-01-01").problems || [];
-  assert.deepEqual(bad({ takeaways: ["a", "b"] }), ["สรุปสั้น 3 ถึง 5 ข้อ"]);
+  assert.deepEqual(bad({ takeaways: ["a", "b"] }), ["สรุปสั้น 3 ถึง 5 ข้อ (หรือไม่ใส่)"]);
+  assert.deepEqual(bad({ takeaways: ["a", "", "c"] }), ["สรุปสั้น 3 ถึง 5 ข้อ (หรือไม่ใส่)"]);
+  assert.deepEqual(bad({ norxNote: "ก".repeat(2001) }), ["NORX Notes (ยาวเกิน 2000 ตัวอักษร)"]);
   assert.deepEqual(bad({ sources: [{ name: "x", url: "http://x" }] }), ["แหล่งที่มา (ลิงก์ https)"]);
   assert.deepEqual(bad({ checkedAt: "2027-01-02" }), ["วันที่ตรวจแหล่งที่มา"]);
   assert.deepEqual(bad({ category: "fashion" }), ["หมวด"]);
@@ -543,7 +545,7 @@ test("edit: a published article changes on the website at once; a later writer d
   assert.equal((await intake.runIntake(db, batch([cold({ norxNote: "ใหม่" })], "w-3"), { now: NOW + 3000 })).results[0].status, "held");
   const bad = [
     [{ title: "  " }, /หัวเรื่อง/], [{ takeaways: ["a", "b"] }, /สรุปสั้น/], [{ sections: [{ heading: "h", body: "" }] }, /หัวข้อในบทความ/],
-    [{ sources: [{ name: "x", url: "http://example.com" }] }, /แหล่งที่มา/], [{ norxNote: "" }, /NORX Notes/], [{ summary: "ก".repeat(1201) }, /ย่อหน้าเปิด/]];
+    [{ sources: [{ name: "x", url: "http://example.com" }] }, /แหล่งที่มา/], [{ norxNote: "ก".repeat(2001) }, /NORX Notes/], [{ summary: "ก".repeat(1201) }, /ย่อหน้าเปิด/]];
   for (const [o, re] of bad) await assert.rejects(j.editArticle(db, "running-cold-wind-wet-weather", { revision: rev(s), fields: fieldsOf(one(s).a, o) }), re);
   await assert.rejects(j.editArticle(db, "running-cold-wind-wet-weather", { revision: "old", fields: fieldsOf(one(s).a) }), /เพิ่งถูกแก้/);
   await assert.rejects(j.editArticle(db, "no-such", { revision: "x", fields: {} }), /ไม่พบ/);
@@ -569,4 +571,24 @@ test("edit route: owner only, same-origin, through the worker", async () => {
   assert.equal(j1.card.article.title, "ผ่านเส้นทางจริง"); assert.equal(one(s).a.title, "ผ่านเส้นทางจริง");
   const bad = await call(worker, env, E.ctx, "/api/admin/journal/running-cold-wind-wet-weather/edit", { method: "POST", body: { revision: rev(s), fields: { title: "" } } });
   assert.equal(bad.status, 400);
+});
+
+// ---- [Claude] 1 Jan 2027: แมน's own articles have no สรุปสั้น and no NORX Notes; both may be left out ----
+test("optional: an article without สรุปสั้น or NORX Notes comes in, and the owner can save one", async () => {
+  const bare = (({ kind, takeaways, norxNote, ...a }) => a)(cold());
+  const r = j.readArticle(bare, "2027-01-01");
+  assert.ok(r.article, "accepted: " + JSON.stringify(r.problems));
+  assert.deepEqual(r.article.takeaways, []); assert.equal(r.article.norxNote, "");
+  assert.ok(j.readMinutes(r.article) >= 1);
+  assert.deepEqual(j.readArticle({ ...bare, takeaways: [], norxNote: "   " }, "2027-01-01").article.takeaways, []);
+  const { s, db } = fresh();
+  await intake.runIntake(db, batch([cold()]), { now: NOW });
+  await j.editArticle(db, "running-cold-wind-wet-weather", { revision: rev(s), fields: fieldsOf(one(s).a, { takeaways: [], norxNote: "  " }) }, { now: NOW + 1000 });
+  const a = one(s).a;
+  assert.deepEqual(a.takeaways, []); assert.equal(a.norxNote, "");
+  assert.deepEqual(Object.keys(a.writerVersion).sort(), ["norxNote", "takeaways"], "the writer's lines wait beside them");
+  // an article already stored with none of them (as the owner's own 11) saves again without a change to either
+  await j.editArticle(db, "running-cold-wind-wet-weather", { revision: rev(s), fields: fieldsOf(one(s).a, { title: "หยุดวิ่งแล้วหนาวสั่น" }) }, { now: NOW + 2000 });
+  assert.deepEqual(one(s).a.takeaways, []); assert.equal(one(s).a.norxNote, "");
+  assert.equal(j.readArticle({ ...bare, category: "knowledge" }, "2027-01-01").article.category, "knowledge", "ความรู้เรื่องวิ่ง");
 });
