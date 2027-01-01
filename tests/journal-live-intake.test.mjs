@@ -108,7 +108,8 @@ test("live route: hidden when off, articles become drafts, any other kind refuse
     assert.equal(out.results[0].status, "created");
     const a = E.s.prepare("SELECT status FROM journal_articles").get();
     assert.equal(a.status, "draft", "a draft: แมน presses แสดงบนเว็บ himself");
-    assert.ok(Array.isArray(out.ideas) && Array.isArray(out.journal), "the reply carries the live feed");
+    assert.equal(out.ideas, undefined, "a push never reads the live feed (GPT review P1)");
+    assert.equal(out.journal, undefined, "a push never reads the live article list (GPT review P1)");
     const race = { kind: "race", id: "race-x", title: "x" };
     for (const body of [batch([cold(), race], "w-2"), batch([race], "w-3"), batch([], "w-4"), { schema: "norx-intake-v1", batchId: "w-5", items: "x" }]) {
       r = await post(E, t, { body });
@@ -135,7 +136,8 @@ test("live route: the live ideas are read; an article naming one moves it off th
     r = await post(E, await jwt(k, claims()), { body: batch([cold({ ideaId: "idea-abcdefghij" })]) });
     assert.equal(r.status, 200);
     const out = await r.json();
-    assert.deepEqual(out.ideas, [], "written: no longer waiting");
+    assert.equal(out.results[0].status, "created");
+    assert.equal(out.ideas, undefined, "the push reply carries no ideas");
     r = await post(E, feedTok, { query: "?feed=1" });
     assert.deepEqual((await r.json()).ideas, []);
   });
@@ -176,4 +178,25 @@ test("send script: --live checks writer files with articles only, and asks GitHu
     "https://gh.example/t?x=1&audience=" + WRITER_AUDIENCE, "https://gh.example/t?x=1&audience=" + INTAKE_AUDIENCE,
     LIVE_URL + "?dry=1", LIVE_URL + "?feed=1", INTAKE_URL]);
   assert.equal(new URL(LIVE_URL).host, "norxcraftingmovement.com");
+});
+
+test("GPT review P2: a batch of articles only never reads the events table, dry run included", async () => {
+  const s = liveEvents();
+  const seen = [];
+  const db = d1(s), spy = { ...db, prepare: (sql) => { seen.push(sql); return db.prepare(sql); }, batch: db.batch?.bind(db) };
+  const intake = await import("../src/event-intake.mjs");
+  for (const dryRun of [true, false]) {
+    seen.length = 0;
+    const out = await intake.runIntake(spy, batch([cold()], "w-p2-" + dryRun), { dryRun, withFeed: false });
+    assert.equal(out.results[0].status, "created");
+    assert.ok(!seen.some((q) => /\bevents\b/.test(q.replace(/events_schema_applied|journal_\w+/g, ""))), "no query on events: " + seen.filter((q) => /\bevents\b/.test(q)).join(" | "));
+  }
+  seen.length = 0;
+  await intake.runIntake(spy, batch([{ kind: "race", id: "race-x", title: "x" }], "w-p2-race"), { dryRun: true });
+  assert.ok(seen.some((q) => /FROM events/.test(q)), "a race batch still reads events (test system unchanged)");
+});
+
+test("GPT review P1: the live send prints what happened to each article, never the live feed", async () => {
+  const src = readFileSync(new URL("../scripts/intake-send.mjs", import.meta.url), "utf8");
+  assert.match(src, /if \(!live\) for \(const line of feedLines\(r\.data\)\) summary\(line\);/);
 });

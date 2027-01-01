@@ -94,7 +94,8 @@ if (import.meta.url === `file://${process.argv[1]}`) {
       const r = await sendFile(f, c.body, { token: await githubToken(process.env, fetch, { live }), live });
       if (r.status !== 200 || !r.data?.ok) { failed = true; summary(`  sent: HTTP ${r.status} ${r.data?.error ?? ""}`); continue; }
       for (const x of r.data.results) summary(`  ${x.kind} ${x.id}: ${x.status}${x.reason ? " (" + x.reason + ")" : ""}`);
-      for (const line of feedLines(r.data)) summary(line);
+      // Live: only what happened to each article. The live feed is printed by a run started by hand, never by a push.
+      if (!live) for (const line of feedLines(r.data)) summary(line);
     } catch (e) { failed = true; summary(`  not sent: ${e.message}`); }
   }
   process.exit(failed ? 1 : 0);

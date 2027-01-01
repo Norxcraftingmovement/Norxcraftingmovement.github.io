@@ -270,7 +270,7 @@ async function intakeRoute(request, env) {
     // Live: Journal articles only. One item of any other kind and nothing in the batch is read or written.
     if (live && !(Array.isArray(body?.items) && body.items.length && body.items.every((it) => it && typeof it === "object" && it.kind === "article"))) return reply("ARTICLES_ONLY", 400);
     const dryRun = new URL(request.url).searchParams.get("dry") === "1";
-    return Response.json({ ok: true, ...(await runIntake(env.EVENTS_DB, body, { actor: live ? "intake:github-writer" : "intake:github", dryRun, via: "api", media: env.EVENT_MEDIA || null })) }, { headers });
+    return Response.json({ ok: true, ...(await runIntake(env.EVENTS_DB, body, { actor: live ? "intake:github-writer" : "intake:github", dryRun, via: "api", media: env.EVENT_MEDIA || null, withFeed: !live })) }, { headers });
   } catch (e) {
     if (e instanceof IntakeError) return Response.json({ ok: false, error: e.code }, { status: e.status, headers });
     return reply("SERVER_ERROR", 500);
