@@ -165,3 +165,8 @@
   .ib-ed[data-tab] .ib-ed-prev,.ib-ed[data-tab] .ib-ed-form{display:flex}
   .ib-ed-prev{position:sticky;top:12px;max-height:calc(100vh - 100px);overflow:auto}
 }
+/* [Claude] 1 Jan 2027 (แมน "เพิ่มจำนวนด้วย"): how many there are, beside a Journal tab or link. What waits for แมน (รอตรวจ)
+   wears the menu's orange count; what already exists is a plain number. Never shown at 0. */
+.tab-count{margin-left:6px;font-weight:400;font-variant-numeric:tabular-nums;opacity:.8}
+.tab-count[data-jcount="inbox"]{display:inline-block;min-width:22px;padding:0 6px;font-size:13px;font-weight:700;background:var(--earth);color:#fff;text-align:center;border-radius:3px;opacity:1}
+.tab-count[hidden]{display:none}

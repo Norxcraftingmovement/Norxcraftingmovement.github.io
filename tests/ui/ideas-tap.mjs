@@ -17,7 +17,8 @@ const filter = (t) => p.locator("#filters button", { hasText: t });
 
 await p.goto(U + "/admin/inbox/ideas/"); await p.waitForSelector("#ideas .ji-row");
 ok(/ไอเดียบทความ/.test(await p.textContent("h1")), "heading");
-ok((await p.locator(".ji-tabs a[aria-current=page]").textContent()) === "ไอเดียบทความ", "current tab");
+ok(/^ไอเดียบทความ/.test(await p.locator(".ji-tabs a[aria-current=page]").textContent()), "current tab");
+ok((await p.locator('.ji-tabs [data-jcount="ideas"]').textContent()) === String(await rows().count()), "ideas tab shows how many ideas: " + await p.locator('.ji-tabs [data-jcount="ideas"]').textContent());
 ok((await p.getAttribute(".ji-tabs a >> nth=0", "href")) === "/admin/inbox/?type=article", "tab to articles waiting");
 ok(/รอบถัดไปคือเช้าวัน(จันทร์|พฤหัส)/.test(await p.textContent("#next-run")), "next run shown: " + await p.textContent("#next-run"));
 ok((await rows().count()) === 5, "five ideas: " + await rows().count());

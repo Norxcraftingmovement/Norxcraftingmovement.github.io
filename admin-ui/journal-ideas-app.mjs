@@ -3,6 +3,7 @@
 // article stands. Nothing here goes on the website: an article still needs "แสดงบนเว็บ" in the inbox.
 import { $, api, notice, el, errText } from "./common.mjs";
 import { nextRun, rowNote } from "./journal-ideas-util.mjs";
+import { setJournalCount, loadJournalCounts } from "./journal-counts.mjs";
 const BASE = "/api/admin/journal/ideas";
 const KINDS = [["safety", "ความปลอดภัย"], ["training", "เทคนิคและการซ้อม"], ["gear", "อุปกรณ์"], ["routes", "เส้นทาง"], ["problems", "ปัญหาที่พบบ่อย"], ["news", "ข่าววงการวิ่ง"]];
 const AUTHORS = ["NORX", "แมน"];
@@ -38,6 +39,7 @@ function row(x) {
 }
 function render() {
   const n = (k) => ideas.filter(GROUP[k]).length;
+  setJournalCount("ideas", ideas.length);
   $("filters").replaceChildren(...FILTERS.map(([k, t]) => { const b = btn(t + " " + n(k), "ib-chip", () => { filter = k; render(); }); b.setAttribute("aria-pressed", String(filter === k)); return b; }));
   const shown = ideas.filter(GROUP[filter]);
   $("summary").textContent = ideas.length ? (shown.length ? "" : "ไม่มีไอเดียในกลุ่มนี้") : "ยังไม่มีไอเดีย พิมพ์เรื่องแรกได้เลย";
@@ -45,7 +47,7 @@ function render() {
   $("ideas").replaceChildren(...shown.map(row));
 }
 async function load() {
-  try { ideas = (await api(BASE)).ideas || []; render(); }
+  try { ideas = (await api(BASE)).ideas || []; render(); loadJournalCounts(["inbox", "live"]); }
   catch (e) { $("summary").textContent = ""; notice(msg, e.userMessage || errText(e), true); }
 }
 function resetForm() {
