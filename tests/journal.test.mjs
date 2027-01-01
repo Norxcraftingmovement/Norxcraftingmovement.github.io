@@ -5,7 +5,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { DatabaseSync } from "node:sqlite";
 import { readFileSync, readdirSync } from "node:fs";
-import { journalFetch, listMain, articleMain, paras, chipOf, fill } from "../src/journal-public.mjs";
+import { journalFetch, listMain, articleMain, paras, chipOf, fill, cropOf } from "../src/journal-public.mjs";
 import { renderSitemap, sitemapFetch } from "../src/event-sitemap.mjs";
 
 function d1(s) {
@@ -42,7 +42,7 @@ function setup() {
   s.prepare("INSERT INTO events(slug,status,registration_open,starts_at,content,created_at,updated_at) VALUES (?,'published',0,?,?,'t','t')")
     .run("doi-pang-khon-12k", "2026-12-20T06:00:00+07:00", JSON.stringify({ type: "norx", title: "Running Together – Doi Pang Khon 12K", date: "2026-12-20" }));
   const files = new Map([["journal/cold/cover-1.jpg", "JPEG"]]);
-  return { s, env: { EVENTS_DB: d1(s), ASSETS: assetsLikeCloudflare(),
+  return { s, files, env: { EVENTS_DB: d1(s), ASSETS: assetsLikeCloudflare(),
     MEDIA_BUCKET: { get: async (k) => files.has(k) ? { body: files.get(k), httpMetadata: { contentType: "image/jpeg" } } : null } } };
 }
 const get = (env, path) => journalFetch(new Request("https://norxcraftingmovement.com" + path), env);
@@ -167,15 +167,45 @@ test("cover set by the owner: NORX's photo is credited by name with no licence l
     credit: "เพื่อน <NORX>", focus: "bottom" }), "running-cold-wind-wet-weather");
   const h = await (await get(env, "/journal/running-cold-wind-wet-weather/")).text();
   assert.match(h, /<figcaption>ภาพ: เพื่อน &lt;NORX&gt;<\/figcaption>/); assert.ok(!h.includes("license"), "no licence link for NORX's own photo");
-  assert.match(h, /class="jn-img jn-f-bottom"/);
+  assert.match(h, /class="jn-img" src="[^"]+" alt="ทางขึ้นดอย" loading="eager" decoding="async" style="--cx:50%;--cy:100%;--cz:1"/, "old focus bottom reads as y 100%");
   const l = await (await get(env, "/journal/")).text();
-  assert.match(l, /class="jn-img jn-f-bottom"/, "the card in the list keeps the same part");
+  assert.match(l, /style="--cx:50%;--cy:100%;--cz:1"/, "the card in the list keeps the same part");
   s.prepare("UPDATE journal_articles SET cover=? WHERE id=?").run(JSON.stringify({ state: "ok", key: "journal/cold/cover-1.jpg", alt: "x", author: "A", license: "CC BY 4.0",
     licenseUrl: "https://creativecommons.org/licenses/by/4.0/", pageUrl: "https://commons.wikimedia.org/wiki/File:Runner.jpg", focus: "nowhere" }), "running-cold-wind-wet-weather");
   const c = await (await get(env, "/journal/running-cold-wind-wet-weather/")).text();
-  assert.match(c, /class="jn-img" src=/, "unknown position falls back to the middle"); assert.match(c, /rel="noopener noreferrer license">CC BY 4.0</);
+  assert.match(c, /class="jn-img" src="[^"]+" alt="x" loading="eager" decoding="async"><\/span>/, "unknown position falls back to the middle, no style"); assert.match(c, /rel="noopener noreferrer license">CC BY 4.0</);
   for (const f of ["constructor", "toString", "__proto__", "hasOwnProperty"]) {
     s.prepare("UPDATE journal_articles SET cover=json_set(cover,'$.focus',?) WHERE id=?").run(f, "running-cold-wind-wet-weather");
-    for (const page of ["/journal/running-cold-wind-wet-weather/", "/journal/"]) assert.match(await (await get(env, page)).text(), /class="jn-img" src=/, f + " on " + page);
+    for (const page of ["/journal/running-cold-wind-wet-weather/", "/journal/"]) { const t = await (await get(env, page)).text(); assert.match(t, /class="jn-img" src=/, f + " on " + page); assert.ok(!t.includes("--cy"), f + " gives no style"); }
   }
+});
+
+test("crop (1 Jan 2027 17:43): the owner's drag-and-zoom reaches the card and the header; only clean numbers reach the style", async () => {
+  const { s, env } = setup();
+  const set = (c) => s.prepare("UPDATE journal_articles SET cover=? WHERE id=?").run(JSON.stringify({ state: "ok", by: "owner", source: "norx", key: "journal/cold/cover-1.jpg", alt: "a", ...c }), "running-cold-wind-wet-weather");
+  set({ crop: { x: 0.123, y: 0.8, z: 1.75 }, focus: "bottom" });
+  for (const page of ["/journal/running-cold-wind-wet-weather/", "/journal/"]) assert.match(await (await get(env, page)).text(), /style="--cx:12.3%;--cy:80%;--cz:1.75"/, page);
+  set({ crop: { x: "0.2;color:red", y: -4, z: 99 } });
+  assert.match(await (await get(env, "/journal/running-cold-wind-wet-weather/")).text(), /style="--cx:50%;--cy:0%;--cz:3"/, "text and out-of-range numbers are cleaned");
+  set({ crop: { x: 0.5, y: 0.5, z: 1 } });
+  assert.ok(!(await (await get(env, "/journal/")).text()).includes("--cx"), "centre, no zoom: no style at all");
+  assert.deepEqual(cropOf({ focus: "top" }), { x: 0.5, y: 0, z: 1 });
+});
+
+test("share picture (1 Jan 2027): og:image is the owner's 1200x630 crop while it exists, served only while the article is published", async () => {
+  const { s, env, files } = setup();
+  const key = "journal/running-cold-wind-wet-weather/share-0123456789abcdef-a1b2c3d4.jpg"; files.set(key, "SHARE");
+  const set = (c) => s.prepare("UPDATE journal_articles SET cover=? WHERE id=?").run(JSON.stringify({ state: "ok", by: "owner", source: "norx", key: "journal/cold/cover-1.jpg", alt: "a", ...c }), "running-cold-wind-wet-weather");
+  set({ shareKey: key });
+  const h = await (await get(env, "/journal/running-cold-wind-wet-weather/")).text();
+  assert.match(h, /og:image" content="https:\/\/norxcraftingmovement.com\/media\/journal\/running-cold-wind-wet-weather\/share\?v=0123456789abcdef-a1b2c3d4"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">/);
+  const r = await get(env, "/media/journal/running-cold-wind-wet-weather/share"); assert.equal(r.status, 200); assert.equal(await r.text(), "SHARE");
+  assert.equal(r.headers.get("Cache-Control"), "no-cache"); assert.ok(r.headers.get("ETag").includes("share-0123456789abcdef"));
+  const k2 = "journal/running-cold-wind-wet-weather/share-0123456789abcdef-e5f6a7b8.jpg"; files.set(k2, "SHARE2"); set({ shareKey: k2 });
+  assert.match(await (await get(env, "/journal/running-cold-wind-wet-weather/")).text(), /share\?v=0123456789abcdef-e5f6a7b8"/, "a new picture gets a new link even with the same hash start (Codex #134 P2)");
+  set({ shareKey: "../../orders/secret.jpg" });
+  assert.equal((await get(env, "/media/journal/running-cold-wind-wet-weather/share")).status, 404, "only a share file of this shape");
+  assert.match(await (await get(env, "/journal/running-cold-wind-wet-weather/")).text(), /og:image" content="[^"]+\/cover">/, "no share picture: the whole cover as before");
+  set({ shareKey: key }); s.prepare("UPDATE journal_articles SET status='hidden' WHERE id=?").run("running-cold-wind-wet-weather");
+  assert.equal((await get(env, "/media/journal/running-cold-wind-wet-weather/share")).status, 404, "hidden: share picture off too");
 });

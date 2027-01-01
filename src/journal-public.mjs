@@ -18,7 +18,7 @@ export const chipOf = (a) => (a?.contentType === "safety" ? "safety" : CATEGORY[
 export const CHIP_NAME = { safety: "ความปลอดภัย", ...CATEGORY, other: "บทความ" };
 const CHIP_ORDER = ["safety", "training", "gear", "routes", "problems", "news"];
 const SLUG = /^[a-z0-9][a-z0-9-]{0,110}$/;
-const LIST = /^\/journal\/?$/, ONE = /^\/journal\/([a-z0-9][a-z0-9-]{0,110})(\/?)$/, COVER = /^\/media\/journal\/([a-z0-9][a-z0-9-]{0,110})\/cover$/;
+const LIST = /^\/journal\/?$/, ONE = /^\/journal\/([a-z0-9][a-z0-9-]{0,110})(\/?)$/, COVER = /^\/media\/journal\/([a-z0-9][a-z0-9-]{0,110})\/(cover|share)$/;
 
 const parse = (s) => { try { return JSON.parse(s); } catch { return null; } };
 const shape = (r) => { const a = parse(r.article), c = parse(r.cover); return a && { slug: r.slug, a, cover: c?.state === "ok" ? c : null, publishedAt: r.published_at, updatedAt: r.updated_at }; };
@@ -45,15 +45,24 @@ export function paras(text) {
     return lines.length ? `<p>${lines.map(esc).join("<br>")}</p>` : "";
   }).join("");
 }
-// [Claude] 1 Jan 2027: the owner picks which part of the photo stays in the 16:9 frame (top, middle, bottom), and may use NORX's own
-// photo, credited by name with no licence link.
-const FOCUS = { top: " jn-f-top", bottom: " jn-f-bottom" };
-const focusOf = (f) => (typeof f === "string" && Object.hasOwn(FOCUS, f) ? FOCUS[f] : ""); // own keys only (Codex #126 P2)
+// [Claude] 1 Jan 2027: the owner may use NORX's own photo, credited by name with no licence link. 17:43 (แมน "ทำมาเลย"): he drags and
+// zooms the photo in the 16:9 frame instead of picking top, middle or bottom. crop { x, y, z }: x and y (0 to 1) work like CSS
+// object-position and z (1 to 3) zooms in around that same point, so the photo never leaves the frame. Older covers only have
+// focus top/center/bottom, read as y 0, 0.5 or 1. Values are checked here: only numbers in range reach the style attribute.
+const FOCUS_Y = { top: 0, center: 0.5, bottom: 1 };
+const shareKeyOf = (c) => (typeof c?.shareKey === "string" && /^journal\/[a-z0-9-]+\/share-[0-9a-f]{16}-[0-9a-f]{8}\.jpg$/.test(c.shareKey) ? c.shareKey : null);
+const inRange = (v, lo, hi, fb) => (typeof v === "number" && Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : fb);
+export function cropOf(c) {
+  const y0 = typeof c?.focus === "string" && Object.hasOwn(FOCUS_Y, c.focus) ? FOCUS_Y[c.focus] : 0.5, v = c?.crop && typeof c.crop === "object" ? c.crop : {};
+  return { x: inRange(v.x, 0, 1, 0.5), y: inRange(v.y, 0, 1, y0), z: inRange(v.z, 1, 3, 1) };
+}
+const cropStyle = (c) => { const k = cropOf(c), pc = (n) => Math.round(n * 1000) / 10 + "%";
+  return k.x === 0.5 && k.y === 0.5 && k.z === 1 ? "" : ` style="--cx:${pc(k.x)};--cy:${pc(k.y)};--cz:${Math.round(k.z * 100) / 100}"`; };
 const credit = (c) => c.source === "norx"
   ? `<figcaption>ภาพ: ${esc(c.credit || "NORX : Crafting Movement")}</figcaption>`
   : `<figcaption>ภาพ: <a href="${esc(c.pageUrl)}" target="_blank" rel="noopener noreferrer">${esc(c.author)}</a> · <a href="${esc(c.licenseUrl)}" target="_blank" rel="noopener noreferrer license">${esc(c.license)}</a></figcaption>`;
 const coverHtml = (x, big) => x.cover
-  ? `<figure class="jn-cover${big ? " big" : ""}"><img class="jn-img${focusOf(x.cover.focus)}" src="/media/journal/${esc(x.slug)}/cover" alt="${esc(x.cover.alt || x.a.title)}" loading="${big ? "eager" : "lazy"}" decoding="async">${big ? credit(x.cover) : ""}</figure>`
+  ? `<figure class="jn-cover${big ? " big" : ""}"><span class="jn-frame"><img class="jn-img" src="/media/journal/${esc(x.slug)}/cover" alt="${esc(x.cover.alt || x.a.title)}" loading="${big ? "eager" : "lazy"}" decoding="async"${cropStyle(x.cover)}></span>${big ? credit(x.cover) : ""}</figure>`
   : `<div class="jn-cover jn-blank${big ? " big" : ""}" aria-hidden="true"><span>${esc(CHIP_NAME[chipOf(x.a)])}</span></div>`;
 
 // ---- list page ----
@@ -114,13 +123,14 @@ ${src}${run}
 }
 
 // ---- page shell ----
-function head({ title, desc, url, image, ld }) {
+function head({ title, desc, url, image, share, ld }) {
   return `<title>${esc(title)}</title>
 <meta name="description" content="${esc(desc)}">
 <link rel="canonical" href="${esc(url)}">
 <meta property="og:type" content="${ld ? "article" : "website"}"><meta property="og:site_name" content="NORX : Crafting Movement"><meta property="og:locale" content="th_TH">
 <meta property="og:url" content="${esc(url)}"><meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(desc)}">
-${image ? `<meta property="og:image" content="${esc(image)}"><meta name="twitter:card" content="summary_large_image">` : ""}
+${share ? `<meta property="og:image" content="${esc(share)}"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">`
+  : image ? `<meta property="og:image" content="${esc(image)}"><meta name="twitter:card" content="summary_large_image">` : ""}
 ${ld ? `<script type="application/ld+json">${JSON.stringify(ld).replace(/</g, "\\u003c")}</script>` : ""}`;
 }
 const SHARE = `<script>(()=>{const b=document.getElementById("jn-share");if(!b)return;b.hidden=false;b.addEventListener("click",async()=>{const d={title:document.title,url:location.href.split("#")[0].split("?")[0]};try{if(navigator.share){await navigator.share(d);return}await navigator.clipboard.writeText(d.url);b.textContent="คัดลอกลิงก์แล้ว";setTimeout(()=>{b.textContent="แชร์บทความ"},2000)}catch{}});document.querySelectorAll(".jn-pgroup").forEach(g=>{const l=g.querySelector(".jn-plist"),m=g.querySelector(".jn-pmore");if(l&&m){m.hidden=false;m.addEventListener("click",()=>{delete l.dataset.collapsed;m.hidden=true})}else if(l)delete l.dataset.collapsed})})();</script>`;
@@ -152,10 +162,12 @@ export async function journalFetch(request, env) {
   if ((m = COVER.exec(p))) {
     try {
       const x = env.EVENTS_DB && (await publicArticle(env.EVENTS_DB, m[1]));
-      const obj = x?.cover?.key && env.MEDIA_BUCKET && (await env.MEDIA_BUCKET.get(x.cover.key));
+      // /share = the 1200x630 picture cut by the owner's crop (made in the admin); only while the article is published.
+      const key = m[2] === "share" ? shareKeyOf(x?.cover) : x?.cover?.key;
+      const obj = key && env.MEDIA_BUCKET && (await env.MEDIA_BUCKET.get(key));
       if (!obj) return new Response(null, { status: 404, headers: { "Cache-Control": "no-store" } });
       // Same rule as Run Clubs logos: no-cache + ETag (the key names the file), so a hidden article's cover stops at once.
-      const etag = '"' + x.cover.key.replace(/[^A-Za-z0-9._/-]/g, "") + '"';
+      const etag = '"' + key.replace(/[^A-Za-z0-9._/-]/g, "") + '"';
       const h = { "Content-Type": obj.httpMetadata?.contentType || "image/jpeg", "Cache-Control": "no-cache", ETag: etag, "X-Content-Type-Options": "nosniff" };
       if (request.headers.get("If-None-Match") === etag) return new Response(null, { status: 304, headers: h });
       return new Response(request.method === "HEAD" ? null : obj.body, { headers: h });
@@ -191,8 +203,10 @@ export async function journalFetch(request, env) {
       `<div class="jn-top"><h1>ไม่พบบทความนี้</h1><p class="jn-lead">บทความอาจถูกย้ายหรือเอาออกแล้ว</p><p><a class="jn-btn" href="/journal/">ดูบทความทั้งหมด</a></p></div>`), request.method, 404, "no-store");
   }
   const a = x.a, link = origin + "/journal/" + x.slug + "/", image = x.cover ? origin + "/media/journal/" + x.slug + "/cover" : null;
+  // ?v= names the picture, so Facebook and LINE fetch a new one after the owner changes the crop.
+  const sk = shareKeyOf(x.cover), share = sk ? origin + "/media/journal/" + x.slug + "/share?v=" + /share-([0-9a-f]{16}-[0-9a-f]{8})\.jpg$/.exec(sk)[1] : null; // whole name (Codex #134 P2)
   const ld = { "@context": "https://schema.org", "@type": "Article", headline: a.title, description: a.teaser, inLanguage: "th", mainEntityOfPage: link,
     datePublished: x.publishedAt, dateModified: x.updatedAt || x.publishedAt, author: { "@type": a.author?.name && a.author.name !== "NORX" ? "Person" : "Organization", name: a.author?.name || "NORX" },
     publisher: { "@type": "Organization", name: "NORX : Crafting Movement", url: PROD + "/" }, ...(image ? { image: [image] } : {}) };
-  return html(fill(shell, head({ title: a.title + " — NORX Journal", desc: a.teaser, url: link, image, ld }), articleMain(x, { library, event }), SHARE), request.method);
+  return html(fill(shell, head({ title: a.title + " — NORX Journal", desc: a.teaser, url: link, image, share, ld }), articleMain(x, { library, event }), SHARE), request.method);
 }
