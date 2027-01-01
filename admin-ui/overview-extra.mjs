@@ -45,9 +45,13 @@ function eventRow(e, today) {
   return row;
 }
 
+/** A run NORX itself takes sign-ups for: not another club's Community Run, not a race from the Race Calendar. */
+export const isNorxRun = (e) => !["other", "race"].includes(e?.content?.type);
+
 export function renderEvents(box, events, today = dayKey()) {
   // 25 Dec 2026: the overview shows NORX runs only; other clubs' Community Runs stay on the runs page.
-  const list = upcoming(events, today).filter((e) => e.content?.type !== "other").slice(0, 3), ul = el("ul", "next-events");
+  // 1 Jan 2027 (แมน): races from the Race Calendar stay out too, with no sign-up count and no check-in.
+  const list = upcoming(events, today).filter(isNorxRun).slice(0, 3), ul = el("ul", "next-events");
   if (list.length) ul.append(...list.map((e) => eventRow(e, today)));
   else ul.append(el("li", "next-empty", "ยังไม่มีนัดที่กำลังจะมา"));
   const go = el("a", "dashboard-action", list.length ? "ดูนัดทั้งหมด" : "สร้างนัดใหม่");
