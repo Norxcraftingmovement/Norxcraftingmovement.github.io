@@ -29,6 +29,7 @@ test("#01 #09 #18 cart: each change re-reads the saved cart, other tabs follow, 
   assert.match(s, /window\.addEventListener\('storage'/); assert.match(s, /function addQty\(p,sleeve,size,delta\)\{if\(!saveFailed\)loadCart\(\);/);
   assert.match(s, /สูงสุด '\+MAX_QTY\+' ตัวต่อรายการ หากต้องการมากกว่านี้ ทักเพจ NORX/);
   assert.doesNotMatch(s, /setQty\([^)]*qtyOf\([^)]*\)\+1\)/, "+ never adds to a stale number");
+  assert.match(s, /function refreshCart\(\)\{if\(!CONFIG\|\|!ROUND\|\|saved\|\|saveFailed\)return;/, "a cart that couldn't be saved is not swapped for an older one (Codex #141)");
 });
 test("#16 #21 shop pages: skip link first, main takes focus, og:url = canonical", () => {
   for (const [f, u] of [["home-terrain/index.html", "/home-terrain/"], ["woven-stride/index.html", "/woven-stride/"], ["cart/index.html", "/cart/"]]) {

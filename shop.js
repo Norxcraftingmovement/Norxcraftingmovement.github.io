@@ -28,7 +28,7 @@ const MAX_QTY=99;
 function setQty(p,sleeve,size,qty){if(!saveFailed)loadCart();qty=Math.max(0,Math.min(MAX_QTY,qty));const pr=product(p);const i=cart.find(i=>i.product===p&&i.sleeve===sleeve&&i.size===size);if(i){if(qty)i.qty=qty;else cart.splice(cart.indexOf(i),1);}else if(qty)cart.push({product:p,fit:pr.fit,sleeve,size,qty});saveCart();render();}
 /* +/− work from the newest saved amount of that line, not the number this tab read when it opened. */
 function addQty(p,sleeve,size,delta){if(!saveFailed)loadCart();setQty(p,sleeve,size,qtyOf(p,sleeve,size)+delta);}
-function refreshCart(){if(!CONFIG||!ROUND||saved)return;loadCart();render();}
+function refreshCart(){if(!CONFIG||!ROUND||saved||saveFailed)return;loadCart();render();} /* a cart this browser couldn't save lives only in this tab: never swap it for an older saved one (Codex #141) */
 window.addEventListener('storage',e=>{if(e.key===CART_KEY||e.key===null)refreshCart();});
 window.addEventListener('pageshow',e=>{if(e.persisted)refreshCart();});
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')refreshCart();});
