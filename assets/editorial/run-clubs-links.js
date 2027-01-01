@@ -4,8 +4,10 @@
 (() => {
   if (location.pathname.startsWith("/events/clubs")) return;
   const links = () => [...document.querySelectorAll('a[href="/events/clubs/"]')].filter((a) => a.closest("#norx-menu, footer"));
-  const hide = () => { for (const a of links()) (a.closest("li") || a).hidden = true; };
-  const show = () => { for (const a of links()) (a.closest("li") || a).hidden = false; };
+  // footer: the link sits in its own <li>; menu: it sits inside the Events <li>, so only the link itself is hidden
+  const box = (a) => (a.parentElement && a.parentElement.tagName === "LI" ? a.parentElement : a);
+  const hide = () => { for (const a of links()) box(a).style.display = "none"; }; // inline style: menu CSS sets display on links, which beats [hidden]
+  const show = () => { for (const a of links()) box(a).style.display = ""; };
   let known = null; try { known = sessionStorage.getItem("norx-clubs"); } catch {}
   if (known === "0") return hide();
   if (known === "1") return;

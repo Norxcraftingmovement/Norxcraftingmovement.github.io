@@ -61,6 +61,7 @@ test("Run Clubs menu and footer links hide until a club exists", () => {
   const js = read("assets/editorial/run-clubs-links.js");
   assert.match(js, /\/api\/events\/clubs/);
   assert.match(js, /#norx-menu, footer/);
+  assert.doesNotMatch(js, /closest\("li"\)/, "must not hide the whole Events item in the menu (Codex P2)");
   for (const p of ["index.html", "community/index.html", "story/index.html", "events/index.html", "events/races/index.html", "journal/shell.html", "home-terrain/index.html", "woven-stride/index.html"])
     assert.match(read(p), /<script src="\/assets\/editorial\/run-clubs-links\.js" defer><\/script>/, p);
   assert.doesNotMatch(read("events/clubs/index.html"), /run-clubs-links\.js/);
