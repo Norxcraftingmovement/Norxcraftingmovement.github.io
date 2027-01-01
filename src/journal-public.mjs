@@ -204,7 +204,7 @@ export async function journalFetch(request, env) {
   }
   const a = x.a, link = origin + "/journal/" + x.slug + "/", image = x.cover ? origin + "/media/journal/" + x.slug + "/cover" : null;
   // ?v= names the picture, so Facebook and LINE fetch a new one after the owner changes the crop.
-  const sk = shareKeyOf(x.cover), share = sk ? origin + "/media/journal/" + x.slug + "/share?v=" + (/share-([0-9a-f]{8})/.exec(sk)?.[1] || "1") : null;
+  const sk = shareKeyOf(x.cover), share = sk ? origin + "/media/journal/" + x.slug + "/share?v=" + /share-([0-9a-f]{16}-[0-9a-f]{8})\.jpg$/.exec(sk)[1] : null; // whole name (Codex #134 P2)
   const ld = { "@context": "https://schema.org", "@type": "Article", headline: a.title, description: a.teaser, inLanguage: "th", mainEntityOfPage: link,
     datePublished: x.publishedAt, dateModified: x.updatedAt || x.publishedAt, author: { "@type": a.author?.name && a.author.name !== "NORX" ? "Person" : "Organization", name: a.author?.name || "NORX" },
     publisher: { "@type": "Organization", name: "NORX : Crafting Movement", url: PROD + "/" }, ...(image ? { image: [image] } : {}) };

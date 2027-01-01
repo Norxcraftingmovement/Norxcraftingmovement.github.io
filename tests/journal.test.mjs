@@ -198,9 +198,11 @@ test("share picture (1 Jan 2027): og:image is the owner's 1200x630 crop while it
   const set = (c) => s.prepare("UPDATE journal_articles SET cover=? WHERE id=?").run(JSON.stringify({ state: "ok", by: "owner", source: "norx", key: "journal/cold/cover-1.jpg", alt: "a", ...c }), "running-cold-wind-wet-weather");
   set({ shareKey: key });
   const h = await (await get(env, "/journal/running-cold-wind-wet-weather/")).text();
-  assert.match(h, /og:image" content="https:\/\/norxcraftingmovement.com\/media\/journal\/running-cold-wind-wet-weather\/share\?v=01234567"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">/);
+  assert.match(h, /og:image" content="https:\/\/norxcraftingmovement.com\/media\/journal\/running-cold-wind-wet-weather\/share\?v=0123456789abcdef-a1b2c3d4"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">/);
   const r = await get(env, "/media/journal/running-cold-wind-wet-weather/share"); assert.equal(r.status, 200); assert.equal(await r.text(), "SHARE");
   assert.equal(r.headers.get("Cache-Control"), "no-cache"); assert.ok(r.headers.get("ETag").includes("share-0123456789abcdef"));
+  const k2 = "journal/running-cold-wind-wet-weather/share-0123456789abcdef-e5f6a7b8.jpg"; files.set(k2, "SHARE2"); set({ shareKey: k2 });
+  assert.match(await (await get(env, "/journal/running-cold-wind-wet-weather/")).text(), /share\?v=0123456789abcdef-e5f6a7b8"/, "a new picture gets a new link even with the same hash start (Codex #134 P2)");
   set({ shareKey: "../../orders/secret.jpg" });
   assert.equal((await get(env, "/media/journal/running-cold-wind-wet-weather/share")).status, 404, "only a share file of this shape");
   assert.match(await (await get(env, "/journal/running-cold-wind-wet-weather/")).text(), /og:image" content="[^"]+\/cover">/, "no share picture: the whole cover as before");
