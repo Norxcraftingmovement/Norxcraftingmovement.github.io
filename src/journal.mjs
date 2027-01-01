@@ -12,7 +12,10 @@
 // (NORX photo key, no file, a failed check) leaves the cover "pending": the page shows a black box with the category.
 
 export const ARTICLE_ID = /^[a-zA-Z0-9_-]{1,100}$/;
-export const CATEGORIES = { training: "เทคนิคและการซ้อม", gear: "อุปกรณ์", problems: "ปัญหาที่พบบ่อย", news: "ข่าววงการวิ่ง", routes: "เส้นทาง" };
+// knowledge added 1 Jan 2027 for แมน's own articles (Journal round 2: มารยาทบนเส้นทาง, ก่อนลงสนาม).
+export const CATEGORIES = { training: "เทคนิคและการซ้อม", gear: "อุปกรณ์", problems: "ปัญหาที่พบบ่อย", news: "ข่าววงการวิ่ง", routes: "เส้นทาง", knowledge: "ความรู้เรื่องวิ่ง" };
+// 1 Jan 2027 (แมน's own articles have neither): สรุปสั้น may be empty or 3 to 5 lines, and NORX Notes may be empty.
+const takeawaysOk = (t) => t.length === 0 || (t.length >= 3 && t.length <= 5 && t.every(Boolean));
 export const CONTENT_TYPES = ["guide", "current", "safety"];
 export const DRAFTS_MAX = 20;
 const STATUSES = ["draft", "returned", "published", "hidden", "rejected"];
@@ -75,13 +78,13 @@ export function readArticle(a, today) {
     ? a.sections.map((x) => { const h = Array.isArray(x) ? x[0] : x?.heading, b = Array.isArray(x) ? x[1] : x?.body; return { heading: text(h, 240), body: text(b) }; }) : null;
   if (!sections || sections.some((x) => !x.heading || !x.body)) bad.push("เนื้อหาบทความ");
   const takeaways = Array.isArray(a.takeaways) ? a.takeaways.map((x) => text(x, 500)) : [];
-  if (takeaways.length < 3 || takeaways.length > 5 || takeaways.some((x) => !x)) bad.push("สรุปสั้น 3 ถึง 5 ข้อ");
+  if (!takeawaysOk(takeaways)) bad.push("สรุปสั้น 3 ถึง 5 ข้อ (หรือไม่ใส่)");
   const sources = Array.isArray(a.sources) && a.sources.length >= 1 && a.sources.length <= 12
     ? a.sources.map((x) => ({ name: text(x?.name, 300), url: cleanUrl(x?.url), note: text(x?.note, 300) })) : null;
   if (!sources || sources.some((x) => !x.name || !x.url)) bad.push("แหล่งที่มา (ลิงก์ https)");
   if (!day(a.checkedAt) || (today && a.checkedAt > today)) bad.push("วันที่ตรวจแหล่งที่มา");
-  const norxNote = text(a.norxNote, 2000);
-  if (!norxNote) bad.push("NORX Notes");
+  const norxNote = typeof a.norxNote === "string" ? cleanText(a.norxNote) : ""; // "" when left out (1 Jan 2027)
+  if (norxNote.length > 2000) bad.push("NORX Notes (ยาวเกิน 2000 ตัวอักษร)");
   const name = a.author === undefined || a.author === null ? "NORX" : text(typeof a.author === "string" ? a.author : a.author?.name, 80);
   if (!name) bad.push("ชื่อผู้เขียน");
   if (a.image || (a.publishedAt !== undefined && a.publishedAt !== null)) bad.push("ต้องเป็นร่าง ยังไม่มีรูปหรือวันเผยแพร่");
@@ -105,7 +108,7 @@ export function readArticle(a, today) {
 
 /** Minutes to read: Thai has no spaces between words, so count characters (about 500 a minute). */
 export function readMinutes(article) {
-  const n = [article.teaser, article.summary, ...article.sections.flatMap((s) => [s.heading, s.body]), ...article.takeaways, article.norxNote].join("").length;
+  const n = [article.teaser, article.summary, ...article.sections.flatMap((s) => [s.heading, s.body]), ...(article.takeaways || []), article.norxNote || ""].join("").length;
   return Math.max(1, Math.round(n / 500));
 }
 
@@ -470,8 +473,9 @@ export function readEdit(input) {
     ? input.sections.map((x) => ({ heading: text(x?.heading, 240), body: text(x?.body) })) : null;
   if (!secs || secs.some((x) => !x.heading || !x.body)) bad.push("sections"); else f.sections = secs;
   const tk = Array.isArray(input?.takeaways) ? input.takeaways.map((x) => text(x, 500)) : [];
-  if (tk.length < 3 || tk.length > 5 || tk.some((x) => !x)) bad.push("takeaways"); else f.takeaways = tk;
-  f.norxNote = text(input?.norxNote, 2000); if (!f.norxNote) bad.push("norxNote");
+  if (!takeawaysOk(tk)) bad.push("takeaways"); else f.takeaways = tk;
+  f.norxNote = typeof input?.norxNote === "string" ? cleanText(input.norxNote) : ""; // may be left empty (1 Jan 2027)
+  if (f.norxNote.length > 2000) bad.push("norxNote");
   const src = Array.isArray(input?.sources) && input.sources.length >= 1 && input.sources.length <= 12
     ? input.sources.map((x) => ({ name: text(x?.name, 300), url: cleanUrl(x?.url), note: text(x?.note, 300) })) : null;
   if (!src || src.some((x) => !x.name || !x.url)) bad.push("sources"); else f.sources = src;

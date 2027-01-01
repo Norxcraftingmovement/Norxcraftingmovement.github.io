@@ -154,7 +154,7 @@ function metaLine(it) {
 
 // ---- Journal articles (1 Jan 2027, approved mockup "หลังบ้าน: การ์ดบทความ") ----
 const JBASE = "/api/admin/journal";
-export const CATEGORY = { training: "เทคนิคและการซ้อม", gear: "อุปกรณ์", problems: "ปัญหาที่พบบ่อย", news: "ข่าววงการวิ่ง", routes: "เส้นทาง" };
+export const CATEGORY = { training: "เทคนิคและการซ้อม", gear: "อุปกรณ์", problems: "ปัญหาที่พบบ่อย", news: "ข่าววงการวิ่ง", routes: "เส้นทาง", knowledge: "ความรู้เรื่องวิ่ง" };
 const catName = (a) => a?.contentType === "safety" ? "ความปลอดภัย" : CATEGORY[a?.category] || "บทความ";
 const dayText = (d) => dateText(d).replace(/^\S+ /, "");
 const moveArticle = (card, it, move, done, body) => act(card, it, async () => { await api(JBASE + "/" + encodeURIComponent(it.articleId) + "/" + move, { method: "POST", body: { ...(body || {}), revision: it.revision } }); loadManaged(); }, done);
@@ -162,12 +162,13 @@ const moveArticle = (card, it, move, done, body) => act(card, it, async () => { 
 export function articleBody(a) {
   const box = el("div", "ib-art");
   if (a.summary) box.append(el("p", "ib-art-lead", a.summary));
-  const tk = el("div", "ib-art-sum"); tk.append(el("p", "ib-art-lab", "สรุปสั้น")); const ul = el("ul"); for (const t of a.takeaways || []) ul.append(el("li", "", t)); tk.append(ul); box.append(tk);
+  // 1 Jan 2027: an article with no สรุปสั้น or NORX Notes shows neither box, as on the website.
+  if (a.takeaways?.length) { const tk = el("div", "ib-art-sum"); tk.append(el("p", "ib-art-lab", "สรุปสั้น")); const ul = el("ul"); for (const t of a.takeaways) ul.append(el("li", "", t)); tk.append(ul); box.append(tk); }
   (a.sections || []).forEach((sec, i) => {
     box.append(el("p", "ib-art-num", String(i + 1).padStart(2, "0")), el("h3", "ib-art-h", sec.heading));
     for (const para of String(sec.body).split(/\n{2,}/)) box.append(el("p", "ib-art-p", para));
   });
-  const nn = el("div", "ib-art-norx"); nn.append(el("p", "ib-art-lab", "NORX Notes"), el("p", "", a.norxNote)); box.append(nn);
+  if (a.norxNote) { const nn = el("div", "ib-art-norx"); nn.append(el("p", "ib-art-lab", "NORX Notes"), el("p", "", a.norxNote)); box.append(nn); }
   const src = el("div", "ib-art-src"); src.append(el("p", "ib-art-lab", "แหล่งที่มา"));
   const sl = el("ul"); for (const x of a.sources || []) { const li = el("li"), l = el("a", "", x.name); l.href = x.url; l.target = "_blank"; l.rel = "noopener noreferrer"; li.append(l); if (x.note) li.append(" · " + x.note); sl.append(li); }
   src.append(sl, el("p", "muted small-note", "ตรวจแหล่งที่มาล่าสุด " + dayText(a.checkedAt))); box.append(src);

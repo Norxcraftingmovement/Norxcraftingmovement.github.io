@@ -26,9 +26,9 @@ export function problems(m) {
   const bad = {}, t = (v) => String(v || "").trim();
   if (!t(m.title)) bad.title = "ใส่หัวเรื่อง";
   if (!t(m.teaser)) bad.teaser = "ใส่ข้อความโปรย";
-  if (m.takeaways.length < 3 || m.takeaways.length > 5 || m.takeaways.some((x) => !t(x))) bad.takeaways = "สรุปสั้นต้องมี 3 ถึง 5 ข้อ และไม่มีข้อว่าง";
+  // 1 Jan 2027: สรุปสั้น and NORX Notes may be left out (แมน's own articles have neither).
+  if (m.takeaways.length && (m.takeaways.length < 3 || m.takeaways.length > 5 || m.takeaways.some((x) => !t(x)))) bad.takeaways = "สรุปสั้นต้องมี 3 ถึง 5 ข้อ ไม่มีข้อว่าง หรือลบให้หมดถ้าไม่ใช้";
   if (!m.sections.length || m.sections.length > 8 || m.sections.some((s) => !t(s.heading) || !t(s.body))) bad.sections = "ทุกหัวข้อต้องมีชื่อและเนื้อหา (1 ถึง 8 หัวข้อ)";
-  if (!t(m.norxNote)) bad.norxNote = "ใส่ NORX Notes";
   if (!m.sources.length || m.sources.some((s) => !t(s.name) || !/^https:\/\/\S+$/.test(t(s.url)))) bad.sources = "ทุกแหล่งต้องมีชื่อ และลิงก์ที่ขึ้นต้นด้วย https://";
   return bad;
 }
@@ -110,15 +110,15 @@ export function articleEditor(it, { live, render, onSaved, onClose }) {
     return w;
   }
   function takeawaysField() {
-    const w = el("fieldset", "ib-ed-field ib-ed-set"), lg = el("legend", "f", FIELD_NAME.takeaways + " (3 ถึง 5 ข้อ)");
+    const w = el("fieldset", "ib-ed-field ib-ed-set"), lg = el("legend", "f", FIELD_NAME.takeaways + " (3 ถึง 5 ข้อ หรือไม่ใส่)");
     w.append(lg, fieldHead("takeaways"));
-    w.append(el("p", "ib-hint", "กล่องข้อสั้นๆ ข้างบทความบนเว็บ"));
+    w.append(el("p", "ib-hint", m.takeaways.length ? "กล่องข้อสั้นๆ ข้างบทความบนเว็บ ลบให้หมดถ้าไม่ใช้" : "ไม่มีสรุปสั้น บทความบนเว็บจะไม่มีกล่องนี้"));
     m.takeaways.forEach((t, i) => {
       const row = el("div", "ib-ed-row"), id = "ed-" + n + "-tk-" + i, l = el("label", "ib-sr", "ข้อ " + (i + 1)); l.htmlFor = id;
       const input = el("input"); input.type = "text"; input.id = id; input.value = t;
       input.addEventListener("input", () => { const arr = m.takeaways.slice(); arr[i] = input.value; m = { ...m, takeaways: arr }; refresh(); });
       const del = btn("ลบ", "secondary danger-text", () => { focusAfter = "ed-" + n + "-tk-" + Math.max(0, i - 1); set("takeaways", m.takeaways.filter((_, j) => j !== i)); });
-      del.setAttribute("aria-label", "ลบสรุปข้อ " + (i + 1)); del.disabled = m.takeaways.length <= 3;
+      del.setAttribute("aria-label", "ลบสรุปข้อ " + (i + 1)); 
       row.append(l, input, del); w.append(row);
     });
     const add = btn("เพิ่มข้อ", "secondary", () => { focusAfter = "ed-" + n + "-tk-" + m.takeaways.length; set("takeaways", m.takeaways.concat([""])); }); add.disabled = m.takeaways.length >= 5; w.append(add);
@@ -176,7 +176,7 @@ export function articleEditor(it, { live, render, onSaved, onClose }) {
     form.replaceChildren(
       textField("title", 1), textField("teaser", 2, "บรรทัดใต้ชื่อ บนการ์ดหน้า Journal และหัวบทความ"),
       textField("summary", 4, "ย่อหน้าแรกใต้ภาพปก ไม่ใส่ก็ได้"), takeawaysField(), sectionsField(),
-      textField("norxNote", 4, "กล่องดำท้ายบทความ"), sourcesField());
+      textField("norxNote", 4, "กล่องดำท้ายบทความ ไม่ใส่ก็ได้"), sourcesField());
   }
   function drawPreview() {
     const view = { ...a, ...m, summary: m.summary.trim() || null };

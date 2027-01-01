@@ -52,11 +52,11 @@ await tap(ed.locator(".ib-ed-field").first().locator(".ib-link"));
 ok((await title.inputValue()) === "ตอนวิ่งไม่หนาว แต่พอหยุดแล้วทำไมหนาวสั่น", "give back the writer's title");
 ok(await saveBtn().isDisabled(), "nothing to save after giving back");
 ok(await title.evaluate((e) => e === document.activeElement), "focus back on the title after giving back");
-// takeaways: 4 now; delete to 3 (delete turns off), add to 5 (add turns off)
+// takeaways: 4 now; delete to 3 (delete stays on: สรุปสั้น may be left out, 1 Jan 2027), add to 5 (add turns off)
 const tk = ed.locator("input[id*='-tk-']");
 ok((await tk.count()) === 4, "4 takeaways");
 await tap(ed.locator(".ib-ed-row button").nth(3)); ok((await tk.count()) === 3, "deleted one");
-ok(await ed.locator(".ib-ed-row button").first().isDisabled(), "cannot go below 3");
+ok(await ed.locator(".ib-ed-row button").first().isEnabled(), "may go below 3 (to none)");
 await tap(ed.locator("button", { hasText: "เพิ่มข้อ" })); await tap(ed.locator("button", { hasText: "เพิ่มข้อ" }));
 ok((await tk.count()) === 5 && await ed.locator("button", { hasText: "เพิ่มข้อ" }).isDisabled(), "5 is the most");
 ok(await tk.nth(4).evaluate((e) => e === document.activeElement), "new takeaway has focus");
@@ -146,6 +146,28 @@ ok(/เว็บเปลี่ยนเป็นฉบับใหม่แล�
 const list = await p.evaluate(async () => (await (await fetch("/api/admin/journal")).json()).articles);
 ok(list.find((x) => x.articleId === "doi-pang-khon-12k")?.article.norxNote === "เจอกันที่ดอยปางขอนรอบหน้า", "live article saved");
 await noOverflow("after");
+// 1 Jan 2027: สรุปสั้น and NORX Notes may be left out (แมน's own articles have neither); 1 or 2 lines are still refused
+await tap(live.locator("button", { hasText: "แก้บทความ" })); await ed3.waitFor();
+const tk3 = ed3.locator("input[id*='-tk-']");
+while ((await tk3.count()) > 2) await tap(ed3.locator(".ib-ed-row button").first());
+await tap(ed3.locator(".ib-ed-bar button", { hasText: "บันทึกและเปลี่ยนบนเว็บ" }));
+ok(await ed3.locator(".ib-ed-form .ib-warn", { hasText: "ลบให้หมด" }).isVisible() && await ed3.locator(".ib-ed-confirm").isHidden(), "2 lines refused, says it can be left out");
+while ((await tk3.count()) > 0) await tap(ed3.locator(".ib-ed-row button").first());
+ok(/ไม่มีสรุปสั้น/.test(await ed3.locator("fieldset", { hasText: "สรุปสั้น" }).textContent()) && await ed3.locator("button", { hasText: "เพิ่มข้อ" }).isEnabled(), "no lines: says so, and a line can be added back");
+await ed3.locator("textarea[id$='-norxNote']").fill("");
+ok(await ed3.locator(".ib-ed-form .ib-warn:visible").count() === 0, "empty NORX Notes is fine");
+if (wide) ok((await ed3.locator(".ib-ed-prev .ib-art-sum, .ib-ed-prev .ib-art-norx").count()) === 0, "preview shows neither box");
+await tap(ed3.locator(".ib-ed-bar button", { hasText: "บันทึกและเปลี่ยนบนเว็บ" }));
+await tap(ed3.locator(".ib-ed-confirm button", { hasText: "ยืนยัน" }));
+await p.waitForSelector("#arts .ib-ed", { state: "detached" });
+const bare = (await p.evaluate(async () => (await (await fetch("/api/admin/journal")).json()).articles)).find((x) => x.articleId === "doi-pang-khon-12k")?.article;
+ok(bare && bare.takeaways.length === 0 && bare.norxNote === "", "saved with neither: " + JSON.stringify(bare && [bare.takeaways, bare.norxNote]));
+await tap(live.locator("button", { hasText: "แก้บทความ" })); await ed3.waitFor();
+await ed3.locator("input[type=text]").first().fill("ดอยปางขอน 12K ลองแก้ชื่อ");
+await tap(ed3.locator(".ib-ed-bar button", { hasText: "บันทึกและเปลี่ยนบนเว็บ" })); await tap(ed3.locator(".ib-ed-confirm button", { hasText: "ยืนยัน" }));
+await p.waitForSelector("#arts .ib-ed", { state: "detached" });
+ok(/เว็บเปลี่ยนเป็นฉบับใหม่แล้ว/.test(await p.textContent("#notice")), "an article with neither saves again");
+await noOverflow("bare");
 ok(!errs.length, "page errors: " + errs.join(" | "));
 await b.close();
 console.log(fails ? tag + " FAILED " + fails : tag + " ALL OK");
