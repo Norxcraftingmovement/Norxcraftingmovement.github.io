@@ -371,7 +371,7 @@ async function startAdmin() {
   personal = true; await fontsReady; navigate("poster"); $("steps").hidden = true;
   $("poster-kind").textContent = "นัดที่บันทึกแล้ว";
   $("save-quick").textContent = "บันทึก / แชร์รูป"; $("save-poster").textContent = "บันทึก / แชร์รูป";
-  $("continue-quick").textContent = "ใช้กับนัดนี้";
+  $("continue-quick").textContent = "ใช้ 4:5 กับนัดนี้";
   $("continue-quick").onclick = saveAdminPoster; $("save-design").onclick = saveAdminPoster; $("back-manage").onclick = adminBack;
   if (c.submission?.cancelledAt) { $("continue-quick").hidden = true; $("save-design").hidden = true; }
 }
