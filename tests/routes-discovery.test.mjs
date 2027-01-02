@@ -57,12 +57,13 @@ test("URL restores scope, filters, and the loaded count after Back/reload withou
   assert.equal(readDiscovery("?shown=999999", ["theng"], 100).limit, 100);
 });
 
-test("route list collapse is explicit, persistent, and does not change the filters or matched count",()=>{
- const state=readDiscovery("?area=theng&shown=24&list=hidden", ["theng","maesalong"],100);
- assert.equal(state.collapsed,true); assert.equal(state.f.area,"theng"); assert.equal(state.limit,24);
- assert.equal(resultPlan(all,state.f,state.limit).total,50);
- assert.equal(readDiscovery("?list=weird",["theng"],100).collapsed,false);
+test("area folds default closed, retain specific areas and per-area page limits without changing filters",()=>{
+ const base=readDiscovery("",["theng","maesalong"],100); assert.equal(base.opened.length,0);
+ const state=readDiscovery("?area=theng&open=theng,maesalong&more=theng:24", ["theng","maesalong"],100);
+ assert.equal(state.opened.join(","),"theng,maesalong"); assert.equal(state.f.area,"theng"); assert.equal(state.areaLimits.theng,24);
+ assert.equal(resultPlan(all,state.f,state.areaLimits.theng).total,50);
+ assert.equal(readDiscovery("?area=theng&open=",["theng"],100).opened.length,0);
  const html=readFileSync(new URL("../src/routes-public.mjs",import.meta.url),"utf8");
- assert.match(html,/data-route-toggle aria-expanded="true" aria-controls="route-results" hidden/);
- assert.match(html,/id="route-results" data-route-results><ul class="rt-list">/);
+ assert.match(html,/data-area-fold=/);assert.match(html,/<summary class="rt-head"/);
+ assert.match(html,/class="rt-area-count"/);
 });

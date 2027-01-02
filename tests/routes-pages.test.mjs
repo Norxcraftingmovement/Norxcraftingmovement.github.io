@@ -191,6 +191,11 @@ test("routes discovery keeps all 100 dummy paths in SSR and adds search, area, d
   assert.equal((h.match(/href="\/routes\/qa-route-\d+\//g) || []).length, 200, "both the map preview and directory keep real anchors");
   assert.match(h, /data-route-q/); assert.match(h, /data-route-area/); assert.match(h, /data-route-distance/);
   assert.match(h, /data-route-pages hidden/); assert.match(h, /data-route-more hidden/);
+  const folded = listMain(synthetic, {}, new Map());
+  assert.match(folded, /<details data-area-fold="[^"]+"><summary/);
+  assert.doesNotMatch(folded, /<details data-area-fold="[^"]+" open>/);
+  assert.equal((folded.match(/class="rt-row"/g) || []).length, 100);
+  assert.match(h, /<details data-area-fold="[^"]+" open><summary/);
   assert.match(h, /data-km="100"/); assert.match(h, /data-search="[^"]*Test route 99/);
   assert.match(h, /data-pick="" aria-label="ทุกพื้นที่"/);
   assert.match(h, /class="cx-more"[^>]+href="#all-h" hidden/);

@@ -233,3 +233,12 @@ body.v9-skin #others .send-run{background:transparent;border:1px solid var(--lin
 body.v9-skin #others .send-run>p{color:var(--muted-dark,#524F49)}
 body.v9-skin #others .send-run .sr-open{background:#161512;color:#eeeae1;width:auto;max-width:100%;padding:0 20px;border-radius:0}
 body.v9-skin .club-today .ct-contact{display:inline-flex;align-items:center;min-height:44px;color:#161512;font-size:14px;font-weight:700;text-decoration:underline;text-underline-offset:3px}
+
+/* [Luna] Mobile: primary details remains full width; the two secondary actions share one row. */
+@media (max-width:660px){
+  body.v9-skin .event.other .acts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 0}
+  body.v9-skin .event.other .acts .button{grid-column:1/-1}
+  body.v9-skin .event.other .acts .page,body.v9-skin .event.other .acts .oc-share{min-width:0;text-align:center;overflow-wrap:anywhere;padding:4px 8px;box-sizing:border-box}
+  body.v9-skin .event.other .acts .page+.oc-share{border-left:1px solid var(--line,#C9C3B7)}
+  body.v9-skin .event.other .acts:not(:has(.page)) .oc-share{grid-column:1/-1}
+}

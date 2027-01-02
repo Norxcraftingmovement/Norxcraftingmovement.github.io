@@ -43,3 +43,10 @@ test('UX preview fixtures are opt-in, unavailable on production and not tied to 
  const {DEMO_EVENT}=await import('../src/event-draft.mjs');
  assert.ok(DEMO_EVENT.content.nearby.length>=4);assert.match(DEMO_EVENT.content.nearbyNote,/ไม่ใช่ร้านจริง/);
 });
+
+test("mobile dated-run details sits above two compact secondary actions",()=>{
+ const css=read("assets/editorial/v9-events.css");
+ assert.match(css,/event\.other \.acts\{display:grid;grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);
+ assert.match(css,/event\.other \.acts \.button\{grid-column:1\/-1\}/);
+ assert.match(css,/event\.other \.acts:not\(:has\(\.page\)\) \.oc-share\{grid-column:1\/-1\}/);
+});

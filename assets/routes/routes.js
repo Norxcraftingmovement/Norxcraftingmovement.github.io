@@ -24,7 +24,11 @@
     const f = { area: one("area", areas), type: one("type", ["road", "trail"]), level: one("level", ["easy", "mid", "hard"]),
       distance: one("distance", ["short", "medium", "long"]), q: (p.get("q") || "").slice(0, 100).trim() };
     const n = /^\d+$/.test(p.get("shown") || "") ? Number(p.get("shown")) : PAGE_SIZE;
-    return { f, limit: Math.max(PAGE_SIZE, Math.min(total, n)), collapsed: p.get("list") === "hidden" };
+    const opened = p.has("open") ? (p.get("open") || "").split(",").filter(a => areas.includes(a)) : f.area ? [f.area] : [];
+    const areaLimits = {};
+    for (const pair of (p.get("more") || "").split(",")) { const [a,k] = pair.split(":"); if (areas.includes(a) && /^\d+$/.test(k || "")) areaLimits[a] = Math.max(PAGE_SIZE, Math.min(total, Number(k))); }
+    if (f.area && !areaLimits[f.area] && n > PAGE_SIZE) areaLimits[f.area] = Math.min(total,n);
+    return { f, limit: Math.max(PAGE_SIZE, Math.min(total, n)), opened, areaLimits };
   }
   // Node regression tests use the exact production filter and pagination logic without needing a browser shim.
   if (typeof document === "undefined") {
@@ -115,10 +119,10 @@
     const pins = $$(".ra-pin", fig), picks = $$("[data-pick]", cx), cards = $$("[data-area-card]", cx);
     const tag = fig.querySelector("[data-cx-tag]"), line = fig.querySelector("[data-cx-line]");
     const page = cx.closest(".rt-wrap"), list = page && page.querySelector(".rt-list");
-    const rows = list ? $$(".rt-row", list) : [], heads = list ? $$(".rt-head", list) : [];
+    const rows = list ? $$(".rt-row", list) : [], heads = list ? $$(".rt-head", list) : [], groups = list ? $$("[data-route-group]",list) : [];
     if (!pins.length) return;
     const areaIds = pins.map((p) => p.dataset.area);
-    let { f: filt, limit, collapsed = false } = page ? readDiscovery(location.search, areaIds, rows.length) : { f: { type: "", level: "", area: "", distance: "", q: "" }, limit: PAGE_SIZE };
+    let { f: filt, opened = [], areaLimits = {} } = page ? readDiscovery(location.search, areaIds, rows.length) : { f: { type: "", level: "", area: "", distance: "", q: "" } };
     let area = filt.area || (pins.find((p) => p.classList.contains("is-on")) || pins[0]).dataset.area;
     // the name box goes beside the chosen dot on whichever corner covers no other dot and stays inside the map (Cream: "ป้ายหลบจุดอื่น")
     function place() {
@@ -152,15 +156,11 @@
     const bar = page && page.querySelector("[data-filters]");
     const qInput = bar && bar.querySelector("[data-route-q]"), areaSelect = bar && bar.querySelector("[data-route-area]");
     const distanceSelect = bar && bar.querySelector("[data-route-distance]"), clear = bar && bar.querySelector("[data-route-clear]");
-    const more = page && page.querySelector("[data-route-more]"), pages = page && page.querySelector("[data-route-pages]");
-    const progress = page && page.querySelector("[data-route-progress]");
-    const results = page && page.querySelector("[data-route-results]"), toggle = page && page.querySelector("[data-route-toggle]");
-    function syncResults() {
-      if (!results || !toggle) return;
-      results.hidden = collapsed;
-      toggle.hidden = false;
-      toggle.setAttribute("aria-expanded", String(!collapsed));
-      toggle.textContent = collapsed ? "แสดงรายการ" : "ซ่อนรายการ";
+    function syncFolds() {
+      for (const group of groups) {
+        const d = group.querySelector("[data-area-fold]"), id = group.dataset.routeGroup;
+        if (d && d.open !== opened.includes(id)) d.open = opened.includes(id);
+      }
     }
     function syncControls() {
       if (!bar) return;
@@ -169,7 +169,7 @@
       if (distanceSelect) distanceSelect.value = filt.distance;
       $$(".rt-chip", bar).forEach((b) => b.setAttribute("aria-pressed", String(filt[b.dataset.g] === b.dataset.v)));
       if (clear) clear.hidden = !Object.values(filt).some(Boolean);
-      syncResults();
+      syncFolds();
     }
     function writeState() {
       if (!page) return;
@@ -177,8 +177,12 @@
       for (const [key, value] of Object.entries(filt)) {
         if (value) u.searchParams.set(key, value); else u.searchParams.delete(key);
       }
-      if (limit > PAGE_SIZE) u.searchParams.set("shown", String(limit)); else u.searchParams.delete("shown");
-      if (collapsed) u.searchParams.set("list", "hidden"); else u.searchParams.delete("list");
+      u.searchParams.delete("shown"); u.searchParams.delete("list");
+      const openKey = opened.join(",");
+      // Explicit empty keeps an area folded on Back even if it is selected on the map.
+      if (opened.length || filt.area) u.searchParams.set("open", openKey); else u.searchParams.delete("open");
+      const moreKey = Object.entries(areaLimits).filter(([a,k]) => areaIds.includes(a) && k>PAGE_SIZE).map(([a,k])=>a+":"+k).join(",");
+      if (moreKey) u.searchParams.set("more",moreKey); else u.searchParams.delete("more");
       if (u.href !== location.href) history.replaceState(history.state, "", u);
     }
     function pick(id) {
@@ -193,7 +197,7 @@
     function chooseArea(id) {
       if (!page) { pick(id); return; }
       filt.area = id;
-      limit = PAGE_SIZE;
+      areaLimits = {}; opened = id ? [id] : [];
       if (id) area = id;
       apply();
       writeState();
@@ -203,14 +207,17 @@
     $$(".cx-more[data-area-link]", cx).forEach((a) => a.addEventListener("click", () => chooseArea(a.dataset.areaLink)));
     mob.addEventListener ? mob.addEventListener("change", place) : mob.addListener(place);
     function apply() {
-      const plan = resultPlan(rows, filt, limit), shown = new Set(plan.visible);
-      rows.forEach((r) => { r.hidden = !shown.has(r); });
-      heads.forEach((h) => {
-        const visible = plan.visible.filter((r) => r.dataset.area === h.dataset.areaHead).length;
-        const total = rows.filter((r) => r.dataset.area === h.dataset.areaHead && routeMatches(r.dataset, filt)).length;
-        h.hidden = !visible;
-        const n = h.querySelector("[data-head-n]"); if (n) n.textContent = total + (total === 1 ? " ROUTE" : " ROUTES");
-        const hs = h.nextElementSibling; if (hs && hs.classList.contains("rt-hosts")) hs.hidden = !visible;
+      const plan = resultPlan(rows, filt, rows.length);
+      groups.forEach((g) => {
+        const id=g.dataset.routeGroup, h=g.querySelector("[data-area-head]"), subset=$$(".rt-row",g);
+        const p=resultPlan(subset,filt,areaLimits[id] || PAGE_SIZE), shown=new Set(p.visible);
+        subset.forEach(r=>{r.hidden=!shown.has(r);});
+        g.hidden=!p.total;
+        const n=h?.querySelector("[data-head-n]"); if(n)n.textContent=p.total+(p.total===1?" ROUTE":" ROUTES");
+        const pg=g.querySelector("[data-route-pages]"), btn=g.querySelector("[data-route-more]"), pr=g.querySelector("[data-route-progress]");
+        if(pg)pg.hidden=!p.total || !p.remaining && p.total<=PAGE_SIZE;
+        if(pr)pr.textContent="แสดง "+p.visible.length+" จาก "+p.total+" เส้นทาง";
+        if(btn){btn.hidden=!p.remaining;btn.textContent="ดูเพิ่มอีก "+Math.min(PAGE_SIZE,p.remaining)+" เส้นทาง";}
       });
       cards.forEach((c) => {
         const lis = $$(".cx-rs li", c), matches = lis.filter((li) => routeMatches(li.dataset, filt, false));
@@ -233,9 +240,6 @@
       });
       const c = page && page.querySelector("[data-count]"); if (c) c.textContent = plan.total + (plan.total === 1 ? " ROUTE" : " ROUTES");
       const none = page && page.querySelector("[data-none]"); if (none) none.hidden = plan.total > 0;
-      if (pages) pages.hidden = !plan.total;
-      if (progress) progress.textContent = "แสดง " + plan.visible.length + " จาก " + plan.total + " เส้นทาง";
-      if (more) { more.hidden = !plan.remaining; more.textContent = "ดูเพิ่มอีก " + Math.min(PAGE_SIZE, plan.remaining) + " เส้นทาง"; }
       const live = pins.filter((p) => !p.hidden);
       // Do not silently clear the chosen area when another filter gives zero results.
       if (filt.area) pick(filt.area);
@@ -243,26 +247,26 @@
       syncControls();
       return plan;
     }
-    const changed = () => { limit = PAGE_SIZE; apply(); writeState(); };
+    const changed = () => { areaLimits = {}; 
+      if (filt.q.trim()) { const matches=rows.filter(r=>routeMatches(r.dataset,filt)); if(matches.length<=PAGE_SIZE) opened=[...new Set(matches.map(r=>r.dataset.area))]; }
+      apply(); writeState(); };
     if (bar) {
       bar.hidden = false;
-      if (toggle) toggle.addEventListener("click", () => { collapsed = !collapsed; syncResults(); writeState(); });
+      for (const g of groups) {
+        const id=g.dataset.routeGroup,d=g.querySelector("[data-area-fold]"),more=g.querySelector("[data-route-more]");
+        d?.addEventListener("toggle",()=>{ if(d.open===opened.includes(id))return; opened=d.open?[...opened,id]:opened.filter(a=>a!==id);writeState(); });
+        more?.addEventListener("click",(e)=>{const old=areaLimits[id]||PAGE_SIZE;areaLimits[id]=Math.min(rows.length,old+PAGE_SIZE);apply();writeState();if(e.detail===0)$$(".rt-row:not([hidden]) a",g)[old]?.focus();});
+      }
       $$(".rt-chip", bar).forEach((b) => b.addEventListener("click", () => { filt[b.dataset.g] = b.dataset.v; changed(); }));
       if (qInput) qInput.addEventListener("input", () => { filt.q = qInput.value.slice(0, 100); changed(); });
       if (areaSelect) areaSelect.addEventListener("change", () => chooseArea(areaSelect.value));
       if (distanceSelect) distanceSelect.addEventListener("change", () => { filt.distance = distanceSelect.value; changed(); });
       if (clear) clear.addEventListener("click", () => {
-        filt = { area: "", type: "", level: "", distance: "", q: "" }; changed();
+        filt = { area: "", type: "", level: "", distance: "", q: "" }; opened=[]; changed();
         if (qInput) qInput.focus();
       });
-      if (more) more.addEventListener("click", (e) => {
-        const old = limit;
-        limit = Math.min(rows.length, limit + PAGE_SIZE);
-        const plan = apply(); writeState();
-        if (e.detail === 0) plan.visible[old]?.querySelector("a")?.focus();
-      });
       addEventListener("popstate", () => {
-        ({ f: filt, limit, collapsed } = readDiscovery(location.search, areaIds, rows.length)); apply();
+        ({ f: filt, opened, areaLimits } = readDiscovery(location.search, areaIds, rows.length)); apply();
       });
     }
     apply();

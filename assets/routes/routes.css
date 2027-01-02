@@ -437,9 +437,21 @@
   .rt-find-q{grid-column:auto}
 }
 
-/* [Luna] Keep the map and filters visible when the route list is explicitly folded. */
-.rt-head-actions{display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:center;gap:4px 12px}
-.rt-toggle-results{min-height:44px;border:0;background:none;padding:0 4px;color:var(--ink);font:700 14px var(--th);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
-.rt-toggle-results:focus-visible{outline:2px solid var(--ort);outline-offset:2px}
-.rt-toggle-results[hidden],[data-route-results][hidden]{display:none!important}
-@media (max-width:400px){.rt-head-actions{gap:0 8px}.rt-all .cx-fol{gap:8px}.rt-all .cx-fol b{margin-right:6px}}
+/* [Luna] Scan areas first, then expand only the sections the runner wants. */
+.rt-area{list-style:none}
+.rt-area[hidden]{display:none}
+.rt-area-list{list-style:none;margin:0;padding:0}
+.rt-area .rt-head{list-style:none;cursor:pointer;align-items:center;min-height:60px;margin-top:14px;padding:10px 0 12px;box-sizing:border-box}
+.rt-area .rt-head::-webkit-details-marker{display:none}
+.rt-area .rt-head::marker{content:""}
+.rt-area .rt-head:focus-visible{outline:2px solid var(--ort);outline-offset:3px}
+.rt-area-title{display:flex;flex-direction:column;gap:3px;min-width:0}
+.rt-area-title strong{font:700 22px/1.3 var(--th);color:var(--ink);overflow-wrap:anywhere}
+.rt-area-title .rt-hn{margin-right:0}
+.rt-area .rt-head.is-on .rt-area-title strong,.rt-area .rt-head.is-on .rt-hn{color:var(--ort)}
+.rt-area-count{display:flex;align-items:center;gap:10px;flex-shrink:0;white-space:nowrap}
+.rt-area-icon{display:inline-grid;place-items:center;width:30px;height:30px;border:1px solid var(--ink);font:700 20px/1 var(--th);color:var(--ink)}
+.rt-area-icon::before{content:"+"}
+.rt-area details[open] .rt-area-icon::before{content:"−"}
+.rt-area .rt-pages{margin:12px 0 6px;padding-bottom:8px}
+@media(max-width:380px){.rt-area-title strong{font-size:20px}.rt-area-count{gap:6px;letter-spacing:.05em}.rt-area-icon{width:26px;height:26px}}
