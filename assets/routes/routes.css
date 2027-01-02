@@ -360,3 +360,4 @@
 .ra-lm{opacity:.9}
 @media (min-width:700px){.rm-leg{flex-wrap:wrap}.rm-leg .cx-cred{flex-basis:100%}}
 @media (min-width:1024px){.rm-wrap{margin:0}}
+.rm-leg{border-bottom:0;padding-bottom:6px}
