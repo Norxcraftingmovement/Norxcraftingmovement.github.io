@@ -272,7 +272,7 @@ async function saveEdit() {
   }
   const out = await api.call({ action: "edit", rev: run.rev, facts: next }, { poster: posterFile });
   if (out.error) { showError("form-error", out.message); return; }
-  const before = run.state; takeRun(out.run); editing = false; navigate("manage");
+  const before = run.state; newInfo = null; takeRun(out.run); editing = false; navigate("manage"); // the "shown once" note goes after the first change
   const off = out.run.posterHidden && changed ? " · โปสเตอร์เดิมพักไว้ เพราะวันหรือจุดนัดเปลี่ยน" : "";
   toast((out.run.state === "revision" && before === "approved" ? "บันทึกแล้ว · นัดพักจากหน้าเว็บจนกว่าจะตรวจใหม่" : "บันทึกแล้ว") + off);
 }
@@ -284,7 +284,7 @@ async function saveDesign() {
   const out = await api.call({ action: "design", rev: run.rev, design: lookForServer() }, { photo: newPhoto });
   if (out.error) { showError("poster-error", out.message); return; }
   if (newPhoto) photoFile = null; // kept on the server now
-  takeRun(out.run); look.photoKind = run.design?.photoKind || look.photoKind; personal = false; navigate("manage"); toast("เก็บดีไซน์แล้ว · โปสเตอร์บนเว็บไม่เปลี่ยน");
+  newInfo = null; takeRun(out.run); look.photoKind = run.design?.photoKind || look.photoKind; personal = false; navigate("manage"); toast("เก็บดีไซน์แล้ว · โปสเตอร์บนเว็บไม่เปลี่ยน");
 }
 async function cancelRun() {
   const out = await api.call({ action: "cancel" });
