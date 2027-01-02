@@ -89,7 +89,7 @@ test("route page: owner data shows (level, guide box, start, stops), text is esc
   assert.match(main, /href="\/assets\/routes\/gpx\/likhai-13k\.gpx" download/);
   assert.match(main, /href="https:\/\/www\.google\.com\/maps\/dir\/\?api=1&amp;destination=20\.047840,99\.822910"/);
   assert.match(main, /rt-guide/, "guide box on a guide route");
-  assert.match(h, /<meta property="og:image" content="https:\/\/norxcraftingmovement\.com\/assets\/routes\/og\/likhai-13k\.jpg\?v=1">/);
+  assert.match(h, /<meta property="og:image" content="https:\/\/norxcraftingmovement\.com\/assets\/routes\/og\/likhai-13k\.jpg\?v=2">/);
   assert.match(h, /"@type":"Place"[^<]*"latitude":20\.04784/);
   NO_ARROWS(main, "no arrows"); assert.doesNotMatch(main, /จัด/);
   assert.equal((await get("/routes/likhai-13k", { EVENTS_DB: db })).status, 301);
@@ -122,13 +122,15 @@ test("homepage: Running Routes after Local Run Clubs and before Race Calendar, S
   const clubs = s.indexOf('<section id="clubs"'), routes = s.indexOf('<section id="routes"'), races = s.indexOf('<section id="races"');
   assert.ok(clubs > 0 && clubs < routes && routes < races);
   const sec = s.slice(routes, s.indexOf("</section>", routes));
-  assert.match(sec, /\(02\)&#160;&#160;Running Routes/); assert.match(sec, /<a class="hf-btn" href="\/routes\/" data-internal>ดูเส้นทางทั้งหมด<\/a>/);
-  assert.match(sec, /12 ROUTES · 5 AREAS/); NO_ARROWS(sec);
-  assert.match(s, /<link rel="stylesheet" href="\/assets\/routes\/routes\.css\?v=1">/);
+  assert.match(sec, /<b>\(02\)<\/b>\/ Running routes/); assert.match(sec, /<a class="hf-btn" href="\/routes\/" data-internal>ดูเส้นทางทั้งหมด<\/a>/);
+  assert.match(sec, /<b>12<\/b><span>Routes<\/span><\/div><div class="cx-st"><b>05<\/b><span>Areas<\/span>/); NO_ARROWS(sec);
+  assert.equal((sec.match(/class="ra-pin/g) || []).length, 5); assert.equal((sec.match(/data-pick="/g) || []).length, 5, "area index 01–05 (mockup)");
+  assert.equal((sec.match(/data-area-card="/g) || []).length, 5); assert.match(sec, /<a href="\/routes\/likhai-13k\/">/, "area rows link to the route");
+  assert.match(s, /<link rel="stylesheet" href="\/assets\/routes\/routes\.css\?v=2">/);
   const rs = ROUTE_LIST.map((r) => mergeRoute(r, null));
   for (const r of rs) if (r.area === "khaokhwai") r.visible = false;
   const live = liveRoutes(s, rs);
-  assert.match(live, /11 ROUTES · 4 AREAS/); assert.match(live, /data-hf="routes">11 เส้น/);
+  assert.match(live, /<b>11<\/b><span>Routes<\/span><\/div><div class="cx-st"><b>04<\/b><span>Areas<\/span>/); assert.match(live, /data-hf="routes">11 เส้น/);
   const off = liveRoutes(s, rs.map((r) => ({ ...r, visible: false })));
   assert.doesNotMatch(off, /<section id="routes"|href="\/routes\/" data-internal><span class="hf-n"/, "nothing shown: no section, no row");
 });

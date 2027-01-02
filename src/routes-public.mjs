@@ -134,26 +134,43 @@ function scaleBar(vb, label, s) {
   const [dx, dy] = vb.map((v) => v * s), w = Math.abs(dx) + 8, h = Math.abs(dy) + 8;
   return `<span class="ra-scale" aria-hidden="true" data-vec="${vb.join(",")}"><svg width="${w.toFixed(0)}" height="${h.toFixed(0)}" viewBox="0 0 ${w.toFixed(1)} ${h.toFixed(1)}"><path d="M4 4 L${(4 + dx).toFixed(1)} ${(4 + dy).toFixed(1)} M4 1 V7 M${(4 + dx).toFixed(1)} ${(1 + dy).toFixed(1)} V${(7 + dy).toFixed(1)}"/></svg><span>${label}</span></span>`;
 }
-/** The Chiang Rai map with one dot per area. `link` true: each dot is a link to /routes/ (home page); else a button. */
-export function atlasHtml(routes, { sel = "", link = false, id = "ra" } = {}) {
-  const [W, H] = PROVINCE.vb, dots = areaDots(routes), total = routes.reduce((s, r) => s + r.km, 0), si = Math.max(0, dots.findIndex((d) => d.id === sel));
+/** The Routes block laid out as the approved mockup (canvas "NORX หน้าเส้นทางวิ่ง ภาพจำลอง", boards Cream*, แมน 2 Jan 2027:
+ *  "ให้ดูการจัดวาง ไม่ได้ให้เปลี่ยนเว็บผม", "ลงโค้ดได้เลย"): heading and numbers, the framed map, legend, the chosen area with its
+ *  routes on one distance scale, and the area index. `page` true: the /routes/ page (h1, folio 01); else the homepage (h2, folio 02). */
+export function atlasBlock(routes, { sel = "", page = false, id = "ra" } = {}) {
+  const [W, H] = PROVINCE.vb, dots = areaDots(routes), groups = areaOrder(routes), total = routes.reduce((s, r) => s + r.km, 0);
+  if (!dots.length) return "";
+  const on = dots.some((d) => d.id === sel) ? sel : dots[0].id, n2 = (v) => String(v).padStart(2, "0");
+  const maxKm = Math.max(...routes.map((r) => r.km));
+  const H_ = page ? "h1" : "h2";
+  const arrow = (cls) => `<svg class="${cls}" viewBox="0 0 28 32" role="img" aria-label="ทิศเหนือ"><text x="14" y="7" text-anchor="middle">N</text><g transform="rotate(${Number(PROVINCE.north).toFixed(1)} 14 20)"><path d="M14 10 L22 30 L14 25 L6 30 Z"/></g></svg>`;
+  const stat = (v, k) => `<div class="cx-st"><b>${v}</b><span>${k}</span></div>`;
+  const head = `<div class="cx-fol" aria-hidden="true"><span><b>(${page ? "01" : "02"})</b>/ Running routes</span><span class="cx-fm">[ TH · 57 ]</span><span class="cx-fd">Chiang Rai / NORX 2027</span></div>
+<div class="cx-head"><${H_} class="cx-h" id="${page ? "routes-h1" : "routes-h"}">Routes<span class="cx-pt" aria-hidden="true">.</span><span class="vh"> เส้นทางวิ่งในเชียงราย</span></${H_}>${arrow("cx-nm")}
+<div class="cx-side"><p class="cx-th" aria-hidden="true">เส้นทางวิ่งในเชียงราย</p><div class="cx-stats" data-cx-stats>${stat(n2(routes.length), routes.length === 1 ? "Route" : "Routes")}${stat(n2(groups.length), groups.length === 1 ? "Area" : "Areas")}${stat(int(total), "KM")}</div></div></div>`;
   const lms = PROVINCE.landmarks.map((l) => `<img class="ra-lm" src="/assets/routes/lm/${esc(l.key)}.svg" alt="" width="100" height="${Math.round(100 * l.ar)}" loading="lazy" decoding="async" style="left:${pct(l.at[0], W)};top:${pct(l.at[1], H)}">`).join("");
-  const labs = PROVINCE.countries.map((c) => `<span class="ra-country" style="left:${pct(c.label[0], W)};top:${pct(c.label[1], H)}"><span class="ra-en">${esc(c.en)} · </span>${esc(c.th)}</span>`).join("")
-    + `<span class="ra-city" style="left:${pct(PROVINCE.city.at[0], W)};top:${pct(PROVINCE.city.at[1], H)}">${esc(PROVINCE.city.name)}</span>`;
-  const dotHtml = dots.map((d) => {
-    const on = d.id === sel, inner = `<span class="ra-dot">${d.n}</span><span class="ra-tip">${esc(d.name)}</span>`;
-    const style = `left:${pct(d.x, W)};top:${pct(d.y, H)}`, aria = esc(d.name + " " + d.n + " เส้นทาง");
-    return link
-      ? `<a class="ra-pin" href="/routes/?area=${esc(d.id)}#area-${esc(d.id)}" style="${style}" aria-label="${aria}" data-area="${esc(d.id)}">${inner}</a>`
-      : `<button type="button" class="ra-pin${on ? " is-on" : ""}" style="${style}" aria-label="${aria}" aria-pressed="${on}" data-area="${esc(d.id)}">${inner}</button>`;
-  }).join("");
-  return `<figure class="ra" id="${esc(id)}" data-atlas data-vbw="${W}"${link ? " data-nozoom" : ""}>
-<figcaption class="ra-top"><span class="ra-k">NORX · ROUTE ATLAS</span><span class="ra-t">CHIANG RAI</span><span class="ra-k ra-ink" data-ra-sum>${nRoutes(routes.length)} · ${int(total)} KM</span>${north(PROVINCE.north)}<span class="ra-n" aria-hidden="true">N</span></figcaption>
-<div class="ra-body" style="--ar:${W}/${H}"><div class="ra-canvas" data-ra-canvas><picture><source media="(max-width: 699px)" srcset="/assets/routes/chiang-rai-m.svg" width="${W}" height="${H}"><img class="ra-base" src="/assets/routes/chiang-rai.svg" alt="แผนที่จังหวัดเชียงรายแบบภาพวาด ดอยซ้อนเป็นชั้นตามความสูงจริง จุดสีส้มคือพื้นที่ที่มีเส้นทางวิ่ง" width="${W}" height="${H}" decoding="async"></picture>${lms}${labs}${dotHtml}</div>
+  const labs = PROVINCE.countries.map((c) => `<span class="ra-country" style="left:${pct(c.label[0], W)};top:${pct(c.label[1], H)}" lang="en">${esc(c.en)}</span>`).join("");
+  const pins = dots.map((d) => `<button type="button" class="ra-pin${d.id === on ? " is-on" : ""}" style="left:${pct(d.x, W)};top:${pct(d.y, H)}" aria-label="${esc(d.name + " " + d.n + " เส้นทาง")}" aria-pressed="${d.id === on}" data-area="${esc(d.id)}" data-x="${d.x.toFixed(1)}" data-y="${d.y.toFixed(1)}"><span class="ra-dot">${d.n}</span></button>`).join("");
+  const sd = dots.find((d) => d.id === on), tag = tagAt(sd, W, false);
+  const map = `<figure class="cx-map ra" id="${esc(id)}" data-atlas data-vbw="${W}" data-vbh="${H}">
+<div class="cx-ticks" aria-hidden="true"></div><span class="cx-coord" aria-hidden="true">+ 19.91° N 99.83° E</span>${arrow("cx-nd")}
+<div class="ra-body" style="--ar:${W}/${H}"><div class="ra-canvas" data-ra-canvas><picture><source media="(max-width: 699px)" srcset="/assets/routes/chiang-rai-m.svg" width="${W}" height="${H}"><img class="ra-base" src="/assets/routes/chiang-rai.svg" alt="แผนที่จังหวัดเชียงรายแบบภาพวาด ดอยซ้อนเป็นชั้นตามความสูงจริง จุดสีส้มคือพื้นที่ที่มีเส้นทางวิ่ง" width="${W}" height="${H}" decoding="async"></picture>${lms}${labs}
+<svg class="cx-lead" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true"><path data-cx-line d="${tag.d}"/></svg>${pins}<span class="cx-tag${tag.left ? " is-left" : ""}" data-cx-tag aria-hidden="true" style="left:${pct(tag.lx, W)};top:${pct(tag.ly, H)}">${esc(sd.name)}</span></div>
 <div class="ra-zoom" hidden><button type="button" data-z="in" aria-label="ซูมเข้า">+</button><button type="button" data-z="out" aria-label="ซูมออก">−</button><button type="button" data-z="reset" class="ra-all" hidden>ทั้งจังหวัด</button></div>
-<p class="ra-hint" hidden>ใช้สองนิ้วเพื่อเลื่อนหรือซูมแผนที่</p></div>
-<div class="ra-bot"><span class="ra-coord"><span aria-hidden="true">+</span> 19.91° N 99.83° E<small>DEM COPERNICUS · © OPENSTREETMAP · ESA WORLDCOVER · ED. 2027.01</small></span>${scaleBar(PROVINCE.km10, "10 KM", 0.36)}<span class="ra-idx" aria-hidden="true"${dots.some((d) => d.id === sel) ? "" : " hidden"}><b data-ra-no>${String(si + 1).padStart(2, "0")} / ${String(dots.length).padStart(2, "0")}</b><span data-ra-cnt>${nRoutes(dots[si] ? dots[si].n : 0)}</span></span></div>
-</figure>`;
+<p class="ra-hint" hidden>ใช้สองนิ้วเพื่อเลื่อนหรือซูมแผนที่</p></div></figure>`;
+  const legend = `<div class="cx-leg"><span><span class="cx-ld" aria-hidden="true">3</span>จำนวนเส้นทาง</span><span><svg width="20" height="12" aria-hidden="true"><path d="M1 11 C5 1 15 1 19 11" fill="none" stroke="#161512" stroke-width="1.3"/></svg>เส้นชั้นความสูง</span><span><svg width="24" height="4" aria-hidden="true"><path d="M0 2 H24" stroke="#161512" stroke-dasharray="3 3"/></svg>เขตอำเภอ</span><small class="cx-cred">Fig. 01 · DEM Copernicus · © OpenStreetMap · ESA WorldCover</small></div>`;
+  const panels = groups.map((g, i) => {
+    const rows = g.rs.map((r) => `<li data-type="${r.type}" data-level="${r.level}"><a href="/routes/${esc(r.slug)}/"><span class="cx-rn">${esc(r.name)}<span class="cx-rm">${TYPE_NAME[r.type]} · ${LEVELS[r.level].name}</span></span><span class="cx-bar" aria-hidden="true"><i style="width:${((r.km / maxKm) * 100).toFixed(1)}%"></i></span><span class="cx-rk">${km1(r.km)} KM</span></a></li>`).join("");
+    return `<div class="cx-area" data-area-card="${esc(g.id)}"${g.id === on ? "" : " hidden"}><div class="cx-al"><p class="cx-ano">AREA ${n2(i + 1)} / ${n2(groups.length)}</p><h3 class="cx-an">${esc(g.name)}</h3><p class="cx-asum">${g.rs.length} เส้นทาง · ${g.rs.map((r) => km1(r.km)).join(" / ")} กม.</p></div>
+<div class="cx-ar"><p class="cx-dk">Distance / km<span> · same scale for every area</span></p><ul class="cx-rs">${rows}</ul></div></div>`;
+  }).join("");
+  const idx = `<div class="cx-idx"><span class="cx-il"><span class="cx-im">Area index</span><span class="cx-id">Select area</span></span><div class="cx-ib" role="group" aria-label="เลือกพื้นที่">${groups.map((g, i) => `<button type="button" data-pick="${esc(g.id)}" aria-pressed="${g.id === on}" aria-label="${esc("พื้นที่ " + (i + 1) + " " + g.name)}">${n2(i + 1)}</button>`).join("")}</div><span class="cx-id cx-ie">NORX / Route atlas</span></div>`;
+  return `<div class="cx" data-cx>${head}${map}${legend}${panels}${idx}</div>`;
+}
+/** Where the chosen area's name box sits (map units), as in the mockup: beside the dot, up, inside the frame. */
+export function tagAt(d, W, mob) {
+  const left = d.x >= (mob ? 500 : 720), lx = d.x + (left ? -40 : 40), ly = Math.max(mob ? 95 : 60, d.y - (mob ? 70 : 80));
+  return { left, lx, ly, d: `M${d.x.toFixed(1)} ${d.y.toFixed(1)} L${lx.toFixed(1)} ${ly.toFixed(1)}` };
 }
 
 // ---- one route's map ----
@@ -194,24 +211,20 @@ function thumbSvg(r) {
 const folio = (n, en, right = "NORX · 2027") => `<div class="rt-folio" aria-hidden="true"><span>(${String(n).padStart(2, "0")})&#160;&#160;${en}</span><span>${right}</span></div>`;
 function checkedText(r) { return r.checkedOn ? "เช็กล่าสุด " + shortDate(r.checkedOn) : ""; }
 export function listMain(routes, areas, clubs, { sel = "" } = {}) {
-  const groups = areaOrder(routes), road = routes.filter((r) => r.type === "road").length;
-  const areaCard = (a, i) => {
+  const groups = areaOrder(routes), n2 = (v) => String(v).padStart(2, "0");
+  let k = 0;
+  const row = (r) => `<li class="rt-row" data-type="${r.type}" data-level="${r.level}" data-area="${esc(r.area)}"><a href="/routes/${esc(r.slug)}/"><span class="rt-no">${n2(++k)}</span><span class="rt-b"><span class="rt-name">${esc(r.name)}</span><span class="rt-where"><span class="rt-mtl">${TYPE_NAME[r.type]} · ระดับ${LEVELS[r.level].name} · </span>อ.${esc(r.district)}${r.guide ? " · ควรมีคนนำทาง" : ""}${r.checkedOn ? " · " + esc(checkedText(r)) : ""}</span></span><span class="rt-ty">${TYPE_NAME[r.type]}</span><span class="rt-lv">${LEVELS[r.level].name}</span><span class="rt-km">${km1(r.km)}<small>KM</small></span></a></li>`;
+  const list = groups.map((a, i) => {
     const hosts = (areas[a.id]?.clubs || []).filter((s) => clubs.has(s));
-    return `<div class="rt-area" data-area-card="${esc(a.id)}"${a.id === (sel || groups[0]?.id) ? "" : " hidden"}><span class="rt-ak">AREA ${String(i + 1).padStart(2, "0")}</span><strong>${esc(a.name)}</strong><span class="rt-am">${a.rs.length} เส้น · ${kmRange(a.rs)}</span>${hosts.length ? `<span class="rt-ah">คลับ host: ${hosts.map((s) => `<a href="/events/clubs/#club-${esc(s)}">${esc(clubs.get(s))}</a>`).join(", ")}</span>` : ""}<a class="rt-ago" href="#area-${esc(a.id)}">ดูเส้นในพื้นที่นี้</a></div>`;
-  };
-  const row = (r) => `<li class="rt-row" data-type="${r.type}" data-level="${r.level}" data-area="${esc(r.area)}"><a href="/routes/${esc(r.slug)}/"><span class="rt-no">${esc(r.no)}</span><span class="rt-b"><span class="rt-name">${esc(r.name)}</span><span class="rt-data">${km1(r.km)} KM · +${int(r.up)} M · ${r.type === "road" ? "ROAD" : "TRAIL"}</span><span class="rt-where">อ.${esc(r.district)} · ระดับ${LEVELS[r.level].name}${r.guide ? " · ควรมีคนนำทาง" : ""}${r.checkedOn ? " · " + esc(checkedText(r)) : ""}</span></span>${thumbSvg(r)}</a></li>`;
-  const list = groups.map((a) => `<li class="rt-head" id="area-${esc(a.id)}" data-area-head="${esc(a.id)}"><h2>${esc(a.name)}</h2><span data-head-n>${a.rs.length} เส้น</span></li>${a.rs.map(row).join("")}`).join("");
+    return `<li class="rt-head" id="area-${esc(a.id)}" data-area-head="${esc(a.id)}"><h2><span class="rt-hn" aria-hidden="true">AREA ${n2(i + 1)}</span>${esc(a.name)}</h2><span data-head-n>${nRoutes(a.rs.length)}</span></li>${hosts.length ? `<li class="rt-hosts">คลับ host: ${hosts.map((s) => `<a href="/events/clubs/#club-${esc(s)}">${esc(clubs.get(s))}</a>`).join(", ")}</li>` : ""}${a.rs.map(row).join("")}`;
+  }).join("");
   const chip = (g, v, label, on) => `<button type="button" class="rt-chip" data-g="${g}" data-v="${v}" aria-pressed="${on}">${label}</button>`;
-  return `<div class="rt-top">${folio(1, "Running Routes", "CHIANG RAI · 2027")}<p class="rt-crumb"><a href="/events/">Events</a> / Routes</p><h1>Routes.</h1><p class="rt-lead">เส้นที่ NORX วิ่งจริงในเชียงราย ดูระยะ ขึ้นสะสม จุดสตาร์ท และโหลดไฟล์ GPX ลงนาฬิกา</p><p class="rt-meta">${nRoutes(routes.length)} · ${nAreas(groups.length)} · ${int(routes.reduce((t, r) => t + r.km, 0))} KM</p></div>
-<div class="rt-grid"><div class="rt-mapcol">${atlasHtml(routes, { sel: sel || groups[0]?.id })}
-<p class="rt-hint">แตะจุดส้มบนแผนที่ เพื่อดูเส้นทางในพื้นที่นั้น</p>
-<ul class="rt-legend"><li><span class="rt-lg-dot" aria-hidden="true">4</span>พื้นที่วิ่ง ตัวเลขคือจำนวนเส้น</li><li><svg width="22" height="12" aria-hidden="true"><path d="M1 11 C6 3 16 3 21 11" fill="none" stroke="#161512"/><path d="M5 11 C8 6 14 6 17 11" fill="none" stroke="#161512"/></svg>ความสูงชั้นละ 200 ม.</li><li><svg width="22" height="2" aria-hidden="true"><path d="M0 1 H22" stroke="#161512" stroke-dasharray="3 3" opacity=".5"/></svg>เขตอำเภอ</li></ul>
-${groups.map(areaCard).join("")}</div>
-<div class="rt-listcol"><div class="rt-filters" data-filters hidden><div role="group" aria-label="พื้นทาง">${chip("type", "", "ทั้งหมด", true)}${chip("type", "road", "ถนน", false)}${chip("type", "trail", "เทรล", false)}</div><div role="group" aria-label="ระดับความยาก">${chip("level", "", "ทุกระดับ", true)}${Object.entries(LEVELS).map(([k, v]) => chip("level", k, v.name, false)).join("")}</div></div>
-<p class="rt-count" data-count aria-live="polite">${routes.length} เส้น · ถนน ${road} · เทรล ${routes.length - road}</p>
+  return `<div class="rt-wrap">${atlasBlock(routes, { sel, page: true })}
+<section class="rt-all" aria-labelledby="all-h"><div class="cx-fol"><span><b>(02)</b>/ <span id="all-h">All routes</span></span><span data-count aria-live="polite">${nRoutes(routes.length)}</span></div>
+<div class="rt-filters" data-filters hidden><div role="group" aria-label="พื้นทาง">${chip("type", "", "ทุกแบบ", true)}${chip("type", "road", "ถนน", false)}${chip("type", "trail", "เทรล", false)}</div><div role="group" aria-label="ระดับความยาก">${chip("level", "", "ทุกระดับ", true)}${Object.entries(LEVELS).map(([k, v]) => chip("level", k, v.name, false)).join("")}</div></div>
 <ul class="rt-list">${list}</ul>
 <p class="rt-none" data-none hidden>ไม่มีเส้นที่ตรงกับตัวเลือกนี้ ลองเลือกใหม่อีกครั้ง</p>
-<p class="rt-note">ข้อมูลช่วยเตรียมตัว ไม่ใช่ระบบนำทาง โหลดไฟล์ลงนาฬิกาก่อนออกจากบ้าน ถ้าเส้นไหนข้อมูลไม่ตรง <a href="${PAGE_FB}" target="_blank" rel="noopener noreferrer">เปิดเพจ NORX</a></p></div></div>`;
+<p class="rt-note">ข้อมูลช่วยเตรียมตัว ไม่ใช่ระบบนำทาง โหลดไฟล์ลงนาฬิกาก่อนออกจากบ้าน ถ้าเส้นไหนข้อมูลไม่ตรง <a href="${PAGE_FB}" target="_blank" rel="noopener noreferrer">เปิดเพจ NORX</a></p></section></div>`;
 }
 
 // ---- /routes/<slug>/ ----
@@ -265,11 +278,8 @@ export function startRow(routes) {
 export function homeSection(routes) {
   const shown = routes.filter((r) => r.visible);
   if (!shown.length) return "";
-  const groups = areaOrder(shown), road = shown.filter((r) => r.type === "road").length;
-  return `<section id="routes" class="hf-routes" aria-labelledby="routes-h"><div class="hf-in"><div class="hr-text"><div class="ds-folio hr-folio" aria-hidden="true"><span>(02)&#160;&#160;Running Routes</span><span>NORX · <span class="ds-yr">2027</span></span></div><h2 id="routes-h" class="hf-h">วิ่งที่ไหน<span class="ac">ในเชียงราย</span></h2><p class="hf-sub">เส้นถนนและเทรลที่ NORX วิ่งจริง ดูระยะ ขึ้นสะสม จุดสตาร์ท และโหลดไฟล์ GPX ลงนาฬิกา</p>
-<p class="hr-line">${nRoutes(shown.length)} · ${nAreas(groups.length)}${road ? " · ROAD " + road : ""}${shown.length - road ? " · TRAIL " + (shown.length - road) : ""}</p><a class="hf-btn" href="/routes/" data-internal>ดูเส้นทางทั้งหมด</a>
-<ol class="hr-areas">${groups.map((a, i) => `<li><a href="/routes/?area=${esc(a.id)}#area-${esc(a.id)}" data-internal><span class="hr-n">${String(i + 1).padStart(2, "0")}</span><span class="hr-a">${esc(a.name)}</span><span class="hr-m">${a.rs.length} เส้น · ${kmRange(a.rs)}</span></a></li>`).join("")}</ol></div>
-<div class="hr-map">${atlasHtml(shown, { link: true, id: "ra-home" })}<p class="rt-hint">แตะจุดส้มบนแผนที่ เพื่อดูเส้นทางในพื้นที่นั้น</p></div></div></section>`;
+  return `<section id="routes" class="hf-routes" aria-labelledby="routes-h"><div class="hf-in">${atlasBlock(shown, { id: "ra-home" })}
+<div class="cx-go"><a class="hf-btn" href="/routes/" data-internal>ดูเส้นทางทั้งหมด</a><span>แตะจุดส้มหรือเลขพื้นที่ เพื่อดูเส้นในพื้นที่นั้น</span></div></div></section>`;
 }
 
 // ---- page shell and routing ----
@@ -283,8 +293,8 @@ function head({ title, desc, url, image, ld, preload }) {
 ${preload === "/assets/routes/chiang-rai.svg" ? `<link rel="preload" href="/assets/routes/chiang-rai-m.svg" as="image" media="(max-width: 699px)"><link rel="preload" href="/assets/routes/chiang-rai.svg" as="image" media="(min-width: 700px)">` : preload ? `<link rel="preload" href="${esc(preload)}" as="image">` : ""}
 ${ld ? `<script type="application/ld+json">${JSON.stringify(ld).replace(/</g, "\\u003c")}</script>` : ""}`;
 }
-export const OG_VERSION = "1";
-const SCRIPT = `<script src="/assets/routes/routes.js?v=1" defer></script>`;
+export const OG_VERSION = "2";
+const SCRIPT = `<script src="/assets/routes/routes.js?v=2" defer></script>`;
 async function shellText(env, origin) {
   let r = await env.ASSETS.fetch(new Request(origin + "/assets/routes/shell"));
   if (r.status >= 300 && r.status < 400 && r.headers.get("Location")) r = await env.ASSETS.fetch(new Request(new URL(r.headers.get("Location"), origin)));

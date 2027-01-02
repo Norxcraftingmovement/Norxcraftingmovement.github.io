@@ -79,42 +79,55 @@
   $$("[data-atlas], [data-route-map]").forEach((f) => { zoomable(f); scaleBar(f); });
   addEventListener("load", () => $$("[data-atlas], [data-route-map]").forEach(scaleBar));
 
-  // ---- /routes/: pick an area on the map, filter road/trail and level ----
-  const list = document.querySelector(".rt-list");
-  if (list) {
-    const fig = document.querySelector("[data-atlas]:not([data-nozoom])");
-    const pins = fig ? $$(".ra-pin", fig) : [];
-    const rows = $$(".rt-row", list), heads = $$(".rt-head", list);
+  // ---- the Routes block (homepage and /routes/): pick an area on the map or the index; /routes/ also filters the list ----
+  const mob = matchMedia("(max-width: 699px)");
+  $$("[data-cx]").forEach((cx) => {
+    const fig = cx.querySelector("[data-atlas]"), W = Number(fig.dataset.vbw), H = Number(fig.dataset.vbh);
+    const pins = $$(".ra-pin", fig), picks = $$("[data-pick]", cx), cards = $$("[data-area-card]", cx);
+    const tag = fig.querySelector("[data-cx-tag]"), line = fig.querySelector("[data-cx-line]");
+    const page = cx.closest(".rt-wrap"), list = page && page.querySelector(".rt-list");
+    const rows = list ? $$(".rt-row", list) : [], heads = list ? $$(".rt-head", list) : [];
     const filt = { type: "", level: "" };
-    let area = (pins.find((p) => p.classList.contains("is-on")) || {}).dataset?.area || "";
-    const shown = () => rows.filter((r) => !r.hidden);
+    let area = (pins.find((p) => p.classList.contains("is-on")) || pins[0]).dataset.area;
+    function place() {
+      const p = pins.find((x) => x.dataset.area === area); if (!p || !tag) return;
+      const x = +p.dataset.x, y = +p.dataset.y, m = mob.matches, left = x >= (m ? 500 : 720);
+      const lx = x + (left ? -40 : 40), ly = Math.max(m ? 95 : 60, y - (m ? 70 : 80));
+      tag.style.left = (lx / W * 100).toFixed(3) + "%"; tag.style.top = (ly / H * 100).toFixed(3) + "%";
+      tag.classList.toggle("is-left", left); tag.hidden = !!p.hidden;
+      tag.textContent = (cards.find((c) => c.dataset.areaCard === area)?.querySelector(".cx-an") || {}).textContent || "";
+      if (line) line.setAttribute("d", p.hidden ? "" : `M${x} ${y} L${lx} ${ly}`);
+    }
     function pick(id, fromUser) {
       area = id;
-      const live = pins.filter((p) => !p.hidden);
       pins.forEach((p) => { const on = p.dataset.area === id; p.classList.toggle("is-on", on); p.setAttribute("aria-pressed", String(on)); });
-      $$("[data-area-card]").forEach((c) => { c.hidden = c.dataset.areaCard !== id; });
-      rows.forEach((r) => r.classList.toggle("is-on", r.dataset.area === id));
+      picks.forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.pick === id)));
+      cards.forEach((c) => { c.hidden = c.dataset.areaCard !== id; });
       heads.forEach((h) => h.classList.toggle("is-on", h.dataset.areaHead === id));
-      const i = live.findIndex((p) => p.dataset.area === id), no = fig && fig.querySelector("[data-ra-no]"), cnt = fig && fig.querySelector("[data-ra-cnt]");
-      if (no) no.textContent = String(i + 1).padStart(2, "0") + " / " + String(live.length).padStart(2, "0");
-      const k = shown().filter((r) => r.dataset.area === id).length;
-      if (cnt) cnt.textContent = k + (k === 1 ? " ROUTE" : " ROUTES");
-      const idx = fig && fig.querySelector(".ra-idx"); if (idx) idx.hidden = !id;
-      if (fromUser) { const u = new URL(location.href); u.searchParams.set("area", id); u.hash = ""; history.replaceState(null, "", u); }
+      place();
+      if (fromUser && page) { const u = new URL(location.href); u.searchParams.set("area", id); u.hash = ""; history.replaceState(null, "", u); }
     }
     pins.forEach((p) => p.addEventListener("click", () => pick(p.dataset.area, true)));
+    picks.forEach((b) => b.addEventListener("click", () => pick(b.dataset.pick, true)));
+    mob.addEventListener ? mob.addEventListener("change", place) : mob.addListener(place);
+    const ok = (el) => (!filt.type || el.dataset.type === filt.type) && (!filt.level || el.dataset.level === filt.level);
     function apply() {
-      let n = 0, road = 0;
-      rows.forEach((r) => { const ok = (!filt.type || r.dataset.type === filt.type) && (!filt.level || r.dataset.level === filt.level); r.hidden = !ok; if (ok) { n++; if (r.dataset.type === "road") road++; } });
-      heads.forEach((h) => { const k = rows.filter((r) => r.dataset.area === h.dataset.areaHead && !r.hidden).length; h.hidden = !k; const s = h.querySelector("[data-head-n]"); if (s) s.textContent = k + " เส้น"; });
-      pins.forEach((p) => { const k = rows.filter((r) => r.dataset.area === p.dataset.area && !r.hidden).length; p.hidden = !k; const d = p.querySelector(".ra-dot"); if (d) d.textContent = String(k); p.setAttribute("aria-label", p.querySelector(".ra-tip").textContent + " " + k + " เส้นทาง"); });
-      const c = document.querySelector("[data-count]");
-      if (c) c.textContent = n ? n + " เส้น" + (filt.type ? "" : " · ถนน " + road + " · เทรล " + (n - road)) : "";
-      const none = document.querySelector("[data-none]"); if (none) none.hidden = n > 0;
-      if (area && !pins.some((p) => p.dataset.area === area && !p.hidden)) { const first = pins.find((p) => !p.hidden); if (first) pick(first.dataset.area, false); }
-      else pick(area, false);
+      let n = 0;
+      rows.forEach((r) => { r.hidden = !ok(r); if (!r.hidden) n++; });
+      heads.forEach((h) => { const k = rows.filter((r) => r.dataset.area === h.dataset.areaHead && !r.hidden).length; h.hidden = !k; const s = h.querySelector("[data-head-n]"); if (s) s.textContent = k + (k === 1 ? " ROUTE" : " ROUTES"); const hs = h.nextElementSibling; if (hs && hs.classList.contains("rt-hosts")) hs.hidden = !k; });
+      cards.forEach((c) => {
+        const lis = $$(".cx-rs li", c); lis.forEach((li) => { li.hidden = !ok(li); });
+        const k = lis.filter((li) => !li.hidden).length, id = c.dataset.areaCard;
+        const p = pins.find((x) => x.dataset.area === id), b = picks.find((x) => x.dataset.pick === id);
+        if (p) { p.hidden = !k; const d = p.querySelector(".ra-dot"); if (d) d.textContent = String(k); p.setAttribute("aria-label", (c.querySelector(".cx-an") || {}).textContent + " " + k + " เส้นทาง"); }
+        if (b) b.hidden = !k;
+      });
+      const c = page && page.querySelector("[data-count]"); if (c) c.textContent = n + (n === 1 ? " ROUTE" : " ROUTES");
+      const none = page && page.querySelector("[data-none]"); if (none) none.hidden = n > 0;
+      const live = pins.filter((p) => !p.hidden);
+      if (!live.some((p) => p.dataset.area === area) && live[0]) pick(live[0].dataset.area, false); else pick(area, false);
     }
-    const bar = document.querySelector("[data-filters]");
+    const bar = page && page.querySelector("[data-filters]");
     if (bar) {
       bar.hidden = false;
       $$(".rt-chip", bar).forEach((b) => b.addEventListener("click", () => {
@@ -124,7 +137,7 @@
       }));
     }
     apply();
-  }
+  });
 
   // ---- /routes/<slug>/: the stops along the way light up on the map, the graph and the list together ----
   const stopBtns = $$(".rt-stops [data-stop]");
