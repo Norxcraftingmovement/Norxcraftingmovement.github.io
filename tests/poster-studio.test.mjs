@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {FORMATS,THEMES,publicFacts,renderPoster,BACKGROUNDS} from "../events/poster-studio/renderer.mjs";
+import {FORMATS,THEMES,publicFacts,renderPoster,BACKGROUNDS,PALETTES,FONTS,TEXT_COLORS,resolveStyle} from "../events/poster-studio/renderer.mjs";
 const calls=[];
 const ctx={font:"",fillStyle:"",measureText:t=>({width:t.length*parseInt(ctx.font.split(" ")[1])*.59}),fillRect(...a){calls.push(["rect",...a])},fillText(...a){calls.push(["text",...a])},drawImage(){},save(){},restore(){},beginPath(){},moveTo(){},lineTo(){},stroke(){},strokeRect(){},translate(){},rotate(){}};
 globalThis.document={createElement:()=>({getContext:()=>ctx})};
@@ -8,3 +8,5 @@ const data={title:"Sunday Morning Run",club:"คลับตัวอย่า�
 test("formats, eight monochrome layouts and only public fields",()=>{assert.deepEqual(FORMATS.post,[1080,1350]);assert.deepEqual(FORMATS.story,[1080,1920]);assert.deepEqual(Object.keys(THEMES),["minimal","editorial","grid","date","notes","split","frame","stamp"]);assert.equal(Object.keys(BACKGROUNDS).length,6);assert.ok(!("contact" in publicFacts({...data,contact:"PRIVATE"})))});
 test("all photo-free layouts draw explicit opaque background and public facts",()=>{for(const theme of Object.keys(THEMES)){calls.length=0;const c=renderPoster(data,{theme});assert.equal(c.width,1080);assert.equal(c.height,1350);assert.ok(calls.some(a=>a[0]==="rect"&&a[3]===1080&&a[4]===1350));assert.ok(calls.some(x=>x[0]==="text"&&x[1].includes("15 KM")));}});
 test("overlay leaves background undrawn and crops height instead of story-sized blank space",()=>{for(const theme of Object.keys(THEMES)){calls.length=0;const c=renderPoster(data,{theme,format:"overlay"});assert.ok(c.height>0&&c.height<1500);assert.ok(!calls.some(a=>a[0]==="rect"&&a[3]===1080));assert.ok(calls.some(a=>a[0]==="text"&&a[1]==="NORX / RUNNING TOGETHER"));}});
+
+test("curated NORX palettes, accent fallback and exact alpha colour",()=>{assert.equal(PALETTES.paper,"#EEEAE1");assert.equal(PALETTES.ink,"#161512");assert.equal(PALETTES.ember,"#EB7947");assert.equal(Object.keys(FONTS).length,8);assert.equal(Object.keys(PALETTES).length,14);assert.equal(Object.keys(TEXT_COLORS).length,8);const onPaper=resolveStyle({palette:"paper",textColor:"white"});assert.equal(onPaper.accent,onPaper.fg);assert.ok(onPaper.adjusted);assert.equal(resolveStyle({format:"overlay",textColor:"ember"}).accent,"#EB7947");assert.equal(resolveStyle({palette:"navy",textColor:"white"}).accent,"#FFFFFF")});

@@ -1,6 +1,6 @@
-import {renderPoster,exportBlob,loadStudioFonts,localPhoto} from "./renderer.mjs";
+import {renderPoster,exportBlob,loadStudioFonts,localPhoto,PALETTES,TEXT_COLORS,FONTS,resolveStyle} from "./renderer.mjs";
 const $=id=>document.getElementById(id);
-let mode="create",theme="minimal",format="post",background="auto",photo=null,rendered=null,serial=0,timer=0;
+let mode="create",theme="minimal",format="post",background="auto",palette="auto",textColor="auto",font="auto",photo=null,rendered=null,serial=0,timer=0;
 const dateValue=()=>{const v=$("date").value;if(!v)return "";const d=new Date(v+"T12:00:00+07:00");if(!Number.isFinite(+d))return "";return new Intl.DateTimeFormat("th-TH-u-ca-gregory",{weekday:"long",day:"numeric",month:"long",year:"numeric",timeZone:"Asia/Bangkok"}).format(d)};
 const facts=()=>({title:$("title").value,club:$("club").value,date:dateValue(),time:$("time").value?$("time").value+" น.":"",distance:$("distance").value,place:$("place").value,type:$("type").value});
 function choose(kind,value){for(const b of document.querySelectorAll("[data-"+kind+"]"))b.setAttribute("aria-pressed",String(b.dataset[kind]===value))}
@@ -13,14 +13,16 @@ function sync(){
  $("photo-row").hidden=format==="overlay";$("clear-photo").hidden=!photo;$("crop-toggle").hidden=!photo;
  if(!photo||format==="overlay"){$("photo-controls").hidden=true;$("crop-toggle").setAttribute("aria-expanded","false")}
  $("overlay-controls").hidden=format!=="overlay"&&!photo;
- $("background-row").hidden=format==="overlay"||!!photo;
+ $("background-row").hidden=format==="overlay"||!!photo;$("palette-row").hidden=format==="overlay"||!!photo;
+ $("text-color-label").textContent=format==="overlay"?"สีกราฟิก PNG":"สีหัวเรื่องและตัวเลข";
  $("hint").textContent=format==="overlay"?"โปร่งใสจริง · วางทับรูปของคุณ":photo?"ใช้รูปของคุณ":"ไม่ใส่รูปก็ได้";
 }
-function drawThumbs(data){for(const c of document.querySelectorAll("[data-thumb]")){try{const v=renderPoster(data,{theme:c.dataset.thumb,format,background,photo,focus:Number($("focus").value)/100,overlayColor:$("overlay-color").value});c.width=108;c.height=135;const g=c.getContext("2d"),scale=Math.min(108/v.width,135/v.height),w=v.width*scale,h=v.height*scale;g.fillStyle=format==="overlay"?"#8c8c8c":"#dddcd5";g.fillRect(0,0,108,135);g.drawImage(v,(108-w)/2,(135-h)/2,w,h);v.width=1;v.height=1}catch{}}}
+function drawThumbs(data){for(const c of document.querySelectorAll("[data-thumb]")){try{const v=renderPoster(data,{theme:c.dataset.thumb,format,background,palette,textColor,font,photo,focus:Number($("focus").value)/100,overlayColor:$("overlay-color").value});c.width=108;c.height=135;const g=c.getContext("2d"),scale=Math.min(108/v.width,135/v.height),w=v.width*scale,h=v.height*scale;g.fillStyle=format==="overlay"?"#8c8c8c":"#dddcd5";g.fillRect(0,0,108,135);g.drawImage(v,(108-w)/2,(135-h)/2,w,h);v.width=1;v.height=1}catch{}}}
 function redraw(thumbs=false){
  clearTimeout(timer);status("");
- try{const data=facts();rendered=renderPoster(data,{theme,format,photo,background,focus:Number($("focus").value)/100,overlayColor:$("overlay-color").value});
+ try{const data=facts();rendered=renderPoster(data,{theme,format,photo,background,palette,textColor,font,focus:Number($("focus").value)/100,overlayColor:$("overlay-color").value});
  const canvas=$("preview");canvas.width=rendered.width;canvas.height=rendered.height;canvas.getContext("2d").drawImage(rendered,0,0);
+ $("style-note").hidden=!resolveStyle({theme,format,background,palette,textColor,photo:!!photo,overlayColor:$("overlay-color").value}).adjusted;$("style-note").textContent="ปรับเป็นสีที่อ่านชัดบนพื้นหลังนี้โดยอัตโนมัติ";
  $("size").textContent=rendered.width+" × "+rendered.height;$("frame").classList.toggle("transparent",format==="overlay");$("error").hidden=true;$("event-name").textContent=data.title||"นัดวิ่งตัวอย่าง";
  for(const id of ["download","download-create","choose-poster"])$(id).disabled=false;
  if(thumbs)drawThumbs(data);
@@ -32,8 +34,15 @@ for(const id of ["title","club","date","time","distance","place","type","focus"]
 for(const b of document.querySelectorAll("[data-mode]"))b.onclick=()=>{mode=b.dataset.mode;choose("mode",mode);format=mode==="create"?"post":"story";choose("format",format);edit(false);sync();redraw(true)};
 for(const b of document.querySelectorAll("[data-theme]"))b.onclick=()=>{theme=b.dataset.theme;choose("theme",theme);$("theme-position").textContent=([...document.querySelectorAll("[data-theme]")].indexOf(b)+1)+"/8 · ปัดดูแบบอื่น";redraw()};
 for(const b of document.querySelectorAll("[data-format]"))b.onclick=()=>{format=b.dataset.format;choose("format",format);sync();redraw(true)};
+const colorNames={auto:"ตามแบบ",paper:"Paper",ink:"Ink",stone:"Stone",white:"ขาว",black:"ดำ",ember:"Ember",forest:"Forest",moss:"Moss",clay:"Clay",sand:"Sand",sky:"Sky",navy:"Navy",plum:"Plum",lemon:"Lemon",lime:"Lime",ice:"Ice"};
+function buildChoices(id,values,kind,select){const group=$(id);for(const [key,value] of Object.entries(values)){const b=document.createElement("button");b.type="button";b.dataset[kind]=key;b.setAttribute("aria-pressed",String(key==="auto"));const label=kind==="font"?value:colorNames[key];b.setAttribute("aria-label",label);
+ if(kind==="font"){const sample=document.createElement("span");sample.textContent="Aa 15";sample.className="font-sample font-"+key;b.append(sample)}else{const sw=document.createElement("i");sw.className="swatch"+(value?"":" auto");if(value)sw.style.backgroundColor=value;b.append(sw)}
+ const t=document.createElement("span");t.textContent=label;b.append(t);b.onclick=()=>{select(key);choose(kind,key);redraw(true)};group.append(b)}}
+buildChoices("palette-choices",PALETTES,"palette",v=>palette=v);
+buildChoices("text-choices",TEXT_COLORS,"text",v=>textColor=v);
+buildChoices("font-choices",FONTS,"font",v=>font=v);
 for(const b of document.querySelectorAll("[data-bg]"))b.onclick=()=>{background=b.dataset.bg;choose("bg",background);redraw(true)};
-for(const b of document.querySelectorAll("[data-color]"))b.onclick=()=>{$("overlay-color").value=b.dataset.color;choose("color",b.dataset.color);redraw(true)};
+for(const b of document.querySelectorAll("[data-color]"))b.onclick=()=>{$("overlay-color").value=b.dataset.color;if(format==="overlay"){textColor="auto";choose("text","auto")}choose("color",b.dataset.color);redraw(true)};
 $("photo").onchange=async()=>{const ticket=++serial;try{const img=await localPhoto($("photo").files[0]);if(ticket!==serial)return;photo=img;sync();redraw(true)}catch(e){if(ticket!==serial)return;$("error").textContent=e.message;$("error").hidden=false}};
 $("clear-photo").onclick=()=>{++serial;photo=null;$("photo").value="";sync();redraw(true)};
 $("crop-toggle").onclick=()=>{$("photo-controls").hidden=!$("photo-controls").hidden;$("crop-toggle").setAttribute("aria-expanded",String(!$("photo-controls").hidden))};
