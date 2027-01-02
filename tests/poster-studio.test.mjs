@@ -1,0 +1,10 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {FORMATS,THEMES,publicFacts,renderPoster} from "../events/poster-studio/renderer.mjs";
+const calls=[];
+const ctx={font:"",fillStyle:"",measureText:t=>({width:t.length*parseInt(ctx.font.split(" ")[1])*.59}),fillRect(...a){calls.push(["rect",...a])},fillText(...a){calls.push(["text",...a])},save(){},restore(){},beginPath(){},moveTo(){},lineTo(){},stroke(){},ellipse(){},bezierCurveTo(){}};
+globalThis.document={createElement:()=>({getContext:()=>ctx})};
+const data={title:"Sunday Morning Run",club:"คลับตัวอย่าง",date:"3 มกราคม 2027",time:"05:30 น.",distance:"15",place:"สวนตัวอย่าง"};
+test("formats, theme and only public fields",()=>{assert.deepEqual(FORMATS.post,[1080,1350]);assert.deepEqual(FORMATS.story,[1080,1920]);assert.equal(Object.keys(THEMES).length,3);assert.ok(!("contact" in publicFacts({...data,contact:"PRIVATE"})))});
+test("all photo-free styles draw explicit opaque background and public facts",()=>{for(const theme of Object.keys(THEMES)){calls.length=0;const c=renderPoster(data,{theme});assert.equal(c.width,1080);assert.equal(c.height,1350);assert.deepEqual(calls[0],["rect",0,0,1080,1350]);assert.ok(calls.some(x=>x[0]==="text"&&x[1].includes("15 KM")));}});
+test("overlay leaves background undrawn",()=>{calls.length=0;const c=renderPoster(data,{format:"overlay"});assert.equal(c.height,1920);assert.ok(!calls.some(a=>a[0]==="rect"&&a[3]===1080&&a[4]===1920));assert.ok(calls.some(a=>a[0]==="text"&&a[1]==="NORX / RUNNING TOGETHER"));});

@@ -1,0 +1,18 @@
+<!doctype html><html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>NORX · Run Poster Studio (Candidate)</title><link rel="stylesheet" href="./studio.css"></head>
+<body><header><a href="/events/" class="brand">NORX <span>CRAFTING MOVEMENT</span></a><span class="tag">PRIVATE CANDIDATE · ไม่ใช่เว็บจริง</span></header>
+<main><div class="intro"><p class="eyebrow">RUNNING TOGETHER / POSTER STUDIO</p><h1>ชวนกันไปวิ่ง.</h1><p>ทำโปสเตอร์จากรายละเอียดนัดวิ่ง เลือกสไตล์ที่ชอบแล้วบันทึกรูปไปแชร์</p><div class="note">ตัวอย่างสำหรับลองดีไซน์เท่านั้น ไม่มีการส่งนัดหรือบันทึกข้อมูลเข้าระบบ</div></div>
+<nav class="quick" aria-label="ทางลัด"><a href="#studio-preview">ดูตัวอย่างโปสเตอร์</a><a href="#studio-controls">แก้ข้อมูลและธีม</a></nav><div class="layout"><section id="studio-controls" class="controls" aria-label="ปรับโปสเตอร์">
+<h2>01 <span>รายละเอียดนัดวิ่ง</span></h2>
+<label>ชื่อนัด<input id="title" maxlength="120" value="Sunday Morning Run"></label>
+<label>ชื่อคลับหรือคนชวน<input id="club" maxlength="80" value="รันคลับตัวอย่าง"></label>
+<div class="two"><label>วันที่<input id="date" type="date" value="2027-01-03"></label><label>เวลาเริ่ม<input id="time" type="time" value="05:30"></label></div>
+<div class="two"><label>ระยะ (กม.)<input id="distance" inputmode="decimal" maxlength="6" value="15"></label><label>รูปแบบ<select id="type"><option value="">Community Run</option><option value="ROAD RUN">Road Run</option><option value="TRAIL RUN">Trail Run</option></select></label></div>
+<label>จุดนัดพบ<input id="place" maxlength="160" value="สวนสาธารณะตัวอย่าง · เชียงราย"></label>
+<h2>02 <span>เลือกดีไซน์</span></h2>
+<div class="themes" role="group" aria-label="ธีมโปสเตอร์"><button type="button" data-theme="editorial" aria-pressed="true"><i class="swatch editorial">Aa</i>Editorial</button><button type="button" data-theme="terrain" aria-pressed="false"><i class="swatch terrain">⛰</i>Terrain</button><button type="button" data-theme="city" aria-pressed="false"><i class="swatch city">15</i>City Run</button></div>
+<label id="photo-row">รูปถ่าย (ไม่บังคับ)<input id="photo" type="file" accept="image/jpeg,image/png,image/webp"></label><div id="photo-controls" hidden><label>ตำแหน่งรูปแนวตั้ง<input id="focus" type="range" min="0" max="100" value="50"></label><button type="button" id="clear-photo">เอารูปออก</button></div>
+<h2>03 <span>เลือกขนาด</span></h2>
+<div class="formats" role="group" aria-label="ขนาด"><button type="button" data-format="post" aria-pressed="true">โพสต์ 4:5</button><button type="button" data-format="story" aria-pressed="false">Story 9:16</button><button type="button" data-format="overlay" aria-pressed="false">PNG ใส</button></div>
+<div id="overlay-controls" hidden><label>สีข้อความ<select id="overlay-color"><option value="white">ขาว</option><option value="black">ดำ</option></select></label><p class="help">พื้นที่ตารางหมากรุกคือส่วนโปร่งใสจริงของไฟล์ นำไปซ้อนภาพหรือคลิปในแอปแต่งภาพได้</p></div><a class="mobile-jump" href="#studio-preview">ดูภาพตัวอย่าง</a></section>
+<section id="studio-preview" class="preview" aria-label="ภาพตัวอย่าง"><div class="preview-head"><h2>ตัวอย่าง</h2><span id="size">1080 × 1350</span></div><div id="frame"><canvas id="preview" aria-label="โปสเตอร์ตัวอย่าง"></canvas></div><p id="error" role="alert" hidden></p><button type="button" id="download" class="download">บันทึก PNG</button><p class="help">รูปอยู่ในเครื่องของคุณเท่านั้น ยังไม่ส่งขึ้นเว็บ</p></section></div></main>
+<script type="module" src="./studio.mjs"></script></body></html>
