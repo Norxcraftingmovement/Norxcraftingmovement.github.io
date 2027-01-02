@@ -119,7 +119,7 @@
 .rt-near li{border-bottom:1px solid var(--line)}
 .rt-near a{grid-template-columns:34px minmax(0,1fr)}
 @media (min-width:1024px){
-  .rt-one>.ra{margin:24px 40px 0}
+  .rt-one>.rm-wrap{margin:24px 40px 0}
   .rt-grid2{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:56px;padding:32px 40px 0;align-items:start}
   .rt-side{position:sticky;top:16px}
   .rt-titles h1{font-size:44px}
@@ -143,14 +143,14 @@
 @media (min-width:1024px){
   .rt-hero{padding:48px 40px 32px}
   .rt-grid2{padding-top:48px;gap:72px}
-  .rt-one>.ra{margin-top:0}
+  .rt-one>.rm-wrap{margin-top:0}
   .rt-mainc{gap:56px}
 }
 .ra-idx[hidden]{display:none}
 @media (min-width:1024px){
   .rt-one{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);column-gap:56px;padding:0 40px;align-items:start}
   .rt-one>.rt-hero{grid-column:1/-1;padding:48px 0 32px}
-  .rt-one>.ra{grid-column:1;grid-row:2;margin:0}
+  .rt-one>.rm-wrap{grid-column:1;grid-row:2;margin:0}
   .rt-one>.rt-grid2{display:contents}
   .rt-one .rt-side{grid-column:2;grid-row:2;position:static}
   .rt-one .rt-mainc{grid-column:1/-1;grid-row:3;padding-top:72px;display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);column-gap:56px;row-gap:64px}
@@ -346,3 +346,17 @@
 .rt-pm{position:absolute;width:12px;height:12px;margin:-6px 0 0 -6px;box-sizing:border-box;border:2px solid var(--ink);background:var(--paper);pointer-events:none}
 .rt-pm.ds-n{margin:-6px 0 0 -6px;font-size:inherit;vertical-align:baseline}
 .rt-pm.is-on{background:var(--or)}
+/* route page head and map sheet (2 Jan 14:55, แมน: "ดูการจัดวางตัวหนังสือ"): same sheet as the province map */
+.rt-hero .cx-fol{margin-bottom:14px}
+.rt-hero .rt-crumb{font:700 12px var(--mono);letter-spacing:.12em}
+.rt-hero .rt-crumb a{color:var(--ink);text-underline-offset:3px}
+.rm-wrap{margin:0 16px}
+.rm-leg{flex-wrap:wrap;gap:8px 16px;align-items:center}
+.rm-leg .ra-scale{flex-direction:row;align-items:center;gap:8px}
+.rm-hl{font:700 12px var(--mono);letter-spacing:.08em;text-transform:uppercase}
+.rm-leg .ra-north{position:static;width:18px;height:22px;margin-left:auto}
+.rm-leg .cx-cred{flex-basis:100%;margin-left:0;text-align:left}
+.cx-prov{color:var(--ink);font-size:13px;letter-spacing:.22em}
+.ra-lm{opacity:.9}
+@media (min-width:700px){.rm-leg{flex-wrap:wrap}.rm-leg .cx-cred{flex-basis:100%}}
+@media (min-width:1024px){.rm-wrap{margin:0}}

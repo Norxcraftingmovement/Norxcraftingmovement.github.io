@@ -69,7 +69,7 @@
     apply();
   }
   function scaleBar(fig) {
-    const s = fig.querySelector(".ra-scale"), cv = fig.querySelector("[data-ra-canvas]"), svg = s && s.querySelector("svg");
+    const s = (fig.closest(".rm-wrap") || fig).querySelector(".ra-scale"), cv = fig.querySelector("[data-ra-canvas]"), svg = s && s.querySelector("svg");
     if (!s || !cv || !svg) return;
     const k = cv.getBoundingClientRect().width / Number(fig.dataset.vbw || 1000);
     const [vx, vy] = s.dataset.vec.split(",").map(Number), dx = vx * k, dy = vy * k, w = Math.abs(dx) + 8, h = Math.abs(dy) + 8;

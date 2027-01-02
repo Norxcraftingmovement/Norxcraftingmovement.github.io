@@ -149,7 +149,9 @@ export function atlasBlock(routes, { sel = "", page = false, id = "ra" } = {}) {
 <div class="cx-head"><${H_} class="cx-h" id="${page ? "routes-h1" : "routes-h"}">Routes<span class="cx-pt" aria-hidden="true">.</span><span class="vh"> เส้นทางวิ่งในเชียงราย</span></${H_}>${arrow("cx-nm")}
 <div class="cx-side"><p class="cx-th" aria-hidden="true">เส้นทางวิ่งในเชียงราย</p><div class="cx-stats" data-cx-stats>${stat(n2(routes.length), routes.length === 1 ? "Route" : "Routes")}${stat(n2(groups.length), groups.length === 1 ? "Area" : "Areas")}${stat(int(total), "KM")}</div></div></div>`;
   const lms = PROVINCE.landmarks.map((l) => `<img class="ra-lm" src="/assets/routes/lm/${esc(l.key)}.svg" alt="" width="100" height="${Math.round(100 * l.ar)}" loading="lazy" decoding="async" style="left:${pct(l.at[0], W)};top:${pct(l.at[1], H)}">`).join("");
-  const labs = PROVINCE.countries.map((c) => `<span class="ra-country" style="left:${pct(c.label[0], W)};top:${pct(c.label[1], H)}" lang="en">${esc(c.en)}</span>`).join("");
+  // แมน 2 Jan 14:56: "คัดลาวเมียนม่าออก ใส่ ชร" — no neighbour names; the province's own name sits in the empty corner
+  const mm = PROVINCE.countries.find((c) => /myanmar/i.test(c.en)) || { label: [300, 90] };
+  const labs = `<span class="ra-country cx-prov" style="left:${pct(mm.label[0], W)};top:${pct(mm.label[1], H)}" lang="en">Chiang Rai</span>`;
   const pins = dots.map((d) => `<button type="button" class="ra-pin${d.id === on ? " is-on" : ""}" style="left:${pct(d.x, W)};top:${pct(d.y, H)}" aria-label="${esc(d.name + " " + d.n + " เส้นทาง")}" aria-pressed="${d.id === on}" data-area="${esc(d.id)}" data-x="${d.x.toFixed(1)}" data-y="${d.y.toFixed(1)}"><span class="ra-dot ds-n">${d.n}</span></button>`).join("");
   const sd = dots.find((d) => d.id === on), tag = tagAt(sd, W, false);
   const map = `<figure class="cx-map ra" id="${esc(id)}" data-atlas data-vbw="${W}" data-vbh="${H}">
@@ -179,14 +181,14 @@ export function tagAt(d, W, mob) {
 function routeMapHtml(r) {
   const t = r.tile, [W, H] = t.vb;
   const stops = stopList(r).map((s, i) => `<button type="button" class="rm-pin" data-stop="${i}" style="left:${pct(s.at[0], W)};top:${pct(s.at[1], H)}" aria-label="${esc(s.aria)}"><span class="rm-dot ds-n">${esc(s.short)}</span></button>`).join("");
-  return `<figure class="ra rm" data-route-map data-vbw="${W}">
-<figcaption class="ra-top"><span class="ra-k">ROUTE ${esc(r.no)} · ${r.type === "road" ? "ROAD" : "TRAIL"}</span><span class="ra-t">${esc(r.en)}</span><span class="ra-k ra-ink">${r.loop ? "LOOP · " : ""}${km1(r.km)} KM · +${int(r.up)} M</span>${north(t.north)}<span class="ra-n" aria-hidden="true">N</span></figcaption>
+  // 2 Jan 14:55 (แมน: "ดูการจัดวางตัวหนังสือ"): the same map sheet as the province map; the name stays in the page head only
+  return `<div class="rm-wrap"><figure class="cx-map ra rm" data-route-map data-vbw="${W}" data-vbh="${H}">
+<div class="cx-ticks" aria-hidden="true"></div><span class="cx-coord" aria-hidden="true">+ ${r.start[1].toFixed(4)}° N ${r.start[0].toFixed(4)}° E</span>
 <div class="ra-body" style="--ar:${W}/${H}"><div class="ra-canvas" data-ra-canvas><img class="ra-base" src="/assets/routes/map/${esc(r.slug)}.svg" alt="${esc("แผนที่ภาพวาดภูมิประเทศรอบเส้นทาง " + r.name + " เส้นสีส้มคือเส้นทางวิ่ง")}" width="${W}" height="${H}" decoding="async">
 <svg class="rm-line" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true"><path class="rm-band" d="${t.line}"/><path class="rm-dash" d="${t.line}"/></svg>${stops}</div>
-<div class="ra-zoom" hidden><button type="button" data-z="in" aria-label="ซูมเข้า">+</button><button type="button" data-z="out" aria-label="ซูมออก">−</button><button type="button" data-z="reset" class="ra-all" hidden>ทั้งเส้น</button></div>
 <p class="ra-hint" hidden>ใช้สองนิ้วเพื่อเลื่อนหรือซูมแผนที่</p></div>
-<div class="ra-bot"><span class="ra-coord"><span aria-hidden="true">+</span> ${r.start[1].toFixed(4)}° N ${r.start[0].toFixed(4)}° E<small>DEM COPERNICUS · ESA WORLDCOVER · CONTOUR ${t.interval} M</small></span>${scaleBar(t.km1, "1 KM", 0.36)}<span class="ra-idx" aria-hidden="true"><b>HIGH ${int(r.high)} M</b><span>LOW ${int(r.low)} M</span></span></div>
-</figure>`;
+<div class="ra-zoom" hidden><button type="button" data-z="in" aria-label="ซูมเข้า">+</button><button type="button" data-z="out" aria-label="ซูมออก">−</button><button type="button" data-z="reset" class="ra-all" hidden>ทั้งเส้น</button></div></figure>
+<div class="cx-leg rm-leg">${scaleBar(t.km1, "1 KM", 0.36)}<span class="rm-hl">High ${int(r.high)} m · Low ${int(r.low)} m</span>${north(t.north)}<small class="cx-cred">Fig. 01 · ${r.loop ? "Loop · " : ""}${km1(r.km)} km · +${int(r.up)} m · DEM Copernicus · ESA WorldCover · contour ${t.interval} m</small></div></div>`;
 }
 /** Start, the owner's stops (water, take care ...) and the finish, each with its place on the map drawn from the GPX. */
 export function stopList(r) {
@@ -208,7 +210,7 @@ export function profileSvg(r, w = 740, h = 120) {
 }
 
 // ---- /routes/ ----
-const folio = (n, en, right = "NORX · 2027") => `<div class="rt-folio" aria-hidden="true"><span>(${String(n).padStart(2, "0")})&#160;&#160;${en}</span><span>${right}</span></div>`;
+const folio = (n, en, right = "NORX · 2027") => `<div class="cx-fol" aria-hidden="true"><span><b>(${String(n).padStart(2, "0")})</b>/ ${en}</span><span>${right}</span></div>`;
 function checkedText(r) { return r.checkedOn ? "เช็กล่าสุด " + shortDate(r.checkedOn) : ""; }
 export function listMain(routes, areas, clubs, { sel = "" } = {}) {
   const groups = areaOrder(routes), n2 = (v) => String(v).padStart(2, "0");
@@ -254,7 +256,7 @@ ${r.stops.length ? "" : `<p class="rt-small">จุดเติมน้ำแ�
   const photo = r.photo ? `<figure class="rt-photo"><img src="${esc(r.photo.src)}" width="${r.photo.w}" height="${r.photo.h}" alt="${esc(r.photo.alt)}" loading="lazy" decoding="async"><figcaption>${esc(r.photo.cap)}</figcaption></figure>` : "";
   const startBox = r.startNote || r.parking ? `<section class="rt-start"><h2>จุดสตาร์ทและที่จอดรถ</h2>${r.startNote ? `<p>${esc(r.startNote)}</p>` : ""}${r.parking ? `<p><strong>ที่จอดรถ</strong> ${esc(r.parking)}</p>` : ""}</section>` : "";
   return `<div class="rt-one">
-<div class="rt-hero">${folio(r.no, "Route · " + (r.type === "road" ? "Road" : "Trail"), "CHIANG RAI")}<p class="rt-crumb"><a href="/routes/">Routes</a> / ${esc(r.no)}</p><p class="rt-en" aria-hidden="true">${esc(r.en)}</p><h1>${esc(r.name)}</h1><p class="rt-dist">อ.${esc(r.district)} จ.เชียงราย${r.checkedOn ? " · " + esc(checkedText(r)) : ""}</p></div>
+<div class="rt-hero"><div class="cx-fol"><span><b>(${esc(r.no)})</b>/ ${r.type === "road" ? "Road" : "Trail"} route</span><span class="rt-crumb"><a href="/routes/">Routes</a> / ${esc(r.no)}</span></div><p class="rt-en" aria-hidden="true">${esc(r.en)}</p><h1>${esc(r.name)}</h1><p class="rt-dist">อ.${esc(r.district)} จ.เชียงราย${r.checkedOn ? " · " + esc(checkedText(r)) : ""}</p></div>
 ${routeMapHtml(r)}
 <div class="rt-grid2"><div class="rt-side">
 <dl class="rt-stats">${stat("ระยะ", km1(r.km) + " KM")}${stat("ขึ้นสะสม", "+" + int(r.up) + " M")}${stat("ลงสะสม", "−" + int(r.down) + " M")}${stat("จุดสูงสุด", int(r.high) + " M")}${stat("ชันสุด", r.steep + "%")}${stat("พื้นทาง", TYPE_NAME[r.type], "th")}</dl>
@@ -294,7 +296,7 @@ ${preload === "/assets/routes/chiang-rai.svg" ? `<link rel="preload" href="/asse
 ${ld ? `<script type="application/ld+json">${JSON.stringify(ld).replace(/</g, "\\u003c")}</script>` : ""}`;
 }
 export const OG_VERSION = "2";
-const SCRIPT = `<script src="/assets/routes/routes.js?v=8" defer></script>`;
+const SCRIPT = `<script src="/assets/routes/routes.js?v=9" defer></script>`;
 async function shellText(env, origin) {
   let r = await env.ASSETS.fetch(new Request(origin + "/assets/routes/shell"));
   if (r.status >= 300 && r.status < 400 && r.headers.get("Location")) r = await env.ASSETS.fetch(new Request(new URL(r.headers.get("Location"), origin)));
