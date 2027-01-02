@@ -30,7 +30,7 @@ const freshLook = () => ({ theme: "minimal", format: "post", background: "auto",
 let api = null, demo = false, secret = "", run = null;              // run: what the server said about the sender's run
 let facts = { title: "", organizer: "", date: "", startTime: "", distanceKm: "", kind: "", place: "", area: "", sourceUrl: "" };
 let look = freshLook(), photo = null, photoFile = null, page = "", editing = false, personal = false, sending = false;
-let presetFilter = "all", presetReady = 0, photoTicket = 0, toastTimer = 0, siteKey = null, botToken = "";
+let fontsReady = Promise.resolve(), presetFilter = "all", presetReady = 0, photoTicket = 0, toastTimer = 0, siteKey = null, botToken = "";
 
 // ---------- small helpers ----------
 function toast(s) { clearTimeout(toastTimer); $("toast").textContent = s; $("toast").hidden = false; toastTimer = setTimeout(() => ($("toast").hidden = true), 3900); }
@@ -279,7 +279,7 @@ function wire() {
   $("run-form").addEventListener("submit", async (ev) => {
     ev.preventDefault(); if (!checkForm()) return;
     if (editing) return saveEdit();
-    facts = readForm(); personal = false; navigate("poster");
+    facts = readForm(); personal = false; await fontsReady; navigate("poster");
   });
   for (const [id] of [...REQUIRED, ["contact"]]) $(id).addEventListener("input", () => $(id).classList.remove("bad"));
   $("edit-cancel").onclick = () => { editing = false; navigate("manage"); };
@@ -315,8 +315,9 @@ async function main() {
     $("demo-banner").hidden = false; $("simulation").hidden = false; d.wireSimulation(async () => { const out = await api.call({ action: "view" }); if (out.error) return linkError(out.message); takeRun(out.run); navigate("manage"); });
     $("reset").onclick = () => { d.reset(); location.href = "/events/send/"; };
   } else if (MODE === "send" && open.turnstileSiteKey) { siteKey = open.turnstileSiteKey; loadBot(siteKey); }
-  await loadStudioFonts();
-  if (MODE === "manage") return startManage();
+  // The form shows at once; the poster fonts load meanwhile and are ready before the first poster is drawn.
+  fontsReady = loadStudioFonts().catch(() => {});
+  if (MODE === "manage") { await fontsReady; return startManage(); }
   navigate("form");
 }
 main();

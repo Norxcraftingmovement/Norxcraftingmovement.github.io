@@ -178,6 +178,10 @@ test("returned by NORX: the sender sees the note; a change sends it back to the 
   assert.equal(run.state, "returned"); assert.equal(run.note, "ขอพิกัดจุดนัดสมมติ");
   run = (await (await call(env, s, { action: "edit", rev: run.rev, facts: facts({ place: "จุดนัดสมมติ ใกล้ปั๊ม" }) })).json()).run;
   assert.equal(run.state, "pending"); assert.equal(run.note, "");
+  r.content.submission.review = { state: "returned", note: "ขอพิกัดจุดนัดสมมติ" }; r.content.submission.cancelledAt = "2027-01-02T01:00:00.000Z";
+  raw.prepare("UPDATE events SET content=?, status='archived' WHERE id=?").run(JSON.stringify(r.content), id);
+  run = (await (await call(env, s, { action: "view" })).json()).run;
+  assert.equal(run.state, "cancelled"); assert.equal(run.note, "", "an old note is not shown once the run is called off");
 });
 
 test("design: the sender's own look is kept and never changes the poster on the website", async () => {

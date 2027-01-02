@@ -81,7 +81,7 @@ export const OWNER_FACTS = ["title", "organizer", "date", "startTime", "distance
 function ownerView(ev, origin) {
   const c = ev.content, s = c.submission, state = ownerState(ev);
   const facts = {}; for (const k of OWNER_FACTS) facts[k] = c[k] ?? (k === "distanceKm" ? null : "");
-  return { state, facts, design: s.design || null, note: s.review?.note || "", rev: ev.rev, hasPhoto: !!s.photoKey, hasPoster: !!ev.posterKey,
+  return { state, facts, design: s.design || null, note: ["returned", "rejected"].includes(state) ? s.review?.note || "" : "", rev: ev.rev, hasPhoto: !!s.photoKey, hasPoster: !!ev.posterKey,
     // The public address exists only while NORX shows the run: before that, or after a change or a cancel, there is none.
     publicUrl: state === "approved" ? origin + "/events/c/" + ev.slug + "/" : null, sentAt: s.at || null };
 }

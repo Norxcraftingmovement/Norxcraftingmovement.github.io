@@ -6,8 +6,8 @@ const read = () => { try { return JSON.parse(localStorage.getItem(STORE) || "nul
 const write = (db) => { try { localStorage.setItem(STORE, JSON.stringify(db)); } catch { /* full: the demo forgets */ } };
 const rand = () => Array.from(crypto.getRandomValues(new Uint8Array(6)), (b) => b.toString(36).padStart(2, "0")).join("").slice(0, 10);
 const stamp = () => new Date().toISOString();
-const view = (r) => ({ state: r.state, facts: r.facts, design: r.design, note: r.note || "", rev: r.rev, hasPhoto: !!r.photo, hasPoster: !!r.poster,
-  publicUrl: r.state === "approved" ? location.origin + "/events/c/demo-run/" : null, sentAt: r.sentAt });
+const view = (r) => ({ state: r.state, facts: r.facts, design: r.design, note: ["returned", "rejected"].includes(r.state) ? r.note || "" : "", rev: r.rev, hasPhoto: !!r.photo, hasPoster: !!r.poster,
+  publicUrl: r.state === "approved" ? location.origin + "/events/#others" : null, sentAt: r.sentAt });
 const KEYS = ["title", "organizer", "date", "startTime", "distanceKm", "kind", "place", "area", "sourceUrl"];
 const toUrl = (file) => new Promise((res) => { if (!file) return res(null); const f = new FileReader(); f.onload = () => res(f.result); f.onerror = () => res(null); f.readAsDataURL(file); });
 export function reset() { try { localStorage.removeItem(STORE); } catch { /* ok */ } }
