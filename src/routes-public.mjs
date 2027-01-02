@@ -130,10 +130,6 @@ export function areaDots(routes) {
 }
 const pct = (v, of) => ((v / of) * 100).toFixed(3) + "%";
 const north = (deg) => `<svg class="ra-north" viewBox="0 0 28 32" aria-hidden="true"><g transform="rotate(${Number(deg).toFixed(1)} 14 16)"><path d="M14 2 L24 26 L14 20 L4 26 Z"/></g></svg>`;
-function scaleBar(vb, label, s) {
-  const [dx, dy] = vb.map((v) => v * s), w = Math.abs(dx) + 8, h = Math.abs(dy) + 8;
-  return `<span class="ra-scale" aria-hidden="true" data-vec="${vb.join(",")}"><svg width="${w.toFixed(0)}" height="${h.toFixed(0)}" viewBox="0 0 ${w.toFixed(1)} ${h.toFixed(1)}"><path d="M4 4 L${(4 + dx).toFixed(1)} ${(4 + dy).toFixed(1)} M4 1 V7 M${(4 + dx).toFixed(1)} ${(1 + dy).toFixed(1)} V${(7 + dy).toFixed(1)}"/></svg><span>${label}</span></span>`;
-}
 /** The Routes block laid out as the approved mockup (canvas "NORX หน้าเส้นทางวิ่ง ภาพจำลอง", boards Cream*, แมน 2 Jan 2027:
  *  "ให้ดูการจัดวาง ไม่ได้ให้เปลี่ยนเว็บผม", "ลงโค้ดได้เลย"): heading and numbers, the framed map, legend, the chosen area with its
  *  routes on one distance scale, and the area index. `page` true: the /routes/ page (h1, folio 01); else the homepage (h2, folio 02). */
@@ -188,7 +184,7 @@ function routeMapHtml(r) {
 <svg class="rm-line" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true"><path class="rm-band" d="${t.line}"/><path class="rm-dash" d="${t.line}"/></svg>${stops}</div>
 <p class="ra-hint" hidden>ใช้สองนิ้วเพื่อเลื่อนหรือซูมแผนที่</p></div>
 <div class="ra-zoom" hidden><button type="button" data-z="in" aria-label="ซูมเข้า">+</button><button type="button" data-z="out" aria-label="ซูมออก">−</button><button type="button" data-z="reset" class="ra-all" hidden>ทั้งเส้น</button></div></figure>
-<div class="cx-leg rm-leg">${scaleBar(t.km1, "1 KM", 0.36)}<span class="rm-hl">High ${int(r.high)} m · Low ${int(r.low)} m</span>${north(t.north)}<small class="cx-cred">Fig. 01 · ${r.loop ? "Loop · " : ""}${km1(r.km)} km · +${int(r.up)} m · DEM Copernicus · ESA WorldCover · contour ${t.interval} m</small></div></div>`;
+<div class="cx-leg rm-leg"><span class="rm-hl">High ${int(r.high)} m · Low ${int(r.low)} m</span>${north(t.north)}<small class="cx-cred">Fig. 01 · ${r.loop ? "Loop · " : ""}${km1(r.km)} km · +${int(r.up)} m · DEM Copernicus · ESA WorldCover · contour ${t.interval} m</small></div></div>`;
 }
 /** Start, the owner's stops (water, take care ...) and the finish, each with its place on the map drawn from the GPX. */
 export function stopList(r) {
@@ -296,7 +292,7 @@ ${preload === "/assets/routes/chiang-rai.svg" ? `<link rel="preload" href="/asse
 ${ld ? `<script type="application/ld+json">${JSON.stringify(ld).replace(/</g, "\\u003c")}</script>` : ""}`;
 }
 export const OG_VERSION = "2";
-const SCRIPT = `<script src="/assets/routes/routes.js?v=9" defer></script>`;
+const SCRIPT = `<script src="/assets/routes/routes.js?v=10" defer></script>`;
 async function shellText(env, origin) {
   let r = await env.ASSETS.fetch(new Request(origin + "/assets/routes/shell"));
   if (r.status >= 300 && r.status < 400 && r.headers.get("Location")) r = await env.ASSETS.fetch(new Request(new URL(r.headers.get("Location"), origin)));
