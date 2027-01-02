@@ -258,12 +258,12 @@
 .rt-row a{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:14px;align-items:center;padding:14px 0;min-height:44px;color:var(--ink);text-decoration:none}
 .rt-row a:active{background:var(--stone)}
 @media (hover:hover){.rt-row a:hover .rt-name{text-decoration:underline;text-underline-offset:3px}}
-.rt-no,.rt-ty,.rt-lv{display:none}
+.rt-row .rt-no,.rt-ty,.rt-lv{display:none}
 .rt-b{display:flex;flex-direction:column;gap:2px;min-width:0}
 .rt-name{font:700 17px/1.3 var(--th)}
 .rt-where{font:400 13px/1.45 var(--th);color:var(--mut)}
-.rt-km{font:700 30px/.88 Arimo,sans-serif;letter-spacing:-.045em;text-align:right;white-space:nowrap}
-.rt-km small{font:700 11px var(--mono);letter-spacing:.08em;margin-left:4px}
+.rt-lk{font:700 30px/.88 Arimo,sans-serif;letter-spacing:-.045em;text-align:right;white-space:nowrap}
+.rt-lk small{font:700 11px var(--mono);letter-spacing:.08em;margin-left:4px}
 .rt-none{margin:0;padding:16px 0;font:400 15px var(--th)}
 .rt-none[hidden]{display:none}
 .rt-note{margin:24px 0 0;font:400 14px/1.6 var(--th);color:var(--mut)}
@@ -308,11 +308,11 @@
   .rt-all{padding-top:48px}
   .rt-filters{gap:8px 18px}
   .rt-row a{grid-template-columns:64px minmax(0,1fr) 120px 110px 130px}
-  .rt-no{display:block;font:700 12px var(--mono);letter-spacing:.12em;color:var(--mut)}
+  .rt-row .rt-no{display:block;font:700 12px var(--mono);letter-spacing:.12em;color:var(--mut)}
   .rt-ty,.rt-lv{display:block;font:400 15px var(--th)}
   .rt-mtl{display:none}
   .rt-name{font-size:19px}
-  .rt-km{font-size:36px}
+  .rt-lk{font-size:36px}
 }
 @media (min-width:1024px){.hf-routes{padding:64px 0 72px}}
 /* round dots: the DS squares every corner except .ds-n, so the map dots carry that class; its margin and size are reset here */
@@ -327,3 +327,18 @@
 /* area index under the legend (above the chosen area) */
 .cx-idx{border-top:0;border-bottom:1.5px solid var(--ink)}
 @media (min-width:700px){.cx-idx{border-bottom:1.5px solid var(--ink)}.cx-area:not([hidden]){border-bottom:1.5px solid var(--ink)}}
+/* nearby routes on a route page (their rules went with the old list; 2 Jan 14:46 แมน's screenshot) */
+.rt-near a{display:grid;grid-template-columns:34px minmax(0,1fr);gap:12px;align-items:center;padding:14px 8px;min-height:44px;text-decoration:none;color:var(--ink)}
+.rt-near .rt-no{font:700 13px var(--mono);color:var(--mut)}
+.rt-near .rt-b{gap:3px}
+.rt-near .rt-name{font:700 17px/1.3 var(--th)}
+.rt-data{font:700 12px var(--mono);letter-spacing:.08em}
+.rt-near a:active{background:var(--stone)}
+@media (hover:hover){.rt-near a:hover .rt-name{text-decoration:underline;text-underline-offset:3px}}
+/* route page crumb and the not-found page (kept from the first version) */
+.rt-top{padding:24px 16px 20px;display:flex;flex-direction:column;gap:12px}
+.rt-crumb{margin:0;font:700 12px var(--mono);letter-spacing:.14em;color:var(--mut)}
+.rt-crumb a{color:var(--mut)}
+.rt-top h1{margin:0;font:700 clamp(40px,10vw,72px)/.92 Arimo,var(--th);letter-spacing:-.04em}
+.rt-lead{margin:0;font:400 16px/1.6 var(--th);max-width:40em}
+@media (min-width:1024px){.rt-top{padding:48px 40px 40px}}

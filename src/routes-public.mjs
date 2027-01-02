@@ -193,7 +193,7 @@ export function stopList(r) {
   const at = (k) => r.tile.along[Math.max(0, Math.min(r.tile.along.length - 1, Math.round(k / 0.25)))];
   const rows = [{ km: 0, title: "จุดสตาร์ท", body: r.startNote || "", short: "S", aria: "จุดสตาร์ท" }];
   for (const s of r.stops) rows.push({ km: s.km, title: STOP_KINDS[s.kind], body: s.text, short: String(Math.round(s.km)), aria: STOP_KINDS[s.kind] + " กิโลเมตรที่ " + km1(s.km), kind: s.kind });
-  if (!r.stops.length) for (let k = 5; k < r.km - 1.5; k += 5) rows.push({ km: k, title: "KM " + k, body: "", short: String(k), aria: "กิโลเมตรที่ " + k });
+  if (!r.stops.length) for (let k = 5; k < r.km - 1.5; k += 5) rows.push({ km: k, title: "", body: "", short: String(k), aria: "กิโลเมตรที่ " + k });
   rows.push({ km: r.km, title: r.loop ? "กลับถึงจุดสตาร์ท" : "จุดจบ", body: "", short: "F", aria: r.loop ? "กลับถึงจุดสตาร์ท" : "จุดจบ" });
   return rows.map((x) => ({ ...x, at: at(x.km) }));
 }
@@ -205,9 +205,6 @@ export function profileSvg(r, w = 740, h = 120) {
   const marks = stopList(r).map((s, i) => { const j = Math.min(p.length - 1, Math.round(s.km * 10)); const [x, y] = xy[j] || [0, h]; return `<circle data-stop="${i}" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="5"/>`; }).join("");
   return `<svg class="rt-prof" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" role="img" aria-label="${esc("กราฟความสูงตลอดเส้นทาง ต่ำสุด " + int(r.low) + " ม. สูงสุด " + int(r.high) + " ม.")}"><path d="${d}"/>${marks}</svg>`;
 }
-function thumbSvg(r) {
-  return `<svg class="rt-thumb" viewBox="0 0 84 84" aria-hidden="true"><path class="rt-tb" d="${r.thumb}"/><path class="rt-td" d="${r.thumb}"/></svg>`;
-}
 
 // ---- /routes/ ----
 const folio = (n, en, right = "NORX · 2027") => `<div class="rt-folio" aria-hidden="true"><span>(${String(n).padStart(2, "0")})&#160;&#160;${en}</span><span>${right}</span></div>`;
@@ -215,7 +212,7 @@ function checkedText(r) { return r.checkedOn ? "เช็กล่าสุด "
 export function listMain(routes, areas, clubs, { sel = "" } = {}) {
   const groups = areaOrder(routes), n2 = (v) => String(v).padStart(2, "0");
   let k = 0;
-  const row = (r) => `<li class="rt-row" data-type="${r.type}" data-level="${r.level}" data-area="${esc(r.area)}"><a href="/routes/${esc(r.slug)}/"><span class="rt-no">${n2(++k)}</span><span class="rt-b"><span class="rt-name">${esc(r.name)}</span><span class="rt-where"><span class="rt-mtl">${TYPE_NAME[r.type]} · ระดับ${LEVELS[r.level].name} · </span>อ.${esc(r.district)}${r.guide ? " · ควรมีคนนำทาง" : ""}${r.checkedOn ? " · " + esc(checkedText(r)) : ""}</span></span><span class="rt-ty">${TYPE_NAME[r.type]}</span><span class="rt-lv">${LEVELS[r.level].name}</span><span class="rt-km">${km1(r.km)}<small>KM</small></span></a></li>`;
+  const row = (r) => `<li class="rt-row" data-type="${r.type}" data-level="${r.level}" data-area="${esc(r.area)}"><a href="/routes/${esc(r.slug)}/"><span class="rt-no">${n2(++k)}</span><span class="rt-b"><span class="rt-name">${esc(r.name)}</span><span class="rt-where"><span class="rt-mtl">${TYPE_NAME[r.type]} · ระดับ${LEVELS[r.level].name} · </span>อ.${esc(r.district)}${r.guide ? " · ควรมีคนนำทาง" : ""}${r.checkedOn ? " · " + esc(checkedText(r)) : ""}</span></span><span class="rt-ty">${TYPE_NAME[r.type]}</span><span class="rt-lv">${LEVELS[r.level].name}</span><span class="rt-lk">${km1(r.km)}<small>KM</small></span></a></li>`;
   const list = groups.map((a, i) => {
     const hosts = (areas[a.id]?.clubs || []).filter((s) => clubs.has(s));
     return `<li class="rt-head" id="area-${esc(a.id)}" data-area-head="${esc(a.id)}"><h2><span class="rt-hn" aria-hidden="true">AREA ${n2(i + 1)}</span>${esc(a.name)}</h2><span data-head-n>${nRoutes(a.rs.length)}</span></li>${hosts.length ? `<li class="rt-hosts">คลับ host: ${hosts.map((s) => `<a href="/events/clubs/#club-${esc(s)}">${esc(clubs.get(s))}</a>`).join(", ")}</li>` : ""}${a.rs.map(row).join("")}`;
@@ -239,7 +236,7 @@ export function routeMain(r, { routes, areas, clubs, library, runs, now = Date.n
   const guide = r.guide ? `<section class="rt-guide"><h2>เส้นนี้ควรมีคนนำทาง</h2><p>${r.guideNote ? esc(r.guideNote) + " " : ""}ทักแชทเพจ NORX ได้ เราจะช่วยต่อให้คุยกับคนนำทางในพื้นที่</p>${hosts.length ? `<p class="rt-hosts">คลับ host ในพื้นที่นี้: ${hosts.join(", ")}</p>` : ""}<a class="rt-btn" href="${PAGE_FB}" target="_blank" rel="noopener noreferrer">เปิดเพจ NORX เพื่อหาคนนำทาง</a></section>` : "";
   const level = `<section class="rt-level"><p class="rt-lv"><strong>ระดับ${lvl.name}</strong></p><p>${esc(lvl.text)}</p><details><summary>ดูความหมายของทุกระดับ</summary><ul>${Object.entries(LEVELS).map(([k, v]) => `<li${k === r.level ? ' class="is-on"' : ""}><strong>${v.name}</strong><span>${esc(v.text)}</span></li>`).join("")}</ul></details></section>`;
   const along = `<section class="rt-along" aria-labelledby="along-h">${folio(1, "Along the way", "KM 0–" + km1(r.km))}<h2 id="along-h">ระหว่างทาง</h2><p class="rt-sub">แตะจุดไหน จุดนั้นจะขึ้นสีส้มบนแผนที่และกราฟ</p>${profileSvg(r)}<div class="rt-axis" aria-hidden="true"><span>KM 0</span><span>KM ${km1(r.km / 2)}</span><span>KM ${km1(r.km)}</span></div>
-<ol class="rt-stops">${stops.map((s, i) => `<li><button type="button" data-stop="${i}" aria-pressed="false"><span class="rt-km">KM ${km1(s.km)}</span><span class="rt-st"><strong>${esc(s.title)}</strong>${s.body ? `<span>${esc(s.body)}</span>` : ""}</span></button></li>`).join("")}</ol>
+<ol class="rt-stops">${stops.map((s, i) => `<li><button type="button" data-stop="${i}" aria-pressed="false"><span class="rt-km">KM ${km1(s.km)}</span><span class="rt-st">${s.title ? `<strong>${esc(s.title)}</strong>` : ""}${s.body ? `<span>${esc(s.body)}</span>` : ""}</span></button></li>`).join("")}</ol>
 ${r.stops.length ? "" : `<p class="rt-small">จุดเติมน้ำและช่วงที่ต้องระวัง NORX จะเพิ่มหลังเช็กเส้นทาง</p>`}</section>`;
   // places the owner picked for this area, nearest to this route's start first
   const s0 = startLL(r), picked = area.places.map((id) => library.find((p) => p.id === id)).filter(Boolean)
@@ -296,7 +293,7 @@ ${preload === "/assets/routes/chiang-rai.svg" ? `<link rel="preload" href="/asse
 ${ld ? `<script type="application/ld+json">${JSON.stringify(ld).replace(/</g, "\\u003c")}</script>` : ""}`;
 }
 export const OG_VERSION = "2";
-const SCRIPT = `<script src="/assets/routes/routes.js?v=6" defer></script>`;
+const SCRIPT = `<script src="/assets/routes/routes.js?v=7" defer></script>`;
 async function shellText(env, origin) {
   let r = await env.ASSETS.fetch(new Request(origin + "/assets/routes/shell"));
   if (r.status >= 300 && r.status < 400 && r.headers.get("Location")) r = await env.ASSETS.fetch(new Request(new URL(r.headers.get("Location"), origin)));
