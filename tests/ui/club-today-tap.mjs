@@ -1,7 +1,7 @@
 // [Claude] 2 Jan 2027. Taps and looks for "วิ่งประจำวันนี้" at one screen size, at two fixed Chiang Rai times.
 import chromium from "/home/user/tools/node_modules/@sparticuz/chromium/build/index.js";
 import { chromium as pw } from "/home/user/tools/node_modules/playwright-core/index.mjs";
-const [port, w, h, tag] = process.argv.slice(2); const B = "http://127.0.0.1:" + port;
+const [port, w, h, tag, mode = "ok"] = process.argv.slice(2); const B = "http://127.0.0.1:" + port;
 const b = await pw.launch({ executablePath: await chromium.executablePath(), args: chromium.args, headless: true });
 let fails = 0; const ok = (c, m) => { if (!c) { fails++; console.log("FAIL " + tag + ": " + m); } };
 for (const [hm, when] of [["05:00", "วันนี้"], ["20:00", "พรุ่งนี้"]]) {
@@ -19,7 +19,8 @@ for (const [hm, when] of [["05:00", "วันนี้"], ["20:00", "พรุ�
   const over = await p.evaluate(() => document.documentElement.scrollWidth > innerWidth); ok(!over, when + ": no sideways scroll");
   const small = await p.evaluate(() => [...document.querySelectorAll("#club-today a")].filter((e) => e.getBoundingClientRect().height < 44).map((e) => e.textContent));
   ok(!small.length, when + ": 44px " + JSON.stringify(small));
-  ok(!(await p.isVisible("#others .others-none")), when + ": no 'no club runs' line beside the list");
+  if (mode === "listfail") ok((await p.isVisible("#others .others-none")) && (await p.getAttribute("#others", "data-events")) === "unavailable", when + ": load warning still shows (Codex #145)");
+  else ok(!(await p.isVisible("#others .others-none")), when + ": no 'no club runs' line beside the list");
   const all = box.locator(".ct-all"); ok((await all.getAttribute("href")) === "/events/clubs/", "all clubs link");
   if (when === "พรุ่งนี้") {
     const map = box.locator(".ct-map"); ok((await map.count()) === 1 && (await map.getAttribute("target")) === "_blank" && (await map.getAttribute("href")).includes("query=19.917000,99.795000"), "one map link (club B's pin)");
