@@ -143,7 +143,7 @@ export function atlasBlock(routes, { sel = "", page = false, id = "ra" } = {}) {
   const stat = (v, k) => `<div class="cx-st"><b>${v}</b><span>${k}</span></div>`;
   const head = `<div class="cx-fol" aria-hidden="true"><span><b>(${page ? "01" : "02"})</b>/ Running routes</span><span class="cx-fm">[ TH · 57 ]</span><span class="cx-fd">Chiang Rai / NORX 2027</span></div>
 <div class="cx-head"><${H_} class="cx-h" id="${page ? "routes-h1" : "routes-h"}">Routes<span class="cx-pt" aria-hidden="true">.</span><span class="vh"> เส้นทางวิ่งในเชียงราย</span></${H_}>${arrow("cx-nm")}
-<div class="cx-side"><p class="cx-th" aria-hidden="true">เส้นทางวิ่งในเชียงราย</p><div class="cx-stats" data-cx-stats>${stat(n2(routes.length), routes.length === 1 ? "Route" : "Routes")}${stat(n2(groups.length), groups.length === 1 ? "Area" : "Areas")}${stat(int(total), "KM")}</div></div></div>`;
+<div class="cx-side"><p class="cx-th" aria-hidden="true">เส้นทางวิ่ง<span class="cx-ac">ในเชียงราย</span></p><div class="cx-stats" data-cx-stats>${stat(n2(routes.length), routes.length === 1 ? "Route" : "Routes")}${stat(n2(groups.length), groups.length === 1 ? "Area" : "Areas")}${stat(int(total), "KM")}</div></div></div>`;
   const lms = PROVINCE.landmarks.map((l) => `<img class="ra-lm" src="/assets/routes/lm/${esc(l.key)}.svg" alt="" width="100" height="${Math.round(100 * l.ar)}" loading="lazy" decoding="async" style="left:${pct(l.at[0], W)};top:${pct(l.at[1], H)}">`).join("");
   // แมน 2 Jan 14:56: "คัดลาวเมียนม่าออก ใส่ ชร" — no neighbour names; the province's own name sits in the empty corner
   const mm = PROVINCE.countries.find((c) => /myanmar/i.test(c.en)) || { label: [300, 90] };
@@ -211,7 +211,7 @@ function checkedText(r) { return r.checkedOn ? "เช็กล่าสุด "
 export function listMain(routes, areas, clubs, { sel = "" } = {}) {
   const groups = areaOrder(routes), n2 = (v) => String(v).padStart(2, "0");
   let k = 0;
-  const row = (r) => `<li class="rt-row" data-type="${r.type}" data-level="${r.level}" data-area="${esc(r.area)}"><a href="/routes/${esc(r.slug)}/"><span class="rt-no">${n2(++k)}</span><span class="rt-b"><span class="rt-name">${esc(r.name)}</span><span class="rt-where"><span class="rt-mtl">${TYPE_NAME[r.type]} · ระดับ${LEVELS[r.level].name} · </span>อ.${esc(r.district)}${r.guide ? " · ควรมีคนนำทาง" : ""}${r.checkedOn ? " · " + esc(checkedText(r)) : ""}</span></span><span class="rt-ty">${TYPE_NAME[r.type]}</span><span class="rt-lv">${LEVELS[r.level].name}</span><span class="rt-lk">${km1(r.km)}<small>KM</small></span></a></li>`;
+  const row = (r) => `<li class="rt-row" data-type="${r.type}" data-level="${r.level}" data-area="${esc(r.area)}"><a href="/routes/${esc(r.slug)}/"><span class="rt-no">${n2(++k)}</span><span class="rt-b"><span class="rt-name">${esc(r.name)}</span><span class="rt-where"><span class="rt-mtl">${TYPE_NAME[r.type]} · ระดับ${LEVELS[r.level].name} · </span><b class="rt-d">อ.${esc(r.district)}</b>${r.guide ? ' · <b class="rt-d">ควรมีคนนำทาง</b>' : ""}${r.checkedOn ? " · " + esc(checkedText(r)) : ""}</span></span><span class="rt-ty">${TYPE_NAME[r.type]}</span><span class="rt-lv">${LEVELS[r.level].name}</span><span class="rt-lk">${km1(r.km)}<small>KM</small></span></a></li>`;
   const list = groups.map((a, i) => {
     const hosts = (areas[a.id]?.clubs || []).filter((s) => clubs.has(s));
     return `<li class="rt-head" id="area-${esc(a.id)}" data-area-head="${esc(a.id)}"><h2><span class="rt-hn" aria-hidden="true">AREA ${n2(i + 1)}</span>${esc(a.name)}</h2><span data-head-n>${nRoutes(a.rs.length)}</span></li>${hosts.length ? `<li class="rt-hosts">คลับ host: ${hosts.map((s) => `<a href="/events/clubs/#club-${esc(s)}">${esc(clubs.get(s))}</a>`).join(", ")}</li>` : ""}${a.rs.map(row).join("")}`;
@@ -252,7 +252,7 @@ ${r.stops.length ? "" : `<p class="rt-small">จุดเติมน้ำแ�
   const photo = r.photo ? `<figure class="rt-photo"><img src="${esc(r.photo.src)}" width="${r.photo.w}" height="${r.photo.h}" alt="${esc(r.photo.alt)}" loading="lazy" decoding="async"><figcaption>${esc(r.photo.cap)}</figcaption></figure>` : "";
   const startBox = r.startNote || r.parking ? `<section class="rt-start"><h2>จุดสตาร์ทและที่จอดรถ</h2>${r.startNote ? `<p>${esc(r.startNote)}</p>` : ""}${r.parking ? `<p><strong>ที่จอดรถ</strong> ${esc(r.parking)}</p>` : ""}</section>` : "";
   return `<div class="rt-one">
-<div class="rt-hero"><div class="cx-fol"><span><b>(${esc(r.no)})</b>/ ${r.type === "road" ? "Road" : "Trail"} route</span><span class="rt-crumb"><a href="/routes/">Routes</a> / ${esc(r.no)}</span></div><p class="rt-en" aria-hidden="true">${esc(r.en)}</p><h1>${esc(r.name)}</h1><p class="rt-dist">อ.${esc(r.district)} จ.เชียงราย${r.checkedOn ? " · " + esc(checkedText(r)) : ""}</p></div>
+<div class="rt-hero"><div class="cx-fol"><span><b>(${esc(r.no)})</b>/ ${r.type === "road" ? "Road" : "Trail"} route</span><span class="rt-crumb"><a href="/routes/">Routes</a> / ${esc(r.no)}</span></div><p class="rt-en" aria-hidden="true">${esc(r.en)}</p><h1>${esc(r.name)}</h1><p class="rt-dist"><b class="rt-d">อ.${esc(r.district)} จ.เชียงราย</b>${r.checkedOn ? " · " + esc(checkedText(r)) : ""}</p></div>
 ${routeMapHtml(r)}
 <div class="rt-grid2"><div class="rt-side">
 <dl class="rt-stats">${stat("ระยะ", km1(r.km) + " KM")}${stat("ขึ้นสะสม", "+" + int(r.up) + " M")}${stat("ลงสะสม", "−" + int(r.down) + " M")}${stat("จุดสูงสุด", int(r.high) + " M")}${stat("ชันสุด", r.steep + "%")}${stat("พื้นทาง", TYPE_NAME[r.type], "th")}</dl>
@@ -292,7 +292,7 @@ ${preload === "/assets/routes/chiang-rai.svg" ? `<link rel="preload" href="/asse
 ${ld ? `<script type="application/ld+json">${JSON.stringify(ld).replace(/</g, "\\u003c")}</script>` : ""}`;
 }
 export const OG_VERSION = "2";
-const SCRIPT = `<script src="/assets/routes/routes.js?v=12" defer></script>`;
+const SCRIPT = `<script src="/assets/routes/routes.js?v=13" defer></script>`;
 async function shellText(env, origin) {
   let r = await env.ASSETS.fetch(new Request(origin + "/assets/routes/shell"));
   if (r.status >= 300 && r.status < 400 && r.headers.get("Location")) r = await env.ASSETS.fetch(new Request(new URL(r.headers.get("Location"), origin)));
