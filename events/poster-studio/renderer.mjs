@@ -23,10 +23,11 @@ const clamp=(x,a,b)=>Math.min(b,Math.max(a,Number.isFinite(+x)?+x:a));
 export function publicFacts(d={}) {
  return {title:clean(d.title,120),club:clean(d.club,80),date:clean(d.date,90),time:clean(d.time,40),distance:clean(d.distance,24),place:clean(d.place,160),type:clean(d.type,24)};
 }
-let fonts;
+let fonts,brandPromise,brandWhite,brandDark;
 export async function loadStudioFonts(){
  if(!fonts) fonts=Promise.all([["NORX Studio Thai","/assets/fonts/NotoSansThai-Regular.woff2","400"],["NORX Studio Thai","/assets/fonts/NotoSansThai-Bold.woff2","700"],["NORX Studio Bold","/assets/fonts/Arimo-Bold-latin.woff2","700"],["NORX Studio Mono","/assets/fonts/Cousine-Bold-latin.woff2","700"],["NORX Studio Condensed","/assets/fonts/Anton-latin.woff2","400"],["NORX Studio Pixel","./fonts/Pixel.woff2","700"],["NORX Studio Space","./fonts/Space.woff2","700"],["NORX Studio Speed","./fonts/Barlow.woff2","800"]].map(async ([name,file,weight])=>{try{const f=new FontFace(name,"url("+new URL(file,import.meta.url).href+")",{weight});document.fonts.add(await f.load());}catch{}}));
- await fonts;
+ if(!brandPromise)brandPromise=(async()=>{try{const image=new Image();image.src=new URL("/assets/editorial/logo-white.png",import.meta.url).href;await image.decode();if(!image.naturalWidth||!image.naturalHeight)return;brandWhite=image;const tint=newCanvas(image.naturalWidth,image.naturalHeight),g=tint.getContext("2d");g.drawImage(image,0,0);g.globalCompositeOperation="source-in";g.fillStyle="#161512";g.fillRect(0,0,tint.width,tint.height);g.globalCompositeOperation="source-over";brandDark=tint}catch{}})();
+ await Promise.all([fonts,brandPromise]);
 }
 export const FONTS=Object.freeze({auto:"ตามแบบ",grotesk:"Grotesk",condensed:"Condensed",speed:"Speed",pixel:"Pixel",mono:"Mono",editorial:"Editorial",space:"Space"});
 const FONT_STYLES={grotesk:{family:BOLD,weight:700},condensed:{family:CONDENSED,weight:400},speed:{family:SPEED,weight:800},pixel:{family:PIXEL,weight:700},mono:{family:MONO,weight:700},editorial:{family:SERIF,weight:400},space:{family:SPACE,weight:700}};
@@ -48,8 +49,21 @@ function fitPhoto(ctx,img,w,h,focus=.5){
  ctx.drawImage(img,(w-dw)/2,(h-dh)*clamp(focus,0,1),dw,dh);
 }
 function newCanvas(w,h){const c=document.createElement("canvas");c.width=w;c.height=h;return c}
+// Real NORX mark already used by the live share card. Preserve the full shape
+// and original aspect ratio; tint only the alpha mask for a dark-on-light mark.
+function drawBrand(ctx,x,y,w,h,color,align="left"){
+ const logo=color==="#161512"||color==="#111111"?brandDark:brandWhite;
+ if(!logo){ctx.font="700 24px "+MONO;ctx.fillStyle=color;ctx.textBaseline="middle";ctx.textAlign=align;ctx.fillText("NORX / RUNNING TOGETHER",align==="center"?x+w/2:align==="right"?x+w:x,y+h/2);ctx.textAlign="left";return}
+ const ratio=(logo.naturalWidth||logo.width)/(logo.naturalHeight||logo.height),lh=Math.min(h,84),lw=lh*ratio;
+ const caption="RUNNING TOGETHER";ctx.font="700 23px "+MONO;const tw=ctx.measureText(caption).width,gap=16;
+ const showCaption=lw+gap+tw<=w,total=showCaption?lw+gap+tw:lw;
+ const start=align==="center"?x+(w-total)/2:align==="right"?x+w-total:x;
+ ctx.drawImage(logo,start,y+(h-lh)/2,lw,lh);
+ if(showCaption){ctx.fillStyle=color;ctx.textBaseline="middle";ctx.textAlign="left";ctx.fillText(caption,start+lw+gap,y+h/2)}
+}
+
 // Five original monochrome compositions, all use only the shared public facts.
-function variantSticker(d,theme,color,onPhoto,font="auto"){
+function variantSticker(d,theme,color,onPhoto,font="auto",logoColor=color){
  const compact=theme==="stamp"||theme==="split",W=compact?(theme==="stamp"?820:760):1080;
  const pad=theme==="stamp"?64:56,w=W-pad*2,c=newCanvas(W,2000),g=c.getContext("2d");
  let y=pad;
@@ -60,7 +74,7 @@ function variantSticker(d,theme,color,onPhoto,font="auto"){
  const pair=(label,val,{family=THAI,size=43}={})=>{if(!val)return;const col=210;const b=lay(g,val,{maxW:w-col-16,maxH:200,start:size,min:24,weight:700,family});const l=lay(g,label,{maxW:col,maxH:65,start:26,min:20,weight:400});draw(g,l,pad,y,color);draw(g,b,pad+col+16,y,color);y+=Math.max(l.height,b.height)+18;line(1,19)};
  const finish=(border=false)=>{const H=Math.ceil(y+pad);if(H>2000)throw Error("ข้อความยาวเกินพื้นที่ กรุณาย่อข้อความ");if(border){const i=22,t=3;g.fillStyle=color;g.fillRect(i,i,W-i*2,t);g.fillRect(i,H-i-t,W-i*2,t);g.fillRect(i,i,t,H-i*2);g.fillRect(W-i-t,i,t,H-i*2)}const out=newCanvas(W,H);out.getContext("2d").drawImage(c,0,0);return out};
  const clubLine=(center=false)=>{para(club,{center,start:38,min:24,maxH:112,gap:7});para(type,{center,start:25,min:22,maxH:42,family:BOLD,gap:32})};
- const credit=(center=false)=>para("NORX / RUNNING TOGETHER",{center,start:24,min:20,maxH:40,family:BOLD,gap:2});
+ const credit=(center=false)=>{drawBrand(g,pad,y,w,72,logoColor,center?"center":"left");y+=76};
  if(theme==="date"){
    clubLine();const found=date.match(/^(.*?)(\d{1,2})\s+(.+)$/);
    if(found){para(found[2],{start:185,min:90,maxH:220,lead:1.04,weight:400,family:CONDENSED,gap:4});para([found[1].trim().replace(/ที่$/,""),found[3]].filter(Boolean).join(" · "),{start:49,min:26,maxH:100,gap:26})}
@@ -92,7 +106,7 @@ function variantSticker(d,theme,color,onPhoto,font="auto"){
  para([date,time].filter(Boolean).join(" · "),{center:true,start:37,min:24,maxH:170,gap:8});
  para(place,{center:true,start:30,min:24,maxH:210,weight:400,gap:25});credit(true);return finish(true);
 }
-function makeSticker(d,theme,color,font="auto"){
+function makeSticker(d,theme,color,font="auto",logoColor=color){
  const canvas=newCanvas(1080,1500),ctx=canvas.getContext("2d"),pad=56,w=1080-2*pad;
  const serif=theme==="editorial",grid=theme==="grid",minimal=theme==="minimal";
  let y=pad;
@@ -111,7 +125,7 @@ function makeSticker(d,theme,color,font="auto"){
    if(date||time){centered([date,time].filter(Boolean).join(" · "),{start:42,min:24,maxH:140,weight:700});y+=10}
    if(location){centered(location,{start:34,min:24,maxH:160,weight:400});y+=18}
    // A restrained brand line, no decorative map or invented metric.
-   centered("NORX / RUNNING TOGETHER",{start:25,min:20,maxH:44,family:BOLD});y+=32;
+   drawBrand(ctx,pad,y,w,72,logoColor,"center");y+=76;
    const cropped=newCanvas(1080,Math.ceil(y+pad));cropped.getContext("2d").drawImage(canvas,0,0);return cropped;
  }
  // Keep the source club prominent and NORX secondary.
@@ -142,7 +156,7 @@ function makeSticker(d,theme,color,font="auto"){
  if(location){const b=place(location,{start:36,min:24,maxH:160,weight:400});y=draw(ctx,b,pad,y,color)+25}
  if(!date&&!location)y+=12;
  if(serif||grid){rule(ctx,pad,y,w,color,2);y+=24}
- short(ctx,"NORX / RUNNING TOGETHER",pad,y,25,color,700,BOLD);y+=36;
+ drawBrand(ctx,pad,y,w,72,logoColor);y+=76;
  // Crop the sticker to the measured stack, not an entire story-sized canvas.
  const cropped=newCanvas(1080,Math.ceil(y+pad));cropped.getContext("2d").drawImage(canvas,0,0);return cropped;
 }
@@ -204,7 +218,7 @@ function fullPoster(d,{theme,format,photo,focus,overlayColor,background,palette,
  if(photo){fitPhoto(g,photo,W,H,focus);const dark=overlayColor!=="black";g.fillStyle=dark?"rgba(0,0,0,.39)":"rgba(255,255,255,.58)";g.fillRect(0,0,W,H);
   const fade=g.createLinearGradient(0,H*.48,0,H);fade.addColorStop(0,dark?"rgba(0,0,0,0)":"rgba(255,255,255,0)");fade.addColorStop(1,dark?"rgba(0,0,0,.65)":"rgba(255,255,255,.74)");g.fillStyle=fade;g.fillRect(0,H*.48,W,H*.52);
  }else art(g,W,H,pattern,fg);
- const story=format==="story",top=story?155:68,bottom=H-(story?236:68),P=70,R=W-P,A=R-P,span=bottom-top,at=f=>top+span*f;
+ const story=format==="story",top=story?155:68,bottom=H-(story?236:68),P=70,R=W-P,A=R-P,span=bottom-top-88,at=f=>top+span*f;
  const title=d.title||"ชื่อนัดวิ่ง",club=d.club||"ชื่อคลับหรือคนชวน",type=d.type||"COMMUNITY RUN";
  const km=d.distance?d.distance+" KM":"",time=d.time,date=d.date,place=d.place;
  const thai=/[฀-๿]/;
@@ -229,7 +243,7 @@ function fullPoster(d,{theme,format,photo,focus,overlayColor,background,palette,
    while(size>26){g.font=style.weight+" "+size+"px "+style.family;if(g.measureText(km).width<=w&&size*1.1<=h)break;size-=2}
    return txt(km,x,y,w,h,size,{...style,valign:"middle",color:accent,role:"metric",...opts})
  };
- const signature=(x=P,y=bottom-34,w=A,align="left")=>txt("NORX / RUNNING TOGETHER",x,y,w,37,27,{...mono,align});
+ const signature=(x=P,y=bottom-34,w=A,align="left")=>drawBrand(g,x,bottom-84,w,84,fg,align);
  const smallClub=(x=P,y=top,w=A,opts={})=>body(club,x,y,w,span*.087,44,{...opts,valign:"middle"});
  const row=(x,y,w,h,align="left")=>{
   body(date,x,y,w,h*.29,42,{align});body(time,x,y+h*.30,w,h*.20,47,{...mono,align});body(place,x,y+h*.51,w,h*.49,39,{align,weight:400});
@@ -318,7 +332,7 @@ export function renderPoster(input,{theme="minimal",format="post",photo=null,foc
  const d=publicFacts(input);theme=THEMES[theme]?theme:"minimal";
  if(format==="overlay"){
  const color=resolveStyle({theme,format,textColor,overlayColor}).accent;
- return ["date","notes","split","frame","stamp"].includes(theme)?variantSticker(d,theme,color,false,font):makeSticker(d,theme,color,font);
+ const logoColor=overlayColor==="black"?"#161512":"#FFFFFF";return ["date","notes","split","frame","stamp"].includes(theme)?variantSticker(d,theme,color,false,font,logoColor):makeSticker(d,theme,color,font,logoColor);
  }
  return fullPoster(d,{theme,format,photo,focus,overlayColor,background,palette,textColor,font});
 }
