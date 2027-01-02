@@ -158,9 +158,9 @@ export function atlasBlock(routes, { sel = "", page = false, id = "ra" } = {}) {
 <div class="ra-zoom" hidden><button type="button" data-z="in" aria-label="ซูมเข้า">+</button><button type="button" data-z="out" aria-label="ซูมออก">−</button><button type="button" data-z="reset" class="ra-all" hidden>ทั้งจังหวัด</button></div></figure>`;
   const legend = `<div class="cx-leg"><span><span class="cx-ld ds-n" aria-hidden="true">3</span>จำนวนเส้นทาง</span><span><svg width="20" height="12" aria-hidden="true"><path d="M1 11 C5 1 15 1 19 11" fill="none" stroke="#161512" stroke-width="1.3"/></svg>เส้นชั้นความสูง</span><span><svg width="24" height="4" aria-hidden="true"><path d="M0 2 H24" stroke="#161512" stroke-dasharray="3 3"/></svg>เขตอำเภอ</span><small class="cx-cred">Fig. 01 · DEM Copernicus · © OpenStreetMap · ESA WorldCover</small></div>`;
   const panels = groups.map((g, i) => {
-    const rows = g.rs.map((r) => `<li data-type="${r.type}" data-level="${r.level}"${page ? ` data-km="${r.km}" data-search="${esc([r.name, r.en, r.district, g.name, r.slug, km1(r.km) + " กม."].join(" "))}"` : ""}><a href="/routes/${esc(r.slug)}/"><span class="cx-rn">${esc(r.name)}<span class="cx-rm">${TYPE_NAME[r.type]} · ${LEVELS[r.level].name}</span></span><span class="cx-bar" aria-hidden="true"><i style="width:${((r.km / maxKm) * 100).toFixed(1)}%"></i></span><span class="cx-rk">${km1(r.km)} KM</span></a></li>`).join("");
+    const rows = g.rs.map((r) => `<li data-type="${r.type}" data-level="${r.level}"${page ? ` data-km="${r.km}" data-search="${esc([r.name, r.en, r.district, g.name, r.slug, km1(r.km) + " กม."].join(" "))}"` : ""}><a href="/routes/${esc(r.slug)}/"><span class="cx-rn">${esc(r.name)}<span class="cx-rm">${TYPE_NAME[r.type]} · ${LEVELS[r.level].name}${r.guide ? " · ควรมีคนนำทาง" : ""}</span></span><span class="cx-bar" aria-hidden="true"><i style="width:${((r.km / maxKm) * 100).toFixed(1)}%"></i></span><span class="cx-rk">${km1(r.km)} KM</span></a></li>`).join("");
     return `<div class="cx-area" data-area-card="${esc(g.id)}"${g.id === on ? "" : " hidden"}><div class="cx-al"><p class="cx-ano">AREA ${n2(i + 1)} / ${n2(groups.length)}</p><h3 class="cx-an">${esc(g.name)}</h3><p class="cx-asum">${g.rs.length} เส้นทาง · ${g.rs.length > 6 ? kmRange(g.rs).replace(/ KM$/, "") : g.rs.map((r) => km1(r.km)).join(" / ")} กม.</p></div>
-<div class="cx-ar"><p class="cx-dk">Distance / km<span> · same scale for every area</span></p><ul class="cx-rs">${rows}</ul>${page ? `<a class="cx-more" data-area-link="${esc(g.id)}" href="#all-h" hidden>ดูเส้นทางในพื้นที่นี้</a>` : ""}</div></div>`;
+<div class="cx-ar"><p class="cx-dk">Distance / km<span> · same scale for every area</span></p><ul class="cx-rs">${rows}</ul>${page ? `<a class="cx-more" data-area-link="${esc(g.id)}" href="#all-h" hidden>ดูเส้นทางในพื้นที่นี้</a>` : `<a class="cx-more" href="/routes/?area=${encodeURIComponent(g.id)}#all-h" hidden>ดูเส้นทางในพื้นที่นี้</a>`}</div></div>`;
   }).join("");
   const idx = `<div class="cx-idx"><span class="cx-il"><span class="cx-im">Area index</span><span class="cx-id">Select area</span></span><div class="cx-ib" role="group" aria-label="เลือกพื้นที่">${page ? `<button class="cx-every" type="button" data-pick="" aria-label="ทุกพื้นที่" aria-pressed="${!sel}">ทั้งหมด</button>` : ""}${groups.map((g, i) => `<button type="button" data-pick="${esc(g.id)}" aria-pressed="${g.id === (page ? sel : on)}" aria-label="${esc("พื้นที่ " + (i + 1) + " " + g.name)}">${n2(i + 1)}</button>`).join("")}</div><span class="cx-id cx-ie">NORX / Route atlas</span></div>`;
   // the area index sits right under the map, above the list it changes, so it stays put when a longer or shorter list opens
@@ -271,7 +271,7 @@ ${stale ? `<p class="rt-stale"><strong>เส้นนี้เช็กล่�
 ${guide}${level}${startBox}${!r.guide && hosts.length ? `<p class="rt-hosts">คลับ host ในพื้นที่นี้: ${hosts.join(", ")}</p>` : ""}
 </div><div class="rt-mainc">
 ${r.note ? `<div class="rt-notebox"><p>${esc(r.note)}</p></div>` : ""}${along}${photo}${places}${group}${nearHtml}
-<p class="rt-note">ข้อมูลช่วยเตรียมตัว ไม่ใช่ระบบนำทาง โหลดไฟล์ลงนาฬิกาก่อนออกจากบ้าน</p>
+<p class="rt-note">ข้อมูลช่วยเตรียมตัว ไม่ใช่ระบบนำทาง ${r.guide ? "ติดต่อคนนำทางในพื้นที่ก่อนออกวิ่ง" : "โหลดไฟล์ลงนาฬิกาก่อนออกจากบ้าน"}</p>
 </div></div></div>
 <script type="application/json" id="rt-data">${JSON.stringify({ stops: stops.length }).replace(/</g, "\\u003c")}</script>`;
 }
@@ -280,7 +280,7 @@ ${r.note ? `<div class="rt-notebox"><p>${esc(r.note)}</p></div>` : ""}${along}${
 /** Start here row 01 on the homepage (2 Jan 2027: replaces Community, which has its own section and menu entry). */
 export function startRow(routes) {
   const shown = routes.filter((r) => r.visible);
-  return `<li><a href="/routes/" data-internal><span class="hf-n" aria-hidden="true">01</span><span class="hf-b"><span class="hf-k">Running Routes</span><span class="hf-t">เส้นทางวิ่งในเชียงราย</span><span class="hf-m" data-hf="routes">${shown.length} เส้น ถนนและเทรล · โหลด GPX</span></span></a></li>`;
+  return `<li><a href="/routes/" data-internal><span class="hf-n" aria-hidden="true">01</span><span class="hf-b"><span class="hf-k">Running Routes</span><span class="hf-t">เส้นทางวิ่งในเชียงราย</span><span class="hf-m" data-hf="routes">${shown.length} เส้น ถนนและเทรล · ดูเส้นทาง</span></span></a></li>`;
 }
 export function homeSection(routes) {
   const shown = routes.filter((r) => r.visible);
@@ -301,7 +301,7 @@ ${preload === "/assets/routes/chiang-rai.svg" ? `<link rel="preload" href="/asse
 ${ld ? `<script type="application/ld+json">${JSON.stringify(ld).replace(/</g, "\\u003c")}</script>` : ""}`;
 }
 export const OG_VERSION = "2";
-const SCRIPT = `<script src="/assets/routes/routes.js?v=18" defer></script>`;
+const SCRIPT = `<script src="/assets/routes/routes.js?v=19" defer></script>`;
 async function shellText(env, origin) {
   let r = await env.ASSETS.fetch(new Request(origin + "/assets/routes/shell"));
   if (r.status >= 300 && r.status < 400 && r.headers.get("Location")) r = await env.ASSETS.fetch(new Request(new URL(r.headers.get("Location"), origin)));
@@ -345,7 +345,7 @@ export function routeLd(r, origin) {
 // 2 Jan 15:29 (แมน "ปรับตามนี้"): a list row is only name, short tags and km, so the eye scans down; district and checked date live on the route page
 export const listTags = (r) => `<ul class="rt-tags" aria-label="แบบ ระดับ และคนนำทาง"><li>${TYPE_NAME[r.type]}</li><li>${LEVELS[r.level].name}</li>${r.guide ? '<li class="g">ควรมีคนนำทาง</li>' : ""}</ul>`;
 export const tagsHtml = (r) => `<ul class="rt-tags" aria-label="ระดับและคนนำทาง"><li>ระดับ${LEVELS[r.level].name}</li>${r.guide ? '<li class="g">ควรมีคนนำทาง</li>' : ""}</ul>`;
-export const routeDesc = (r) => `${TYPE_NAME[r.type]} ${km1(r.km)} กม. ขึ้นสะสม ${int(r.up)} ม. ระดับ${LEVELS[r.level].name} จุดสตาร์ท อ.${r.district} จ.เชียงราย ดูแผนที่ กราฟความสูง และโหลดไฟล์ GPX ลงนาฬิกา · ${r.en} running route, Chiang Rai`;
+export const routeDesc = (r) => `${TYPE_NAME[r.type]} ${km1(r.km)} กม. ขึ้นสะสม ${int(r.up)} ม. ระดับ${LEVELS[r.level].name} จุดสตาร์ท อ.${r.district} จ.เชียงราย ดูแผนที่ กราฟความสูง ${r.guide ? "และคำแนะนำเรื่องคนนำทาง" : "และโหลดไฟล์ GPX ลงนาฬิกา"} · ${r.en} running route, Chiang Rai`;
 
 export async function routesFetch(request, env, now = Date.now()) {
   const url = new URL(request.url), p = url.pathname;
@@ -365,7 +365,7 @@ export async function routesFetch(request, env, now = Date.now()) {
   const shown = state.routes.filter((r) => r.visible);
   if (LIST.test(p)) {
     const sel = AREA_IDS.includes(url.searchParams.get("area")) ? url.searchParams.get("area") : "";
-    const desc = "เส้นทางวิ่งถนนและเทรลในเชียงรายที่ NORX วิ่งจริง " + shown.length + " เส้น ดูระยะ ขึ้นสะสม ระดับความยาก จุดสตาร์ท และโหลดไฟล์ GPX · Running and trail routes in Chiang Rai";
+    const desc = "เส้นทางวิ่งถนนและเทรลในเชียงรายที่ NORX วิ่งจริง " + shown.length + " เส้น ดูระยะ ขึ้นสะสม ระดับความยาก จุดสตาร์ท และวิธีเตรียมตัว · Running and trail routes in Chiang Rai";
     return html(fill(shell, head({ title: "เส้นทางวิ่งในเชียงราย · Routes — NORX", desc, url: origin + "/routes/", image: origin + "/assets/routes/og/routes.jpg?v=" + OG_VERSION, ld: listLd(shown, origin), preload: "/assets/routes/chiang-rai.svg" }), listMain(shown, state.areas, clubs, { sel }), SCRIPT), request.method);
   }
   const m = ONE.exec(p);

@@ -221,7 +221,7 @@
       });
       cards.forEach((c) => {
         const lis = $$(".cx-rs li", c), matches = lis.filter((li) => routeMatches(li.dataset, filt, false));
-        const preview = new Set(page ? matches.slice(0, PREVIEW_SIZE) : matches);
+        const preview = new Set(matches.slice(0, PREVIEW_SIZE));
         lis.forEach((li) => { li.hidden = !preview.has(li); });
         const k = matches.length, id = c.dataset.areaCard;
         c.dataset.empty = k ? "" : "1";
@@ -229,7 +229,10 @@
         if (p) { p.hidden = !k; const d = p.querySelector(".ra-dot"); if (d) d.textContent = String(k); p.setAttribute("aria-label", (c.querySelector(".cx-an") || {}).textContent + " " + k + " เส้นทาง"); }
         if (b) b.hidden = !page && !k; // leave the area index navigable on /routes/, even with no current matches
         const link = c.querySelector(".cx-more");
-        if (link) link.hidden = k <= PREVIEW_SIZE;
+        if (link) {
+          link.hidden = k <= PREVIEW_SIZE;
+          link.textContent = "ดูทั้ง " + k + " เส้นทางในพื้นที่นี้";
+        }
         const summary = c.querySelector(".cx-asum");
         if (page && summary && k) {
           const km = matches.map((li) => Number(li.dataset.km)).filter(Number.isFinite);
