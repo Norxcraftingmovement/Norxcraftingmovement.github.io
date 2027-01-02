@@ -222,7 +222,7 @@ function showRun() {
   $("sent-at").textContent = run.sentAt ? "ส่งเมื่อ " + new Intl.DateTimeFormat("th-TH-u-ca-gregory", { day: "numeric", month: "short", timeZone: "Asia/Bangkok" }).format(new Date(run.sentAt)) : "";
   $("state-note").textContent = note;
   $("review-note").hidden = !run.note; $("review-note").textContent = run.note ? "ข้อความจากทีม NORX: " + run.note : "";
-  $("private-url").value = location.href.split("#")[0] + "#k=" + secret;
+  $("private-url").value = location.origin + location.pathname + "#k=" + secret;
   $("public-box").hidden = !run.publicUrl; $("public-url").value = run.publicUrl || ""; $("open-public").href = run.publicUrl || "#";
   $("quick-copy").textContent = run.publicUrl ? "คัดลอกลิงก์แชร์" : "คัดลอกลิงก์ส่วนตัว";
   $("quick-note").textContent = run.publicUrl ? "แชร์ลิงก์สาธารณะให้เพื่อนได้เลย · ลิงก์ส่วนตัวเก็บไว้กับคุณ" : "เก็บลิงก์ส่วนตัวไว้เพื่อเปิดกลับมาแก้หรือดูสถานะ ไม่ต้องสมัครสมาชิก";
