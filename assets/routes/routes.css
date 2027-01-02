@@ -183,7 +183,7 @@
 .cx-coord{position:absolute;left:14px;top:32px;font:700 12px var(--mono);letter-spacing:.08em;color:var(--mut)}
 .cx-nd{display:none}
 .cx-map .ra-body{margin:0 7px}
-.cx-map .ra-zoom{position:absolute;right:14px;top:16px;flex-direction:row;gap:0;border:1.5px solid var(--ink);background:var(--paper)}
+.cx-map .ra-zoom{position:absolute;z-index:5;right:14px;top:16px;flex-direction:row;gap:0;border:1.5px solid var(--ink);background:var(--paper)}
 .cx-map .ra-zoom button{width:44px;min-width:44px;height:44px;border:0;background:none;font:400 22px/1 Arimo,sans-serif}
 .cx-map .ra-zoom button+button{border-left:1.5px solid var(--ink)}
 .cx-map .ra-zoom .ra-all{width:auto;padding:0 12px;font:700 13px var(--th);background:var(--ink);color:var(--paper)}
