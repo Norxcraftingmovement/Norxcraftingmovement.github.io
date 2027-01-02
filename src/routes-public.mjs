@@ -211,7 +211,7 @@ function checkedText(r) { return r.checkedOn ? "เช็กล่าสุด "
 export function listMain(routes, areas, clubs, { sel = "" } = {}) {
   const groups = areaOrder(routes), n2 = (v) => String(v).padStart(2, "0");
   let k = 0;
-  const row = (r) => `<li class="rt-row" data-type="${r.type}" data-level="${r.level}" data-area="${esc(r.area)}"><a href="/routes/${esc(r.slug)}/"><span class="rt-no">${n2(++k)}</span><span class="rt-b"><span class="rt-name">${esc(r.name)}</span><span class="rt-where"><span class="rt-mtl">${TYPE_NAME[r.type]} · </span><b class="rt-d">อ.${esc(r.district)}</b>${r.checkedOn ? " · " + esc(checkedText(r)) : ""}</span>${tagsHtml(r)}</span><span class="rt-ty">${TYPE_NAME[r.type]}</span><span class="rt-lk">${km1(r.km)}<small>KM</small></span></a></li>`;
+  const row = (r) => `<li class="rt-row" data-type="${r.type}" data-level="${r.level}" data-area="${esc(r.area)}"><a href="/routes/${esc(r.slug)}/"><span class="rt-no">${n2(++k)}</span><span class="rt-b"><span class="rt-name">${esc(r.name)}</span>${listTags(r)}</span><span class="rt-lk">${km1(r.km)}<small>KM</small></span></a></li>`;
   const list = groups.map((a, i) => {
     const hosts = (areas[a.id]?.clubs || []).filter((s) => clubs.has(s));
     return `<li class="rt-head" id="area-${esc(a.id)}" data-area-head="${esc(a.id)}"><h2><span class="rt-hn" aria-hidden="true">AREA ${n2(i + 1)}</span>${esc(a.name)}</h2><span data-head-n>${nRoutes(a.rs.length)}</span></li>${hosts.length ? `<li class="rt-hosts">คลับ host: ${hosts.map((s) => `<a href="/events/clubs/#club-${esc(s)}">${esc(clubs.get(s))}</a>`).join(", ")}</li>` : ""}${a.rs.map(row).join("")}`;
@@ -292,7 +292,7 @@ ${preload === "/assets/routes/chiang-rai.svg" ? `<link rel="preload" href="/asse
 ${ld ? `<script type="application/ld+json">${JSON.stringify(ld).replace(/</g, "\\u003c")}</script>` : ""}`;
 }
 export const OG_VERSION = "2";
-const SCRIPT = `<script src="/assets/routes/routes.js?v=14" defer></script>`;
+const SCRIPT = `<script src="/assets/routes/routes.js?v=15" defer></script>`;
 async function shellText(env, origin) {
   let r = await env.ASSETS.fetch(new Request(origin + "/assets/routes/shell"));
   if (r.status >= 300 && r.status < 400 && r.headers.get("Location")) r = await env.ASSETS.fetch(new Request(new URL(r.headers.get("Location"), origin)));
@@ -320,6 +320,8 @@ export function routeLd(r, origin) {
       address: { "@type": "PostalAddress", addressLocality: "อำเภอ" + r.district, addressRegion: "เชียงราย", addressCountry: "TH" } }];
 }
 // 2 Jan 15:24 (แมน: "ระดับความยากป้ายดำ คนนำทางป้ายส้ม เหมือนป้ายตรงรันคลับ"): same tags as the Run Clubs cards (.cb-tags)
+// 2 Jan 15:29 (แมน "ปรับตามนี้"): a list row is only name, short tags and km, so the eye scans down; district and checked date live on the route page
+export const listTags = (r) => `<ul class="rt-tags" aria-label="แบบ ระดับ และคนนำทาง"><li>${TYPE_NAME[r.type]}</li><li>${LEVELS[r.level].name}</li>${r.guide ? '<li class="g">ควรมีคนนำทาง</li>' : ""}</ul>`;
 export const tagsHtml = (r) => `<ul class="rt-tags" aria-label="ระดับและคนนำทาง"><li>ระดับ${LEVELS[r.level].name}</li>${r.guide ? '<li class="g">ควรมีคนนำทาง</li>' : ""}</ul>`;
 export const routeDesc = (r) => `${TYPE_NAME[r.type]} ${km1(r.km)} กม. ขึ้นสะสม ${int(r.up)} ม. ระดับ${LEVELS[r.level].name} จุดสตาร์ท อ.${r.district} จ.เชียงราย ดูแผนที่ กราฟความสูง และโหลดไฟล์ GPX ลงนาฬิกา · ${r.en} running route, Chiang Rai`;
 

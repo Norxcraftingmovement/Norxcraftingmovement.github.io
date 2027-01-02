@@ -387,3 +387,7 @@
 .rt-tags li.g{background:var(--or,#EB7947);border-color:var(--or,#EB7947)}
 .rt-hero .rt-tags{margin-top:12px}
 @media (min-width:700px){ .rt-row a{grid-template-columns:64px minmax(0,1fr) 120px 130px} .rt-row .rt-lv{display:none} }
+/* 2 Jan 15:29 list rows: name, tags, km only */
+.rt-row .rt-tags{margin-top:8px}
+.rt-row .rt-name{font-size:17px}
+@media (min-width:700px){ .rt-row a{grid-template-columns:64px minmax(0,1fr) 140px} .rt-row .rt-ty{display:none} }
