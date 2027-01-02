@@ -53,9 +53,12 @@ export const addMoveKids = ready(wrap(async (r, env, a) => json({ ok: true, even
 
 // Pictures: "poster" (event page) and "cover" (homepage card). Same upload rules for both.
 const PURPOSE = { poster: "event-poster", cover: "event-cover" };
-const uploadImage = (kind) => ready(wrap(async (r, env, a, m) => {
+const uploadImage = (kind, studio = false) => ready(wrap(async (r, env, a, m) => {
   if (!env.EVENT_MEDIA) throw new UserError("ยังไม่ได้เชื่อมพื้นที่เก็บรูปกิจกรรม บันทึกข้อมูลอื่นได้ก่อน");
   const id = +m[1], ev = await cat.adminGet(db(env), id);
+  const rev = studio ? r.headers.get("X-Event-Rev") : null;
+  if (studio && (!rev || rev !== ev.updatedAt)) throw new cat.EventStaleError(cat.STALE_RUN);
+  if (studio && (ev.content?.type === "race" || ev.content?.submission?.cancelledAt)) throw new UserError("ไม่สามารถเปลี่ยนโปสเตอร์ของนัดนี้ผ่าน Studio ได้");
   // A race's poster is someone else's work: only once the owner ticked that the race owner allowed it (30 Dec 2026).
   if (ev.content?.type === "race" && kind === "poster" && ev.content.posterOk !== true) throw new UserError("ติ๊กว่าเจ้าของงานอนุญาตให้ใช้รูปแล้ว และบันทึกก่อน จึงใส่รูปได้");
   const type = (r.headers.get("content-type") || "").split(";")[0].trim();
@@ -63,7 +66,7 @@ const uploadImage = (kind) => ready(wrap(async (r, env, a, m) => {
   const key = "event-system/" + ev.slug + "/" + kind + "-" + crypto.randomUUID() + "." + ext;
   await env.EVENT_MEDIA.put(key, bytes, { httpMetadata: { contentType: type }, customMetadata: { purpose: PURPOSE[kind] } });
   let old;
-  try { old = await cat.adminSetImage(db(env), a, id, kind, key); }
+  try { old = await cat.adminSetImage(db(env), a, id, kind, key, Date.now(), rev); }
   catch (e) { try { await env.EVENT_MEDIA.delete(key); } catch { /* keep rather than fail twice */ } throw e; }
   if (old && old !== key && old.startsWith("event-system/")) { try { await env.EVENT_MEDIA.delete(old); } catch { /* an orphan file is harmless */ } }
   return json({ ok: true, event: await cat.adminGet(db(env), id) });
@@ -75,7 +78,7 @@ const showImage = (kind) => ready(async (r, env, a, m) => {
   if (!obj) return new Response(null, { status: 404, headers: h });
   return new Response(obj.body, { headers: { ...h, "Content-Type": obj.httpMetadata?.contentType || "image/jpeg" } });
 });
-export const uploadPoster = uploadImage("poster"), uploadCover = uploadImage("cover");
+export const uploadPoster = uploadImage("poster"), uploadCover = uploadImage("cover"), studioPoster = uploadImage("poster", true);
 /** Takes a race's poster off (30 Dec 2026, "เอารูปออก"). The website stops showing it at once; the file is deleted. */
 export const removePoster = ready(wrap(async (r, env, a, m) => {
   const id = +m[1], ev = await cat.adminGet(db(env), id);

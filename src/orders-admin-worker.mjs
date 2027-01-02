@@ -115,6 +115,7 @@ const routes = [
   ["POST", /^\/api\/admin\/event-manager\/(\d{1,12})\/sender-link$/, "write", eventManager.senderLink],
   ["GET", /^\/api\/admin\/event-manager\/(\d{1,12})\/poster$/, "api", eventManager.poster],
   ["POST", /^\/api\/admin\/event-manager\/(\d{1,12})\/poster$/, "write", eventManager.uploadPoster],
+  ["POST", /^\/api\/admin\/event-manager\/(\d{1,12})\/studio-poster$/, "write", eventManager.studioPoster],
   ["DELETE", /^\/api\/admin\/event-manager\/(\d{1,12})\/poster$/, "write", eventManager.removePoster],
   ["GET", /^\/api\/admin\/event-manager\/(\d{1,12})\/cover$/, "api", eventManager.cover],
   ["POST", /^\/api\/admin\/event-manager\/(\d{1,12})\/cover$/, "write", eventManager.uploadCover],

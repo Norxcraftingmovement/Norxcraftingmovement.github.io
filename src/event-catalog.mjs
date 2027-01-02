@@ -305,11 +305,13 @@ export const missingForLive = (c) => [!String(c?.place || "").trim() && "จุ�
 /** Pictures: "poster" (event page, shown whole) and "cover" (homepage card, optional; empty = use the poster). */
 const IMAGE_COL = { poster: "poster_key", cover: "cover_key" };
 const imageCol = (kind) => { const c = IMAGE_COL[kind]; if (!c) bad("ชนิดรูปไม่ถูกต้อง"); return c; };
-export async function adminSetImage(db, actor, id, kind, key, now = Date.now()) {
+export async function adminSetImage(db, actor, id, kind, key, now = Date.now(), expectedRev = null) {
   const col = imageCol(kind);
-  const cur = await db.prepare(`SELECT ${col} AS k FROM events WHERE id=?1`).bind(id).first();
+  const cur = await db.prepare(`SELECT ${col} AS k,updated_at FROM events WHERE id=?1`).bind(id).first();
   if (!cur) bad("ไม่พบกิจกรรมนี้");
-  await db.prepare(`UPDATE events SET ${col}=?2,updated_at=?3,updated_by=?4 WHERE id=?1`).bind(id, key, isoNow(now), actor || null).run();
+  if (expectedRev !== null && cur.updated_at !== expectedRev) throw new EventStaleError(STALE_RUN);
+  const r = await db.prepare(`UPDATE events SET ${col}=?2,updated_at=?3,updated_by=?4 WHERE id=?1 AND (?5 IS NULL OR updated_at=?5)`).bind(id, key, isoNow(now), actor || null, expectedRev).run();
+  if (expectedRev !== null && (r?.meta?.changes ?? 0) !== 1) throw new EventStaleError(STALE_RUN);
   return cur.k; // the old key, for the caller to delete after the new one is saved
 }
 export async function imageKey(db, id, kind) { return (await db.prepare(`SELECT ${imageCol(kind)} AS k FROM events WHERE id=?1`).bind(id).first())?.k ?? null; }

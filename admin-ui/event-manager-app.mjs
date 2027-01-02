@@ -373,7 +373,15 @@ function imageUi(kind, ev) {
   img.hidden = !ev?.[k.has];
   if (ev?.[k.has]) img.src = BASE + "/" + ev.id + "/" + kind + "?v=" + encodeURIComponent(ev.updatedAt);
 }
-function posterUi(ev) { imageUi("poster", ev); imageUi("cover", ev); }
+function posterUi(ev) {
+  imageUi("poster", ev); imageUi("cover", ev);
+  $("poster-studio").disabled = !ev || ev.content?.type === "race";
+}
+$("poster-studio").onclick = () => {
+  if (!current || current.content?.type === "race") return;
+  if (dirty) { msg("บันทึกข้อมูลนัดก่อนเปิด Poster Studio", true); $("save").focus(); return; }
+  location.href = "/events/poster-studio/admin/?id=" + encodeURIComponent(current.id);
+};
 async function regs(ev) {
   $("regs-box").hidden = !ev || isOther(ev.content);
   if (!ev || isOther(ev.content)) return;

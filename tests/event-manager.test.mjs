@@ -261,3 +261,22 @@ test("race poster (30 Dec 2026): only after the owner ticks the race owner's OK;
   r = await worker.fetch(new Request(origin + "/api/admin/event-manager/" + id + "/poster", { method: "DELETE", headers: { Origin: "https://evil.example" } }), E, ctx);
   assert.equal(r.status, 403, "remove needs the admin's own page");
 });
+
+test("Luna: existing event Studio replaces only poster with correct revision, rejects stale/unauthorized uploads", async () => {
+  const {env:E,ctx,events}=await env();
+  const r=await call(worker,E,ctx,"/api/admin/event-manager",{method:"POST",body:{slug:"studio-existing-demo",content:content()}});
+  const ev=(await r.json()).event, id=ev.id;
+  const jpg=new Uint8Array([255,216,255,224,0,16,1,2,255,217]);
+  const send=(rev, o=origin)=>worker.fetch(new Request(origin+"/api/admin/event-manager/"+id+"/studio-poster",{method:"POST",headers:{Origin:o,"Content-Type":"image/jpeg","X-Event-Rev":rev},body:jpg}),E,ctx);
+  assert.equal((await send("old")).status,409);
+  assert.equal((await send(ev.updatedAt,"https://evil.example")).status,403);
+  assert.equal(E.EVENT_MEDIA.m.size,0);
+  const ok=await send(ev.updatedAt); assert.equal(ok.status,200,await ok.clone().text());
+  const result=(await ok.json()).event; assert.equal(result.id,id); assert.equal(result.status,"draft");
+  assert.deepEqual(result.content, ev.content);
+  assert.equal(E.EVENT_MEDIA.m.size,1);
+  events.prepare("UPDATE events SET updated_at='changed' WHERE id=?").run(id);
+  assert.equal((await send(result.updatedAt)).status,409);
+  assert.equal(E.EVENT_MEDIA.m.size,1);
+  const list=await call(worker,E,ctx,"/api/admin/event-manager");assert.equal((await list.json()).events.length,1);
+});
