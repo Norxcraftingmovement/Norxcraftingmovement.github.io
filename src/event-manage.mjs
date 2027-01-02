@@ -128,8 +128,11 @@ export async function ownerEdit(db, ev, facts, now = Date.now(), { putPoster = n
   const clean = cleanOwnerFacts(facts);
   if (Date.parse(cat.showUntil(clean)) <= now) throw new cat.EventInputError("วันที่ของนัดผ่านไปแล้ว");
   if (sameFacts(clean, ev.content)) return { changed: false };
-  // Keep what NORX added (checked day, join note, club page, end time, fee note). The sender's facts replace theirs.
-  const content = { ...ev.content, ...clean, submission: { ...ev.content.submission } };
+  // Keep what NORX added (checked day, join note, club page, end time, fee note). Only the facts the sender can edit
+  // (and where they came from) replace NORX's: the cleaned form also carries empty club page, end time, join note,
+  // fee and note, which must not erase what NORX filled in (Codex review on #149).
+  const content = { ...ev.content, submission: { ...ev.content.submission } };
+  for (const k of [...OWNER_FACTS, "source"]) content[k] = clean[k];
   const sub = content.submission;
   delete sub.review; // a returned or rejected run goes back to the queue once the sender changes it
   let status = ev.status;

@@ -457,3 +457,18 @@ test("round 2, repro 2: a link picture drawn before the date moved is refused on
   assert.equal((await shareGet(env, slug)).status, 200);
   assert.ok(!JSON.stringify(await cat.publicList(db, NOW + 3000)).includes("someone-test"), "the version is built from public facts only");
 });
+
+test("a sender's edit keeps what NORX added: club page, end time, join note, fee and note (Codex review on #149)", async () => {
+  const { env, db, raw } = setup();
+  const out = await sendOne(env), s = secretOf(out.manage);
+  const id = (await cat.adminList(db))[0].id;
+  const row = rowOf(raw, id);
+  const added = { organizerUrl: "https://example.com/club-test", endTime: "07:30", joinHow: "ทักเพจคลับสมมติ", fee: 0, note: "มีน้ำให้ที่จุดจบ" };
+  raw.prepare("UPDATE events SET content=?2 WHERE id=?1").run(id, JSON.stringify({ ...row.content, ...added }));
+  const run = (await (await call(env, s, { action: "view" })).json()).run;
+  const edit = await call(env, s, { action: "edit", rev: run.rev, facts: facts({ title: "Sunday Long Run สมมติ ใหม่" }) });
+  assert.equal(edit.status, 200);
+  const after = rowOf(raw, id).content;
+  assert.equal(after.title, "Sunday Long Run สมมติ ใหม่");
+  for (const [k, v] of Object.entries(added)) assert.deepEqual(after[k], v, k + " kept");
+});
