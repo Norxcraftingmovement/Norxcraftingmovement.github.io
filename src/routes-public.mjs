@@ -257,7 +257,7 @@ ${routeMapHtml(r)}
 <div class="rt-grid2"><div class="rt-side">
 <dl class="rt-stats">${stat("ระยะ", km1(r.km) + " KM")}${stat("ขึ้นสะสม", "+" + int(r.up) + " M")}${stat("ลงสะสม", "−" + int(r.down) + " M")}${stat("จุดสูงสุด", int(r.high) + " M")}${stat("ชันสุด", r.steep + "%")}${stat("พื้นทาง", TYPE_NAME[r.type], "th")}</dl>
 <p class="rt-small">ตัวเลขทั้งหมดคิดจากไฟล์ GPX ของ NORX · ชันสุดวัดช่วง 200 ม.</p>
-<div class="rt-acts"><a class="rt-btn" href="/assets/routes/gpx/${esc(r.slug)}.gpx" download="${esc("NORX-" + r.slug + ".gpx")}">โหลดไฟล์ GPX ลงนาฬิกา</a><a class="rt-btn is-line" href="${esc(mapsDir(r))}" target="_blank" rel="noopener noreferrer">นำทางไปจุดสตาร์ทใน Google Maps</a><button type="button" class="rt-btn is-line" id="rt-share" hidden>แชร์เส้นนี้</button></div>
+<div class="rt-acts">${r.guide ? `<a class="rt-btn" href="${PAGE_FB}" target="_blank" rel="noopener noreferrer">ทักเพจ NORX เพื่อขอคนนำทาง</a>` : `<a class="rt-btn" href="/assets/routes/gpx/${esc(r.slug)}.gpx" download="${esc("NORX-" + r.slug + ".gpx")}">โหลดไฟล์ GPX ลงนาฬิกา</a>`}<a class="rt-btn is-line" href="${esc(mapsDir(r))}" target="_blank" rel="noopener noreferrer">นำทางไปจุดสตาร์ทใน Google Maps</a><button type="button" class="rt-btn is-line" id="rt-share" hidden>แชร์เส้นนี้</button></div>
 ${stale ? `<p class="rt-stale"><strong>เส้นนี้เช็กล่าสุดนานแล้ว</strong> สภาพทางอาจเปลี่ยน ทักแชทเพจ NORX ถามก่อนไปได้</p>` : ""}
 ${guide}${level}${startBox}${!r.guide && hosts.length ? `<p class="rt-hosts">คลับ host ในพื้นที่นี้: ${hosts.join(", ")}</p>` : ""}
 </div><div class="rt-mainc">
@@ -301,6 +301,19 @@ async function shellText(env, origin) {
 }
 const html = (body, method, status = 200, cache = "no-cache") => new Response(method === "HEAD" ? null : body, { status, headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": cache, "X-Content-Type-Options": "nosniff" } });
 const unavailable = () => new Response("<!doctype html><meta charset=utf-8><title>NORX</title><p>โหลดหน้าเส้นทางไม่ได้ตอนนี้ ลองใหม่อีกครั้ง</p>", { status: 503, headers: { "Content-Type": "text/html; charset=utf-8", "Retry-After": "300", "Cache-Control": "no-store" } });
+// 2 Jan 16:02 (แมน: "พื้นที่คนนำทางควรมีไม่ให้ดาวโหลด ควรติดต่อ norx"): a route that needs a guide gives no GPX file.
+// The worker runs first for /assets/routes/gpx/* (wrangler run_worker_first), reads the owner's guide tick, and serves the file only when no guide is needed.
+const GPX = /^\/assets\/routes\/gpx\/([a-z0-9][a-z0-9-]{1,59})\.gpx$/;
+async function gpxFetch(request, env, slug) {
+  if (request.method !== "GET" && request.method !== "HEAD") return new Response(null, { status: 405, headers: { Allow: "GET, HEAD" } });
+  let state;
+  try { state = await routeState(env.EVENTS_DB); } catch { return new Response("ตอนนี้โหลดไฟล์ไม่ได้ ลองใหม่อีกครั้ง", { status: 503, headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "no-store", "retry-after": "60" } }); }
+  const r = state.routes.find((x) => x.slug === slug);
+  if (!r || !r.visible || r.guide) return new Response("เส้นนี้ควรมีคนนำทาง ทักเพจ NORX เพื่อขอคนนำทาง", { status: 404, headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "no-store", "x-robots-tag": "noindex" } });
+  const res = await env.ASSETS.fetch(request);
+  const h = new Headers(res.headers); h.set("cache-control", "no-store");
+  return new Response(res.body, { status: res.status, headers: h });
+}
 const LIST = /^\/routes\/?$/, ONE = /^\/routes\/([a-z0-9][a-z0-9-]{1,59})(\/?)$/;
 
 /** For the sitemap: every route that is shown. */
@@ -327,6 +340,13 @@ export const routeDesc = (r) => `${TYPE_NAME[r.type]} ${km1(r.km)} กม. ข�
 
 export async function routesFetch(request, env, now = Date.now()) {
   const url = new URL(request.url), p = url.pathname;
+  // Codex #148: check the decoded path, so /assets/routes/gpx/likhai-13k%2Egpx or //assets//routes/gpx/… cannot slip past the guide check.
+  let dp = p; try { dp = decodeURIComponent(p); } catch { dp = p; }
+  dp = dp.replace(/\/{2,}/g, "/");
+  if (/^\/assets\/routes\/gpx(\/|$)/i.test(dp)) {
+    const gm = p === dp ? GPX.exec(p) : null;
+    return gm ? gpxFetch(request, env, gm[1]) : new Response("ไม่พบไฟล์", { status: 404, headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "no-store", "x-robots-tag": "noindex" } });
+  }
   if (!LIST.test(p) && !ONE.test(p)) return null;
   if (request.method !== "GET" && request.method !== "HEAD") return new Response(null, { status: 405, headers: { Allow: "GET, HEAD" } });
   const origin = url.origin === PROD ? PROD : url.origin;
