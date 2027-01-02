@@ -21,6 +21,7 @@
       "/media/events/*",
       "/routes",
       "/routes/*",
+      "/assets/routes/gpx/*",
       "/journal",
       "/journal/*",
       "/media/journal/*",

@@ -86,7 +86,8 @@ test("route page: owner data shows (level, guide box, start, stops), text is esc
   assert.match(main, /<h1>ลิไข่ 13K<\/h1>/);
   assert.match(main, /ยาก/); assert.match(main, /ทักเพจก่อน &lt;script&gt;/); assert.doesNotMatch(main, /<script>/);
   assert.match(main, /ลานวัด/); assert.match(main, /จอดข้างศาลา/); assert.match(main, /ร้านค้าหมู่บ้าน/); assert.doesNotMatch(main, /เกินระยะ/, "a stop past the finish is dropped");
-  assert.match(main, /href="\/assets\/routes\/gpx\/likhai-13k\.gpx" download/);
+  assert.doesNotMatch(main, /likhai-13k\.gpx/); // guide route: no GPX, contact NORX (แมน 2 Jan 16:02)
+  assert.match(main, /ทักเพจ NORX เพื่อขอคนนำทาง/);
   assert.match(main, /href="https:\/\/www\.google\.com\/maps\/dir\/\?api=1&amp;destination=20\.047840,99\.822910"/);
   assert.match(main, /rt-guide/, "guide box on a guide route");
   assert.match(h, /<meta property="og:image" content="https:\/\/norxcraftingmovement\.com\/assets\/routes\/og\/likhai-13k\.jpg\?v=2">/);
@@ -146,4 +147,29 @@ test("site wiring: worker route, run_worker_first, menu and footer, club anchors
   const w = read("wrangler.jsonc"); assert.match(w, /"\/routes",\s*"\/routes\/\*"/);
   assert.match(read("events/clubs/club-card.mjs"), /id="club-' \+ c\.slug/);
   assert.match(read("assets/routes/routes.js"), /ใช้สองนิ้วเพื่อเลื่อนแผนที่|ra-hint/);
+});
+
+test("guide routes give no GPX file: no download button, the file URL answers 404, other routes still serve it (แมน 2 Jan 16:02)", async () => {
+  const { s, db } = setup();
+  const served = [];
+  const A = { fetch: async (r) => { served.push(new URL(r.url).pathname); return new Response("<gpx/>", { headers: { "content-type": "application/gpx+xml" } }); } };
+  const gpx = (slug) => routesFetch(new Request("https://norxcraftingmovement.com/assets/routes/gpx/" + slug + ".gpx"), { ASSETS: A, EVENTS_DB: db });
+  for (const slug of ["likhai-13k", "maesalong-38k", "pangkhon-20k", "phamee-18k"]) {
+    const r = await gpx(slug);
+    assert.equal(r.status, 404, slug);
+    const page = await (await get("/routes/" + slug + "/", { EVENTS_DB: db })).text();
+    assert.doesNotMatch(page, /\.gpx"/, slug + " page has no GPX link");
+    assert.match(page, /ทักเพจ NORX เพื่อขอคนนำทาง/, slug);
+  }
+  assert.equal(served.length, 0, "no guide GPX reached the file store");
+  const ok = await gpx("theng-5k");
+  assert.equal(ok.status, 200);
+  assert.deepEqual(served, ["/assets/routes/gpx/theng-5k.gpx"]);
+  assert.match(await (await get("/routes/theng-5k/", { EVENTS_DB: db })).text(), /theng-5k\.gpx/);
+  // the owner turns the guide off in /admin: the file opens; turns it on for an easy route: it closes
+  s.prepare("INSERT INTO route_info (slug,data,visible,updated_at) VALUES ('likhai-13k','{\"guide\":false}',1,'x'),('theng-5k','{\"guide\":true}',1,'x')").run();
+  assert.equal((await gpx("likhai-13k")).status, 200);
+  assert.equal((await gpx("theng-5k")).status, 404);
+  assert.equal((await gpx("no-such-route")).status, 404);
+  assert.match(read("wrangler.jsonc"), /"\/assets\/routes\/gpx\/\*"/);
 });
