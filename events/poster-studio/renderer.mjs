@@ -1,9 +1,9 @@
 // [Luna] Standalone candidate renderer. No network writes; accepts public run facts only.
-export const FORMATS = Object.freeze({post:[1080,1350],story:[1080,1920],overlay:[1080,1920]});
+export const FORMATS = Object.freeze({post:[1080,1350],story:[1080,1920],overlay:[1080,null]});
 export const THEMES = Object.freeze({
- editorial:{paper:"#F2EBDD",ink:"#242822",accent:"#9C4329",muted:"#655E51",type:"serif",name:"Editorial"},
- terrain:{paper:"#24433A",ink:"#F7F0E0",accent:"#E9A661",muted:"#D4DCCE",type:"sans",name:"Terrain"},
- city:{paper:"#F2B544",ink:"#171916",accent:"#B73C29",muted:"#514528",type:"sans",name:"City Run"}
+ minimal:{name:"Minimal",heading:"sans"},
+ editorial:{name:"Editorial",heading:"serif"},
+ grid:{name:"Data Grid",heading:"sans"}
 });
 const THAI='"NORX Studio Thai",sans-serif';
 const SERIF='Georgia,"NORX Studio Thai",serif';
@@ -27,70 +27,91 @@ function lay(ctx,t,{maxW,maxH,start=70,min=24,weight=700,family=THAI,lead=1.32})
 function draw(ctx,block,x,y,color){ctx.font=block.weight+" "+block.size+"px "+block.family;ctx.fillStyle=color;ctx.textBaseline="top";ctx.textAlign="left";for(const s of block.lines){ctx.fillText(s,x,y);y+=block.size*block.lead}return y}
 function short(ctx,s,x,y,size,color,weight=700,family=THAI){ctx.font=weight+" "+size+"px "+family;ctx.fillStyle=color;ctx.textBaseline="top";ctx.textAlign="left";ctx.fillText(s,x,y)}
 function rule(ctx,x,y,w,color,thickness=3){ctx.fillStyle=color;ctx.fillRect(x,y,w,thickness)}
-function topo(ctx,W,H,col){ctx.save();ctx.strokeStyle=col;ctx.lineWidth=2.4;ctx.globalAlpha=.22;for(let i=0;i<17;i++){ctx.beginPath();for(let x=-60;x<=W+60;x+=9){const y=160+i*57+Math.sin(x/130+i*.14)*38+Math.sin(x/210+i*.23)*89+Math.cos(x/55)*10;x===-60?ctx.moveTo(x,y):ctx.lineTo(x,y)}ctx.stroke()}ctx.restore()}
-function graphic(ctx,t,W,H){
- if(t.name==="Terrain"){topo(ctx,W,H,t.ink);ctx.save();ctx.globalAlpha=.5;ctx.strokeStyle=t.accent;ctx.lineWidth=6;ctx.beginPath();ctx.moveTo(72,H*.31);ctx.bezierCurveTo(220,H*.12,680,H*.42,1000,H*.1);ctx.stroke();ctx.restore();}
- else if(t.name==="City Run"){ctx.save();ctx.globalAlpha=.20;ctx.strokeStyle=t.accent;ctx.lineWidth=30;for(let n=0;n<6;n++){ctx.beginPath();ctx.moveTo(780+n*86,0);ctx.lineTo(290+n*86,640);ctx.stroke()}ctx.restore();ctx.fillStyle=t.accent;ctx.fillRect(0,0,22,H)}
- else {ctx.save();ctx.strokeStyle=t.accent;ctx.lineWidth=2;ctx.globalAlpha=.28;for(let i=0;i<10;i++){ctx.beginPath();ctx.ellipse(950,270,95+i*31,150+i*34,Math.PI/4,0,2*Math.PI);ctx.stroke()}ctx.restore()}
-}
+// Full-photo canvas preserves the photo as the hero. The sticker itself has no
+// fill, gradients, shadows or background. A compact content height is computed.
 function fitPhoto(ctx,img,w,h,focus=.5){
  const iw=img.naturalWidth||img.width,ih=img.naturalHeight||img.height;if(!iw||!ih)return;
  const scale=Math.max(w/iw,h/ih),dw=iw*scale,dh=ih*scale;
  ctx.drawImage(img,(w-dw)/2,(h-dh)*clamp(focus,0,1),dw,dh);
 }
-export function renderPoster(input,{theme="editorial",format="post",photo=null,focus=.5,overlayColor="white"}={}){
- const d=publicFacts(input),t=THEMES[theme]||THEMES.editorial,[W,H]=FORMATS[format]||FORMATS.post;
- const cv=document.createElement("canvas");cv.width=W;cv.height=H;const c=cv.getContext("2d");
- const overlay=format==="overlay",story=format!=="post",pad=84,maxW=W-pad*2,top=story?190:66,bottom=H-(story?250:66);
- const title=d.title||"ชื่อนัดวิ่ง",club=d.club||"ชื่อคลับหรือคนชวน",date=d.date,time=d.time,dist=d.distance,place=d.place;
- const type=d.type||"COMMUNITY RUN";
- if(overlay){
-   const ink=overlayColor==="black"?"#171916":"#FFFFFF";
-   const clubBlock=lay(c,club,{maxW,maxH:90,start:48,min:28});
-   draw(c,clubBlock,pad,top,ink);short(c,type,pad,top+clubBlock.height+14,28,ink);
-   const titleBlock=lay(c,title,{maxW,maxH:240,start:100,min:36,family:BOLD,lead:1.24});
-   const info=[date,time,place].filter(Boolean).join(" · ");
-   const infoBlock=lay(c,info,{maxW,maxH:220,start:44,min:24,weight:400});
-   const distBlock=dist?lay(c,dist+" KM",{maxW,maxH:125,start:110,min:44,family:BOLD}):null;
-   const total=titleBlock.height+(distBlock?distBlock.height+30:0)+infoBlock.height+100;
-   let y=bottom-total;
-   y=draw(c,titleBlock,pad,y,ink)+24;rule(c,pad,y,maxW,ink);y+=22;
-   if(distBlock)y=draw(c,distBlock,pad,y,ink)+12;
-   draw(c,infoBlock,pad,y,ink);
-   short(c,"NORX / RUNNING TOGETHER",pad,bottom-20,26,ink,700,BOLD);
-   return cv;
+function newCanvas(w,h){const c=document.createElement("canvas");c.width=w;c.height=h;return c}
+function makeSticker(d,theme,color){
+ const canvas=newCanvas(1080,1500),ctx=canvas.getContext("2d"),pad=56,w=1080-2*pad;
+ const serif=theme==="editorial",grid=theme==="grid",minimal=theme==="minimal";
+ let y=pad;
+ const place=(t,options={})=>lay(ctx,t,{maxW:w,maxH:150,start:42,min:24,...options});
+ const line=()=>{rule(ctx,pad,y,w,color,3);y+=29};
+ const put=(t,options,offset=0)=>{if(!t)return;const block=place(t,options);y=draw(ctx,block,pad+offset,y,color)};
+ const club=d.club||"ชื่อคลับหรือคนชวน",title=d.title||"ชื่อนัดวิ่ง",type=d.type||"COMMUNITY RUN";
+ const date=d.date,time=d.time,dist=d.distance,location=d.place;
+ if(minimal){
+   // Centered sticker: distance is the hero, other facts form a short invitation.
+   const centered=(t,opts={})=>{if(!t)return;const b=place(t,opts);ctx.font=b.weight+" "+b.size+"px "+b.family;ctx.fillStyle=color;ctx.textAlign="center";ctx.textBaseline="top";for(const l of b.lines){ctx.fillText(l,540,y);y+=b.size*b.lead}};
+   centered(club,{start:42,min:24,maxH:110,weight:700});y+=6;
+   centered(type,{start:26,min:20,maxH:36,family:BOLD});y+=44;
+   if(dist){centered(dist+" KM",{start:162,min:56,maxH:180,family:BOLD,lead:1.06});y+=20}
+   centered(title,{start:dist?82:112,min:34,maxH:300,family:BOLD,lead:1.18});y+=32;
+   if(date||time){centered([date,time].filter(Boolean).join(" · "),{start:42,min:24,maxH:140,weight:700});y+=10}
+   if(location){centered(location,{start:34,min:24,maxH:160,weight:400});y+=18}
+   // A restrained brand line, no decorative map or invented metric.
+   centered("NORX / RUNNING TOGETHER",{start:25,min:20,maxH:44,family:BOLD});y+=32;
+   const cropped=newCanvas(1080,Math.ceil(y+pad));cropped.getContext("2d").drawImage(canvas,0,0);return cropped;
  }
- c.fillStyle=t.paper;c.fillRect(0,0,W,H);
- let ink=t.ink,accent=t.accent,muted=t.muted;
+ // Keep the source club prominent and NORX secondary.
+ if(editorialRule(theme)){rule(ctx,pad,y,w,color,3);y+=26}
+ put(club,{start:43,min:26,maxH:112,weight:700});y+=10;
+ put(type,{start:28,min:24,maxH:40,weight:700,family:BOLD});y+=grid?38:48;
+ const titleBlock=place(title,{start:serif?120:minimal?106:92,min:36,maxH:320,weight:serif?400:700,family:serif?SERIF:BOLD,lead:1.18});
+ y=draw(ctx,titleBlock,pad,y,color)+35;
+ if(grid)line();
+ // Parallel metrics make a time and distance understandable at a glance.
+ const metrics=[dist&&["ระยะ",dist+" KM"],time&&["เวลาเริ่ม",time.replace(/\s*น\.$/,"")]].filter(Boolean);
+ if(metrics.length){
+   const columns=metrics.length, gap=40, colW=(w-gap*(columns-1))/columns;
+   let rowH=0;
+   for(let i=0;i<columns;i++){
+     const x=pad+i*(colW+gap);
+     const label=lay(ctx,metrics[i][0],{maxW:colW,maxH:44,start:30,min:24,weight:400});
+     const value=lay(ctx,metrics[i][1],{maxW:colW,maxH:130,start:grid?106:serif?(i===0?108:76):100,min:44,weight:700,family:BOLD,lead:1.08});
+     let yy=draw(ctx,label,x,y,color)+6;yy=draw(ctx,value,x,yy,color);
+     rowH=Math.max(rowH,yy-y);
+     if(grid&&i>0){ctx.fillStyle=color;ctx.fillRect(x-gap/2,y,2,Math.max(100,yy-y))}
+   }
+   y+=rowH+33;
+ }
+ if(!grid)line();
+ else {rule(ctx,pad,y,w,color,3);y+=26}
+ if(date){const b=place(date,{start:grid?44:48,min:26,maxH:115,weight:700});y=draw(ctx,b,pad,y,color)+10}
+ if(location){const b=place(location,{start:36,min:24,maxH:160,weight:400});y=draw(ctx,b,pad,y,color)+25}
+ if(!date&&!location)y+=12;
+ if(serif||grid){rule(ctx,pad,y,w,color,2);y+=24}
+ short(ctx,"NORX / RUNNING TOGETHER",pad,y,25,color,700,BOLD);y+=36;
+ // Crop the sticker to the measured stack, not an entire story-sized canvas.
+ const cropped=newCanvas(1080,Math.ceil(y+pad));cropped.getContext("2d").drawImage(canvas,0,0);return cropped;
+}
+function editorialRule(theme){return theme==="editorial"}
+export function renderPoster(input,{theme="minimal",format="post",photo=null,focus=.5,overlayColor="white"}={}){
+ const d=publicFacts(input);theme=THEMES[theme]?theme:"minimal";
+ const useWhite=overlayColor!=="black",color=(format==="overlay"||photo)?(useWhite?"#FFFFFF":"#111111"):"#111111";
+ const sticker=makeSticker(d,theme,color);
+ if(format==="overlay")return sticker;
+ const [W,H]=FORMATS[format]||FORMATS.post,canvas=newCanvas(W,H),ctx=canvas.getContext("2d");
+ ctx.fillStyle="#FFFFFF";ctx.fillRect(0,0,W,H);
+ if(photo)fitPhoto(ctx,photo,W,H,focus);
+ // Use the same design in every ratio; preserve safe top/bottom areas and
+ // scale the content rather than overlapping when facts are unusually long.
+ const story=format==="story",safeTop=story?155:54,safeBottom=story?245:54;
+ const maxH=H-safeTop-safeBottom,scale=Math.min(.94,maxH/sticker.height);
+ const sw=sticker.width*scale,sh=sticker.height*scale,x=(W-sw)/2;
+ let y=photo?H-safeBottom-sh:(H-sh)/2;
  if(photo){
-   const photoH=Math.round(H*.54);fitPhoto(c,photo,W,photoH,focus);
-   const fade=c.createLinearGradient(0,0,0,photoH);fade.addColorStop(0,"rgba(0,0,0,.62)");fade.addColorStop(.35,"rgba(0,0,0,0)");fade.addColorStop(.65,"rgba(0,0,0,0)");fade.addColorStop(1,t.paper);
-   c.fillStyle=fade;c.fillRect(0,0,W,photoH);
- } else graphic(c,t,W,H);
- const headerColor=photo?"#FFFFFF":ink;
- const clubBlock=lay(c,club,{maxW,maxH:94,start:48,min:28});
- draw(c,clubBlock,pad,top,headerColor);short(c,type,pad,top+clubBlock.height+14,27,headerColor,700,BOLD);
- const footerH=48,footerY=bottom-footerH;rule(c,pad,footerY-22,maxW,ink,2);
- short(c,"NORX / RUNNING TOGETHER",pad,footerY+8,24,ink,700,BOLD);
- // Bottom is measured first so Thai names, locations and dates cannot overlap.
- const dateBlock=lay(c,[date,time].filter(Boolean).join(" · "),{maxW,maxH:104,start:48,min:28});
- const placeBlock=lay(c,place,{maxW,maxH:135,start:40,min:24,weight:400});
- const statsBlock=dist?lay(c,dist+" KM",{maxW,maxH:128,start:110,min:52,family:BOLD}):null;
- const infoH=dateBlock.height+placeBlock.height+(place?12:0)+(statsBlock?statsBlock.height+26:0)+38;
- const infoTop=footerY-42-infoH;
- let y=infoTop;
- if(statsBlock)y=draw(c,statsBlock,pad,y,accent)+22;
- rule(c,pad,y,maxW,ink,2);y+=25;
- y=draw(c,dateBlock,pad,y,ink)+12;draw(c,placeBlock,pad,y,muted);
- let titleTop=photo?Math.max(top+clubBlock.height+88,Math.floor(H*.42)):top+clubBlock.height+100;
- // Long information or long title may need part of the photo area; paint a solid backing for legibility.
- titleTop=Math.min(titleTop,infoTop-230);
- const titleMax=Math.max(80,infoTop-titleTop-42);
- const titleBlock=lay(c,title,{maxW,maxH:titleMax,start:t.name==="Editorial"?142:128,min:34,weight:t.type==="serif"?400:700,family:t.type==="serif"?SERIF:BOLD,lead:1.22});
- const ty=photo?infoTop-titleBlock.height-38:titleTop+Math.max(0,(titleMax-titleBlock.height)*.46);
- if(photo){const g=c.createLinearGradient(0,Math.max(0,ty-110),0,ty);g.addColorStop(0,"rgba(0,0,0,0)");g.addColorStop(1,t.paper);c.fillStyle=g;c.fillRect(0,Math.max(0,ty-110),W,110);c.fillStyle=t.paper;c.fillRect(0,ty,W,titleBlock.height+8);}
- draw(c,titleBlock,pad,ty,ink);
- return cv;
+   const g=ctx.createLinearGradient(0,Math.max(0,y-180),0,H);
+   g.addColorStop(0,useWhite?"rgba(0,0,0,0)":"rgba(255,255,255,0)");
+   g.addColorStop(.26,useWhite?"rgba(0,0,0,.28)":"rgba(255,255,255,.36)");
+   g.addColorStop(1,useWhite?"rgba(0,0,0,.64)":"rgba(255,255,255,.75)");
+   ctx.fillStyle=g;ctx.fillRect(0,Math.max(0,y-180),W,H-Math.max(0,y-180));
+ }
+ ctx.drawImage(sticker,x,y,sw,sh);return canvas;
 }
 export function exportBlob(canvas,format){return new Promise((resolve,reject)=>canvas.toBlob(b=>b?resolve(b):reject(Error("สร้างไฟล์ไม่ได้")),"image/png"))}
 export async function localPhoto(file){
