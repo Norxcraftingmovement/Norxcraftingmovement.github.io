@@ -33,3 +33,12 @@ input.bad,select.bad{border-color:var(--accent);outline:1px solid var(--accent)}
 .notice.hold{background:#f4d9d2;color:#7f281c}
 #link-error-page .secondary{margin-top:8px}
 #steps[hidden]{display:none!important}
+
+/* [Claude] 2 Jan 2027, แมน on his iPhone: "เช็ค ux ui ด่วนเลย เละมาก". Layout fixes only, same look:
+   - On a phone the poster step was wider than the screen: the one-column grid (1fr = minmax(auto,1fr)) grew to the
+     poster canvas's own width (1080px), so everything right of the middle was cut off. The column may now shrink.
+   - iPhone zooms the page when a field with text under 16px is tapped, and the page stays zoomed; fields are 16px on phones. */
+.poster-grid>*,.manage-grid>*{min-width:0}
+.canvas-wrap canvas{max-width:100%}
+@media(max-width:700px){.poster-grid,.manage-grid{grid-template-columns:minmax(0,1fr)}input,select,textarea{font-size:16px}}
+html,body{overflow-x:clip}
