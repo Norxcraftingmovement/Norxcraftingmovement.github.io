@@ -2,6 +2,35 @@
 // the list, the links, the GPX and the numbers are in the HTML from the server.
 (() => {
   "use strict";
+  const PAGE_SIZE = 12, PREVIEW_SIZE = 6;
+  const normalized = (s) => String(s || "").normalize("NFKC").toLocaleLowerCase("th").trim().replace(/\s+/g, " ");
+  // Keep result selection independent of the DOM: all filters run across the complete set, not just the first page.
+  function routeMatches(r, f, includeArea = true) {
+    const km = Number(r.km);
+    if ((f.type && r.type !== f.type) || (f.level && r.level !== f.level) || (includeArea && f.area && r.area !== f.area)) return false;
+    if (f.distance === "short" && !(km < 10)) return false;
+    if (f.distance === "medium" && !(km >= 10 && km <= 20)) return false;
+    if (f.distance === "long" && !(km > 20)) return false;
+    const q = normalized(f.q), source = normalized(r.search);
+    return !q || q.split(" ").every((word) => source.includes(word));
+  }
+  function resultPlan(rows, f, limit = PAGE_SIZE) {
+    const matches = rows.filter((r) => routeMatches(r.dataset || r, f));
+    return { total: matches.length, visible: matches.slice(0, limit), remaining: Math.max(0, matches.length - limit) };
+  }
+  function readDiscovery(search, areas, total) {
+    const p = new URLSearchParams(search);
+    const one = (key, values) => values.includes(p.get(key)) ? p.get(key) : "";
+    const f = { area: one("area", areas), type: one("type", ["road", "trail"]), level: one("level", ["easy", "mid", "hard"]),
+      distance: one("distance", ["short", "medium", "long"]), q: (p.get("q") || "").slice(0, 100).trim() };
+    const n = /^\d+$/.test(p.get("shown") || "") ? Number(p.get("shown")) : PAGE_SIZE;
+    return { f, limit: Math.max(PAGE_SIZE, Math.min(total, n)) };
+  }
+  // Node regression tests use the exact production filter and pagination logic without needing a browser shim.
+  if (typeof document === "undefined") {
+    if (typeof module !== "undefined") module.exports = { PAGE_SIZE, PREVIEW_SIZE, routeMatches, resultPlan, readDiscovery };
+    return;
+  }
   const $$ = (s, el = document) => [...el.querySelectorAll(s)];
 
   // ---- zoom: two fingers or the + − buttons (แมน 2 Jan: "ซูมอินเอาท์แบบมือจีบ"); one finger keeps scrolling the page ----
@@ -87,8 +116,10 @@
     const tag = fig.querySelector("[data-cx-tag]"), line = fig.querySelector("[data-cx-line]");
     const page = cx.closest(".rt-wrap"), list = page && page.querySelector(".rt-list");
     const rows = list ? $$(".rt-row", list) : [], heads = list ? $$(".rt-head", list) : [];
-    const filt = { type: "", level: "" };
-    let area = (pins.find((p) => p.classList.contains("is-on")) || pins[0]).dataset.area;
+    if (!pins.length) return;
+    const areaIds = pins.map((p) => p.dataset.area);
+    let { f: filt, limit } = page ? readDiscovery(location.search, areaIds, rows.length) : { f: { type: "", level: "", area: "", distance: "", q: "" }, limit: PAGE_SIZE };
+    let area = filt.area || (pins.find((p) => p.classList.contains("is-on")) || pins[0]).dataset.area;
     // the name box goes beside the chosen dot on whichever corner covers no other dot and stays inside the map (Cream: "ป้ายหลบจุดอื่น")
     function place() {
       const p = pins.find((x) => x.dataset.area === area); if (!p || !tag) return;
@@ -118,44 +149,110 @@
       if (line) line.setAttribute("d", `M${(x / k).toFixed(1)} ${(y / k).toFixed(1)} L${(best.ax / k).toFixed(1)} ${(best.ay / k).toFixed(1)}`);
     }
     addEventListener("resize", place);
-    function pick(id, fromUser) {
+    const bar = page && page.querySelector("[data-filters]");
+    const qInput = bar && bar.querySelector("[data-route-q]"), areaSelect = bar && bar.querySelector("[data-route-area]");
+    const distanceSelect = bar && bar.querySelector("[data-route-distance]"), clear = bar && bar.querySelector("[data-route-clear]");
+    const more = page && page.querySelector("[data-route-more]"), pages = page && page.querySelector("[data-route-pages]");
+    const progress = page && page.querySelector("[data-route-progress]");
+    function syncControls() {
+      if (!bar) return;
+      if (qInput && qInput.value !== filt.q) qInput.value = filt.q;
+      if (areaSelect) areaSelect.value = filt.area;
+      if (distanceSelect) distanceSelect.value = filt.distance;
+      $$(".rt-chip", bar).forEach((b) => b.setAttribute("aria-pressed", String(filt[b.dataset.g] === b.dataset.v)));
+      if (clear) clear.hidden = !Object.values(filt).some(Boolean);
+    }
+    function writeState() {
+      if (!page) return;
+      const u = new URL(location.href);
+      for (const [key, value] of Object.entries(filt)) {
+        if (value) u.searchParams.set(key, value); else u.searchParams.delete(key);
+      }
+      if (limit > PAGE_SIZE) u.searchParams.set("shown", String(limit)); else u.searchParams.delete("shown");
+      if (u.href !== location.href) history.replaceState(history.state, "", u);
+    }
+    function pick(id) {
       area = id;
       pins.forEach((p) => { const on = p.dataset.area === id; p.classList.toggle("is-on", on); p.setAttribute("aria-pressed", String(on)); });
-      picks.forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.pick === id)));
+      // On the index "all areas" is a list scope, while the atlas may still preview the first available area.
+      picks.forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.pick === (page ? filt.area : id))));
       cards.forEach((c) => { c.hidden = c.dataset.areaCard !== id || c.dataset.empty === "1"; });
       heads.forEach((h) => h.classList.toggle("is-on", h.dataset.areaHead === id));
       place();
-      if (fromUser && page) { const u = new URL(location.href); u.searchParams.set("area", id); u.hash = ""; history.replaceState(null, "", u); }
     }
-    pins.forEach((p) => p.addEventListener("click", () => pick(p.dataset.area, true)));
-    picks.forEach((b) => b.addEventListener("click", () => pick(b.dataset.pick, true)));
+    function chooseArea(id) {
+      if (!page) { pick(id); return; }
+      filt.area = id;
+      limit = PAGE_SIZE;
+      if (id) area = id;
+      apply();
+      writeState();
+    }
+    pins.forEach((p) => p.addEventListener("click", () => chooseArea(p.dataset.area)));
+    picks.forEach((b) => b.addEventListener("click", () => chooseArea(b.dataset.pick)));
+    $$(".cx-more[data-area-link]", cx).forEach((a) => a.addEventListener("click", () => chooseArea(a.dataset.areaLink)));
     mob.addEventListener ? mob.addEventListener("change", place) : mob.addListener(place);
-    const ok = (el) => (!filt.type || el.dataset.type === filt.type) && (!filt.level || el.dataset.level === filt.level);
     function apply() {
-      let n = 0;
-      rows.forEach((r) => { r.hidden = !ok(r); if (!r.hidden) n++; });
-      heads.forEach((h) => { const k = rows.filter((r) => r.dataset.area === h.dataset.areaHead && !r.hidden).length; h.hidden = !k; const s = h.querySelector("[data-head-n]"); if (s) s.textContent = k + (k === 1 ? " ROUTE" : " ROUTES"); const hs = h.nextElementSibling; if (hs && hs.classList.contains("rt-hosts")) hs.hidden = !k; });
+      const plan = resultPlan(rows, filt, limit), shown = new Set(plan.visible);
+      rows.forEach((r) => { r.hidden = !shown.has(r); });
+      heads.forEach((h) => {
+        const visible = plan.visible.filter((r) => r.dataset.area === h.dataset.areaHead).length;
+        const total = rows.filter((r) => r.dataset.area === h.dataset.areaHead && routeMatches(r.dataset, filt)).length;
+        h.hidden = !visible;
+        const n = h.querySelector("[data-head-n]"); if (n) n.textContent = total + (total === 1 ? " ROUTE" : " ROUTES");
+        const hs = h.nextElementSibling; if (hs && hs.classList.contains("rt-hosts")) hs.hidden = !visible;
+      });
       cards.forEach((c) => {
-        const lis = $$(".cx-rs li", c); lis.forEach((li) => { li.hidden = !ok(li); });
-        const k = lis.filter((li) => !li.hidden).length, id = c.dataset.areaCard;
+        const lis = $$(".cx-rs li", c), matches = lis.filter((li) => routeMatches(li.dataset, filt, false));
+        const preview = new Set(page ? matches.slice(0, PREVIEW_SIZE) : matches);
+        lis.forEach((li) => { li.hidden = !preview.has(li); });
+        const k = matches.length, id = c.dataset.areaCard;
         c.dataset.empty = k ? "" : "1";
         const p = pins.find((x) => x.dataset.area === id), b = picks.find((x) => x.dataset.pick === id);
         if (p) { p.hidden = !k; const d = p.querySelector(".ra-dot"); if (d) d.textContent = String(k); p.setAttribute("aria-label", (c.querySelector(".cx-an") || {}).textContent + " " + k + " เส้นทาง"); }
-        if (b) b.hidden = !k;
+        if (b) b.hidden = !page && !k; // leave the area index navigable on /routes/, even with no current matches
+        const link = c.querySelector(".cx-more");
+        if (link) link.hidden = k <= PREVIEW_SIZE;
+        const summary = c.querySelector(".cx-asum");
+        if (page && summary && k) {
+          const km = matches.map((li) => Number(li.dataset.km)).filter(Number.isFinite);
+          const fmt = (v) => Math.round(v * 10) / 10;
+          const lo = Math.min(...km), hi = Math.max(...km);
+          summary.textContent = k + " เส้นทาง" + (km.length ? " · " + fmt(lo) + (lo !== hi ? "–" + fmt(hi) : "") + " กม." : "");
+        }
       });
-      const c = page && page.querySelector("[data-count]"); if (c) c.textContent = n + (n === 1 ? " ROUTE" : " ROUTES");
-      const none = page && page.querySelector("[data-none]"); if (none) none.hidden = n > 0;
+      const c = page && page.querySelector("[data-count]"); if (c) c.textContent = plan.total + (plan.total === 1 ? " ROUTE" : " ROUTES");
+      const none = page && page.querySelector("[data-none]"); if (none) none.hidden = plan.total > 0;
+      if (pages) pages.hidden = !plan.total;
+      if (progress) progress.textContent = "แสดง " + plan.visible.length + " จาก " + plan.total + " เส้นทาง";
+      if (more) { more.hidden = !plan.remaining; more.textContent = "ดูเพิ่มอีก " + Math.min(PAGE_SIZE, plan.remaining) + " เส้นทาง"; }
       const live = pins.filter((p) => !p.hidden);
-      if (!live.some((p) => p.dataset.area === area) && live[0]) pick(live[0].dataset.area, false); else pick(area, false);
+      // Do not silently clear the chosen area when another filter gives zero results.
+      if (filt.area) pick(filt.area);
+      else if (!live.some((p) => p.dataset.area === area) && live[0]) pick(live[0].dataset.area); else pick(area);
+      syncControls();
+      return plan;
     }
-    const bar = page && page.querySelector("[data-filters]");
+    const changed = () => { limit = PAGE_SIZE; apply(); writeState(); };
     if (bar) {
       bar.hidden = false;
-      $$(".rt-chip", bar).forEach((b) => b.addEventListener("click", () => {
-        filt[b.dataset.g] = b.dataset.v;
-        $$(`.rt-chip[data-g="${b.dataset.g}"]`, bar).forEach((o) => o.setAttribute("aria-pressed", String(o === b)));
-        apply();
-      }));
+      $$(".rt-chip", bar).forEach((b) => b.addEventListener("click", () => { filt[b.dataset.g] = b.dataset.v; changed(); }));
+      if (qInput) qInput.addEventListener("input", () => { filt.q = qInput.value.slice(0, 100); changed(); });
+      if (areaSelect) areaSelect.addEventListener("change", () => chooseArea(areaSelect.value));
+      if (distanceSelect) distanceSelect.addEventListener("change", () => { filt.distance = distanceSelect.value; changed(); });
+      if (clear) clear.addEventListener("click", () => {
+        filt = { area: "", type: "", level: "", distance: "", q: "" }; changed();
+        if (qInput) qInput.focus();
+      });
+      if (more) more.addEventListener("click", (e) => {
+        const old = limit;
+        limit = Math.min(rows.length, limit + PAGE_SIZE);
+        const plan = apply(); writeState();
+        if (e.detail === 0) plan.visible[old]?.querySelector("a")?.focus();
+      });
+      addEventListener("popstate", () => {
+        ({ f: filt, limit } = readDiscovery(location.search, areaIds, rows.length)); apply();
+      });
     }
     apply();
   });

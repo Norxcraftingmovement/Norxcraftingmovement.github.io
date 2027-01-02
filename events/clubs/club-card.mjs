@@ -46,6 +46,7 @@ export function clubCardHtml(c, origin) {
   if (c.kinds.includes("xc")) tags.push("<li>ครอสคันทรี่</li>"); // [Claude] 2 Jan 2027, แมน asked for cross country
   if (c.beginners) tags.push('<li class="new">มือใหม่มาได้</li>');
   if (tags.length) h += '<ul class="cb-tags" aria-label="ข้อมูลคลับ">' + tags.join("") + "</ul>";
+  h += '<p class="cb-section-label">วิ่งประจำ</p>';
   if (c.schedule.length) {
     h += '<ul class="cb-sched" aria-label="วันวิ่งประจำ">';
     for (const s of [...c.schedule].sort((x, y) => ORDER.indexOf(x.days[0]) - ORDER.indexOf(y.days[0]))) {
@@ -56,19 +57,21 @@ export function clubCardHtml(c, origin) {
         + "</span></li>";
     }
     h += "</ul>";
-  } else h += '<p class="cb-none">ยังไม่ได้เช็กวันวิ่งประจำ ดูนัดล่าสุดที่เพจของคลับ</p>';
+  } else h += '<p class="cb-none">ยังไม่มีข้อมูลวันวิ่งประจำที่ยืนยันได้</p>';
   if (c.next && c.next.title) {
     const href = safeUrl(c.next.url, origin, true), tag = href ? "a" : "div";
-    h += "<" + tag + ' class="cb-next"' + (href ? ' href="' + esc(href) + '"' : "") + "><span>นัดที่จะถึง</span><strong>"
-      + esc([shortDay(c.next.date), c.next.title].filter(Boolean).join(" · ")) + "</strong></" + tag + ">";
+    h += "<" + tag + ' class="cb-next"' + (href ? ' href="' + esc(href) + '"' : "") + "><span>นัดวิ่งที่กำลังจะถึง</span><strong>"
+      + esc([shortDay(c.next.date), c.next.title].filter(Boolean).join(" · ")) + "</strong>" + (href ? '<span class="cb-next-action">ดูรายละเอียด</span>' : "") + "</" + tag + ">";
   }
   const links = [];
   for (const [label, u] of [["Facebook", c.facebook], ["Instagram", c.instagram]]) {
     const href = u && safeUrl(u, origin); if (!href) continue;
     links.push('<a href="' + esc(href) + '" target="_blank" rel="noopener noreferrer" aria-label="' + esc(label + " ของ " + c.name + " (เปิดหน้าใหม่)") + '">' + label + "</a>");
   }
-  if (links.length) h += '<div class="cb-links">' + links.join("") + "</div>";
+  h += '<div class="cb-footer">';
   if (c.checkedOn && day(c.checkedOn)) h += '<p class="cb-checked">' + esc("เช็ก " + day(c.checkedOn) + " จากเพจของคลับ") + "</p>";
+  if (links.length) h += '<div class="cb-links">' + links.join("") + "</div>";
+  h += '</div>';
   return h + "</article>";
 }
 export const clubListHtml = (shown, origin) => shown.map((c) => clubCardHtml(c, origin)).join("");
@@ -81,4 +84,12 @@ export function clubsLd(shown, origin) {
       ...(c.district ? { address: { "@type": "PostalAddress", addressLocality: c.district, addressRegion: "เชียงราย", addressCountry: "TH" } } : { areaServed: "เชียงราย" }),
       ...(same.length ? { sameAs: same } : {}) };
   });
+}
+
+/** Filtering is independent of layout/results count; unknown district stays discoverable in all clubs. */
+export function filterClubs(clubs, {kind = "", district = "", query = ""} = {}) {
+  const q = String(query).trim().toLocaleLowerCase("th");
+  return clubs.filter(c => (!kind || (kind === "new" ? c.beginners : c.kinds.includes(kind)))
+    && (!district || c.district === district)
+    && (!q || [c.name, c.district].some(x => String(x || "").toLocaleLowerCase("th").includes(q))));
 }
