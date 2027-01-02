@@ -1,0 +1,21 @@
+# [Luna] NORX — guest submission and Poster Studio flow
+Owner reviewed the clickable flow on 2 Jan 2027. This candidate is a UX demonstration only: it makes no POST, carries no real permission token and does not deploy the production write paths. Claude remains single writer for Events. Read current norx-hq AGENTS.md/locks/events-system.md and current production source before implementation.
+
+## What the user sees
+1. Existing send-run fields (one run record; private contact never shown). Optional poster studio transforms those same facts without retyping. All eight templates, preset colour/font/patterns, optional uploaded photo and ready photos; save post, story or transparent PNG before submission. Default attached poster is opaque 4:5, optional checkbox.
+2. Submit creates a pending existing Community Run draft and returns a management link once. Screen states clearly that the run is waiting for review. Main actions: save poster, copy private link. Never show a public event link until verified publication.
+3. The private management route works cross-device without login (mockup only simulates this; sessionStorage is not real authorization). Show current status, edit facts, export personal variant, recover lost link via verified original contact, report cancellation. Personal appearance edits do not change the approved public poster.
+4. After approval, public link is separate and primary. Material event changes (date/time/place, etc.) require re-review; do not show stale logistics as confirmed. Cancellation should immediately suppress unsafe old details and inform reviewers. Poster-only private exports never trigger re-review or mutate published content.
+
+## Integration constraints
+- Reuse existing event-submit.mjs and event catalog/draft; no duplicate event package. The current API returns only {ok:true}; current poster write may fail silently while draft survives. Verify latest before implementing.
+- Backend must issue a scoped, high-entropy cryptographically random secret, hash/HMAC storage, no raw secret in logs/analytics/referrer, HTTPS, no-store, no third-party scripts on private route, same-origin authorization, rate limits, expiry/revoke and rotation on verified recovery. Capability link must not grant admin or access to another event. Keep public and private IDs/links separate. Do not use sessionStorage as authorization.
+- Persist versioned design settings (template, pattern, palette, font, foreground, crop, preset ID; no private contact), original uploaded source privately and only the approved rendered output publicly. Bounded file sizes, magic bytes, storage cleanup and rights/consent; no original private photo or secret in public API. Idempotency on retry, explicit photo-upload failure/retry, concurrent revision handling. Existing honeypot/Turnstile and publication safeguards remain.
+- Preset photos shared through background-presets.mjs + backgrounds/manifest.json; generated backgrounds labelled AI illustration, not verified location. Manifest should list only successfully deployed full+thumb assets. No external font calls (three local OFL fonts).
+- Build on isolated candidate/staging per owner rules. Do not POST to real registration, mutate Orders/Admin unrelated paths or merge/deploy to live before explicit owner approval (D1 migration requires separate approval).
+
+## Acceptance to demonstrate in staging
+A. On mobile: fill once, render 8 templates + colours/fonts, photo upload/crop, save PNG before submit; submit once, retry on network failure without duplicate, distinguish poster failure from draft success.
+B. On another device: private link opens same event and design from backend, status changes to approved; public URL reveals only approved safe data. Copy/link and export on Safari/Chrome; public share is distinct from management link.
+C. Edit date/location after approval: pending revision, old logistics not shown as confirmed, review again then restore correct public link. Personal style changes do not change public poster. Lost link, revoke old token, rejected/returned, cancel, expiry and cross-event access tested.
+D. Candidate proof, backend security tests, actual phone acceptance and no prod mutations; Man explicitly approves release.
