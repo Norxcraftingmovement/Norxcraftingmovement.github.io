@@ -244,7 +244,9 @@ async function startManage() {
   if (out.error) return linkError(out.message || "เปิดนัดนี้ไม่ได้ ลองใหม่อีกครั้ง");
   takeRun(out.run); look = takeLook(run.design);
   if (look.photoKind === "preset" && look.presetId) { try { photo = await presetImage(look.presetId); } catch { photo = null; } }
-  if (look.photoKind === "upload" && run.hasPhoto) { const p = await api.call({ action: "photo" }); if (p.blob) { try { photo = await localPhoto(new File([p.blob], "photo", { type: p.blob.type || "image/jpeg" })); } catch { photo = null; } } }
+  // The sender's own photo comes back from the server, so the same look opens on another phone. If it can't, the page
+  // still opens and asks for the picture again when they change the look.
+  if (look.photoKind === "upload" && run.hasPhoto) { try { const p = await api.call({ action: "photo" }); if (p.blob) photo = await localPhoto(new File([p.blob], "photo", { type: p.blob.type || "image/jpeg" })); } catch { photo = null; } }
   navigate("manage");
   if (newInfo) {
     if (newInfo.poster === "failed") toast("บันทึกนัดแล้ว แต่โปสเตอร์ยังไม่เข้า ทีม NORX จะขอโปสเตอร์ทางช่องทางที่ให้ไว้");
@@ -288,7 +290,7 @@ function wire() {
   $("continue-quick").onclick = () => { if (personal) { personal = false; navigate("manage"); } else $("submit-box").scrollIntoView({ block: "center" }); };
   $("skip-post").onclick = () => navigate("form");
   for (const r of document.querySelectorAll("input[name=attach]")) r.onchange = () => { $("own-poster-row").hidden = r.value !== "own" || !r.checked; };
-  $("own-poster").onchange = () => { const f = $("own-poster").files[0]; $("own-poster-note").textContent = f ? f.name : "รูป JPG PNG หรือ WebP"; };
+  $("own-poster").onchange = () => { const f = $("own-poster").files[0]; showError("send-error", ""); $("own-poster-note").textContent = f ? f.name : "รูป JPG PNG หรือ WebP"; };
   $("send").onclick = send;
   $("edit-event").onclick = () => { editing = true; navigate("form"); };
   $("personal-edit").onclick = () => { personal = true; navigate("poster"); };

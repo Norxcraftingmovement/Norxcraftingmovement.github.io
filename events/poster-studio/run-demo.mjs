@@ -10,6 +10,8 @@ const view = (r) => ({ state: r.state, facts: r.facts, design: r.design, note: [
   publicUrl: r.state === "approved" ? location.origin + "/events/#others" : null, sentAt: r.sentAt });
 const KEYS = ["title", "organizer", "date", "startTime", "distanceKm", "kind", "place", "area", "sourceUrl"];
 const toUrl = (file) => new Promise((res) => { if (!file) return res(null); const f = new FileReader(); f.onload = () => res(f.result); f.onerror = () => res(null); f.readAsDataURL(file); });
+// data: URL to a Blob without fetch (the page's security rules only allow fetch to this site).
+function fromDataUrl(u) { const [head, b64] = u.split(","); const bin = atob(b64), a = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) a[i] = bin.charCodeAt(i); return new Blob([a], { type: /data:([^;]+)/.exec(head)?.[1] || "image/jpeg" }); }
 export function reset() { try { localStorage.removeItem(STORE); } catch { /* ok */ } }
 export function demoApi(secretOf) {
   const find = (db) => { const s = secretOf(); for (const [id, r] of Object.entries(db.runs)) { if (r.secret === s) return { id, r }; if ((r.old || []).includes(s)) return { revoked: true }; } return null; };
@@ -31,7 +33,7 @@ export function demoApi(secretOf) {
       if (hit.revoked) return { error: "REVOKED", message: "ลิงก์นี้ถูกเปลี่ยนแล้ว ใช้ลิงก์ล่าสุดที่ได้จาก NORX" };
       const r = hit.r, done = () => { write(db); return { ok: true, run: view(r) }; };
       if (body.action === "view") return { ok: true, run: view(r) };
-      if (body.action === "photo") { if (!r.photo) return { error: "NOT_FOUND" }; return { blob: await (await fetch(r.photo)).blob() }; }
+      if (body.action === "photo") { if (!r.photo) return { error: "NOT_FOUND" }; return { blob: fromDataUrl(r.photo) }; }
       if (body.action === "cancel") { if (r.state === "closed") return { error: "INPUT", message: "นัดนี้ปิดแล้ว" }; r.state = "cancelled"; r.rev = stamp(); return done(); }
       if (body.rev !== r.rev) return { error: "STALE", message: "ข้อมูลนัดเพิ่งเปลี่ยนจากอีกเครื่อง โหลดหน้าใหม่แล้วลองอีกครั้ง" };
       if (body.action === "design") { r.design = body.design; r.rev = stamp(); return done(); }
