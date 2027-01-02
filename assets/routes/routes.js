@@ -24,7 +24,7 @@
     const f = { area: one("area", areas), type: one("type", ["road", "trail"]), level: one("level", ["easy", "mid", "hard"]),
       distance: one("distance", ["short", "medium", "long"]), q: (p.get("q") || "").slice(0, 100).trim() };
     const n = /^\d+$/.test(p.get("shown") || "") ? Number(p.get("shown")) : PAGE_SIZE;
-    return { f, limit: Math.max(PAGE_SIZE, Math.min(total, n)) };
+    return { f, limit: Math.max(PAGE_SIZE, Math.min(total, n)), collapsed: p.get("list") === "hidden" };
   }
   // Node regression tests use the exact production filter and pagination logic without needing a browser shim.
   if (typeof document === "undefined") {
@@ -118,7 +118,7 @@
     const rows = list ? $$(".rt-row", list) : [], heads = list ? $$(".rt-head", list) : [];
     if (!pins.length) return;
     const areaIds = pins.map((p) => p.dataset.area);
-    let { f: filt, limit } = page ? readDiscovery(location.search, areaIds, rows.length) : { f: { type: "", level: "", area: "", distance: "", q: "" }, limit: PAGE_SIZE };
+    let { f: filt, limit, collapsed = false } = page ? readDiscovery(location.search, areaIds, rows.length) : { f: { type: "", level: "", area: "", distance: "", q: "" }, limit: PAGE_SIZE };
     let area = filt.area || (pins.find((p) => p.classList.contains("is-on")) || pins[0]).dataset.area;
     // the name box goes beside the chosen dot on whichever corner covers no other dot and stays inside the map (Cream: "ป้ายหลบจุดอื่น")
     function place() {
@@ -154,6 +154,14 @@
     const distanceSelect = bar && bar.querySelector("[data-route-distance]"), clear = bar && bar.querySelector("[data-route-clear]");
     const more = page && page.querySelector("[data-route-more]"), pages = page && page.querySelector("[data-route-pages]");
     const progress = page && page.querySelector("[data-route-progress]");
+    const results = page && page.querySelector("[data-route-results]"), toggle = page && page.querySelector("[data-route-toggle]");
+    function syncResults() {
+      if (!results || !toggle) return;
+      results.hidden = collapsed;
+      toggle.hidden = false;
+      toggle.setAttribute("aria-expanded", String(!collapsed));
+      toggle.textContent = collapsed ? "แสดงรายการ" : "ซ่อนรายการ";
+    }
     function syncControls() {
       if (!bar) return;
       if (qInput && qInput.value !== filt.q) qInput.value = filt.q;
@@ -161,6 +169,7 @@
       if (distanceSelect) distanceSelect.value = filt.distance;
       $$(".rt-chip", bar).forEach((b) => b.setAttribute("aria-pressed", String(filt[b.dataset.g] === b.dataset.v)));
       if (clear) clear.hidden = !Object.values(filt).some(Boolean);
+      syncResults();
     }
     function writeState() {
       if (!page) return;
@@ -169,6 +178,7 @@
         if (value) u.searchParams.set(key, value); else u.searchParams.delete(key);
       }
       if (limit > PAGE_SIZE) u.searchParams.set("shown", String(limit)); else u.searchParams.delete("shown");
+      if (collapsed) u.searchParams.set("list", "hidden"); else u.searchParams.delete("list");
       if (u.href !== location.href) history.replaceState(history.state, "", u);
     }
     function pick(id) {
@@ -236,6 +246,7 @@
     const changed = () => { limit = PAGE_SIZE; apply(); writeState(); };
     if (bar) {
       bar.hidden = false;
+      if (toggle) toggle.addEventListener("click", () => { collapsed = !collapsed; syncResults(); writeState(); });
       $$(".rt-chip", bar).forEach((b) => b.addEventListener("click", () => { filt[b.dataset.g] = b.dataset.v; changed(); }));
       if (qInput) qInput.addEventListener("input", () => { filt.q = qInput.value.slice(0, 100); changed(); });
       if (areaSelect) areaSelect.addEventListener("change", () => chooseArea(areaSelect.value));
@@ -251,7 +262,7 @@
         if (e.detail === 0) plan.visible[old]?.querySelector("a")?.focus();
       });
       addEventListener("popstate", () => {
-        ({ f: filt, limit } = readDiscovery(location.search, areaIds, rows.length)); apply();
+        ({ f: filt, limit, collapsed } = readDiscovery(location.search, areaIds, rows.length)); apply();
       });
     }
     apply();

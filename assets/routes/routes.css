@@ -436,3 +436,10 @@
   .rt-find{grid-template-columns:minmax(0,2fr) minmax(0,1fr) minmax(0,1fr)}
   .rt-find-q{grid-column:auto}
 }
+
+/* [Luna] Keep the map and filters visible when the route list is explicitly folded. */
+.rt-head-actions{display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:center;gap:4px 12px}
+.rt-toggle-results{min-height:44px;border:0;background:none;padding:0 4px;color:var(--ink);font:700 14px var(--th);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.rt-toggle-results:focus-visible{outline:2px solid var(--ort);outline-offset:2px}
+.rt-toggle-results[hidden],[data-route-results][hidden]{display:none!important}
+@media (max-width:400px){.rt-head-actions{gap:0 8px}.rt-all .cx-fol{gap:8px}.rt-all .cx-fol b{margin-right:6px}}

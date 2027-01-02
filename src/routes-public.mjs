@@ -218,15 +218,15 @@ export function listMain(routes, areas, clubs, { sel = "" } = {}) {
   }).join("");
   const chip = (g, v, label, on) => `<button type="button" class="rt-chip" data-g="${g}" data-v="${v}" aria-pressed="${on}">${label}</button>`;
   return `<div class="rt-wrap">${atlasBlock(routes, { sel, page: true })}
-<section class="rt-all" aria-labelledby="all-h"><div class="cx-fol"><span><b>(02)</b>/ <span id="all-h">All routes</span></span><span data-count aria-live="polite">${nRoutes(routes.length)}</span></div>
+<section class="rt-all" aria-labelledby="all-h"><div class="cx-fol"><span><b>(02)</b>/ <span id="all-h">All routes</span></span><div class="rt-head-actions"><span data-count aria-live="polite">${nRoutes(routes.length)}</span><button type="button" class="rt-toggle-results" data-route-toggle aria-expanded="true" aria-controls="route-results" hidden>ซ่อนรายการ</button></div></div>
 <div class="rt-filters" data-filters hidden>
   <div class="rt-find"><label class="rt-find-q">ค้นหาเส้นทาง<input type="search" data-route-q placeholder="ชื่อเส้นทาง หรือพื้นที่" maxlength="100" autocomplete="off"></label><label>พื้นที่<select data-route-area><option value="">ทุกพื้นที่</option>${groups.map((a) => `<option value="${esc(a.id)}"${a.id === sel ? " selected" : ""}>${esc(a.name)}</option>`).join("")}</select></label><label>ระยะทาง<select data-route-distance><option value="">ทุกระยะ</option><option value="short">ต่ำกว่า 10 กม.</option><option value="medium">10–20 กม.</option><option value="long">มากกว่า 20 กม.</option></select></label></div>
   <div class="rt-chipline" role="group" aria-label="พื้นทาง">${chip("type", "", "ทุกแบบ", true)}${chip("type", "road", "ถนน", false)}${chip("type", "trail", "เทรล", false)}</div><div class="rt-chipline" role="group" aria-label="ระดับความยาก">${chip("level", "", "ทุกระดับ", true)}${Object.entries(LEVELS).map(([k, v]) => chip("level", k, v.name, false)).join("")}</div>
   <button type="button" class="rt-clear" data-route-clear hidden>ล้างตัวกรอง</button>
 </div>
-<ul class="rt-list">${list}</ul>
+<div id="route-results" data-route-results><ul class="rt-list">${list}</ul>
 <p class="rt-none" data-none hidden>ไม่มีเส้นที่ตรงกับตัวเลือกนี้ ลองเลือกใหม่อีกครั้ง</p>
-<div class="rt-pages" data-route-pages hidden><p data-route-progress></p><button type="button" class="rt-btn is-line" data-route-more hidden>ดูเส้นทางเพิ่มเติม</button></div>
+<div class="rt-pages" data-route-pages hidden><p data-route-progress></p><button type="button" class="rt-btn is-line" data-route-more hidden>ดูเส้นทางเพิ่มเติม</button></div></div>
 <p class="rt-note">ข้อมูลช่วยเตรียมตัว ไม่ใช่ระบบนำทาง โหลดไฟล์ลงนาฬิกาก่อนออกจากบ้าน ถ้าเส้นไหนข้อมูลไม่ตรง <a href="${PAGE_FB}" target="_blank" rel="noopener noreferrer">เปิดเพจ NORX</a></p></section></div>`;
 }
 
@@ -302,7 +302,7 @@ ${preload === "/assets/routes/chiang-rai.svg" ? `<link rel="preload" href="/asse
 ${ld ? `<script type="application/ld+json">${JSON.stringify(ld).replace(/</g, "\\u003c")}</script>` : ""}`;
 }
 export const OG_VERSION = "2";
-const SCRIPT = `<script src="/assets/routes/routes.js?v=16" defer></script>`;
+const SCRIPT = `<script src="/assets/routes/routes.js?v=17" defer></script>`;
 async function shellText(env, origin) {
   let r = await env.ASSETS.fetch(new Request(origin + "/assets/routes/shell"));
   if (r.status >= 300 && r.status < 400 && r.headers.get("Location")) r = await env.ASSETS.fetch(new Request(new URL(r.headers.get("Location"), origin)));
