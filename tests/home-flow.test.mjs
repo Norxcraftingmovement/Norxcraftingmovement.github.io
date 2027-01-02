@@ -10,7 +10,7 @@ test("homepage: Start here has four ways in, named like the menu, right under th
   const hero = s.indexOf('<section class="fh3"'), start = s.indexOf('<section id="start"'), pair = s.indexOf('<div class="pair">');
   assert.ok(hero > 0 && hero < start && start < pair, "hero, then Start here, then the runs");
   const sec = s.slice(start, s.indexOf("</section>", start));
-  assert.deepEqual([...sec.matchAll(/<a href="([^"]+)"/g)].map((m) => m[1]), ["/events/races/", "#shop", "/journal/", "#community"]);
+  assert.deepEqual([...sec.matchAll(/<a href="([^"]+)"/g)].map((m) => m[1]), ["/routes/", "/events/races/", "#shop", "/journal/"]); // Routes took Community's row (2 Jan 2027)
   assert.doesNotMatch(sec, /จัด/, "no จัด (แมน 24 Dec)"); NO_ARROWS(sec);
 });
 

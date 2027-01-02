@@ -50,7 +50,8 @@ test("#12 #17 Run Clubs keeps the Events tabs; its contact link is a 44 px line"
 });
 test("#13 a link to the NORX Facebook page says it opens the page", () => {
   for (const f of ["index.html", "cart/index.html", "events/clubs/index.html", "journal/shell.html", "src/event-page.mjs", "src/journal-public.mjs"]) assert.doesNotMatch(read(f), />ทักแชทเพจ NORX<\/a>/, f);
-  assert.match(read("index.html"), /<span class="hf-m">ดูช่องทางติดต่อ<\/span>/);
+  // 2 Jan 2027: Start here's Community row gave its place to Running Routes (แมน "ทำรอบนี้เลย"); the Community section keeps "เปิดเพจ NORX".
+  assert.match(read("index.html"), /<a class="hf-btn light" href="https:\/\/www\.facebook\.com\/profile\.php\?id=61587303667289"[^>]*>เปิดเพจ NORX<\/a>/);
 });
 test("#15 #21 #22 แมน's picks (2 Jan): Admin exception written down, Journal list shares a picture, cart has the manifest and stays indexable", () => {
   assert.match(read("docs/DESIGN-SYSTEM.md"), /### Admin keeps its own look/);
