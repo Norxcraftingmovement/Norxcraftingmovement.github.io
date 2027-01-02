@@ -218,3 +218,12 @@ test("lost link: NORX issues a new one and the old one stops; links end 30 days 
   const late = await call(env, fresh, { action: "view" }, { now: Date.parse("2027-02-10T00:00:00+07:00") });
   assert.equal(late.status, 410); assert.equal((await late.json()).error, "EXPIRED");
 });
+
+test("before migration 0017 is in the database the form still takes runs, just without a private link", async () => {
+  const { env, raw } = setup();
+  raw.exec("DROP TABLE event_manage_links; DROP TABLE event_submit_keys;");
+  const r = await submit(env, sent(), { poster: { b: PNG, ext: "png", type: "image/png" } });
+  assert.equal(r.status, 201); const out = await r.json();
+  assert.equal(out.ok, true); assert.equal(out.manage, undefined); assert.equal(out.poster, "saved");
+  assert.equal(raw.prepare("SELECT COUNT(*) n FROM events").get().n, 1);
+});

@@ -195,7 +195,10 @@ async function send() {
     if (out.error === "NETWORK") return showError("send-error", "ส่งไม่สำเร็จ เช็กอินเทอร์เน็ตแล้วกดส่งอีกครั้ง ข้อมูลยังอยู่ครบ และจะไม่ส่งซ้ำ");
     if (out.error) { if (siteKey && window.turnstile) { botToken = ""; try { window.turnstile.reset(); } catch { /* resets itself */ } } return showError("send-error", out.message || "ส่งไม่สำเร็จ ลองใหม่อีกครั้ง ข้อมูลยังอยู่ครบ"); }
     try { sessionStorage.removeItem(KEY_STORE); } catch { /* ok */ }
-    if (!out.manage) { showError("send-error", ""); toast("ได้รับนัดแล้ว"); return; } // the hidden field was filled: nothing kept, nothing to show
+    if (!out.manage) { // no private link yet (bot field filled, or the link is not switched on): the run is in, say so plainly
+      const box = $("submit-box"); box.replaceChildren(); const h = document.createElement("h2"); h.textContent = "ได้รับนัดแล้ว";
+      const p = document.createElement("p"); p.textContent = "ทีม NORX จะตรวจข้อมูลก่อนแสดงบนเว็บ ถ้ามีคำถามจะติดต่อกลับตามช่องทางที่ให้ไว้"; box.append(h, p); box.scrollIntoView({ block: "center" }); return;
+    }
     try { sessionStorage.setItem(NEW_STORE, JSON.stringify({ poster: out.poster || "none", photo: out.photo || "none" })); } catch { /* ok */ }
     location.replace(out.manage);
   } finally { sending = false; btn.disabled = false; btn.textContent = "ส่งนัดให้ทีม NORX ตรวจ"; }

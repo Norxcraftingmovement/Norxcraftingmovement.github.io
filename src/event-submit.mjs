@@ -18,6 +18,8 @@ const MAX_POSTER = 4 * 1024 * 1024, MAX_BODY = 2 * MAX_POSTER + 32768;
 const SEND_KEY = /^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i;
 const KEY_HOURS = 24;
 const PROD = "https://norxcraftingmovement.com";
+// Until migration 0017 is in the database, the form works as before: the run is saved, no private link is given.
+const noLinkTables = (e) => /no such table: event_(manage_links|submit_keys)/i.test(String(e?.message));
 const TYPES = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp" };
 const SITEVERIFY = "https://challenges.cloudflare.com/turnstile/v0/siteverify";
 const json = (b, s = 200) => Response.json(b, { status: s, headers: { "Cache-Control": "no-store" } });
@@ -88,9 +90,12 @@ export async function submitFetch(request, env, { now = Date.now(), fetchImpl = 
     const db = env.EVENTS_DB, origin = mode === "production" ? PROD : url.origin;
     // Same key sent again: the first send was saved but its answer never arrived. No second draft; a new link instead.
     const keyHash = data.key ? await sha256("send:" + data.key.toLowerCase()) : null;
+    let linkTables = true;
     if (keyHash) {
-      const claimed = await db.prepare("INSERT OR IGNORE INTO event_submit_keys(key_hash,event_id,created_at) VALUES (?1,NULL,?2)").bind(keyHash, new Date(now).toISOString()).run();
-      if ((claimed?.meta?.changes ?? 0) === 0) {
+      let claimed;
+      try { claimed = await db.prepare("INSERT OR IGNORE INTO event_submit_keys(key_hash,event_id,created_at) VALUES (?1,NULL,?2)").bind(keyHash, new Date(now).toISOString()).run(); }
+      catch (e) { if (!noLinkTables(e)) throw e; linkTables = false; }
+      if (linkTables && (claimed?.meta?.changes ?? 0) === 0) {
         const k = await db.prepare("SELECT k.event_id,k.created_at,e.content FROM event_submit_keys k LEFT JOIN events e ON e.id=k.event_id WHERE k.key_hash=?1").bind(keyHash).first();
         if (!k || Date.parse(k.created_at) < now - KEY_HOURS * 3600e3) return json({ error: "INPUT", message: "ลิงก์ส่งนัดนี้ใช้ไปแล้ว โหลดหน้าใหม่แล้วส่งอีกครั้ง" }, 400);
         if (!k.event_id) return json({ error: "BUSY", message: "กำลังบันทึกนัดนี้อยู่ รอสักครู่แล้วกดส่งอีกครั้ง" }, 409);
@@ -102,11 +107,11 @@ export async function submitFetch(request, env, { now = Date.now(), fetchImpl = 
     let made;
     try { made = await cat.publicSubmit(db, data, now); }
     catch (e) {
-      if (keyHash) await db.prepare("DELETE FROM event_submit_keys WHERE key_hash=?1 AND event_id IS NULL").bind(keyHash).run();
+      if (keyHash && linkTables) await db.prepare("DELETE FROM event_submit_keys WHERE key_hash=?1 AND event_id IS NULL").bind(keyHash).run();
       if (e instanceof cat.EventInputError) return json({ error: "INPUT", message: e.message }, 400);
       throw e;
     }
-    if (keyHash) await db.prepare("UPDATE event_submit_keys SET event_id=?2 WHERE key_hash=?1").bind(keyHash, made.id).run();
+    if (keyHash && linkTables) await db.prepare("UPDATE event_submit_keys SET event_id=?2 WHERE key_hash=?1").bind(keyHash, made.id).run();
     const row = await db.prepare("SELECT content FROM events WHERE id=?1").bind(made.id).first();
     const content = JSON.parse(row.content), saved = {};
     for (const field of ["poster", "photo"]) {
@@ -124,8 +129,9 @@ export async function submitFetch(request, env, { now = Date.now(), fetchImpl = 
       if (saved.poster) content.submission.posterSaved = true;
       await db.prepare("UPDATE events SET content=?2 WHERE id=?1").bind(made.id, JSON.stringify(content)).run();
     }
-    const secret = await issueLink(db, made.id, content, now);
     const state = (f) => (!pics[f] ? "none" : saved[f] ? "saved" : "failed");
-    return json({ ok: true, manage: manageUrl(origin, secret), poster: state("poster"), photo: state("photo") }, 201);
+    let manage = null;
+    if (linkTables) { try { manage = manageUrl(origin, await issueLink(db, made.id, content, now)); } catch (e) { if (!noLinkTables(e)) throw e; } }
+    return json({ ok: true, ...(manage ? { manage } : {}), poster: state("poster"), photo: state("photo") }, 201);
   } catch { return json({ error: "UNAVAILABLE", message: "ระบบมีปัญหาชั่วคราว ข้อมูลที่กรอกยังอยู่ครบ ลองใหม่อีกครั้ง" }, 503); }
 }

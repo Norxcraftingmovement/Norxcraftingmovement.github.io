@@ -19,36 +19,15 @@ import * as cat from "./event-catalog.mjs";
 import { writeMode } from "./event-public.mjs";
 
 const PATH = "/api/events/manage";
-export const LINK_DAYS_AFTER = 30;
 const SECRET = /^[A-Za-z0-9_-]{43}$/;
 const PROD = "https://norxcraftingmovement.com";
 const HEADERS = { "Cache-Control": "no-store", "Referrer-Policy": "no-referrer", "X-Content-Type-Options": "nosniff", "X-Robots-Tag": "noindex, nofollow" };
 const json = (b, s = 200) => Response.json(b, { status: s, headers: HEADERS });
 const isoNow = (now) => new Date(now).toISOString();
 
-// ---------- the secret ----------
-const b64url = (bytes) => btoa(String.fromCharCode(...bytes)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
-export const newSecret = () => b64url(crypto.getRandomValues(new Uint8Array(32)));
-export async function sha256(s) {
-  const d = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s)));
-  return Array.from(d, (b) => b.toString(16).padStart(2, "0")).join("");
-}
-/** The address the sender keeps. The secret sits after "#", which browsers never send to a server. */
-export const manageUrl = (origin, secret) => origin + "/events/manage/#k=" + secret;
-const expiresFor = (content) => new Date(Date.parse(cat.showUntil(content)) + LINK_DAYS_AFTER * 86400e3).toISOString();
-
-/** A new link for a run. Every older link of the same run stops working (lost link: NORX issues a new one). */
-export async function issueLink(db, eventId, content, now = Date.now()) {
-  const secret = newSecret(), t = isoNow(now);
-  await db.prepare("UPDATE event_manage_links SET revoked_at=?2 WHERE event_id=?1 AND revoked_at IS NULL").bind(eventId, t).run();
-  await db.prepare("INSERT INTO event_manage_links(token_hash,event_id,created_at,expires_at) VALUES (?1,?2,?3,?4)")
-    .bind(await sha256(secret), eventId, t, expiresFor(content)).run();
-  return secret;
-}
-/** Stop every link of a run (used by NORX when a link leaked and no new one is wanted). */
-export async function revokeLinks(db, eventId, now = Date.now()) {
-  await db.prepare("UPDATE event_manage_links SET revoked_at=?2 WHERE event_id=?1 AND revoked_at IS NULL").bind(eventId, isoNow(now)).run();
-}
+// ---------- the secret (shared with the admin side: src/event-manage-link.mjs) ----------
+export { newSecret, sha256, manageUrl, issueLink, revokeLinks, LINK_DAYS_AFTER } from "./event-manage-link.mjs";
+import { sha256 } from "./event-manage-link.mjs";
 /** The run a secret opens, or an error code. The secret is compared by its hash, in the database. */
 export async function openLink(db, secret, now = Date.now()) {
   if (typeof secret !== "string" || !SECRET.test(secret)) return { error: "LINK" };
