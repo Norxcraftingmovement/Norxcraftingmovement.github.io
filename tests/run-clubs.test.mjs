@@ -41,7 +41,7 @@ test("clubs list: shown clubs only, logo only with permission, next run matched 
   assert.equal(a.logo, "/media/events/clubs/club-a/logo"); assert.equal(b.logo, null, "no permission, no logo");
   assert.deepEqual(a.next, { date: "2027-01-09", title: "เทรลเช้าวันเสาร์", url: "/events/c/club-run-1/" });
   assert.equal(b.next, null);
-  assert.equal(a.schedule[0].day, "sat"); assert.equal(a.beginners, true);
+  assert.deepEqual(a.schedule[0].days, ["sat"]); assert.equal(a.schedule[0].point, ""); assert.equal(a.beginners, true);
   assert.ok(!("logoOk" in a) && !("visible" in a), "no admin fields leak");
 });
 
@@ -126,4 +126,36 @@ test("clubs r4: a page link shared by two shown clubs gives neither club that ru
   const by = Object.fromEntries(clubs.map((c) => [c.slug, c]));
   assert.equal(by["twin-one"].next, null); assert.equal(by["twin-two"].next, null);
   assert.equal(by["club-a"].next?.url, "/events/c/club-run-1/", "other clubs unaffected");
+});
+
+test("clubs: several days in one row, labels, and the meet point's map link (2 Jan 2027)", async () => {
+  const { daysLabel, mapLink, cleanClubs, clubCardHtml } = await import("../events/clubs/club-card.mjs");
+  assert.equal(daysLabel(["tue"]), "ทุกวันอังคาร");
+  assert.equal(daysLabel(["mon", "tue", "wed", "thu", "fri", "sat", "sun"]), "ทุกวัน");
+  assert.equal(daysLabel(["mon", "tue", "wed", "thu", "fri"]), "จันทร์ถึงศุกร์");
+  assert.equal(daysLabel(["sat", "sun"]), "เสาร์ อาทิตย์");
+  assert.equal(daysLabel(["mon", "wed", "fri"]), "ทุกจันทร์ พุธ ศุกร์");
+  assert.equal(mapLink("19.910500, 99.840600"), "https://www.google.com/maps/search/?api=1&query=19.910500,99.840600");
+  assert.equal(mapLink("javascript:alert(1)"), null); assert.equal(mapLink("99.5, 10"), null); assert.equal(mapLink(""), null);
+  const [c] = cleanClubs([{ name: "คลับ", schedule: [{ days: ["sun", "mon", "nope"], time: "06:00", place: "สวน <b>", point: "19.9, 99.8" }, { day: "sat" }, { days: [] }, null] }]);
+  assert.deepEqual(c.schedule.map((s) => s.days), [["mon", "sun"], ["sat"]]);
+  const h = clubCardHtml(c, "https://norxcraftingmovement.com");
+  assert.match(h, /ทุกจันทร์ อาทิตย์/); assert.match(h, /สวน &lt;b&gt;/);
+  assert.match(h, /href="https:\/\/www.google.com\/maps\/search\/\?api=1&amp;query=19.9,99.8" target="_blank" rel="noopener noreferrer"/);
+  assert.equal((h.match(/cb-map/g) || []).length, 1);
+});
+
+test("events page: วิ่งประจำวันนี้ picks today's runs not started yet, else tomorrow's (Chiang Rai time)", async () => {
+  const { runsOn, pickDay } = await import("../events/club-today.mjs");
+  const { cleanClubs } = await import("../events/clubs/club-card.mjs");
+  const clubs = cleanClubs([
+    { name: "คลับเช้า", schedule: [{ days: ["mon", "tue", "wed", "thu", "fri", "sat", "sun"], time: "06:00", place: "สวน", point: "19.9, 99.8" }] },
+    { name: "คลับเย็น", schedule: [{ days: ["sat"], time: "17:30", place: "สนาม" }, { days: ["sun"], time: "", place: "ดูเพจ" }] },
+  ]);
+  assert.deepEqual(runsOn(clubs, 6).map((r) => r.club + " " + r.time), ["คลับเช้า 06:00", "คลับเย็น 17:30"]);
+  const sat = (hm) => Date.parse("2027-01-02T" + hm + ":00+07:00"); // Saturday in Chiang Rai
+  let p = pickDay(clubs, sat("05:00")); assert.equal(p.when, "วันนี้"); assert.equal(p.rows.length, 2); assert.match(p.rows[0].map, /query=19.9,99.8/);
+  p = pickDay(clubs, sat("10:00")); assert.equal(p.when, "วันนี้"); assert.deepEqual(p.rows.map((r) => r.club), ["คลับเย็น"]);
+  p = pickDay(clubs, sat("20:00")); assert.equal(p.when, "พรุ่งนี้"); assert.equal(p.date.wd, 0); assert.deepEqual(p.rows.map((r) => r.club + "|" + r.time), ["คลับเช้า|06:00", "คลับเย็น|"]);
+  assert.deepEqual(pickDay([], sat("05:00")).rows, []);
 });

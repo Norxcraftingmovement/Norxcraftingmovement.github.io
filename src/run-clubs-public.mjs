@@ -37,7 +37,9 @@ export async function publicClubs(db, now = Date.now()) {
     const next = mine[0];
     return {
       slug: r.slug, name: r.name, district: d.district || "", kinds: Array.isArray(d.kinds) ? d.kinds : [], beginners: d.beginners === true,
-      schedule: Array.isArray(d.schedule) ? d.schedule.map((x) => ({ day: x.day, time: x.time || "", place: x.place || "" })) : [],
+      // 2 Jan 2027: a row holds several days (days); rows saved before that hold one (day). point = the meet point's pin.
+      schedule: Array.isArray(d.schedule) ? d.schedule.filter((x) => x && typeof x === "object").map((x) => ({ days: Array.isArray(x.days) ? x.days : x.day ? [x.day] : [],
+        time: x.time || "", place: x.place || "", point: typeof x.point === "string" ? x.point : "" })) : [],
       facebook: d.facebook || "", instagram: d.instagram || "", checkedOn: d.checkedOn || "",
       logo: r.logo_key && d.logoOk === true ? "/media/events/clubs/" + r.slug + "/logo" : null,
       next: next ? { date: next.content?.date || "", title: next.content?.title || "", url: "/events/c/" + next.slug + "/" } : null,

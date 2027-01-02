@@ -12,7 +12,11 @@
 .cb-tags li.new{background:var(--orange,#EB7947);border-color:var(--orange,#EB7947);color:var(--ink,#161512)}
 .cb-sched{list-style:none;margin:0;padding:0;font-size:15px}
 .cb-sched li{display:flex;gap:10px;padding:8px 0;border-top:1px solid var(--line,#C9C3B7)}
-.cb-day{font-weight:700;min-width:96px;flex:none;color:var(--orange-text,#A6461F)}
+.cb-day{font-weight:700;min-width:96px;max-width:45%;flex:0 0 auto;color:var(--orange-text,#A6461F)}
+/* [Claude] 2 Jan 2027: the meet point's map link, on its own line under the place, 44 px tall to tap. */
+.cb-where{min-width:0;overflow-wrap:anywhere}
+.cb-map{display:flex;align-items:center;min-height:44px;width:max-content;font-weight:700}
+.cb-map:focus-visible{outline:2px solid var(--orange-text,#A6461F);outline-offset:3px}
 .cb-time{font-family:var(--font-mono);font-size:13px;font-weight:700}
 .cb-none{margin:0;font-size:15px;line-height:1.5;color:var(--muted-dark,#524F49)}
 .cb-next{background:var(--ink,#161512);color:var(--paper,#EEEAE1);padding:10px 12px;display:flex;flex-direction:column;gap:4px;text-decoration:none}
