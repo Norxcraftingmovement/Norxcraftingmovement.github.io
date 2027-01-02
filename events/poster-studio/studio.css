@@ -15,3 +15,9 @@ button{border:1px solid #d1cfc7;border-radius:8px;min-height:44px;background:whi
 .themes{display:flex;overflow-x:auto;overscroll-behavior-inline:contain;scroll-snap-type:x proximity;scrollbar-width:thin;padding:1px 1px 5px;max-width:100%}.themes button{flex:0 0 calc((100% - 16px)/3);scroll-snap-align:start}.themes button b{white-space:nowrap}.themes canvas{background:#fff}
 
 .controls,.themes{min-width:0;width:100%}
+
+.backgrounds{display:flex;overflow-x:auto;gap:6px;max-width:100%;padding:1px 1px 5px;scrollbar-width:thin}
+.backgrounds button{display:flex;flex:0 0 auto;align-items:center;gap:5px;font-size:12px;padding:7px 10px;min-height:44px;white-space:nowrap}
+.swatch{width:22px;height:22px;border-radius:5px;border:1px solid #aaa;display:inline-block;flex:none}.swatch.auto{background:linear-gradient(135deg,#242821 50%,#e8e3d5 50%)}.swatch.paper{background:#f7f5ee}.swatch.ink{background:#181b19}.swatch.terrain{background:repeating-radial-gradient(ellipse at 80% 30%,#e8e3d5 0 3px,#aaa598 4px,#e8e3d5 5px 9px)}.swatch.motion{background:repeating-linear-gradient(125deg,#212522 0 4px,#53584f 5px,#212522 7px 12px)}.swatch.grid{background:repeating-linear-gradient(90deg,transparent 0 6px,#73796d 7px),repeating-linear-gradient(0deg,#202522 0 6px,#73796d 7px)}
+
+@media(max-width:700px){.themes canvas{height:63px}.themes button{min-height:86px}.themes button b{font-size:11px}}
