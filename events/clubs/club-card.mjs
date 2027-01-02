@@ -26,6 +26,7 @@ export function clubCardHtml(c, origin) {
   if (c.district) tags.push("<li>" + esc("อ." + c.district) + "</li>");
   if (c.kinds.includes("road")) tags.push("<li>ถนน</li>");
   if (c.kinds.includes("trail")) tags.push("<li>เทรล</li>");
+  if (c.kinds.includes("xc")) tags.push("<li>ครอสคันทรี่</li>"); // [Claude] 2 Jan 2027, แมน asked for cross country
   if (c.beginners) tags.push('<li class="new">มือใหม่มาได้</li>');
   if (tags.length) h += '<ul class="cb-tags" aria-label="ข้อมูลคลับ">' + tags.join("") + "</ul>";
   if (c.schedule.length) {

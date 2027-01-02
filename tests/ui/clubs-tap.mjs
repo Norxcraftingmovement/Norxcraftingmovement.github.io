@@ -23,6 +23,8 @@ else {
   const tapChip = async (f) => { await p.click(`[data-f="${f}"]`); };
   await tapChip("trail"); ok((await p.locator(".cb-card").count()) === 2, "trail = 2");
   ok((await p.getAttribute('[data-f="trail"]', "aria-pressed")) === "true" && (await p.getAttribute('[data-f=""]', "aria-pressed")) === "false", "chip states");
+  await tapChip("xc"); ok((await p.locator(".cb-card").count()) === 1 && (await p.locator(".cb-card").first().textContent()).includes("ครอสคันทรี่"), "xc = 1");
+  ok((await p.getAttribute('[data-f="xc"]', "aria-pressed")) === "true" && (await p.getAttribute('[data-f="trail"]', "aria-pressed")) === "false", "xc chip state");
   await tapChip("new"); ok((await p.locator(".cb-card").count()) === 1, "beginners = 1");
   await tapChip("road"); ok((await p.locator(".cb-card").count()) === 2, "road = 2");
   await tapChip(""); ok((await p.locator(".cb-card").count()) === 3, "all again");
