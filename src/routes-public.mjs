@@ -149,10 +149,10 @@ export function atlasHtml(routes, { sel = "", link = false, id = "ra" } = {}) {
   }).join("");
   return `<figure class="ra" id="${esc(id)}" data-atlas data-vbw="${W}"${link ? " data-nozoom" : ""}>
 <figcaption class="ra-top"><span class="ra-k">NORX · ROUTE ATLAS</span><span class="ra-t">CHIANG RAI</span><span class="ra-k ra-ink" data-ra-sum>${nRoutes(routes.length)} · ${int(total)} KM</span>${north(PROVINCE.north)}<span class="ra-n" aria-hidden="true">N</span></figcaption>
-<div class="ra-body" style="--ar:${W}/${H}"><div class="ra-canvas" data-ra-canvas><img class="ra-base" src="/assets/routes/chiang-rai.svg" alt="แผนที่จังหวัดเชียงรายแบบภาพวาด ดอยซ้อนเป็นชั้นตามความสูงจริง จุดสีส้มคือพื้นที่ที่มีเส้นทางวิ่ง" width="${W}" height="${H}" decoding="async">${lms}${labs}${dotHtml}</div>
+<div class="ra-body" style="--ar:${W}/${H}"><div class="ra-canvas" data-ra-canvas><picture><source media="(max-width: 699px)" srcset="/assets/routes/chiang-rai-m.svg" width="${W}" height="${H}"><img class="ra-base" src="/assets/routes/chiang-rai.svg" alt="แผนที่จังหวัดเชียงรายแบบภาพวาด ดอยซ้อนเป็นชั้นตามความสูงจริง จุดสีส้มคือพื้นที่ที่มีเส้นทางวิ่ง" width="${W}" height="${H}" decoding="async"></picture>${lms}${labs}${dotHtml}</div>
 <div class="ra-zoom" hidden><button type="button" data-z="in" aria-label="ซูมเข้า">+</button><button type="button" data-z="out" aria-label="ซูมออก">−</button><button type="button" data-z="reset" class="ra-all" hidden>ทั้งจังหวัด</button></div>
 <p class="ra-hint" hidden>ใช้สองนิ้วเพื่อเลื่อนหรือซูมแผนที่</p></div>
-<div class="ra-bot"><span class="ra-coord"><span aria-hidden="true">+</span> 19.91° N 99.83° E<small>DEM COPERNICUS · © OPENSTREETMAP · ED. 2027.01</small></span>${scaleBar(PROVINCE.km10, "10 KM", 0.36)}<span class="ra-idx" aria-hidden="true"${dots.some((d) => d.id === sel) ? "" : " hidden"}><b data-ra-no>${String(si + 1).padStart(2, "0")} / ${String(dots.length).padStart(2, "0")}</b><span data-ra-cnt>${nRoutes(dots[si] ? dots[si].n : 0)}</span></span></div>
+<div class="ra-bot"><span class="ra-coord"><span aria-hidden="true">+</span> 19.91° N 99.83° E<small>DEM COPERNICUS · © OPENSTREETMAP · ESA WORLDCOVER · ED. 2027.01</small></span>${scaleBar(PROVINCE.km10, "10 KM", 0.36)}<span class="ra-idx" aria-hidden="true"${dots.some((d) => d.id === sel) ? "" : " hidden"}><b data-ra-no>${String(si + 1).padStart(2, "0")} / ${String(dots.length).padStart(2, "0")}</b><span data-ra-cnt>${nRoutes(dots[si] ? dots[si].n : 0)}</span></span></div>
 </figure>`;
 }
 
@@ -166,7 +166,7 @@ function routeMapHtml(r) {
 <svg class="rm-line" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true"><path class="rm-band" d="${t.line}"/><path class="rm-dash" d="${t.line}"/></svg>${stops}</div>
 <div class="ra-zoom" hidden><button type="button" data-z="in" aria-label="ซูมเข้า">+</button><button type="button" data-z="out" aria-label="ซูมออก">−</button><button type="button" data-z="reset" class="ra-all" hidden>ทั้งเส้น</button></div>
 <p class="ra-hint" hidden>ใช้สองนิ้วเพื่อเลื่อนหรือซูมแผนที่</p></div>
-<div class="ra-bot"><span class="ra-coord"><span aria-hidden="true">+</span> ${r.start[1].toFixed(4)}° N ${r.start[0].toFixed(4)}° E<small>DEM COPERNICUS · CONTOUR ${t.interval} M</small></span>${scaleBar(t.km1, "1 KM", 0.36)}<span class="ra-idx" aria-hidden="true"><b>HIGH ${int(r.high)} M</b><span>LOW ${int(r.low)} M</span></span></div>
+<div class="ra-bot"><span class="ra-coord"><span aria-hidden="true">+</span> ${r.start[1].toFixed(4)}° N ${r.start[0].toFixed(4)}° E<small>DEM COPERNICUS · ESA WORLDCOVER · CONTOUR ${t.interval} M</small></span>${scaleBar(t.km1, "1 KM", 0.36)}<span class="ra-idx" aria-hidden="true"><b>HIGH ${int(r.high)} M</b><span>LOW ${int(r.low)} M</span></span></div>
 </figure>`;
 }
 /** Start, the owner's stops (water, take care ...) and the finish, each with its place on the map drawn from the GPX. */
@@ -280,7 +280,7 @@ function head({ title, desc, url, image, ld, preload }) {
 <meta property="og:type" content="website"><meta property="og:site_name" content="NORX : Crafting Movement"><meta property="og:locale" content="th_TH">
 <meta property="og:url" content="${esc(url)}"><meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(desc)}">
 <meta property="og:image" content="${esc(image)}"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
-${preload ? `<link rel="preload" href="${esc(preload)}" as="image">` : ""}
+${preload === "/assets/routes/chiang-rai.svg" ? `<link rel="preload" href="/assets/routes/chiang-rai-m.svg" as="image" media="(max-width: 699px)"><link rel="preload" href="/assets/routes/chiang-rai.svg" as="image" media="(min-width: 700px)">` : preload ? `<link rel="preload" href="${esc(preload)}" as="image">` : ""}
 ${ld ? `<script type="application/ld+json">${JSON.stringify(ld).replace(/</g, "\\u003c")}</script>` : ""}`;
 }
 export const OG_VERSION = "1";
