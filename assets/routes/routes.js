@@ -164,7 +164,7 @@
   const stopBtns = $$(".rt-stops [data-stop]");
   if (stopBtns.length) {
     const map = document.querySelector("[data-route-map]");
-    const pins = map ? $$(".rm-pin", map) : [], marks = $$(".rt-prof [data-stop]");
+    const pins = map ? $$(".rm-pin", map) : [], marks = $$(".rt-pw [data-stop]");
     const sel = (i) => {
       stopBtns.forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.stop === String(i))));
       pins.forEach((p) => p.classList.toggle("is-on", p.dataset.stop === String(i)));

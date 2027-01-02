@@ -202,8 +202,9 @@ export function profileSvg(r, w = 740, h = 120) {
   const p = r.profile, lo = Math.min(...p), hi = Math.max(...p), span = Math.max(hi - lo, 40), top = 8;
   const xy = p.map((e, i) => [(i / Math.max(1, p.length - 1)) * w, h - ((e - lo) / span) * (h - top)]);
   const d = "M0 " + h + " " + xy.map(([x, y]) => "L" + x.toFixed(1) + " " + y.toFixed(1)).join(" ") + " L" + w + " " + h + " Z";
-  const marks = stopList(r).map((s, i) => { const j = Math.min(p.length - 1, Math.round(s.km * 10)); const [x, y] = xy[j] || [0, h]; return `<circle data-stop="${i}" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="5"/>`; }).join("");
-  return `<svg class="rt-prof" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" role="img" aria-label="${esc("กราฟความสูงตลอดเส้นทาง ต่ำสุด " + int(r.low) + " ม. สูงสุด " + int(r.high) + " ม.")}"><path d="${d}"/>${marks}</svg>`;
+  // the stop marks sit over the graph as round dots; inside the stretched SVG they came out as ovals (แมน's screenshot, 2 Jan)
+  const marks = stopList(r).map((s, i) => { const j = Math.min(p.length - 1, Math.round(s.km * 10)); const [x, y] = xy[j] || [0, h]; return `<span class="rt-pm ds-n" data-stop="${i}" style="left:${(x / w * 100).toFixed(2)}%;top:${(y / h * 100).toFixed(2)}%"></span>`; }).join("");
+  return `<div class="rt-pw"><svg class="rt-prof" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" role="img" aria-label="${esc("กราฟความสูงตลอดเส้นทาง ต่ำสุด " + int(r.low) + " ม. สูงสุด " + int(r.high) + " ม.")}"><path d="${d}"/></svg>${marks}</div>`;
 }
 
 // ---- /routes/ ----
@@ -293,7 +294,7 @@ ${preload === "/assets/routes/chiang-rai.svg" ? `<link rel="preload" href="/asse
 ${ld ? `<script type="application/ld+json">${JSON.stringify(ld).replace(/</g, "\\u003c")}</script>` : ""}`;
 }
 export const OG_VERSION = "2";
-const SCRIPT = `<script src="/assets/routes/routes.js?v=7" defer></script>`;
+const SCRIPT = `<script src="/assets/routes/routes.js?v=8" defer></script>`;
 async function shellText(env, origin) {
   let r = await env.ASSETS.fetch(new Request(origin + "/assets/routes/shell"));
   if (r.status >= 300 && r.status < 400 && r.headers.get("Location")) r = await env.ASSETS.fetch(new Request(new URL(r.headers.get("Location"), origin)));
