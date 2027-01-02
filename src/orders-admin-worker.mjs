@@ -12,6 +12,7 @@ import { siteStats, runStats, runList } from "./site-stats.mjs";
 import * as eventManager from "./event-manager.mjs";
 import { checkinEvents, checkinGift, checkinList, checkinSet, walkinAdd, walkinRemove } from "./event-checkin.mjs";
 import * as places from "./admin-places.mjs";
+import * as routesAdmin from "./routes-admin.mjs";
 import { intakeCaller, intakeConfigured, intakeProfile } from "./intake-access.mjs";
 import { ensureEventsSchema } from "./events-staging-setup.mjs";
 import { runIntake, IntakeError, writerFeedAll } from "./event-intake.mjs";
@@ -59,6 +60,11 @@ const routes = [
   // Event system round 1 (test setup). Deliberately NOT /admin/events* — that path belongs to the older admin worker.
   ["GET", /^\/admin\/event-manager\/?$/, "page", () => page("event-manager.html")],
   ["GET", /^\/admin\/event-manager\/clubs\/?$/, "page", () => page("clubs.html")],
+  // Routes pages on the website (2 Jan 2027): route facts, host clubs and eat/stay places per area.
+  ["GET", /^\/admin\/event-manager\/routes\/?$/, "page", () => page("routes.html")],
+  ["GET", /^\/api\/admin\/event-manager\/routes$/, "api", routesAdmin.list],
+  ["PUT", /^\/api\/admin\/event-manager\/routes\/([a-z0-9][a-z0-9-]{1,59})$/, "write", routesAdmin.saveRoute],
+  ["PUT", /^\/api\/admin\/event-manager\/route-areas\/([a-z0-9][a-z0-9-]{1,59})$/, "write", routesAdmin.saveArea],
   // Review inbox (30 Dec 2026, แมน "ผ่าน"): everything that came in by itself, waiting for the owner.
   ["GET", /^\/admin\/inbox\/?$/, "page", () => page("inbox.html")],
   ["GET", /^\/admin\/inbox\/ideas\/?$/, "page", () => page("journal-ideas.html")],

@@ -1,0 +1,65 @@
+<!doctype html><html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>NORX | เส้นทาง</title><link rel="stylesheet" href="/admin/assets/style.css?v=menu-1218c"><link rel="stylesheet" href="/admin/assets/clubs.css"><link rel="stylesheet" href="/admin/assets/routes.css"></head>
+<body class="cl-page"><a class="skip" href="#main">ข้ามไปเนื้อหา</a><!--NAV-->
+<main id="main" class="cl-main">
+<!-- [Claude] 2 Jan 2027: the website's Routes pages (/routes/). แมน: "ทำหน้าแก้ในหลังบ้าน", host clubs per area, eat/stay per area from the place library. -->
+<h1>นัดวิ่ง</h1>
+<nav class="cl-switch" aria-label="นัดวิ่ง คลับ หรือเส้นทาง"><a class="btn secondary" href="/admin/event-manager/">นัดวิ่ง</a><a class="btn secondary" href="/admin/event-manager/clubs/">คลับ</a><a class="btn" href="/admin/event-manager/routes/" aria-current="page">เส้นทาง</a></nav>
+<div id="notice" class="notice" role="status" aria-live="polite" hidden></div>
+<p id="not-ready" class="rt-warn" hidden>ฐานข้อมูลยังไม่ได้ตั้งตารางเส้นทาง (0016) ดูข้อมูลได้ แต่ยังบันทึกไม่ได้ ตอนขึ้นเว็บ Claude ตั้งให้</p>
+<div class="cl-layout">
+<section class="panel cl-list" aria-labelledby="list-h">
+  <h2 id="list-h">เส้นทาง</h2>
+  <p class="muted small-note">ระยะ ขึ้นสะสม แผนที่ และไฟล์ GPX มาจากไฟล์ที่ส่งให้ Claude แก้ที่นี่ไม่ได้ มีเส้นใหม่ ส่งไฟล์ GPX ให้ Claude</p>
+  <div id="list" class="rt-groups"><p class="muted">กำลังโหลด…</p></div>
+</section>
+<section class="panel cl-form" aria-labelledby="form-h" id="editor" hidden>
+  <h2 id="form-h">แก้ข้อมูลเส้นทาง</h2>
+  <p id="facts" class="muted"></p>
+  <form id="form" novalidate autocomplete="off">
+  <p class="f" id="level-h">ความยาก</p>
+  <div class="cl-chips" role="group" aria-labelledby="level-h" id="levels"></div>
+  <p class="muted small-note" id="level-note"></p>
+  <label class="em-check cl-check"><input type="checkbox" id="guide"> <span>เส้นนี้ควรมีคนนำทาง (หน้าเว็บขึ้นกล่องคนนำทางและปุ่มไปเพจ NORX)</span></label>
+  <label class="f" for="guideNote">ข้อความเรื่องคนนำทาง <span class="opt">ถ้ามี</span></label><textarea id="guideNote" maxlength="300" rows="2" placeholder="เช่น ทางแยกเยอะช่วงกลางเส้น"></textarea>
+  <label class="f" for="startNote">จุดสตาร์ท</label><textarea id="startNote" maxlength="300" rows="2" placeholder="เช่น ลานหน้าวัด ข้างร้านค้าหมู่บ้าน"></textarea>
+  <label class="f" for="parking">ที่จอดรถ</label><textarea id="parking" maxlength="300" rows="2" placeholder="เช่น จอดข้างศาลาได้ประมาณ 10 คัน"></textarea>
+  <fieldset class="cl-sched"><legend>จุดระหว่างทาง</legend>
+    <ol id="stops" class="cl-sched-list"></ol>
+    <button type="button" class="secondary" id="add-stop">เพิ่มจุด</button>
+    <p class="muted small-note">ใส่กิโลเมตรที่จุดนั้นอยู่ ไม่ใส่เลย หน้าเว็บบอกทุก 5 กม. ตามไฟล์ GPX</p>
+  </fieldset>
+  <label class="f" for="note">หมายเหตุ <span class="opt">ถ้ามี</span></label><textarea id="note" maxlength="600" rows="3"></textarea>
+  <label class="f" for="checkedOn">เช็กเส้นทางล่าสุดวันไหน</label><input id="checkedOn" type="date">
+  <p class="muted small-note">เช็กนานเกิน 6 เดือน หน้าเว็บจะบอกว่าสภาพทางอาจเปลี่ยน</p>
+  <label class="em-check cl-check"><input type="checkbox" id="visible"> <span>แสดงเส้นนี้บนเว็บ</span></label>
+  <p id="form-err" class="cl-err" role="alert" hidden></p>
+  <div class="cl-acts"><button type="submit" id="save">บันทึก</button><button type="button" class="secondary" id="cancel">ยกเลิก</button><a class="cl-map" id="view" target="_blank" rel="noopener">เปิดหน้าเว็บของเส้นนี้</a></div>
+  </form>
+</section>
+<section class="panel cl-form" aria-labelledby="area-h" id="area-editor" hidden>
+  <h2 id="area-h">พื้นที่</h2>
+  <p class="muted" id="area-routes"></p>
+  <form id="area-form" novalidate autocomplete="off">
+  <fieldset><legend>คลับ host ในพื้นที่นี้</legend>
+    <p class="muted small-note">ชื่อคลับขึ้นในทุกเส้นของพื้นที่นี้ คนติดต่อคนนำทางผ่านเพจ NORX เลือกจากรายชื่อในแท็บคลับ</p>
+    <ul id="area-clubs" class="rt-ticks"></ul>
+  </fieldset>
+  <fieldset><legend>กินพักใกล้จุดสตาร์ท</legend>
+    <p class="muted small-note">เลือกจากคลังที่กินที่พัก เรียงจากใกล้จุดสตาร์ทที่สุด ไม่เลือกเลย หน้าเว็บซ่อนส่วนนี้</p>
+    <ul id="area-places" class="rt-ticks"></ul>
+    <details class="rt-add"><summary>เพิ่มที่ใหม่เข้าคลัง</summary>
+      <label class="f" for="new-link">ลิงก์ Google Maps ของร้าน</label><input id="new-link" type="url" maxlength="500" placeholder="https://maps.app.goo.gl/...">
+      <label class="f" for="new-kind">ประเภท</label><select id="new-kind"><option value="food">ร้านอาหาร</option><option value="cafe">กาแฟ</option><option value="stay">ที่พัก</option></select>
+      <label class="f" for="new-name">ชื่อร้าน <span class="opt">เว้นว่าง ใช้ชื่อจากลิงก์</span></label><input id="new-name" maxlength="80">
+      <p id="new-warn" class="rt-warn" hidden></p>
+      <button type="button" id="new-add">เพิ่มเข้าคลังและติ๊กให้พื้นที่นี้</button>
+    </details>
+  </fieldset>
+  <p id="area-err" class="cl-err" role="alert" hidden></p>
+  <div class="cl-acts"><button type="submit" id="area-save">บันทึก</button><button type="button" class="secondary" id="area-cancel">ยกเลิก</button></div>
+  </form>
+</section>
+</div>
+</main>
+<script type="module" src="/admin/assets/routes-app.mjs"></script>
+</body></html>

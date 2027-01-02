@@ -1,0 +1,19 @@
+/* [Claude] 2 Jan 2027. Routes tab: reuses clubs.css; these are the few extras. */
+.rt-warn{margin:0 0 12px;padding:10px 12px;border:1.5px solid var(--ink);font-weight:700}
+.rt-warn[hidden]{display:none}
+.rt-groups{display:flex;flex-direction:column;gap:18px;margin-top:10px}
+.rt-ghead{display:flex;justify-content:space-between;align-items:center;gap:8px;border-bottom:1.5px solid var(--ink);padding-bottom:6px}
+.rt-ghead h3{margin:0;font-size:18px}
+.rt-ghead button{min-height:44px}
+.rt-group .small-note{margin:6px 0 0}
+.rt-stop-row input{width:96px;flex:none}
+.rt-stop-row select{flex:1;min-width:0;min-height:44px}
+.rt-ticks{list-style:none;margin:0;padding:0;max-height:420px;overflow:auto;border-top:1px solid #e3ded3}
+.rt-ticks li{border-bottom:1px solid #e3ded3}
+.rt-ticks .cl-check span{display:flex;flex-direction:column}
+.rt-ticks .muted{font-size:14px}
+.rt-add{margin-top:12px}
+.rt-add summary{min-height:44px;display:flex;align-items:center;font-weight:700;cursor:pointer;text-decoration:underline}
+.rt-add[open] summary{margin-bottom:6px}
+.rt-add button{margin-top:10px}
+.cl-form textarea{width:100%;box-sizing:border-box;font:inherit}

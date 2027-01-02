@@ -2,7 +2,7 @@
 <body class="em-page" data-site="https://norxcraftingmovement.com"><a class="skip" href="#main">ข้ามไปเนื้อหา</a><!--NAV-->
 <main id="main" class="em-main">
 <div class="em-top"><h1>นัดวิ่ง</h1><div class="em-top-act"><button type="button" class="secondary em-scout-btn" id="scout-open" aria-expanded="false" aria-controls="scout">นำเข้าจาก Scout</button><button type="button" id="new">สร้างนัดใหม่</button></div></div>
-<nav class="cl-switch" aria-label="นัดวิ่งหรือคลับ"><a class="btn" href="/admin/event-manager/" aria-current="page">นัดวิ่ง</a><a class="btn secondary" href="/admin/event-manager/clubs/">คลับ</a></nav>
+<nav class="cl-switch" aria-label="นัดวิ่ง คลับ หรือเส้นทาง"><a class="btn" href="/admin/event-manager/" aria-current="page">นัดวิ่ง</a><a class="btn secondary" href="/admin/event-manager/clubs/">คลับ</a><a class="btn secondary" href="/admin/event-manager/routes/">เส้นทาง</a></nav>
 <div id="notice" class="notice" role="status" aria-live="polite" hidden></div>
 <section class="panel em-pick" id="type-pick" aria-labelledby="h-pick" hidden><h2 id="h-pick">สร้างนัดแบบไหน</h2>
   <div class="em-pick-row">
@@ -82,6 +82,8 @@
 </fieldset>
 <fieldset><legend>เส้นทางและจุดนัด</legend>
   <div class="em-row2"><div><label class="f" for="distanceKm">ระยะทาง (กม.)</label><input id="distanceKm" inputmode="decimal" placeholder="10"></div><div><label class="f" for="elevationM">ขึ้นเขาสะสม (ม.) <span class="opt">ไม่บังคับ</span></label><input id="elevationM" inputmode="numeric" placeholder="350"></div></div>
+  <!-- [Claude] 2 Jan 2027: the Routes pages list (src/route-slugs.mjs); a new route adds an option here too. -->
+  <label class="f" for="routeSlug">หน้าเส้นทางบนเว็บ <span class="opt">ไม่บังคับ</span></label><select id="routeSlug" aria-describedby="routeSlug-hint"><option value="">ไม่ผูกกับหน้าเส้นทาง</option><option value="theng-5k" data-km="4.2" data-up="103">เตว แวด เทิง 5K · 4.2 กม.</option><option value="theng-10k" data-km="11.1" data-up="112">เตว แวด เทิง 10K · 11.1 กม.</option><option value="doitha-9k" data-km="9.2" data-up="639">ดอยทา 9K · 9.2 กม.</option><option value="doitha-10k" data-km="10.7" data-up="511">ดอยทา 10K · 10.7 กม.</option><option value="pangkhon-20k" data-km="20.8" data-up="989">ปางขอน 20K สันกิ้งก่า · 20.8 กม.</option><option value="pangkhon-12k" data-km="13.7" data-up="433">ปางขอน 12K · 13.7 กม.</option><option value="maemon-17k" data-km="17.2" data-up="770">ดอยแม่มอญ 17K · 17.2 กม.</option><option value="likhai-13k" data-km="12.9" data-up="883">ลิไข่ 13K · 12.9 กม.</option><option value="likhai-7k" data-km="8.9" data-up="301">ลิไข่ 7K Easy Trail · 8.9 กม.</option><option value="maesalong-38k" data-km="38.9" data-up="1473">ดอยแม่สลอง 38K · 38.9 กม.</option><option value="phamee-18k" data-km="18.5" data-up="972">ผาหมี 18K · 18.5 กม.</option><option value="khaokhwai" data-km="2.6" data-up="154">ดอยเขาควายแก้ว · 2.6 กม.</option></select><p id="routeSlug-hint" class="muted small-note">เลือกแล้ว หน้านัดวิ่งมีลิงก์ไปแผนที่และไฟล์ GPX และหน้าเส้นทางขึ้นนัดนี้ในส่วนวิ่งกับกลุ่ม ระยะและขึ้นสะสมจะเติมจากไฟล์ GPX แก้ต่อได้</p>
   <label class="f" for="route">เส้นทาง</label><input id="route" maxlength="200" placeholder="เช่น ลูปสันดอย ทางดินผสมถนนคอนกรีต">
   <label class="f" for="place">จุดนัด</label><input id="place" maxlength="160" placeholder="เช่น ลานจอดรถหน้าวัด">
   <label class="f" for="area">อำเภอ / จังหวัด</label><input id="area" maxlength="80" placeholder="เช่น เทิง เชียงราย">

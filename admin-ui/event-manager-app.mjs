@@ -5,7 +5,7 @@ const SITE = document.body.dataset.site || "https://norxcraftingmovement.com";
 // Things to bring (แมน, 18 Dec 2026). Same keys and labels as BRING_ITEMS in src/event-catalog.mjs; a test checks they match.
 export const BRING = [["water", "เป้น้ำหรือขวดน้ำ"], ["electrolyte", "เกลือแร่"], ["food", "อาหารหรือเจล"], ["medicine", "ยาประจำตัว"],
   ["firstaid", "ชุดปฐมพยาบาล"], ["headlamp", "ไฟฉายคาดหัว"], ["jacket", "เสื้อกันลมหรือกันฝน"], ["powerbank", "โทรศัพท์และแบตสำรอง"]];
-const TEXT = ["title", "subtitle", "date", "meetTime", "startTime", "route", "place", "area", "mapUrl", "chatUrl", "feeNote", "cutoff", "fit", "description", "bring", "partner", "gift", "hashtag", "meetPoint", "nearbyNote"];
+const TEXT = ["title", "subtitle", "date", "meetTime", "startTime", "route", "place", "area", "mapUrl", "chatUrl", "feeNote", "cutoff", "fit", "description", "bring", "partner", "gift", "hashtag", "meetPoint", "nearbyNote", "routeSlug"];
 const NUM = ["distanceKm", "elevationM", "fee"];
 const REG_COLS = ["หมายเลขการสมัคร", "ชื่อ", "ชื่อเล่น", "อายุ", "ประสบการณ์", "ใช้รูปได้"];
 // Two kinds of meetup (แมน, 18 Dec 2026): a full event, or a practice run with a short sign-up and no fee or partner.
@@ -711,3 +711,5 @@ $("scout-commit").onclick = scoutCommit;
 // Changed text after a check: the old list no longer matches, so it goes until "ดูผลก่อน" again.
 $("scout-paste").oninput = () => { if (!$("scout-result").hidden && $("scout-paste").value !== scoutText) { $("scout-result").hidden = true; } };
 $("new").addEventListener("click", () => { $("scout").hidden = true; $("scout-open").setAttribute("aria-expanded", "false"); });
+// [Claude] 2 Jan 2027: picking a Routes page fills distance and climb from that route's GPX; he can still change them.
+$("routeSlug")?.addEventListener("change", (e) => { const o = e.target.selectedOptions[0]; if (!o || !o.value) return; $("distanceKm").value = o.dataset.km; $("elevationM").value = o.dataset.up; });

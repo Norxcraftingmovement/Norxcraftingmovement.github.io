@@ -202,5 +202,22 @@ export const EVENTS_SCHEMA = [
     "name": "journal_ideas_created"
    }
   ]
+ },
+ {
+  "name": "0016_routes.sql",
+  "statements": [
+   "CREATE TABLE IF NOT EXISTS route_info (\n  slug TEXT PRIMARY KEY,\n  data TEXT NOT NULL CHECK (json_valid(data)),\n  visible INTEGER NOT NULL DEFAULT 1 CHECK (visible IN (0, 1)),\n  updated_at TEXT NOT NULL,\n  updated_by TEXT\n)",
+   "CREATE TABLE IF NOT EXISTS route_areas (\n  area TEXT PRIMARY KEY,\n  data TEXT NOT NULL CHECK (json_valid(data)),\n  updated_at TEXT NOT NULL,\n  updated_by TEXT\n)"
+  ],
+  "objects": [
+   {
+    "type": "table",
+    "name": "route_info"
+   },
+   {
+    "type": "table",
+    "name": "route_areas"
+   }
+  ]
  }
 ];
