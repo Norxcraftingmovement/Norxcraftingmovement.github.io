@@ -343,9 +343,9 @@
 .rt-lead{margin:0;font:400 16px/1.6 var(--th);max-width:40em}
 @media (min-width:1024px){.rt-top{padding:48px 40px 40px}}
 .rt-pw{position:relative}
-.rt-pm{position:absolute;width:12px;height:12px;margin:-6px 0 0 -6px;box-sizing:border-box;border:2px solid var(--ink);background:var(--paper);pointer-events:none}
-.rt-pm.ds-n{margin:-6px 0 0 -6px;font-size:inherit;vertical-align:baseline}
-.rt-pm.is-on{background:var(--or)}
+.rt-pw .rt-pm{position:absolute;width:12px;height:12px;margin:-6px 0 0 -6px;box-sizing:border-box;border:2px solid var(--ink);background:var(--paper);pointer-events:none}
+.rt-pw .rt-pm.ds-n{margin:-6px 0 0 -6px;font-size:inherit;vertical-align:baseline}
+.rt-pw .rt-pm.is-on{background:var(--or)}
 /* route page head and map sheet (2 Jan 14:55, แมน: "ดูการจัดวางตัวหนังสือ"): same sheet as the province map */
 .rt-hero .cx-fol{margin-bottom:14px}
 .rt-hero .rt-crumb{font:700 12px var(--mono);letter-spacing:.12em}
