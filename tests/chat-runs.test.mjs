@@ -166,10 +166,10 @@ test("submit: two sends at the same moment can't push the waiting queue past 30 
   assert.equal(t.raw.prepare("SELECT COUNT(*) AS n FROM events WHERE status='draft'").get().n, cat.SUBMIT_PENDING_MAX);
 });
 
-test("submit form: once a run is sent, the form is hidden for real and can't send again until ส่งอีกนัด (Codex QA P1)", () => {
-  const css = readFileSync(new URL("../assets/editorial/v9-events.css", import.meta.url), "utf8");
-  assert.match(css, /\.sr-form\[hidden\][^{]*\{display:none\}/);
-  const js = readFileSync(new URL("../events/submit-run.mjs", import.meta.url), "utf8");
-  assert.match(js, /if \(sending \|\| sent\) return;/); assert.match(js, /status === 201\) \{ sent = true;/);
-  assert.match(js, /"sr-again"\)\.addEventListener\("click", \(\) => \{ sent = false;/);
+test("send page: one tap can't send twice; a retry reuses the same key so no second draft; the link is never logged", () => {
+  const js = readFileSync(new URL("../events/poster-studio/run-app.mjs", import.meta.url), "utf8");
+  assert.match(js, /if \(sending\) return;/); assert.match(js, /key: sendKey\(\)/);
+  assert.match(js, /Authorization: "Bearer " \+ secret/); assert.doesNotMatch(js, /console\.|[?&]k=/);
+  const live = readFileSync(new URL("../events/events-live.mjs", import.meta.url), "utf8");
+  assert.match(live, /location\.assign\("\/events\/send\/"\)/);
 });

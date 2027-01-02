@@ -1,14 +1,23 @@
 // [Claude] "ส่งนัดวิ่ง": anyone may send in a Chiang Rai run (แมน approved the mockup on 26 Dec 2026, "โอเคเลย").
 //   GET  /api/events/submit   { open, turnstileSiteKey? }  whether the form takes sends here (production site, or local test mode)
-//   POST /api/events/submit   multipart/form-data: data (JSON of the run's facts) and an optional poster (JPG, PNG or WebP)
+//   POST /api/events/submit   multipart/form-data: data (JSON of the run's facts), an optional poster (JPG, PNG or WebP)
+//                             and, from Poster Studio (2 Jan 2027), an optional photo: the sender's own background picture.
 // The run is saved as a Community Run draft. Nothing reaches the website until แมน publishes it in /admin/event-manager/.
+// The answer (201) carries the sender's private management link once (src/event-manage.mjs) and whether the poster and
+// photo were saved, so the page can tell "run saved, poster not" apart from a failed send.
+// data.key: a random key the browser makes once per run. A send repeated with the same key (the first answer was lost)
+// makes no second draft; it answers with a new link for the same run, and the older link stops working.
 // Locks: same-origin only, the sign-up rate limiter per IP, a hidden field that people leave empty, a cap on waiting drafts
 // (cat.SUBMIT_PENDING_MAX), and Cloudflare Turnstile once both TURNSTILE_SITE_KEY and TURNSTILE_SECRET are set (free).
 import * as cat from "./event-catalog.mjs";
 import { writeMode } from "./event-public.mjs";
+import { cleanDesign, issueLink, manageUrl, sha256 } from "./event-manage.mjs";
 
 const PATH = "/api/events/submit";
-const MAX_POSTER = 4 * 1024 * 1024, MAX_BODY = MAX_POSTER + 32768;
+const MAX_POSTER = 4 * 1024 * 1024, MAX_BODY = 2 * MAX_POSTER + 32768;
+const SEND_KEY = /^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i;
+const KEY_HOURS = 24;
+const PROD = "https://norxcraftingmovement.com";
 const TYPES = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp" };
 const SITEVERIFY = "https://challenges.cloudflare.com/turnstile/v0/siteverify";
 const json = (b, s = 200) => Response.json(b, { status: s, headers: { "Cache-Control": "no-store" } });
@@ -64,22 +73,59 @@ export async function submitFetch(request, env, { now = Date.now(), fetchImpl = 
     if (data.website) return json({ ok: true }, 201); // the hidden field people never see: a bot filled it, keep nothing
     if (!(await turnstileOk(env, data.turnstile, request, fetchImpl))) return json({ error: "BOT", message: "ยังยืนยันไม่ได้ว่าเป็นคน ข้อมูลที่กรอกยังอยู่ครบ ลองใหม่อีกครั้ง" }, 403);
     if (data.agree !== true) return json({ error: "BAD_REQUEST", message: "ติ๊กยืนยันว่าเป็นนัดจริงก่อนส่ง" }, 400);
-    const file = form.get("poster");
-    let poster = null;
-    if (file && typeof file.arrayBuffer === "function" && file.size > 0) {
+    if (data.key !== undefined && (typeof data.key !== "string" || !SEND_KEY.test(data.key))) return json({ error: "BAD_REQUEST" }, 400);
+    let design;
+    try { design = cleanDesign(data.design); } catch (e) { if (e instanceof cat.EventInputError) return json({ error: "INPUT", message: e.message }, 400); throw e; }
+    const pics = {};
+    for (const [field, label] of [["poster", "โปสเตอร์"], ["photo", "รูปพื้นหลัง"]]) {
+      const file = form.get(field);
+      if (!file || typeof file.arrayBuffer !== "function" || file.size === 0) continue;
       const b = new Uint8Array(await file.arrayBuffer()), ext = posterType(b, file.type);
-      if (!ext) return json({ error: "BAD_POSTER", message: "ใช้รูป JPG, PNG หรือ WebP ขนาดไม่เกิน 4 MB" }, 400);
+      if (!ext) return json({ error: "BAD_POSTER", message: "ใช้" + label + "เป็นรูป JPG, PNG หรือ WebP ขนาดไม่เกิน 4 MB" }, 400);
       if (!env.MEDIA_BUCKET) return json({ error: "UNAVAILABLE" }, 503);
-      poster = { b, ext, type: file.type };
+      pics[field] = { b, ext, type: file.type };
+    }
+    const db = env.EVENTS_DB, origin = mode === "production" ? PROD : url.origin;
+    // Same key sent again: the first send was saved but its answer never arrived. No second draft; a new link instead.
+    const keyHash = data.key ? await sha256("send:" + data.key.toLowerCase()) : null;
+    if (keyHash) {
+      const claimed = await db.prepare("INSERT OR IGNORE INTO event_submit_keys(key_hash,event_id,created_at) VALUES (?1,NULL,?2)").bind(keyHash, new Date(now).toISOString()).run();
+      if ((claimed?.meta?.changes ?? 0) === 0) {
+        const k = await db.prepare("SELECT k.event_id,k.created_at,e.content FROM event_submit_keys k LEFT JOIN events e ON e.id=k.event_id WHERE k.key_hash=?1").bind(keyHash).first();
+        if (!k || Date.parse(k.created_at) < now - KEY_HOURS * 3600e3) return json({ error: "INPUT", message: "ลิงก์ส่งนัดนี้ใช้ไปแล้ว โหลดหน้าใหม่แล้วส่งอีกครั้ง" }, 400);
+        if (!k.event_id) return json({ error: "BUSY", message: "กำลังบันทึกนัดนี้อยู่ รอสักครู่แล้วกดส่งอีกครั้ง" }, 409);
+        const content = JSON.parse(k.content);
+        const secret = await issueLink(db, k.event_id, content, now);
+        return json({ ok: true, again: true, manage: manageUrl(origin, secret), poster: content.submission?.posterSaved ? "saved" : "none" }, 201);
+      }
     }
     let made;
-    try { made = await cat.publicSubmit(env.EVENTS_DB, data, now); }
-    catch (e) { if (e instanceof cat.EventInputError) return json({ error: "INPUT", message: e.message }, 400); throw e; }
-    if (poster) {
-      const key = "event-system/" + made.slug + "/poster-" + crypto.randomUUID() + "." + poster.ext;
-      try { await env.MEDIA_BUCKET.put(key, poster.b, { httpMetadata: { contentType: poster.type }, customMetadata: { purpose: "event-poster-sent" } }); await cat.adminSetImage(env.EVENTS_DB, "public-form", made.id, "poster", key, now); }
-      catch { /* the run is saved; แมน can add the poster himself */ }
+    try { made = await cat.publicSubmit(db, data, now); }
+    catch (e) {
+      if (keyHash) await db.prepare("DELETE FROM event_submit_keys WHERE key_hash=?1 AND event_id IS NULL").bind(keyHash).run();
+      if (e instanceof cat.EventInputError) return json({ error: "INPUT", message: e.message }, 400);
+      throw e;
     }
-    return json({ ok: true }, 201);
+    if (keyHash) await db.prepare("UPDATE event_submit_keys SET event_id=?2 WHERE key_hash=?1").bind(keyHash, made.id).run();
+    const row = await db.prepare("SELECT content FROM events WHERE id=?1").bind(made.id).first();
+    const content = JSON.parse(row.content), saved = {};
+    for (const field of ["poster", "photo"]) {
+      const p = pics[field]; if (!p) continue;
+      // The photo is the sender's original picture: kept private (only their link can fetch it), never on the website.
+      const key = "event-system/" + made.slug + "/" + (field === "poster" ? "poster-" : "source-") + crypto.randomUUID() + "." + p.ext;
+      try {
+        await env.MEDIA_BUCKET.put(key, p.b, { httpMetadata: { contentType: p.type }, customMetadata: { purpose: field === "poster" ? "event-poster-sent" : "event-photo-private" } });
+        if (field === "poster") await cat.adminSetImage(db, "public-form", made.id, "poster", key, now); else content.submission.photoKey = key;
+        saved[field] = true;
+      } catch { saved[field] = false; /* the run is saved; the page says which picture did not go through */ }
+    }
+    if (design || saved.photo || saved.poster) {
+      if (design) content.submission.design = design;
+      if (saved.poster) content.submission.posterSaved = true;
+      await db.prepare("UPDATE events SET content=?2 WHERE id=?1").bind(made.id, JSON.stringify(content)).run();
+    }
+    const secret = await issueLink(db, made.id, content, now);
+    const state = (f) => (!pics[f] ? "none" : saved[f] ? "saved" : "failed");
+    return json({ ok: true, manage: manageUrl(origin, secret), poster: state("poster"), photo: state("photo") }, 201);
   } catch { return json({ error: "UNAVAILABLE", message: "ระบบมีปัญหาชั่วคราว ข้อมูลที่กรอกยังอยู่ครบ ลองใหม่อีกครั้ง" }, 503); }
 }
