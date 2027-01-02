@@ -100,17 +100,21 @@
       const r = parseFloat(getComputedStyle(cx).getPropertyValue("--d")) / 2 + 6 || 18;
       const others = pins.filter((o) => o !== p && !o.hidden).map((o) => [+o.dataset.x * k, +o.dataset.y * k]);
       let best = null;
-      for (const [dx, dy] of [[18, 30], [18, 46], [28, 16]]) for (const [sx, sy] of [[1, -1], [-1, -1], [1, 1], [-1, 1]]) {
-        const ax = x + sx * dx, ay = y + sy * dy, L = sx > 0 ? ax : ax - tw, T = sy < 0 ? ay - th : ay;
+      const cand = [];
+      for (const [dx, dy] of [[18, 30], [18, 46], [28, 16]]) for (const [sx, sy] of [[1, -1], [-1, -1], [1, 1], [-1, 1]]) cand.push([dx, dy, sx, sy]);
+      for (const dx of [26, 40]) for (const sx of [1, -1]) cand.push([dx, 0, sx, 0]);
+      for (const [dx, dy, sx, sy] of cand) {
+        const ax = x + sx * dx, ay = y + sy * dy, L = sx > 0 ? ax : ax - tw, T = sy < 0 ? ay - th : sy > 0 ? ay : ay - th / 2;
         let cost = 0;
         for (const [ox, oy] of others) { const cxp = Math.max(L, Math.min(ox, L + tw)), cyp = Math.max(T, Math.min(oy, T + th)); if (Math.hypot(ox - cxp, oy - cyp) < r) cost += 100; }
-        cost += Math.max(0, -L) + Math.max(0, L + tw - bw) + Math.max(0, -T) * 3 + Math.max(0, T + th - bh) * 3;
-        cost += (sy > 0 ? 4 : 0) + (dy > 30 ? 1 : 0) + (dx > 18 ? 1 : 0);
+        cost += (Math.max(0, -L) + Math.max(0, L + tw - bw) + Math.max(0, -T) + Math.max(0, T + th - bh)) * 20;
+        cost += (sy > 0 ? 4 : sy === 0 ? 3 : 0) + (dy > 30 ? 1 : 0) + (dx > 18 ? 1 : 0);
         if (!best || cost < best.cost) best = { cost, ax, ay, sx, sy };
       }
       tag.style.left = (best.ax / bw * 100).toFixed(3) + "%"; tag.style.top = (best.ay / bh * 100).toFixed(3) + "%";
-      tag.style.transform = `translate(${best.sx > 0 ? "0" : "-100%"},${best.sy < 0 ? "-100%" : "0"}) scale(var(--iz,1))`;
-      tag.style.transformOrigin = `${best.sx > 0 ? "0" : "100%"} ${best.sy < 0 ? "100%" : "0"}`;
+      const ty = best.sy < 0 ? "-100%" : best.sy > 0 ? "0" : "-50%";
+      tag.style.transform = `translate(${best.sx > 0 ? "0" : "-100%"},${ty}) scale(var(--iz,1))`;
+      tag.style.transformOrigin = `${best.sx > 0 ? "0" : "100%"} ${best.sy < 0 ? "100%" : best.sy > 0 ? "0" : "50%"}`;
       if (line) line.setAttribute("d", `M${(x / k).toFixed(1)} ${(y / k).toFixed(1)} L${(best.ax / k).toFixed(1)} ${(best.ay / k).toFixed(1)}`);
     }
     addEventListener("resize", place);
