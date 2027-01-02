@@ -56,10 +56,10 @@ const btn = (text, cls, fn) => { const b = el("button", cls, text); b.type = "bu
 async function act(card, it, run, done) {
   for (const b of card.querySelectorAll("button")) b.disabled = true;
   try { await run(); notice(msg, done + ": " + it.title); items = items.filter((x) => x.id !== it.id); render(); }
-  catch (e) { for (const b of card.querySelectorAll("button")) b.disabled = false; notice(msg, e.userMessage || errText(e), true); }
+  catch (e) { for (const b of card.querySelectorAll("button")) b.disabled = false; notice(msg, e.userMessage || errText(e), true); if (e.code === "STALE") load(); }
 }
-const publish = (card, it) => act(card, it, () => api(BASE + "/" + it.id + "/status", { method: "POST", body: { status: "published" } }), "แสดงบนเว็บแล้ว");
-const archive = (card, it) => act(card, it, () => api(BASE + "/" + it.id + "/status", { method: "POST", body: { status: "archived" } }), "ไม่ใช้งานนี้แล้ว");
+const publish = (card, it) => act(card, it, () => api(BASE + "/" + it.id + "/status", { method: "POST", body: { status: "published", rev: it.rev } }), "แสดงบนเว็บแล้ว");
+const archive = (card, it) => act(card, it, () => api(BASE + "/" + it.id + "/status", { method: "POST", body: { status: "archived", rev: it.rev } }), "ไม่ใช้งานนี้แล้ว");
 const apply = (card, it, done) => act(card, it, () => api(BASE + "/" + it.id + "/scout-apply", { method: "POST" }), done);
 const skip = (card, it) => act(card, it, () => api(BASE + "/" + it.id + "/scout-dismiss", { method: "POST" }), "ข้ามข้อมูลใหม่แล้ว");
 

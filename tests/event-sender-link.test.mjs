@@ -67,13 +67,14 @@ test("review 2: a run its sender called off stays off; the normal status button 
   const { env: E, ctx, s } = await env();
   const c = { ...sent, submission: { ...sent.submission, cancelledAt: "2027-01-02T01:00:00.000Z" } };
   s.prepare("UPDATE events SET status='archived',content=? WHERE id=1").run(JSON.stringify(c));
+  const rev = () => s.prepare("SELECT updated_at FROM events WHERE id=1").get().updated_at;
   for (const status of ["published", "draft"]) {
-    const r = await call(worker, E, ctx, "/api/admin/event-manager/1/status", { method: "POST", body: { status } });
+    const r = await call(worker, E, ctx, "/api/admin/event-manager/1/status", { method: "POST", body: { status, rev: rev() } });
     const d = await r.json();
     assert.equal(r.status, 400, JSON.stringify(d)); assert.match(JSON.stringify(d), /ยกเลิก/);
   }
   assert.equal(s.prepare("SELECT status FROM events WHERE id=1").get().status, "archived");
-  const ok = await call(worker, E, ctx, "/api/admin/event-manager/1/status", { method: "POST", body: { status: "archived" } });
+  const ok = await call(worker, E, ctx, "/api/admin/event-manager/1/status", { method: "POST", body: { status: "archived", rev: rev() } });
   assert.equal(ok.status, 200, "archiving it stays allowed");
   // A NORX run (no sender) is untouched by this rule.
   const norx = await call(worker, E, ctx, "/api/admin/event-manager/2/status", { method: "POST", body: { status: "archived" } });
@@ -86,4 +87,31 @@ test("review 3: a new link from NORX leaves exactly one working link, even when 
   assert.equal(a.status, 200); assert.equal(b.status, 200);
   assert.equal(s.prepare("SELECT COUNT(*) n FROM event_manage_links WHERE revoked_at IS NULL").get().n, 1);
   assert.throws(() => s.prepare("INSERT INTO event_manage_links(token_hash,event_id,created_at,expires_at) VALUES (?,1,'t','t')").run("f".repeat(64)), /UNIQUE/, "the database itself refuses a second working link");
+});
+
+test("review round 2: an admin tab opened before the sender moved the date can't publish the new date unseen (409, reload)", async () => {
+  const { env: E, ctx, s } = await env();
+  const seen = s.prepare("SELECT updated_at FROM events WHERE id=1").get().updated_at; // the admin opens the run: 10 Jan
+  // The sender moves the run to 12 Jan through their private link (same columns the website's ownerEdit writes).
+  const moved = { ...sent, date: "2027-01-12", submission: { ...sent.submission, editedAt: "2027-01-02T02:00:00.000Z" } };
+  s.prepare("UPDATE events SET content=?, starts_at='2027-01-12T05:30:00+07:00', updated_at='2027-01-02T02:00:00.000Z', updated_by='sender' WHERE id=1").run(JSON.stringify(moved));
+  let r = await call(worker, E, ctx, "/api/admin/event-manager/1/status", { method: "POST", body: { status: "published", rev: seen } });
+  let d = await r.json();
+  assert.equal(r.status, 409, JSON.stringify(d)); assert.equal(d.error, "STALE");
+  assert.equal(s.prepare("SELECT status FROM events WHERE id=1").get().status, "draft", "nothing published");
+  r = await call(worker, E, ctx, "/api/admin/event-manager/1/status", { method: "POST", body: { status: "published" } });
+  assert.equal(r.status, 409, "a page that sends no version (an old tab) is sent to reload too");
+  // After reloading, the admin sees 12 Jan and publishes that exact version.
+  const list = await (await call(worker, E, ctx, "/api/admin/event-manager")).json();
+  const fresh = list.events.find((e) => e.id === 1);
+  assert.equal(fresh.content.date, "2027-01-12");
+  r = await call(worker, E, ctx, "/api/admin/event-manager/1/status", { method: "POST", body: { status: "published", rev: fresh.updatedAt } });
+  d = await r.json(); assert.equal(r.status, 200, JSON.stringify(d)); assert.equal(d.event.status, "published");
+  // The inbox carries the version too, and a NORX run of its own still changes status without one.
+  s.prepare("UPDATE events SET status='draft' WHERE id=1").run();
+  const inbox = await (await call(worker, E, ctx, "/api/admin/event-manager/inbox")).json();
+  const sentItem = (inbox.items || inbox.inbox || []).find((i) => i.id === 1);
+  assert.ok(sentItem && sentItem.rev, "inbox cards carry the version they show: " + JSON.stringify(Object.keys(inbox)));
+  r = await call(worker, E, ctx, "/api/admin/event-manager/2/status", { method: "POST", body: { status: "archived" } });
+  assert.equal(r.status, 200);
 });

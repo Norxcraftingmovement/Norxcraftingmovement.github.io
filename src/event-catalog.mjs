@@ -4,6 +4,9 @@
 // MOVE KIDS 2026 keeps its own tables and route; this module never reads or writes them.
 import { isRouteSlug } from "./route-slugs.mjs";
 export class EventInputError extends Error {}
+/** The run changed since the page that asks was loaded (Luna review 2 Jan 2027, round 2): reload and look again. */
+export class EventStaleError extends EventInputError {}
+export const STALE_RUN = "นัดนี้เพิ่งเปลี่ยน (คนส่งแก้ข้อมูลหรือมีคนเปลี่ยนสถานะ) โหลดข้อมูลล่าสุดแล้ว ตรวจอีกครั้งก่อนกด";
 const bad = (m) => { throw new EventInputError(m); };
 
 export const KINDS = { trail: "เทรล", road: "ถนน" };
@@ -282,10 +285,18 @@ export async function adminSetStatus(db, actor, id, body, now = Date.now()) {
   const goingLive = status === "published" && (cur.status !== "published" || (open && !cur.registrationOpen));
   if (goingLive && !isOther(cur.content)) { const miss = missingForLive(cur.content); if (miss.length) bad("ใส่" + miss.join(" และ ") + "ก่อนขึ้นเว็บ"); }
   // A run its sender called off (private link, 2 Jan 2027) stays off: only "archived" is allowed (Luna review, item 2).
-  // The check sits in the UPDATE itself, so a tab opened before the sender's cancel can't put it back either.
+  // body.rev (the updated_at the admin page loaded): the change applies only to that exact version, so a tab opened
+  // before the sender changed the date can't publish the new date unseen (Luna review round 2). Both checks sit in the
+  // UPDATE itself. The admin route requires rev for runs sent in from the form.
+  const rev = body?.rev === undefined || body?.rev === null ? null : String(body.rev);
   const r = await db.prepare(`UPDATE events SET status=?2,registration_open=?3,updated_at=?4,updated_by=?5 WHERE id=?1
-    AND (?2='archived' OR json_extract(content,'$.submission.cancelledAt') IS NULL)`).bind(id, status, open ? 1 : 0, isoNow(now), actor || null).run();
-  if ((r?.meta?.changes ?? 1) === 0) bad(SENDER_CANCELLED);
+    AND (?2='archived' OR json_extract(content,'$.submission.cancelledAt') IS NULL) AND (?6 IS NULL OR updated_at=?6)`)
+    .bind(id, status, open ? 1 : 0, isoNow(now), actor || null, rev).run();
+  if ((r?.meta?.changes ?? 1) === 0) {
+    const after = await adminGet(db, id);
+    if (after.content?.submission?.cancelledAt && status !== "archived") bad(SENDER_CANCELLED);
+    throw new EventStaleError(STALE_RUN);
+  }
   return adminGet(db, id);
 }
 export const SENDER_CANCELLED = "คนส่งแจ้งยกเลิกนัดนี้แล้ว เปิดกลับขึ้นเว็บไม่ได้ ถ้าจะกลับมาวิ่งนัดนี้ ให้คนส่งส่งนัดใหม่";

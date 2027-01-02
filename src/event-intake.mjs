@@ -327,7 +327,7 @@ export async function inbox(db) {
   const rows = await existing(db);
   return rows.filter((r) => (r.status === "draft" && (r.c?.scout || r.c?.submission)) || r.c?.scout?.pending)
     .map((r) => ({ id: r.id, slug: r.slug, status: r.status, type: cat.typeOf(r.c), title: r.c.title, date: r.c.date,
-      from: r.c.scout ? "scout" : "form", change: pendingDiff(r.c), checkedAt: r.c.scout?.pending?.checkedAt || r.c.scout?.checkedAt || null,
+      from: r.c.scout ? "scout" : "form", rev: r.updatedAt, change: pendingDiff(r.c), checkedAt: r.c.scout?.pending?.checkedAt || r.c.scout?.checkedAt || null,
       evidence: r.c.scout?.pending?.evidence || r.c.scout?.evidence || [], evidenceStatus: r.c.scout?.evidenceStatus || null,
       // The card's facts, and the whole content for the race editor on the inbox page (owner only). Scout's own notes
       // and the sender's contact stay out: the inbox shows evidence above, and contact is in the Event Manager.

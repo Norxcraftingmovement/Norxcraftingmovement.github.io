@@ -329,6 +329,6 @@ export default {
         if (intakeConfigured(env)) { try { await ensureEventsSchema(env.EVENTS_DB); } catch { return reply("SETUP_FAILED", 503); } }
       }
     }
-    try { return await handler(request, env, actor, m); } catch (e) { return e instanceof UserError ? Response.json({ ok: false, error: "USER_ERROR", message: e.message }, { status: 400, headers }) : reply("SERVER_ERROR", 500); }
+    try { return await handler(request, env, actor, m); } catch (e) { return e instanceof UserError ? Response.json({ ok: false, error: e.code || "USER_ERROR", message: e.message }, { status: e.status || 400, headers }) : reply("SERVER_ERROR", 500); }
   },
 };

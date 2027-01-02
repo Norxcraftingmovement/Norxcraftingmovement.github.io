@@ -15,7 +15,10 @@ const json = (d, s = 200) => Response.json(d, { status: s, headers });
 const db = (env) => { if (!env.EVENTS_DB) throw new UserError("ยังไม่ได้เชื่อมฐานข้อมูลกิจกรรม"); return env.EVENTS_DB; };
 const body = async (r) => { try { return await r.json(); } catch { throw new UserError("ข้อมูลไม่ถูกต้อง"); } };
 // Turn the shared module's input errors into the admin's normal USER_ERROR reply.
-const wrap = (fn) => async (...a) => { try { return await fn(...a); } catch (e) { if (e instanceof cat.EventInputError) throw new UserError(e.message); throw e; } };
+const wrap = (fn) => async (...a) => { try { return await fn(...a); } catch (e) {
+  // A run that changed since the page loaded answers 409 STALE, so the page reloads it (Luna review round 2).
+  if (e instanceof cat.EventStaleError) throw Object.assign(new UserError(e.message), { status: 409, code: "STALE" });
+  if (e instanceof cat.EventInputError) throw new UserError(e.message); throw e; } };
 const missingTables = (e) => /no such table: event/i.test(String(e?.message));
 const ready = (fn) => async (r, env, a, m) => {
   try { return await fn(r, env, a, m); }
@@ -37,7 +40,13 @@ export async function withMeetPoint(b, fetchImpl = fetch) {
 }
 export const create = ready(wrap(async (r, env, a) => json({ ok: true, event: await cat.adminCreate(db(env), a, await withMeetPoint(await body(r))) })));
 export const update = ready(wrap(async (r, env, a, m) => json({ ok: true, event: await cat.adminUpdate(db(env), a, +m[1], await withMeetPoint(await body(r))) })));
-export const status = ready(wrap(async (r, env, a, m) => json({ ok: true, event: await cat.adminSetStatus(db(env), a, +m[1], await body(r)) })));
+export const status = ready(wrap(async (r, env, a, m) => {
+  const b = await body(r), id = +m[1];
+  // A run sent in from the form can be changed by its sender at any moment, so its status moves only with the version
+  // (rev = updated_at) the page showed. No rev from an old page: reload first.
+  if ((await cat.adminGet(db(env), id)).content?.submission && !b?.rev) throw new cat.EventStaleError(cat.STALE_RUN);
+  return json({ ok: true, event: await cat.adminSetStatus(db(env), a, id, b) });
+}));
 export const registrations = ready(wrap(async (r, env, a, m) => { await cat.adminGet(db(env), +m[1]); return json({ ok: true, registrations: await cat.adminRegistrations(db(env), +m[1]) }); }));
 
 export const addMoveKids = ready(wrap(async (r, env, a) => json({ ok: true, event: await cat.adminAddMoveKids(db(env), a) })));

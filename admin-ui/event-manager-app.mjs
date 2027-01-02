@@ -463,8 +463,9 @@ function saveError(text) {
 async function setStatus(body, done) {
   if (!current) return;
   if (dirty) { msg("บันทึกที่แก้ไขก่อน แล้วค่อยเปลี่ยนสถานะ", true); $("save").focus(); return; }
-  try { const d = await api(BASE + "/" + current.id + "/status", { method: "POST", body }); msg(done); await load(d.event.id); }
-  catch (e) { fail(e); }
+  // rev: the version on screen. If the sender changed the run meanwhile, the server says STALE and the page reloads it.
+  try { const d = await api(BASE + "/" + current.id + "/status", { method: "POST", body: { ...body, rev: current.updatedAt } }); msg(done); await load(d.event.id); }
+  catch (e) { if (e.code === "STALE") { const id = current.id; await load(id); msg(e.userMessage, true); } else fail(e); }
 }
 $("publish").onclick = () => setStatus({ status: "published" }, isOther(current?.content) ? "แสดงบนเว็บแล้ว ในส่วน Local Run Clubs" : "แสดงบนเว็บแล้ว (ยัง" + (isPractice(current?.content) ? "ไม่เปิดลงชื่อ)" : "ไม่เปิดรับสมัคร)"));
 $("unpublish").onclick = () => setStatus({ status: "draft" }, "ซ่อนจากเว็บแล้ว และ" + WORD(isPractice(current?.content)).close + "แล้ว");
