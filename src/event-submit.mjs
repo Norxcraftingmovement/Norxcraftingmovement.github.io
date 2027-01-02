@@ -11,36 +11,20 @@
 // (cat.SUBMIT_PENDING_MAX), and Cloudflare Turnstile once both TURNSTILE_SITE_KEY and TURNSTILE_SECRET are set (free).
 import * as cat from "./event-catalog.mjs";
 import { writeMode } from "./event-public.mjs";
-import { cleanDesign, issueLink, manageUrl, sha256 } from "./event-manage.mjs";
+import { cleanDesign, issueLink, retryLink, manageUrl, sha256 } from "./event-manage.mjs";
+import { MAX_PICTURE, posterType, readLimited, readPictures } from "./event-picture.mjs";
+export { posterType };
 
 const PATH = "/api/events/submit";
-const MAX_POSTER = 4 * 1024 * 1024, MAX_BODY = 2 * MAX_POSTER + 32768;
+const MAX_BODY = 2 * MAX_PICTURE + 32768;
 const SEND_KEY = /^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i;
 const KEY_HOURS = 24;
 const PROD = "https://norxcraftingmovement.com";
 // Until migration 0017 is in the database, the form works as before: the run is saved, no private link is given.
 const noLinkTables = (e) => /no such table: event_(manage_links|submit_keys)/i.test(String(e?.message));
-const TYPES = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp" };
 const SITEVERIFY = "https://challenges.cloudflare.com/turnstile/v0/siteverify";
 const json = (b, s = 200) => Response.json(b, { status: s, headers: { "Cache-Control": "no-store" } });
 const turnstileOn = (env) => Boolean(env.TURNSTILE_SITE_KEY && env.TURNSTILE_SECRET);
-
-/** The file really is the picture type it says it is. Returns the file ending, or null. */
-export function posterType(bytes, type) {
-  if (!TYPES[type] || !bytes.length || bytes.length > MAX_POSTER) return null;
-  const ascii = (a, b) => String.fromCharCode(...bytes.slice(a, b));
-  const ok = type === "image/jpeg" ? bytes.length > 4 && bytes[0] === 255 && bytes[1] === 216 && bytes[2] === 255
-    : type === "image/png" ? bytes.length > 24 && [137, 80, 78, 71, 13, 10, 26, 10].every((v, i) => bytes[i] === v)
-    : bytes.length > 12 && ascii(0, 4) === "RIFF" && ascii(8, 12) === "WEBP";
-  return ok ? TYPES[type] : null;
-}
-
-async function readBody(request) {
-  if (!request.body || Number(request.headers.get("content-length")) > MAX_BODY) return null;
-  const reader = request.body.getReader(), chunks = []; let size = 0;
-  for (;;) { const { done, value } = await reader.read(); if (done) break; size += value.length; if (size > MAX_BODY) { await reader.cancel(); return null; } chunks.push(value); }
-  const out = new Uint8Array(size); let o = 0; for (const c of chunks) { out.set(c, o); o += c.length; } return out;
-}
 
 async function turnstileOk(env, token, request, fetchImpl) {
   if (!turnstileOn(env)) return true;
@@ -49,6 +33,38 @@ async function turnstileOk(env, token, request, fetchImpl) {
   const ip = request.headers.get("CF-Connecting-IP"); if (ip) form.append("remoteip", ip);
   try { const r = await fetchImpl(SITEVERIFY, { method: "POST", body: form, signal: AbortSignal.timeout(8000) }); return r.ok && (await r.json()).success === true; }
   catch { return false; }
+}
+
+const STUCK_MS = 2 * 60e3; // a claim still empty after this: the first send stopped half way (Luna review, item 3)
+/** A send key that was used before. Returns the answer, or null when the key was free again and the run should be made. */
+async function sendAgain(db, keyHash, now, origin) {
+  let k = await db.prepare("SELECT event_id,created_at,link_hash FROM event_submit_keys WHERE key_hash=?1").bind(keyHash).first();
+  if (!k || Date.parse(k.created_at) < now - KEY_HOURS * 3600e3) return json({ error: "INPUT", message: "ลิงก์ส่งนัดนี้ใช้ไปแล้ว โหลดหน้าใหม่แล้วส่งอีกครั้ง" }, 400);
+  if (!k.event_id) {
+    const busy = json({ error: "BUSY", message: "กำลังบันทึกนัดนี้อยู่ รอสักครู่แล้วกดส่งอีกครั้ง" }, 409);
+    if (Date.parse(k.created_at) > now - STUCK_MS) return busy;
+    // The first send stopped between keeping the key and finishing. If its run was saved (it carries the key's hash), tie
+    // the key to it; if not, take the key over and make the run now.
+    const ev = await db.prepare("SELECT id FROM events WHERE json_extract(content,'$.submission.sendKey')=?1 ORDER BY id LIMIT 1").bind(keyHash).first();
+    if (!ev) {
+      const r = await db.prepare("UPDATE event_submit_keys SET created_at=?2 WHERE key_hash=?1 AND event_id IS NULL AND created_at=?3").bind(keyHash, new Date(now).toISOString(), k.created_at).run();
+      return (r?.meta?.changes ?? 0) === 1 ? null : busy;
+    }
+    await db.prepare("UPDATE event_submit_keys SET event_id=?2 WHERE key_hash=?1 AND event_id IS NULL").bind(keyHash, ev.id).run();
+    k = await db.prepare("SELECT event_id,created_at,link_hash FROM event_submit_keys WHERE key_hash=?1").bind(keyHash).first();
+  }
+  // The first send is still finishing (saving pictures, handing out its link): wait for it rather than race it.
+  if (!k.link_hash && Date.parse(k.created_at) > now - STUCK_MS) return json({ error: "BUSY", message: "กำลังบันทึกนัดนี้อยู่ รอสักครู่แล้วกดส่งอีกครั้ง" }, 409);
+  const row = await db.prepare("SELECT content FROM events WHERE id=?1").bind(k.event_id).first();
+  if (!row) return json({ error: "INPUT", message: "ลิงก์ส่งนัดนี้ใช้ไปแล้ว โหลดหน้าใหม่แล้วส่งอีกครั้ง" }, 400);
+  const content = JSON.parse(row.content), poster = content.submission?.posterSaved ? "saved" : "none";
+  const secret = await retryLink(db, keyHash, k.event_id, k.link_hash, content, now);
+  if (secret) return json({ ok: true, again: true, manage: manageUrl(origin, secret), poster }, 201);
+  // No new link: either the same send just got one a moment ago (ask to wait), or NORX has given the run a new link since
+  // (a lost-link request). Then this old send gets none: the run is in, and the link is with whoever asked NORX.
+  const now2 = await db.prepare("SELECT link_hash FROM event_submit_keys WHERE key_hash=?1").bind(keyHash).first();
+  if (now2?.link_hash && now2.link_hash !== k.link_hash) return json({ error: "BUSY", message: "กำลังบันทึกนัดนี้อยู่ รอสักครู่แล้วกดส่งอีกครั้ง" }, 409);
+  return json({ ok: true, again: true, poster, linkMoved: true }, 201);
 }
 
 export async function submitFetch(request, env, { now = Date.now(), fetchImpl = fetch } = {}) {
@@ -67,7 +83,7 @@ export async function submitFetch(request, env, { now = Date.now(), fetchImpl = 
       const { success } = await env.REGISTRATION_LIMITER.limit({ key: "submit:" + ip });
       if (!success) return json({ error: "RATE_LIMIT", message: "ส่งถี่เกินไป รอสักครู่แล้วลองใหม่" }, 429);
     }
-    const bytes = await readBody(request);
+    const bytes = await readLimited(request, MAX_BODY);
     if (!bytes) return json({ error: "TOO_LARGE", message: "ไฟล์โปสเตอร์ใหญ่เกิน 4 MB" }, 413);
     let form; try { form = await new Response(bytes, { headers: { "Content-Type": request.headers.get("content-type") } }).formData(); } catch { return json({ error: "BAD_REQUEST" }, 400); }
     let data; try { data = JSON.parse(String(form.get("data") || "")); } catch { return json({ error: "BAD_REQUEST" }, 400); }
@@ -78,17 +94,12 @@ export async function submitFetch(request, env, { now = Date.now(), fetchImpl = 
     if (data.key !== undefined && (typeof data.key !== "string" || !SEND_KEY.test(data.key))) return json({ error: "BAD_REQUEST" }, 400);
     let design;
     try { design = cleanDesign(data.design); } catch (e) { if (e instanceof cat.EventInputError) return json({ error: "INPUT", message: e.message }, 400); throw e; }
-    const pics = {};
-    for (const [field, label] of [["poster", "โปสเตอร์"], ["photo", "รูปพื้นหลัง"]]) {
-      const file = form.get(field);
-      if (!file || typeof file.arrayBuffer !== "function" || file.size === 0) continue;
-      const b = new Uint8Array(await file.arrayBuffer()), ext = posterType(b, file.type);
-      if (!ext) return json({ error: "BAD_POSTER", message: "ใช้" + label + "เป็นรูป JPG, PNG หรือ WebP ขนาดไม่เกิน 4 MB" }, 400);
-      if (!env.MEDIA_BUCKET) return json({ error: "UNAVAILABLE" }, 503);
-      pics[field] = { b, ext, type: file.type };
-    }
+    const read = await readPictures(form, [["poster", "โปสเตอร์"], ["photo", "รูปพื้นหลัง"]]);
+    if (read.error) return json({ error: "BAD_POSTER", message: "ใช้" + read.error + "เป็นรูป JPG, PNG หรือ WebP ขนาดไม่เกิน 4 MB" }, 400);
+    const pics = read.pics;
+    if ((pics.poster || pics.photo) && !env.MEDIA_BUCKET) return json({ error: "UNAVAILABLE" }, 503);
     const db = env.EVENTS_DB, origin = mode === "production" ? PROD : url.origin;
-    // Same key sent again: the first send was saved but its answer never arrived. No second draft; a new link instead.
+    // Same key sent again: the first send was saved but its answer never arrived. No second draft.
     const keyHash = data.key ? await sha256("send:" + data.key.toLowerCase()) : null;
     let linkTables = true;
     if (keyHash) {
@@ -96,16 +107,12 @@ export async function submitFetch(request, env, { now = Date.now(), fetchImpl = 
       try { claimed = await db.prepare("INSERT OR IGNORE INTO event_submit_keys(key_hash,event_id,created_at) VALUES (?1,NULL,?2)").bind(keyHash, new Date(now).toISOString()).run(); }
       catch (e) { if (!noLinkTables(e)) throw e; linkTables = false; }
       if (linkTables && (claimed?.meta?.changes ?? 0) === 0) {
-        const k = await db.prepare("SELECT k.event_id,k.created_at,e.content FROM event_submit_keys k LEFT JOIN events e ON e.id=k.event_id WHERE k.key_hash=?1").bind(keyHash).first();
-        if (!k || Date.parse(k.created_at) < now - KEY_HOURS * 3600e3) return json({ error: "INPUT", message: "ลิงก์ส่งนัดนี้ใช้ไปแล้ว โหลดหน้าใหม่แล้วส่งอีกครั้ง" }, 400);
-        if (!k.event_id) return json({ error: "BUSY", message: "กำลังบันทึกนัดนี้อยู่ รอสักครู่แล้วกดส่งอีกครั้ง" }, 409);
-        const content = JSON.parse(k.content);
-        const secret = await issueLink(db, k.event_id, content, now);
-        return json({ ok: true, again: true, manage: manageUrl(origin, secret), poster: content.submission?.posterSaved ? "saved" : "none" }, 201);
+        const again = await sendAgain(db, keyHash, now, origin);
+        if (again) return again;
       }
     }
     let made;
-    try { made = await cat.publicSubmit(db, data, now); }
+    try { made = await cat.publicSubmit(db, data, now, { sendKey: keyHash && linkTables ? keyHash : null }); }
     catch (e) {
       if (keyHash && linkTables) await db.prepare("DELETE FROM event_submit_keys WHERE key_hash=?1 AND event_id IS NULL").bind(keyHash).run();
       if (e instanceof cat.EventInputError) return json({ error: "INPUT", message: e.message }, 400);
@@ -120,7 +127,8 @@ export async function submitFetch(request, env, { now = Date.now(), fetchImpl = 
       const key = "event-system/" + made.slug + "/" + (field === "poster" ? "poster-" : "source-") + crypto.randomUUID() + "." + p.ext;
       try {
         await env.MEDIA_BUCKET.put(key, p.b, { httpMetadata: { contentType: p.type }, customMetadata: { purpose: field === "poster" ? "event-poster-sent" : "event-photo-private" } });
-        if (field === "poster") await cat.adminSetImage(db, "public-form", made.id, "poster", key, now); else content.submission.photoKey = key;
+        if (field === "poster") { await cat.adminSetImage(db, "public-form", made.id, "poster", key, now); content.submission.posterFrom = data.posterFrom === "own" ? "own" : "studio"; }
+        else content.submission.photoKey = key;
         saved[field] = true;
       } catch { saved[field] = false; /* the run is saved; the page says which picture did not go through */ }
     }
@@ -131,7 +139,7 @@ export async function submitFetch(request, env, { now = Date.now(), fetchImpl = 
     }
     const state = (f) => (!pics[f] ? "none" : saved[f] ? "saved" : "failed");
     let manage = null;
-    if (linkTables) { try { manage = manageUrl(origin, await issueLink(db, made.id, content, now)); } catch (e) { if (!noLinkTables(e)) throw e; } }
+    if (linkTables) { try { manage = manageUrl(origin, await issueLink(db, made.id, content, now, { bindKey: keyHash })); } catch (e) { if (!noLinkTables(e)) throw e; } }
     return json({ ok: true, ...(manage ? { manage } : {}), poster: state("poster"), photo: state("photo") }, 201);
   } catch { return json({ error: "UNAVAILABLE", message: "ระบบมีปัญหาชั่วคราว ข้อมูลที่กรอกยังอยู่ครบ ลองใหม่อีกครั้ง" }, 503); }
 }

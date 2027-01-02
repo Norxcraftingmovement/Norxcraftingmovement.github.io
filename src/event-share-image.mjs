@@ -42,6 +42,10 @@ export async function shareMediaFetch(request, env) {
     let object = await (request.method === "HEAD" ? env.MEDIA_BUCKET.head(shareKey(m[1])) : env.MEDIA_BUCKET.get(shareKey(m[1])));
     // Drawn from a Community photo that has since been hidden or removed: not shown any more (Codex review on #111).
     if (object?.customMetadata?.photo && !(await publicAfterPhotoKey(env.EVENTS_DB, m[1], object.customMetadata.photo))) object = null;
+    // Drawn before the sender changed the run's date, time or place through their private link (Luna review 2 Jan 2027,
+    // item 1): the picture shows old facts, so it is not served; the owner's next visit draws a new one.
+    const factsAt = Date.parse(ev.content?.submission?.factsAt || "");
+    if (object && Number.isFinite(factsAt) && !(object.uploaded instanceof Date && object.uploaded.getTime() > factsAt)) object = null;
     if (!object) {
       if (!ev.hasPoster) return json({ error: "NOT_FOUND" }, 404);
       return new Response(null, { status: 302, headers: { Location: "/media/events/e/" + m[1] + "/poster", "Cache-Control": "public, max-age=300" } });

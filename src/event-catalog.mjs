@@ -224,6 +224,7 @@ export async function adminUpdate(db, actor, id, body, now = Date.now()) {
   return adminGet(db, id);
 }
 /** status: draft | published | archived; registrationOpen: boolean. Registration can only be open on a published event. */
+export const SENDER_CANCELLED = "คนส่งแจ้งยกเลิกนัดนี้แล้ว เปิดกลับขึ้นเว็บไม่ได้ ถ้าจะกลับมาวิ่งนัดนี้ ให้คนส่งส่งนัดใหม่";
 export async function adminSetStatus(db, actor, id, body, now = Date.now()) {
   const cur = await adminGet(db, id);
   const status = body?.status ?? cur.status;
@@ -231,7 +232,11 @@ export async function adminSetStatus(db, actor, id, body, now = Date.now()) {
   let open = typeof body?.registrationOpen === "boolean" ? body.registrationOpen : cur.registrationOpen;
   if (status !== "published" || isOther(cur.content)) open = false; // another group's run never takes sign-ups here
   if (open && Date.parse(closesAt(cur.content)) <= now) bad("เลยเวลาปิดรับสมัครแล้ว แก้วันหรือเวลาปิดรับสมัครก่อนเปิด");
-  await db.prepare("UPDATE events SET status=?2,registration_open=?3,updated_at=?4,updated_by=?5 WHERE id=?1").bind(id, status, open ? 1 : 0, isoNow(now), actor || null).run();
+  // A run its sender called off (private link, 2 Jan 2027) stays off: only "archived" is allowed (Luna review, item 2).
+  // The check sits in the UPDATE itself, so an admin tab opened before the cancel can't put it back either.
+  const r = await db.prepare(`UPDATE events SET status=?2,registration_open=?3,updated_at=?4,updated_by=?5 WHERE id=?1
+    AND (?2='archived' OR json_extract(content,'$.submission.cancelledAt') IS NULL)`).bind(id, status, open ? 1 : 0, isoNow(now), actor || null).run();
+  if ((r?.meta?.changes ?? 1) === 0) bad(SENDER_CANCELLED);
   return adminGet(db, id);
 }
 /** Pictures: "poster" (event page, shown whole) and "cover" (homepage card, optional; empty = use the poster). */
@@ -456,7 +461,9 @@ export async function publicGet(db, slug, now = Date.now()) {
 export const SUBMIT_PENDING_MAX = 30;
 export const pendingSubmissions = async (db) => (await db.prepare(
   "SELECT COUNT(*) AS n FROM events WHERE status='draft' AND json_extract(content,'$.submission') IS NOT NULL").first())?.n ?? 0;
-export async function publicSubmit(db, body, now = Date.now()) {
+/** sendKey: hash of the browser's one-time send key (event_submit_keys), kept with the run so a send that stopped half way
+ *  can find its run again (Luna review 2 Jan 2027). It is a hash, not a secret, and never leaves the database. */
+export async function publicSubmit(db, body, now = Date.now(), { sendKey = null } = {}) {
   if (!body || typeof body !== "object" || Array.isArray(body)) bad("ข้อมูลนัดไม่ถูกต้อง");
   const contact = line(body.contact, 120, "ช่องทางให้ทีม NORX ติดต่อกลับ", true);
   if (!body.place || !String(body.place).trim()) bad("ใส่จุดนัดพบ");
@@ -466,7 +473,7 @@ export async function publicSubmit(db, body, now = Date.now()) {
     distanceKm: body.distanceKm === "" ? null : body.distanceKm, place: body.place, area: body.area || "" };
   const content = cleanContent(raw);
   if (Date.parse(showUntil(content)) <= now) bad("วันที่ของนัดผ่านไปแล้ว");
-  content.submission = { contact, at: isoNow(now) };
+  content.submission = { contact, at: isoNow(now), ...(sendKey ? { sendKey } : {}) };
   const t = isoNow(now), slug = "sent-" + content.date + "-" + crypto.randomUUID().slice(0, 6);
   // One statement counts the waiting sent-in drafts and inserts only below the cap, so two sends at the same moment can't
   // both pass a count of 29 (Codex QA P2, 26 Dec 2026). No row back = the queue is full.

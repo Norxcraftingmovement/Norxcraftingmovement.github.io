@@ -46,9 +46,13 @@ function takeLook(d) { const f = freshLook(); if (!d || typeof d !== "object") r
 
 // ---------- the real server, or the preview demo ----------
 async function realApi() {
-  const call = async (body) => {
-    let r; try { r = await fetch("/api/events/manage", { method: "POST", credentials: "same-origin", cache: "no-store", referrerPolicy: "no-referrer",
-      headers: { "Content-Type": "application/json", Authorization: "Bearer " + secret }, body: JSON.stringify(body) }); }
+  // files: pictures that go with an edit (a redrawn studio poster) or a look (a new own photo). Then the request is
+  // multipart, with the same JSON in the field "data".
+  const call = async (body, files = {}) => {
+    const list = Object.entries(files).filter(([, f]) => f);
+    let payload = JSON.stringify(body), headers = { "Content-Type": "application/json", Authorization: "Bearer " + secret };
+    if (list.length) { payload = new FormData(); payload.append("data", JSON.stringify(body)); for (const [k, f] of list) payload.append(k, f); headers = { Authorization: "Bearer " + secret }; }
+    let r; try { r = await fetch("/api/events/manage", { method: "POST", credentials: "same-origin", cache: "no-store", referrerPolicy: "no-referrer", headers, body: payload }); }
     catch { return { error: "NETWORK", message: "ต่ออินเทอร์เน็ตไม่ได้ ลองใหม่อีกครั้ง" }; }
     if (body.action === "photo") return r.ok ? { blob: await r.blob() } : { error: "NOT_FOUND" };
     const out = await r.json().catch(() => ({})); return r.ok ? out : { error: out.error || "ERROR", message: out.message || "ทำไม่สำเร็จ ลองใหม่อีกครั้ง", status: r.status };
@@ -189,7 +193,7 @@ async function send() {
     try { posterFile = attach === "studio" ? await studioPosterFile() : attach === "own" ? await shrinkPhoto(own) : null; }
     catch { return showError("send-error", "อ่านรูปโปสเตอร์ไม่ได้ ลองเลือกรูปอื่น หรือส่งโดยไม่แนบโปสเตอร์"); }
     if (look.photoKind === "upload" && photoFile) { try { sourcePhoto = await shrinkPhoto(photoFile); } catch { sourcePhoto = null; } }
-    const data = { ...facts, contact: $("contact").value.trim(), agree: true, website: $("website").value, turnstile: botToken, key: sendKey(), design: lookForServer() };
+    const data = { ...facts, contact: $("contact").value.trim(), agree: true, website: $("website").value, turnstile: botToken, key: sendKey(), design: lookForServer(), posterFrom: attach === "own" ? "own" : "studio" };
     const fd = new FormData(); fd.append("data", JSON.stringify(data)); if (posterFile) fd.append("poster", posterFile); if (sourcePhoto) fd.append("photo", sourcePhoto);
     const out = await api.send(fd);
     if (out.error === "NETWORK") return showError("send-error", "ส่งไม่สำเร็จ เช็กอินเทอร์เน็ตแล้วกดส่งอีกครั้ง ข้อมูลยังอยู่ครบ และจะไม่ส่งซ้ำ");
@@ -220,7 +224,7 @@ function showRun() {
   $("event-place").textContent = [facts.place, facts.area].filter(Boolean).join(" · ");
   $("event-distance").textContent = [facts.distanceKm ? facts.distanceKm + " กม." : "", KIND_TH[facts.kind || ""]].filter(Boolean).join(" · ") || "ไม่ระบุ";
   $("sent-at").textContent = run.sentAt ? "ส่งเมื่อ " + new Intl.DateTimeFormat("th-TH-u-ca-gregory", { day: "numeric", month: "short", timeZone: "Asia/Bangkok" }).format(new Date(run.sentAt)) : "";
-  $("state-note").textContent = note;
+  $("state-note").textContent = note + (run.posterHidden && !["cancelled", "closed"].includes(run.state) ? " โปสเตอร์เดิมพักไว้ เพราะวันหรือจุดนัดเปลี่ยน" : "");
   $("review-note").hidden = !run.note; $("review-note").textContent = run.note ? "ข้อความจากทีม NORX: " + run.note : "";
   $("private-url").value = location.origin + location.pathname + "#k=" + secret;
   $("public-box").hidden = !run.publicUrl; $("public-url").value = run.publicUrl || ""; $("open-public").href = run.publicUrl || "#";
@@ -254,17 +258,33 @@ async function startManage() {
     else toast("ได้รับนัดแล้ว เก็บลิงก์ส่วนตัวไว้ได้เลย");
   }
 }
+const POSTER_KEYS = ["title", "organizer", "date", "startTime", "distanceKm", "kind", "place", "area"];
 async function saveEdit() {
   const next = readForm();
-  const out = await api.call({ action: "edit", rev: run.rev, facts: next });
+  // The poster shows the date, time and place. When they change, the same studio look is drawn again with the new facts
+  // and goes with the change (NORX checks both). An own club poster, or a look whose photo isn't on this device, can't be
+  // redrawn here: the server then takes the old poster off (Luna review 2 Jan 2027, item 1).
+  let posterFile = null;
+  const changed = POSTER_KEYS.some((k) => String(next[k] ?? "") !== String(facts[k] ?? ""));
+  if (changed && run.hasPoster && run.posterFrom === "studio" && !(look.photoKind === "upload" && !photo)) {
+    const keep = facts; facts = { ...facts, ...next };
+    try { posterFile = await studioPosterFile(); } catch { posterFile = null; } finally { facts = keep; }
+  }
+  const out = await api.call({ action: "edit", rev: run.rev, facts: next }, { poster: posterFile });
   if (out.error) { showError("form-error", out.message); return; }
   const before = run.state; takeRun(out.run); editing = false; navigate("manage");
-  toast(out.run.state === "revision" && before === "approved" ? "บันทึกแล้ว · นัดพักจากหน้าเว็บจนกว่าจะตรวจใหม่" : "บันทึกแล้ว");
+  const off = out.run.posterHidden && changed ? " · โปสเตอร์เดิมพักไว้ เพราะวันหรือจุดนัดเปลี่ยน" : "";
+  toast((out.run.state === "revision" && before === "approved" ? "บันทึกแล้ว · นัดพักจากหน้าเว็บจนกว่าจะตรวจใหม่" : "บันทึกแล้ว") + off);
 }
 async function saveDesign() {
-  const out = await api.call({ action: "design", rev: run.rev, design: lookForServer() });
+  // A new photo from this device is kept with the look (private, never on the website), so the look opens the same on
+  // another phone (Luna review, item 5). A photo that can't be read is left out and the look is saved without it.
+  let newPhoto = null;
+  if (look.photoKind === "upload" && photoFile) { try { newPhoto = await shrinkPhoto(photoFile); } catch { newPhoto = null; } }
+  const out = await api.call({ action: "design", rev: run.rev, design: lookForServer() }, { photo: newPhoto });
   if (out.error) { showError("poster-error", out.message); return; }
-  takeRun(out.run); personal = false; navigate("manage"); toast("เก็บดีไซน์แล้ว · โปสเตอร์บนเว็บไม่เปลี่ยน");
+  if (newPhoto) photoFile = null; // kept on the server now
+  takeRun(out.run); look.photoKind = run.design?.photoKind || look.photoKind; personal = false; navigate("manage"); toast("เก็บดีไซน์แล้ว · โปสเตอร์บนเว็บไม่เปลี่ยน");
 }
 async function cancelRun() {
   const out = await api.call({ action: "cancel" });

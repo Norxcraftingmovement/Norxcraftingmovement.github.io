@@ -11,9 +11,13 @@ import { PRESETS } from "../events/poster-studio/background-presets.mjs";
 
 const PROD = "https://norxcraftingmovement.com";
 const NOW = Date.parse("2027-01-02T08:00:00+07:00");
-function d1(s) {
-  const st = (sql, a = []) => ({ bind: (...b) => st(sql, b), first: async () => s.prepare(sql).get(...a) ?? null, all: async () => ({ results: s.prepare(sql).all(...a) }), run: async () => ({ meta: { changes: s.prepare(sql).run(...a).changes } }) });
-  return { prepare: (sql) => st(sql) };
+// D1 stand-in. batch() runs its statements in one transaction, all at once, as D1 does (o.noBatch: a database without it).
+function d1(s, o = {}) {
+  const st = (sql, a = []) => ({ bind: (...b) => st(sql, b), first: async () => s.prepare(sql).get(...a) ?? null, all: async () => ({ results: s.prepare(sql).all(...a) }),
+    run: async () => ({ meta: { changes: s.prepare(sql).run(...a).changes } }), runNow: () => ({ meta: { changes: s.prepare(sql).run(...a).changes } }) });
+  const db = { prepare: (sql) => st(sql) };
+  if (!o.noBatch) db.batch = async (list) => { s.exec("BEGIN"); try { const out = list.map((x) => x.runNow()); s.exec("COMMIT"); return out; } catch (e) { s.exec("ROLLBACK"); throw e; } };
+  return db;
 }
 function setup(o = {}) {
   const s = new DatabaseSync(":memory:"); s.exec("PRAGMA foreign_keys=ON");
@@ -21,11 +25,12 @@ function setup(o = {}) {
     if (f.startsWith("0007")) continue;
     s.exec(readFileSync(new URL("../migrations/events/" + f, import.meta.url), "utf8"));
   }
-  const files = new Map();
-  const bucket = { put: async (k, b, m) => { if (o.failPut) throw new Error("down"); files.set(k, { b, m }); },
-    get: async (k) => (files.has(k) ? { body: files.get(k).b, httpMetadata: files.get(k).m.httpMetadata } : null) };
-  const env = { EVENTS_DB: d1(s), REGISTRATION_LIMITER: { limit: async () => ({ success: true }) }, MEDIA_BUCKET: bucket };
-  return { env, db: env.EVENTS_DB, raw: s, files };
+  const files = new Map(), clock = { t: NOW };
+  const obj = (k) => { const f = files.get(k); return f ? { body: f.b, size: f.b.length, uploaded: f.uploaded, httpMetadata: f.m.httpMetadata, customMetadata: f.m.customMetadata || {} } : null; };
+  const bucket = { put: async (k, b, m = {}) => { if (o.failPut) throw new Error("down"); files.set(k, { b, m, uploaded: new Date(clock.t) }); },
+    get: async (k) => obj(k), head: async (k) => obj(k), delete: async (k) => { files.delete(k); } };
+  const env = { EVENTS_DB: d1(s, o), REGISTRATION_LIMITER: { limit: async () => ({ success: true }) }, MEDIA_BUCKET: bucket };
+  return { env, db: env.EVENTS_DB, raw: s, files, clock };
 }
 const PNG = new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10, ...new Array(20).fill(0)]);
 const JPG = new Uint8Array([255, 216, 255, 224, 0, 16, 74, 70, 73, 70, 0, 1, 255, 217]);
@@ -230,4 +235,178 @@ test("before migration 0017 is in the database the form still takes runs, just w
   assert.equal(r.status, 201); const out = await r.json();
   assert.equal(out.ok, true); assert.equal(out.manage, undefined); assert.equal(out.poster, "saved");
   assert.equal(raw.prepare("SELECT COUNT(*) n FROM events").get().n, 1);
+});
+
+// ---------- Luna review, 2 Jan 2027 (round 1 HOLD): regression tests from her repro, turned into what must hold ----------
+import { shareMediaFetch, shareKey } from "../src/event-share-image.mjs";
+const callForm = (env, secret, body, files, { now = NOW } = {}) => manageFetch(new Request(PROD + "/api/events/manage", {
+  method: "POST", headers: { Origin: PROD, "CF-Connecting-IP": "203.0.113.9", Authorization: "Bearer " + secret }, body: form(body, files) }), env, { now });
+const viewRun = async (env, s, now = NOW) => (await (await call(env, s, { action: "view" }, { now })).json()).run;
+const activeLinks = (raw, id) => raw.prepare("SELECT COUNT(*) n FROM event_manage_links WHERE revoked_at IS NULL" + (id ? " AND event_id=" + Number(id) : "")).get().n;
+const JPG2 = new Uint8Array([255, 216, 255, 225, 9, 9, 9, 9, 255, 217]);
+const shareGet = (env, slug) => shareMediaFetch(new Request(PROD + "/media/events/e/" + slug + "/share"), env);
+
+test("review 1: a changed date and place take the old poster and link picture off; a redrawn studio poster replaces them", async () => {
+  // Without a new poster: the old one is hidden (kept for NORX, not public) and the old link picture is not served.
+  { const { env, db, raw, files, clock } = setup();
+    const s = secretOf((await sendOne(env)).manage), id = (await cat.adminList(db))[0].id, slug = rowOf(raw, id).slug, old = rowOf(raw, id).poster_key;
+    await cat.adminSetStatus(db, "owner", id, { status: "published" }, NOW + 1000);
+    clock.t = NOW + 1500; await env.MEDIA_BUCKET.put(shareKey(slug), JPG, { customMetadata: { v: "a".repeat(64) } }); // drawn from the old facts
+    assert.equal((await shareGet(env, slug)).status, 200);
+    const run = await viewRun(env, s, NOW + 2000);
+    const r = await call(env, s, { action: "edit", rev: run.rev, facts: facts({ date: "2027-01-12", place: "จุดนัดใหม่สมมติ" }) }, { now: NOW + 2000 });
+    assert.equal(r.status, 200); const after = (await r.json()).run;
+    assert.equal(after.hasPoster, false); assert.equal(after.posterHidden, true);
+    await cat.adminSetStatus(db, "owner", id, { status: "published" }, NOW + 3000);
+    const pub = await cat.publicGet(db, slug, NOW + 3000);
+    assert.equal(pub.posterKey, null, "the poster with the old date is not shown after the new check");
+    assert.equal(rowOf(raw, id).content.submission.posterHidden.key, old, "kept for NORX to look at");
+    assert.ok(files.has(old)); assert.equal(files.has(shareKey(slug)), false, "old link picture deleted");
+    clock.t = NOW + 1500; await env.MEDIA_BUCKET.put(shareKey(slug), JPG, { customMetadata: { v: "a".repeat(64) } }); // a copy left behind
+    assert.equal((await shareGet(env, slug)).status, 404, "a link picture older than the change is never served"); }
+  // With the studio poster drawn again from the new facts: it replaces the old one; the old file is deleted.
+  { const { env, db, raw, files } = setup();
+    const s = secretOf((await sendOne(env)).manage), id = (await cat.adminList(db))[0].id, slug = rowOf(raw, id).slug, old = rowOf(raw, id).poster_key;
+    await cat.adminSetStatus(db, "owner", id, { status: "published" }, NOW + 1000);
+    const run = await viewRun(env, s, NOW + 2000);
+    const r = await callForm(env, s, { action: "edit", rev: run.rev, facts: facts({ date: "2027-01-12" }) }, { poster: { b: JPG2, ext: "jpg", type: "image/jpeg" } }, { now: NOW + 2000 });
+    assert.equal(r.status, 200);
+    const row = rowOf(raw, id); assert.notEqual(row.poster_key, old); assert.equal(files.has(old), false);
+    assert.equal(row.status, "draft", "the new poster waits for NORX's check with the new facts");
+    await cat.adminSetStatus(db, "owner", id, { status: "published" }, NOW + 3000);
+    assert.equal((await cat.publicGet(db, slug, NOW + 3000)).posterKey, row.poster_key);
+    const share = await shareGet(env, slug); assert.equal(share.status, 302, "until a new link picture is drawn, the new poster stands in"); }
+  // A change that is not on the poster (the post link) keeps the poster.
+  { const { env, db, raw } = setup();
+    const s = secretOf((await sendOne(env)).manage), id = (await cat.adminList(db))[0].id, old = rowOf(raw, id).poster_key;
+    const run = await viewRun(env, s);
+    await call(env, s, { action: "edit", rev: run.rev, facts: facts({ sourceUrl: "https://www.facebook.com/example-test" }) }, { now: NOW + 1000 });
+    assert.equal(rowOf(raw, id).poster_key, old); }
+  // An own (club) poster is never swapped for a studio drawing: it is taken off instead.
+  { const { env, db, raw } = setup();
+    const s = secretOf((await sendOne(env, { posterFrom: "own" })).manage), id = (await cat.adminList(db))[0].id;
+    const run = await viewRun(env, s); assert.equal(run.posterFrom, "own");
+    await callForm(env, s, { action: "edit", rev: run.rev, facts: facts({ date: "2027-01-12" }) }, { poster: { b: JPG2, ext: "jpg", type: "image/jpeg" } }, { now: NOW + 1000 });
+    assert.equal(rowOf(raw, id).poster_key, null); }
+});
+
+test("review 2: a run its sender called off can't go back on the website by a normal status change (stale admin tab)", async () => {
+  const { env, db, raw } = setup();
+  const s = secretOf((await sendOne(env)).manage), id = (await cat.adminList(db))[0].id;
+  await cat.adminSetStatus(db, "owner", id, { status: "published" }, NOW + 1000);
+  assert.equal((await call(env, s, { action: "cancel" }, { now: NOW + 2000 })).status, 200);
+  await assert.rejects(cat.adminSetStatus(db, "owner", id, { status: "published" }, NOW + 3000), (e) => e instanceof cat.EventInputError && e.message === cat.SENDER_CANCELLED);
+  await assert.rejects(cat.adminSetStatus(db, "owner", id, { status: "draft" }, NOW + 3000), cat.EventInputError);
+  assert.equal(rowOf(raw, id).status, "archived");
+  assert.equal(await cat.publicGet(db, rowOf(raw, id).slug, NOW + 3000), null);
+  assert.equal((await viewRun(env, s, NOW + 3000)).state, "cancelled");
+  assert.equal((await cat.adminSetStatus(db, "owner", id, { status: "archived" }, NOW + 4000)).status, "archived", "archiving stays allowed");
+});
+
+test("review 3: two link requests at the same moment leave exactly one working link (with and without batch)", async () => {
+  for (const noBatch of [false, true]) {
+    const { env, db, raw } = setup({ noBatch });
+    await sendOne(env); const id = (await cat.adminList(db))[0].id, content = rowOf(raw, id).content;
+    const got = await Promise.allSettled([issueLink(db, id, content, NOW + 1000), issueLink(db, id, content, NOW + 1000), issueLink(db, id, content, NOW + 1000)]);
+    assert.equal(activeLinks(raw, id), 1, noBatch ? "the unique index holds without batch" : "batch keeps one");
+    const ok = got.filter((g) => g.status === "fulfilled").map((g) => g.value);
+    const working = []; for (const sec of ok) if ((await call(env, sec, { action: "view" }, { now: NOW + 2000 })).status === 200) working.push(sec);
+    assert.equal(working.length, 1);
+  }
+});
+
+test("review 3: a retry of the first send can't undo NORX's new link; a real lost answer still gets a working link", async () => {
+  const { env, db, raw } = setup();
+  const first = await sendOne(env); const id = (await cat.adminList(db))[0].id;
+  // Lost answer: the same key gets a new link, one run, one working link, and it can retry again.
+  const b = await sendOne(env); assert.equal(b.again, true);
+  const c = await sendOne(env); assert.equal(c.again, true);
+  assert.equal(raw.prepare("SELECT COUNT(*) n FROM events").get().n, 1); assert.equal(activeLinks(raw, id), 1);
+  assert.equal((await call(env, secretOf(c.manage), { action: "view" })).status, 200);
+  assert.equal((await call(env, secretOf(first.manage), { action: "view" })).status, 410);
+  // NORX issues a new link (the sender lost theirs): the old send's retry gets the run's news, not a link.
+  const replacement = await issueLink(db, id, rowOf(raw, id).content, NOW + 1000);
+  const r = await submit(env, sent(), {}, NOW + 2000); assert.equal(r.status, 201);
+  const out = await r.json(); assert.equal(out.manage, undefined); assert.equal(out.linkMoved, true);
+  assert.equal((await call(env, replacement, { action: "view" }, { now: NOW + 3000 })).status, 200, "NORX's link still works");
+  assert.equal(activeLinks(raw, id), 1);
+});
+
+test("review 3: a send that stopped half way is picked up by its retry, with no second run", async () => {
+  // Stopped after keeping the key, before the run was saved: after 2 minutes the retry makes the run.
+  { const { env, raw } = setup();
+    raw.prepare("INSERT INTO event_submit_keys(key_hash,event_id,created_at) VALUES (?,NULL,?)").run(await sha256("send:" + KEY), new Date(NOW).toISOString());
+    assert.equal((await submit(env, sent(), {}, NOW + 30e3)).status, 409, "still being saved: wait");
+    const r = await submit(env, sent(), {}, NOW + 3 * 60e3); assert.equal(r.status, 201); assert.ok((await r.json()).manage);
+    assert.equal(raw.prepare("SELECT COUNT(*) n FROM events").get().n, 1); }
+  // Stopped after the run was saved, before the key was tied to it: the retry finds the run by the key's hash.
+  { const { env, db, raw } = setup();
+    const kh = await sha256("send:" + KEY);
+    raw.prepare("INSERT INTO event_submit_keys(key_hash,event_id,created_at) VALUES (?,NULL,?)").run(kh, new Date(NOW).toISOString());
+    await cat.publicSubmit(db, sent(), NOW, { sendKey: kh });
+    const r = await submit(env, sent(), {}, NOW + 3 * 60e3); assert.equal(r.status, 201); const out = await r.json();
+    assert.ok(out.manage); assert.equal(raw.prepare("SELECT COUNT(*) n FROM events").get().n, 1);
+    assert.equal((await call(env, secretOf(out.manage), { action: "view" }, { now: NOW + 4 * 60e3 })).status, 200); }
+  // Stopped after the run was saved and tied, before its link was handed out: the retry hands one out.
+  { const { env, db, raw } = setup();
+    const kh = await sha256("send:" + KEY);
+    const made = await cat.publicSubmit(db, sent(), NOW, { sendKey: kh });
+    raw.prepare("INSERT INTO event_submit_keys(key_hash,event_id,created_at) VALUES (?,?,?)").run(kh, made.id, new Date(NOW).toISOString());
+    assert.equal((await submit(env, sent(), {}, NOW + 20e3)).status, 409, "the first send may still be finishing");
+    const r = await submit(env, sent(), {}, NOW + 3 * 60e3); const out = await r.json();
+    assert.ok(out.manage); assert.equal(activeLinks(raw, made.id), 1); }
+  // A send whose pictures fail still saves the run and its link; no clear-text secret is kept anywhere.
+  { const { env, raw } = setup({ failPut: true });
+    const out = await sendOne(env, {}, { poster: { b: PNG, ext: "png", type: "image/png" }, photo: { b: JPG, ext: "jpg", type: "image/jpeg" } });
+    assert.equal(out.poster, "failed"); assert.equal(out.photo, "failed");
+    const dump = JSON.stringify([raw.prepare("SELECT * FROM events").all(), raw.prepare("SELECT * FROM event_manage_links").all(), raw.prepare("SELECT * FROM event_submit_keys").all()]);
+    assert.ok(!dump.includes(secretOf(out.manage)) && !dump.includes(KEY), "no secret and no raw send key in the database"); }
+});
+
+test("review 4: moving the run moves the link's end (30 days after the latest date), both ways", async () => {
+  const { env, raw } = setup();
+  const s = secretOf((await sendOne(env)).manage);
+  let run = await viewRun(env, s);
+  assert.equal((await call(env, s, { action: "edit", rev: run.rev, facts: facts({ date: "2027-03-10" }) }, { now: NOW + 1000 })).status, 200);
+  const end = Date.parse("2027-03-10T23:59:59+07:00") + 30 * 86400e3;
+  assert.equal((await call(env, s, { action: "view" }, { now: Date.parse("2027-02-11T00:00:00+07:00") })).status, 200, "still works after the old end");
+  assert.equal((await call(env, s, { action: "view" }, { now: end })).status, 410);
+  assert.equal((await call(env, s, { action: "view" }, { now: end - 1 })).status, 200, "boundary: works up to the last moment");
+  assert.equal(raw.prepare("SELECT expires_at FROM event_manage_links WHERE revoked_at IS NULL").get().expires_at, new Date(end).toISOString(), "stored end follows in the same save");
+  run = await viewRun(env, s, NOW + 2000);
+  assert.equal((await call(env, s, { action: "edit", rev: run.rev, facts: facts({ date: "2027-01-05" }) }, { now: NOW + 3000 })).status, 200);
+  const back = Date.parse("2027-01-05T23:59:59+07:00") + 30 * 86400e3;
+  assert.equal((await call(env, s, { action: "view" }, { now: back })).status, 410, "moved earlier: ends earlier");
+  assert.equal((await call(env, s, { action: "view" }, { now: back - 1 })).status, 200);
+});
+
+test("review 5: a new background photo saved with the look opens on another device and never touches the public poster", async () => {
+  const { env, db, raw, files } = setup();
+  const s = secretOf((await sendOne(env, {}, { poster: { b: PNG, ext: "png", type: "image/png" }, photo: { b: JPG, ext: "jpg", type: "image/jpeg" } })).manage);
+  const id = (await cat.adminList(db))[0].id, before = rowOf(raw, id), oldPhoto = before.content.submission.photoKey;
+  await cat.adminSetStatus(db, "owner", id, { status: "published" }, NOW + 1000);
+  const run = await viewRun(env, s, NOW + 2000);
+  const r = await callForm(env, s, { action: "design", rev: run.rev, design: { theme: "stamp", photoKind: "upload", focus: 0.4 } }, { photo: { b: JPG2, ext: "jpg", type: "image/jpeg" } }, { now: NOW + 2000 });
+  assert.equal(r.status, 200);
+  // "Another device": only the link, nothing from the first browser.
+  const other = await viewRun(env, s, NOW + 3000);
+  assert.equal(other.design.photoKind, "upload"); assert.equal(other.hasPhoto, true);
+  const p = await call(env, s, { action: "photo" }, { now: NOW + 3000 });
+  assert.deepEqual(new Uint8Array(await p.arrayBuffer()), JPG2, "the new picture, not the first one");
+  const after = rowOf(raw, id);
+  assert.equal(after.poster_key, before.poster_key); assert.equal(after.status, "published");
+  assert.equal((await cat.publicGet(db, after.slug, NOW + 3000)).posterKey, before.poster_key, "public poster unchanged");
+  assert.equal(files.has(oldPhoto), false, "the replaced private photo is deleted");
+  assert.ok(!JSON.stringify(await cat.publicList(db, NOW + 3000)).includes("source-"));
+  // A look that claims an own photo with none kept is saved as no photo.
+  const { env: e2 } = setup();
+  const s2 = secretOf((await sendOne(e2)).manage), run2 = await viewRun(e2, s2);
+  const r2 = await call(e2, s2, { action: "design", rev: run2.rev, design: { theme: "grid", photoKind: "upload" } });
+  assert.equal((await r2.json()).run.design.photoKind, "none");
+  // An old page can't save its photo over a newer change, and leaves no file behind.
+  const { env: e3, files: f3 } = setup();
+  const s3 = secretOf((await sendOne(e3)).manage), run3 = await viewRun(e3, s3), n = f3.size;
+  await call(e3, s3, { action: "design", rev: run3.rev, design: { theme: "grid" } }, { now: NOW + 1000 });
+  const stale = await callForm(e3, s3, { action: "design", rev: run3.rev, design: { photoKind: "upload" } }, { photo: { b: JPG2, ext: "jpg", type: "image/jpeg" } }, { now: NOW + 2000 });
+  assert.equal(stale.status, 409); assert.equal(f3.size, n);
 });
