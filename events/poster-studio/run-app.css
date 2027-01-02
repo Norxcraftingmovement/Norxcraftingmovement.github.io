@@ -42,3 +42,8 @@ input.bad,select.bad{border-color:var(--accent);outline:1px solid var(--accent)}
 .canvas-wrap canvas{max-width:100%}
 @media(max-width:700px){.poster-grid,.manage-grid{grid-template-columns:minmax(0,1fr)}input,select,textarea{font-size:16px}}
 html,body{overflow-x:clip}
+/* iPhone Safari draws date and time boxes with their own width, wider than half a phone screen, and ignores width:100%
+   (แมน's screenshot 2 Jan 20:40, "ล้น"). Drawn as plain boxes they keep to their column; tapping still opens the iPhone picker. */
+input[type=date],input[type=time]{-webkit-appearance:none;appearance:none;min-width:0;max-width:100%;width:100%;display:block;line-height:1.4;min-height:46px}
+input[type=date]::-webkit-date-and-time-value,input[type=time]::-webkit-date-and-time-value{text-align:left;min-height:1.4em;margin:0}
+.two>label{min-width:0}
