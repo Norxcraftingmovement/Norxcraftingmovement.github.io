@@ -10,10 +10,27 @@ const day = (s) => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s || ""); return
 const shortDay = (s) => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s || ""); if (!m) return ""; const wd = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3])).getUTCDay(); return WD[wd] + " " + +m[3] + " " + MON[+m[2] - 1]; };
 export const safeUrl = (u, origin, internal) => { try { const x = new URL(u, origin); return x.protocol === "https:" || (internal && x.origin === origin) ? x.href : null; } catch { return null; } };
 const letter = (c) => esc((c.name.trim()[0] || "?").toUpperCase());
+// [Claude] 2 Jan 2027 (แมน: some clubs run every day): one schedule row can hold several days that share a time and
+// meet point, and the meet point can carry its pin. How the days read: one day as before ("ทุกวันอังคาร"), all seven
+// "ทุกวัน", Mon to Fri "จันทร์ถึงศุกร์", Sat and Sun "เสาร์ อาทิตย์", any other set "ทุกจันทร์ พุธ ศุกร์".
+const FULL = { mon: "จันทร์", tue: "อังคาร", wed: "พุธ", thu: "พฤหัสฯ", fri: "ศุกร์", sat: "เสาร์", sun: "อาทิตย์" };
+export function daysLabel(days) {
+  const k = days.join(",");
+  if (days.length === 1) return DAY[days[0]];
+  if (days.length === 7) return "ทุกวัน";
+  if (k === "mon,tue,wed,thu,fri") return "จันทร์ถึงศุกร์";
+  if (k === "sat,sun") return "เสาร์ อาทิตย์";
+  return "ทุก" + days.map((d) => FULL[d]).join(" ");
+}
+const POINT = /^(-?\d{1,2}(?:\.\d+)?), ?(-?\d{1,3}(?:\.\d+)?)$/;
+/** Google Maps link for a pin "lat, lng" (free, no Maps API), or null. */
+export const mapLink = (p) => { const m = POINT.exec(String(p || "").trim()); return m && Math.abs(+m[1]) <= 90 && Math.abs(+m[2]) <= 180 ? "https://www.google.com/maps/search/?api=1&query=" + m[1] + "," + m[2] : null; };
+const rowDays = (s) => { const list = Array.isArray(s.days) ? s.days : s.day ? [s.day] : []; return ORDER.filter((d) => list.includes(d)); };
 
 /** Only clubs the page can draw: a name; kinds and schedule kept to known values. */
 export const cleanClubs = (list) => (Array.isArray(list) ? list : []).filter((c) => c && typeof c.name === "string" && c.name.trim())
-  .map((c) => ({ ...c, kinds: Array.isArray(c.kinds) ? c.kinds : [], schedule: Array.isArray(c.schedule) ? c.schedule.filter((s) => s && DAY[s.day]) : [] }));
+  .map((c) => ({ ...c, kinds: Array.isArray(c.kinds) ? c.kinds : [],
+    schedule: Array.isArray(c.schedule) ? c.schedule.filter((s) => s && typeof s === "object").map((s) => ({ ...s, days: rowDays(s) })).filter((s) => s.days.length) : [] }));
 
 export function clubCardHtml(c, origin) {
   let h = '<article class="cb-card"><div class="cb-id">';
@@ -31,9 +48,12 @@ export function clubCardHtml(c, origin) {
   if (tags.length) h += '<ul class="cb-tags" aria-label="ข้อมูลคลับ">' + tags.join("") + "</ul>";
   if (c.schedule.length) {
     h += '<ul class="cb-sched" aria-label="วันวิ่งประจำ">';
-    for (const s of [...c.schedule].sort((x, y) => ORDER.indexOf(x.day) - ORDER.indexOf(y.day))) {
-      h += '<li><span class="cb-day">' + esc(DAY[s.day] || "") + "</span><span>" + (s.time ? '<span class="cb-time">' + esc(s.time) + "</span>" : "")
-        + (s.time && s.place ? " · " : "") + (s.place ? esc(s.place) : "") + "</span></li>";
+    for (const s of [...c.schedule].sort((x, y) => ORDER.indexOf(x.days[0]) - ORDER.indexOf(y.days[0]))) {
+      const map = mapLink(s.point);
+      h += '<li><span class="cb-day">' + esc(daysLabel(s.days)) + '</span><span class="cb-where">' + (s.time ? '<span class="cb-time">' + esc(s.time) + "</span>" : "")
+        + (s.time && s.place ? " · " : "") + (s.place ? esc(s.place) : "")
+        + (map ? '<a class="cb-map" href="' + esc(map) + '" target="_blank" rel="noopener noreferrer" aria-label="' + esc("แผนที่จุดเจอ" + (s.place ? " " + s.place : "") + " ของ " + c.name + " (เปิดหน้าใหม่)") + '">เปิดแผนที่</a>' : "")
+        + "</span></li>";
     }
     h += "</ul>";
   } else h += '<p class="cb-none">ยังไม่ได้เช็กวันวิ่งประจำ ดูนัดล่าสุดที่เพจของคลับ</p>';
