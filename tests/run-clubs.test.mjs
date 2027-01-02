@@ -33,6 +33,8 @@ test("clubs: cleanClub keeps only Chiang Rai districts, real days and times, and
   assert.throws(() => cleanClub(club({ name: "  " })), /ชื่อคลับ/);
   const c = cleanClub(club({ schedule: [] , district: "" }));
   assert.deepEqual(c.schedule, []); assert.equal(c.district, "");
+  assert.deepEqual(cleanClub(club({ kinds: ["xc", "trail", "xc"] })).kinds, ["trail", "xc"], "cross country kept, once");
+  assert.throws(() => cleanClub(club({ kinds: ["swim"] })), /แบบการวิ่ง/);
 });
 
 test("clubs: create, list, edit, slug fixed, duplicates refused", async () => {

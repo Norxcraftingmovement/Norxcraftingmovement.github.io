@@ -20,7 +20,8 @@ await p.fill("#name", "คลับทดสอบใหม่"); await p.fill("
 await p.selectOption("#district", "พาน"); await p.click("[data-kind=trail]");
 ok((await p.getAttribute("[data-kind=trail]", "aria-pressed")) === "true", "trail chip on");
 await p.click("[data-kind=trail]"); ok((await p.getAttribute("[data-kind=trail]", "aria-pressed")) === "false", "trail chip off again");
-await p.click("[data-kind=road]");
+await p.click("[data-kind=road]"); await p.click("[data-kind=xc]");
+ok((await p.getAttribute("[data-kind=xc]", "aria-pressed")) === "true" && (await p.getAttribute("[data-kind=road]", "aria-pressed")) === "true", "road + xc on");
 await p.click("#add-day"); await p.click("#add-day");
 ok((await p.locator("#sched li").count()) === 2, "two day rows");
 await p.locator("#sched li").nth(1).locator("button").click(); ok((await p.locator("#sched li").count()) === 1, "row removed");
@@ -39,6 +40,7 @@ await p.locator("#list li", { hasText: "คลับทดสอบใหม่"
 ok(await p.locator("#slug").evaluate((e) => e.readOnly), "slug locked on edit");
 ok((await p.locator("#sched li").count()) === 1, "schedule kept");
 ok((await p.inputValue("#sched li input[type=time]")) === "17:30", "time kept");
+ok((await p.getAttribute("[data-kind=xc]", "aria-pressed")) === "true" && (await p.getAttribute("[data-kind=trail]", "aria-pressed")) === "false", "xc kept after save");
 ok(await p.isVisible("#logo-img"), "logo shown");
 await p.click("#logo-remove"); ok(!(await p.isVisible("#logo-img")), "logo hidden after remove");
 ok((await p.textContent("#logo-none")) === "ค", "first letter instead");

@@ -69,7 +69,8 @@ export function cleanClub(raw, slugFallback) {
   const district = clean(raw.district, 40, "อำเภอ");
   if (district && !DISTRICTS.includes(district)) bad("เลือกอำเภอในเชียงราย");
   const kinds = Array.isArray(raw.kinds) ? [...new Set(raw.kinds)] : [];
-  if (kinds.some((k) => !["road", "trail"].includes(k))) bad("แบบการวิ่งไม่ถูกต้อง");
+  // [Claude] 2 Jan 2027: cross country (xc) added on แมน's ask; the website shows it as ครอสคันทรี่.
+  if (kinds.some((k) => !["road", "trail", "xc"].includes(k))) bad("แบบการวิ่งไม่ถูกต้อง");
   const s = raw.schedule ?? [];
   if (!Array.isArray(s) || s.length > 7) bad("วันวิ่งประจำใส่ได้ไม่เกิน 7 วัน");
   const schedule = s.map((x) => {
