@@ -455,3 +455,9 @@
 .rt-area details[open] .rt-area-icon::before{content:"−"}
 .rt-area .rt-pages{margin:12px 0 6px;padding-bottom:8px}
 @media(max-width:380px){.rt-area-title strong{font-size:20px}.rt-area-count{gap:6px;letter-spacing:.05em}.rt-area-icon{width:26px;height:26px}}
+
+@media (max-width:360px){
+  .cx-stats{flex-wrap:wrap;row-gap:8px}
+  .cx-st{gap:4px;padding-inline:6px}
+  .cx-st:first-child{padding-left:0}
+}
