@@ -3,6 +3,7 @@
 // How: the Worker takes the static page and writes the back-office event into it with the same words and layout as events-live.mjs
 // (shared module events/event-view.mjs). If anything is missing or the database can't be read, the static page goes out unchanged.
 import { longDate, cta, homeRows, safeUrl, card, homeWinner, titleFit, pastRow, PAST_SHOWN, PAST_LEAD, pastMoreText, isOther, otherCard, clubCard, clubsAllText, clubsFirst, CLUBS_SHOWN, NONE_TEXT, UNAVAILABLE_TEXT, OTHERS_NONE_TEXT } from "../events/event-view.mjs";
+import { routeState, homeSection as routesSection, startRow } from "./routes-public.mjs";
 import { publicList, publicPast, publicCommunity } from "./event-catalog.mjs";
 import { renderCommunity } from "./event-community.mjs";
 import { OTHERS_DEMO, wantsOthersDemo } from "./others-demo.mjs";
@@ -231,15 +232,21 @@ export async function livePageFetch(request, env, now = Date.now()) {
   if (url.pathname === "/events/" && env.EVENTS_DB) { try { past = await publicPast(env.EVENTS_DB, now); } catch { past = []; } }
   if (url.pathname === "/" && env.EVENTS_DB) { try { past = await publicCommunity(env.EVENTS_DB, now); } catch { past = []; } }
   if (list && wantsOthersDemo(url)) list = [...list, OTHERS_DEMO];
+  // Running Routes (2 Jan 2027): routes hidden in /admin leave the homepage map, counts and Start here row. Without the
+  // tables every route shows, as in the static page; a read error keeps the static part.
+  let routes = null;
+  if (url.pathname === "/") { try { routes = (await routeState(env.EVENTS_DB)).routes; } catch { routes = null; } }
+  const withRoutes = (h) => (routes ? liveRoutes(h, routes) : h);
   let out = html;
-  if (list) { try { out = render(html, list, now, show, past); } catch { out = html; } }
+  if (list) { try { out = render(html, list, now, show, past); } catch { out = html; } out = withRoutes(out); }
   else if (list === null) {
     // P0-02 SSR (Codex QA on a8b57d2, 23 Dec 2026): the run list is unknown, so the page is drawn as the empty state
     // would be (ended hand-written runs hidden, the "no next run" box shown, homepage section named by that box), with
     // the box saying the list could not be loaded. A hand-written run that has not ended stays, as it would anyway.
     try { out = render(html, [], now, show, past); } catch { out = html; }
-    return page(markUnavailable(out), asset, "no-store");
+    return page(markUnavailable(withRoutes(out)), asset, "no-store");
   }
+  if (!list) out = withRoutes(out);
   return page(out, asset);
 }
 /** The run list could not be read: the "no next run" boxes of the homepage (#next .fn-none) and the Events page
@@ -254,6 +261,15 @@ export function markUnavailable(html) {
   s = s.replace(/(<p class="others-none"[^>]*>)([^<]*)(<\/p>)/, (m, a, t, b) => (t.trim() === OTHERS_NONE_TEXT ? a + UNAVAILABLE_TEXT + b : m));
   s = s.replace(/<section id="(next|upcoming|others)"/g, '<section id="$1" data-events="unavailable"');
   return s;
+}
+/** Homepage Running Routes parts from the live route list; the page stays as it was where it no longer looks as expected. */
+export function liveRoutes(html, routes) {
+  let out = html;
+  const sec = section(out, "routes");
+  if (sec) out = out.slice(0, sec.start) + routesSection(routes) + out.slice(sec.end);
+  const row = /<li><a href="\/routes\/" data-internal><span class="hf-n"[\s\S]*?<\/li>/;
+  if (row.test(out)) out = out.replace(row, routes.some((r) => r.visible) ? startRow(routes) : "");
+  return out;
 }
 function page(out, asset, cache = "public, max-age=60") {
   const headers = new Headers(asset.headers);

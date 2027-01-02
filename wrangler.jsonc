@@ -19,6 +19,8 @@
       "/admin/media",
       "/admin/media/*",
       "/media/events/*",
+      "/routes",
+      "/routes/*",
       "/journal",
       "/journal/*",
       "/media/journal/*",
