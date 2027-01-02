@@ -33,7 +33,7 @@ export const cleanClubs = (list) => (Array.isArray(list) ? list : []).filter((c)
     schedule: Array.isArray(c.schedule) ? c.schedule.filter((s) => s && typeof s === "object").map((s) => ({ ...s, days: rowDays(s) })).filter((s) => s.days.length) : [] }));
 
 export function clubCardHtml(c, origin) {
-  let h = '<article class="cb-card"><div class="cb-id">';
+  let h = '<article class="cb-card"' + (c.slug && /^[a-z0-9][a-z0-9-]{0,59}$/.test(c.slug) ? ' id="club-' + c.slug + '"' : "") + '><div class="cb-id">';
   // A logo that fails to load is swapped for the first letter by clubs-live.mjs (data-letter).
   h += c.logo && safeUrl(c.logo, origin, true)
     ? '<div class="cb-logo"><img src="' + esc(c.logo) + '" alt="' + esc("โลโก้ " + c.name) + '" loading="lazy" decoding="async" data-letter="' + letter(c) + '"></div>'

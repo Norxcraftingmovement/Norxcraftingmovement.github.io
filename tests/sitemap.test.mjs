@@ -1,5 +1,6 @@
 // [Claude] Dynamic sitemap (Master Blueprint sequence 5; consistency report item 14). Synthetic data only.
 import test from "node:test";
+import { ROUTE_SLUGS } from "../src/routes-public.mjs";
 import assert from "node:assert/strict";
 import { DatabaseSync } from "node:sqlite";
 import { readFileSync, readdirSync, existsSync } from "node:fs";
@@ -48,7 +49,7 @@ test("sitemap: site pages plus every published NORX meetup page, upcoming and pa
 test("sitemap: an answering database with no meetup still lists the site pages (200)", async () => {
   const { db } = setup();
   const r = await get({ EVENTS_DB: db });
-  assert.equal(r.status, 200); assert.deepEqual(locs(await r.text()), SITE_PAGES.map((p) => PROD + p));
+  assert.equal(r.status, 200); assert.deepEqual(locs(await r.text()), [...SITE_PAGES.map((p) => PROD + p), ...ROUTE_SLUGS.map((s) => PROD + "/routes/" + s + "/")]); // every route shows while no owner row hides one
 });
 
 test("sitemap: no binding, no table or a read error answers 503 with Retry-After, never a list without the meetups", async () => {

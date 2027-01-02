@@ -2,6 +2,7 @@
 // (D1 norx-events, migration 0006). The SAME file lives in both code lines: the Orders Admin worker
 // (creates/edits events) and the website worker (lists events, shows the page, takes sign-ups).
 // MOVE KIDS 2026 keeps its own tables and route; this module never reads or writes them.
+import { isRouteSlug } from "./route-slugs.mjs";
 export class EventInputError extends Error {}
 const bad = (m) => { throw new EventInputError(m); };
 
@@ -71,6 +72,9 @@ export function cleanContent(raw) {
   c.distanceKm = num(raw.distanceKm, 0.1, 300, "ระยะทาง (กม.)");
   c.elevationM = num(raw.elevationM, 0, 20000, "ขึ้นเขาสะสม (ม.)", true);
   c.route = line(raw.route, 200, "เส้นทาง");
+  // Routes (2 Jan 2027): a NORX run can name one of the Routes pages; the page then links to it and lists the run.
+  c.routeSlug = raw.routeSlug ? String(raw.routeSlug) : "";
+  if (c.routeSlug && !isRouteSlug(c.routeSlug)) bad("เลือกเส้นทางจากรายการ");
   c.fee = num(raw.fee, 0, 100000, "ค่าสมัคร (บาท)", true) ?? 0;
   c.feeNote = line(raw.feeNote, 160, "หมายเหตุค่าสมัคร");
   c.fit = line(raw.fit, 200, "เหมาะกับใคร");
