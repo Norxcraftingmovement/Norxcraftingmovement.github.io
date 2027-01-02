@@ -1,6 +1,7 @@
 import {renderPoster,exportBlob,loadStudioFonts,localPhoto,PALETTES,TEXT_COLORS,FONTS,resolveStyle} from "./renderer.mjs";
+import {PRESETS,presetUrl,presetImage,availablePresets} from "./background-presets.mjs";
 const $=id=>document.getElementById(id);
-let mode="create",theme="minimal",format="post",background="auto",palette="auto",textColor="auto",font="auto",photo=null,rendered=null,serial=0,timer=0;
+let mode="create",theme="minimal",format="post",background="auto",palette="auto",textColor="auto",font="auto",photo=null,presetId="",presetFilter="all",presetReady=0,rendered=null,serial=0,timer=0;
 const dateValue=()=>{const v=$("date").value;if(!v)return "";const d=new Date(v+"T12:00:00+07:00");if(!Number.isFinite(+d))return "";return new Intl.DateTimeFormat("th-TH-u-ca-gregory",{weekday:"long",day:"numeric",month:"long",year:"numeric",timeZone:"Asia/Bangkok"}).format(d)};
 const facts=()=>({title:$("title").value,club:$("club").value,date:dateValue(),time:$("time").value?$("time").value+" น.":"",distance:$("distance").value,place:$("place").value,type:$("type").value});
 function choose(kind,value){for(const b of document.querySelectorAll("[data-"+kind+"]"))b.setAttribute("aria-pressed",String(b.dataset[kind]===value))}
@@ -10,12 +11,12 @@ function sync(){
  $("eyebrow").textContent=mode==="create"?"โปสเตอร์ของนัด":"สร้างภาพจากรายละเอียดนัด";
  $("create-actions").hidden=mode!=="create";$("share-actions").hidden=mode!=="share";
  $("format-row").hidden=false;
- $("photo-row").hidden=format==="overlay";$("clear-photo").hidden=!photo;$("crop-toggle").hidden=!photo;
+ $("photo-row").hidden=format==="overlay";$("preset-row").hidden=format==="overlay"||presetReady===0;$("clear-photo").hidden=!photo;$("crop-toggle").hidden=!photo;
  if(!photo||format==="overlay"){$("photo-controls").hidden=true;$("crop-toggle").setAttribute("aria-expanded","false")}
  $("overlay-controls").hidden=format!=="overlay"&&!photo;
  $("background-row").hidden=format==="overlay"||!!photo;$("palette-row").hidden=format==="overlay"||!!photo;
  $("text-color-label").textContent=format==="overlay"?"สีกราฟิก PNG":"สีหัวเรื่องและตัวเลข";
- $("hint").textContent=format==="overlay"?"โปร่งใสจริง · วางทับรูปของคุณ":photo?"ใช้รูปของคุณ":"ไม่ใส่รูปก็ได้";
+ $("hint").textContent=format==="overlay"?"โปร่งใสจริง · วางทับรูปของคุณ":photo?(presetId?"ภาพประกอบ AI · Home Terrain":"ใช้รูปของคุณ"):"ไม่ใส่รูปก็ได้";
 }
 function drawThumbs(data){for(const c of document.querySelectorAll("[data-thumb]")){try{const v=renderPoster(data,{theme:c.dataset.thumb,format,background,palette,textColor,font,photo,focus:Number($("focus").value)/100,overlayColor:$("overlay-color").value});c.width=108;c.height=135;const g=c.getContext("2d"),scale=Math.min(108/v.width,135/v.height),w=v.width*scale,h=v.height*scale;g.fillStyle=format==="overlay"?"#8c8c8c":"#dddcd5";g.fillRect(0,0,108,135);g.drawImage(v,(108-w)/2,(135-h)/2,w,h);v.width=1;v.height=1}catch{}}}
 function redraw(thumbs=false){
@@ -43,8 +44,19 @@ buildChoices("text-choices",TEXT_COLORS,"text",v=>textColor=v);
 buildChoices("font-choices",FONTS,"font",v=>font=v);
 for(const b of document.querySelectorAll("[data-bg]"))b.onclick=()=>{background=b.dataset.bg;choose("bg",background);redraw(true)};
 for(const b of document.querySelectorAll("[data-color]"))b.onclick=()=>{$("overlay-color").value=b.dataset.color;if(format==="overlay"){textColor="auto";choose("text","auto")}choose("color",b.dataset.color);redraw(true)};
-$("photo").onchange=async()=>{const ticket=++serial;try{const img=await localPhoto($("photo").files[0]);if(ticket!==serial)return;photo=img;sync();redraw(true)}catch(e){if(ticket!==serial)return;$("error").textContent=e.message;$("error").hidden=false}};
-$("clear-photo").onclick=()=>{++serial;photo=null;$("photo").value="";sync();redraw(true)};
+// Generated background assets are isolated to the candidate. Present only available
+// thumbnails; selecting one loads the full local image, never submits event data.
+function filterPresets(){for(const b of document.querySelectorAll("[data-preset]"))b.hidden=b.dataset.ready!=="true"||(presetFilter!=="all"&&b.dataset.category!==presetFilter);choose("preset-filter",presetFilter)}
+for(const b of document.querySelectorAll("[data-preset-filter]"))b.onclick=()=>{presetFilter=b.dataset.presetFilter;filterPresets()};
+async function buildPresets(){for(const [id,name,category] of await availablePresets()){const b=document.createElement("button");b.type="button";b.dataset.preset=id;b.dataset.category=category;b.setAttribute("aria-pressed","false");b.setAttribute("aria-label",name);b.hidden=true;
+ const img=new Image();img.alt="";img.width=128;img.height=160;img.decoding="async";const label=document.createElement("span");label.textContent=name;b.append(img,label);$("preset-choices").append(b);
+ img.onload=()=>{b.dataset.ready="true";presetReady++;filterPresets();sync()};img.onerror=()=>b.remove();
+ b.onclick=async()=>{const ticket=++serial;try{const full=await presetImage(id);if(ticket!==serial)return;photo=full;presetId=id;choose("preset",id);$("photo").value="";$("focus").value=50;sync();redraw(true)}catch(e){if(ticket!==serial)return;$("error").textContent="เปิดภาพพื้นหลังนี้ไม่ได้ ลองใหม่อีกครั้ง";$("error").hidden=false}};
+ img.src=presetUrl(id,true);
+}}
+buildPresets();
+$("photo").onchange=async()=>{const ticket=++serial;try{const img=await localPhoto($("photo").files[0]);if(ticket!==serial)return;photo=img;presetId="";choose("preset","");$("focus").value=50;sync();redraw(true)}catch(e){if(ticket!==serial)return;$("error").textContent=e.message;$("error").hidden=false}};
+$("clear-photo").onclick=()=>{++serial;photo=null;presetId="";choose("preset","");$("photo").value="";sync();redraw(true)};
 $("crop-toggle").onclick=()=>{$("photo-controls").hidden=!$("photo-controls").hidden;$("crop-toggle").setAttribute("aria-expanded",String(!$("photo-controls").hidden))};
 async function save(){redraw();if(!rendered)return;try{const blob=await exportBlob(rendered,format);const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download="norx-run-"+format+".png";document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);status("สร้างไฟล์ PNG แล้ว")}catch(e){status("ยังบันทึกไม่ได้ ลองอีกครั้ง")}}
 $("download").onclick=save;$("download-create").onclick=save;
