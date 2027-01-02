@@ -43,7 +43,13 @@ export const DEMO_EVENT = Object.freeze({
   registration: { open: false, full: false, closesAt: "2027-02-07T06:30:00+07:00", spotsLeft: null, signedUp: 0 },
   content: { type: "practice", title: "ตัวอย่าง GROUP RUN (ข้อมูลสมมติ)", kind: "trail", date: "2027-02-07", meetTime: "06:00", startTime: "06:30",
     distanceKm: 12, elevationM: 450, place: "จุดนัดตัวอย่าง", area: "เทิง เชียงราย", fit: "คนที่วิ่งเทรลได้ 10 กม. ขึ้นไป",
-    description: "หน้านี้เป็นตัวอย่างบนเว็บทดสอบ ข้อมูลทั้งหมดเป็นข้อมูลสมมติ", bringItems: ["water", "food", "medicine"], schedule: [] },
+    description: "หน้านี้เป็นตัวอย่างบนเว็บทดสอบ ข้อมูลทั้งหมดเป็นข้อมูลสมมติ", bringItems: ["water", "food", "medicine"], schedule: [],
+    nearbyNote: "ตัวอย่างการจัดวาง Local Guide ไม่ใช่ร้านจริงหรือพิกัดที่แนะนำ",
+    meetPoint: "19.9, 99.6",
+    nearby: [{ kind: "cafe", name: "คาเฟ่ตัวอย่าง", point: "19.903, 99.6", where: "พื้นที่ตัวอย่าง", source: "https://example.com/cafe", checked: "2027-01-02" },
+      { kind: "food", name: "ร้านอาหารตัวอย่าง", point: "19.91, 99.6", where: "พื้นที่ตัวอย่าง" },
+      { kind: "stay", name: "ที่พักตัวอย่าง", point: "19.901, 99.6", where: "พื้นที่ตัวอย่าง", source: "https://example.com/stay", checked: "2027-01-02" },
+      { kind: "stay", name: "ที่พักตัวอย่าง (ยังไม่ทราบพิกัด)" }] },
 });
 export async function draftDemoFetch(request, env) {
   const url = new URL(request.url), m = DRAFT_PATH.exec(url.pathname);

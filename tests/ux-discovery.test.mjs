@@ -29,3 +29,17 @@ test('existing verified next-run link remains primary and scheduled runs keep th
  const [u]=cleanClubs([{name:'Club B'}]);const k=clubCardHtml(u,'https://norxcraftingmovement.com');
  assert.match(k,/ยังไม่มีข้อมูลวันวิ่งประจำที่ยืนยันได้/);assert.doesNotMatch(k,/cb-next/);
 });
+
+test('UX preview fixtures are opt-in, unavailable on production and not tied to the real DB',async()=>{
+ const {eventPublicFetch}=await import('../src/event-public.mjs');
+ const env={EVENT_ADMIN_DEMO:"1"};
+ const path='/api/events/list?demo=ux';
+ const real=await eventPublicFetch(new Request('https://norxcraftingmovement.com'+path),env);
+ assert.equal(real.status,503);
+ const off=await eventPublicFetch(new Request('https://candidate.example.workers.dev'+path),{});
+ assert.equal(off.status,503);
+ const sample=await eventPublicFetch(new Request('https://candidate.example.workers.dev'+path),env,Date.parse('2027-01-02T21:00:00+07:00'));
+ assert.equal(sample.status,200);assert.match((await sample.json()).events[0].content.title,/ตัวอย่าง/);
+ const {DEMO_EVENT}=await import('../src/event-draft.mjs');
+ assert.ok(DEMO_EVENT.content.nearby.length>=4);assert.match(DEMO_EVENT.content.nearbyNote,/ไม่ใช่ร้านจริง/);
+});

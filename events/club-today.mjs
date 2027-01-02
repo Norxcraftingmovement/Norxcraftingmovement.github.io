@@ -27,7 +27,9 @@ export function pickDay(clubs, now = Date.now()) {
 export async function clubToday(box, now = Date.now()) {
   if (!box) return;
   try {
-    const demo = new URLSearchParams(location.search).get("demo") === "clubs" ? "?demo=clubs" : ""; // preview sample only
+    const requested = new URLSearchParams(location.search).get("demo");
+    const uxPreview = requested === "ux" && (location.hostname.endsWith(".workers.dev") || ["localhost","127.0.0.1"].includes(location.hostname));
+    const demo = requested === "clubs" || uxPreview ? "?demo=clubs" : ""; // preview sample only
     const r = await fetch("/api/events/clubs" + demo, { headers: { Accept: "application/json" } });
     if (!r.ok) return;
     const { when, date, rows } = pickDay(cleanClubs((await r.json()).clubs), now);
