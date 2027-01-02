@@ -53,15 +53,12 @@ function newCanvas(w,h){const c=document.createElement("canvas");c.width=w;c.hei
 // and original aspect ratio; tint only the alpha mask for a dark-on-light mark.
 function drawBrand(ctx,x,y,w,h,color,align="left"){
  const logo=color==="#161512"||color==="#111111"?brandDark:brandWhite;
- if(!logo){ctx.font="700 24px "+MONO;ctx.fillStyle=color;ctx.textBaseline="middle";ctx.textAlign=align;ctx.fillText("NORX / RUNNING TOGETHER",align==="center"?x+w/2:align==="right"?x+w:x,y+h/2);ctx.textAlign="left";return}
- const ratio=(logo.naturalWidth||logo.width)/(logo.naturalHeight||logo.height),lh=Math.min(h,84),lw=lh*ratio;
- const caption="RUNNING TOGETHER";ctx.font="700 23px "+MONO;const tw=ctx.measureText(caption).width,gap=16;
- const showCaption=lw+gap+tw<=w,total=showCaption?lw+gap+tw:lw;
- const start=align==="center"?x+(w-total)/2:align==="right"?x+w-total:x;
+ if(!logo){ctx.font="700 24px "+MONO;ctx.fillStyle=color;ctx.textBaseline="middle";ctx.textAlign=align;ctx.fillText("NORX",align==="center"?x+w/2:align==="right"?x+w:x,y+h/2);ctx.textAlign="left";return}
+ const ratio=(logo.naturalWidth||logo.width)/(logo.naturalHeight||logo.height),lh=Math.min(h,112),lw=lh*ratio;
+ const start=align==="center"?x+(w-lw)/2:align==="right"?x+w-lw:x;
+ // A single actual mark, no extra tagline or icon; optical alignment follows the layout.
  ctx.drawImage(logo,start,y+(h-lh)/2,lw,lh);
- if(showCaption){ctx.fillStyle=color;ctx.textBaseline="middle";ctx.textAlign="left";ctx.fillText(caption,start+lw+gap,y+h/2)}
 }
-
 // Five original monochrome compositions, all use only the shared public facts.
 function variantSticker(d,theme,color,onPhoto,font="auto",logoColor=color){
  const compact=theme==="stamp"||theme==="split",W=compact?(theme==="stamp"?820:760):1080;
@@ -218,7 +215,7 @@ function fullPoster(d,{theme,format,photo,focus,overlayColor,background,palette,
  if(photo){fitPhoto(g,photo,W,H,focus);const dark=overlayColor!=="black";g.fillStyle=dark?"rgba(0,0,0,.39)":"rgba(255,255,255,.58)";g.fillRect(0,0,W,H);
   const fade=g.createLinearGradient(0,H*.48,0,H);fade.addColorStop(0,dark?"rgba(0,0,0,0)":"rgba(255,255,255,0)");fade.addColorStop(1,dark?"rgba(0,0,0,.65)":"rgba(255,255,255,.74)");g.fillStyle=fade;g.fillRect(0,H*.48,W,H*.52);
  }else art(g,W,H,pattern,fg);
- const story=format==="story",top=story?155:68,bottom=H-(story?236:68),P=70,R=W-P,A=R-P,span=bottom-top-88,at=f=>top+span*f;
+ const story=format==="story",top=story?155:68,bottom=H-(story?236:68),P=70,R=W-P,A=R-P,span=bottom-top-124,at=f=>top+span*f;
  const title=d.title||"ชื่อนัดวิ่ง",club=d.club||"ชื่อคลับหรือคนชวน",type=d.type||"COMMUNITY RUN";
  const km=d.distance?d.distance+" KM":"",time=d.time,date=d.date,place=d.place;
  const thai=/[฀-๿]/;
@@ -243,7 +240,7 @@ function fullPoster(d,{theme,format,photo,focus,overlayColor,background,palette,
    while(size>26){g.font=style.weight+" "+size+"px "+style.family;if(g.measureText(km).width<=w&&size*1.1<=h)break;size-=2}
    return txt(km,x,y,w,h,size,{...style,valign:"middle",color:accent,role:"metric",...opts})
  };
- const signature=(x=P,y=bottom-34,w=A,align="left")=>drawBrand(g,x,bottom-84,w,84,fg,align);
+ const signature=(x=P,w=A,align="left")=>drawBrand(g,x,bottom-112,w,112,fg,align);
  const smallClub=(x=P,y=top,w=A,opts={})=>body(club,x,y,w,span*.087,44,{...opts,valign:"middle"});
  const row=(x,y,w,h,align="left")=>{
   body(date,x,y,w,h*.29,42,{align});body(time,x,y+h*.30,w,h*.20,47,{...mono,align});body(place,x,y+h*.51,w,h*.49,39,{align,weight:400});
@@ -258,7 +255,7 @@ function fullPoster(d,{theme,format,photo,focus,overlayColor,background,palette,
    hero(P,at(.34),A,span*.25,150,{family:PIXEL,...centered,lead:1.0});
    metric(P,at(.60),A,span*.12,116,{family:PIXEL,weight:700,...centered});
    body(time,P,at(.74),A*.35,span*.08,49,{family:MONO});body(place,P+A*.38,at(.74),A*.62,span*.17,42,{align:"right",weight:400});
-   signature(P,bottom-34,A,"center");break;
+   signature(P,A,"center");break;
  }
  case "editorial": // Type-led street poster, deliberate negative space around one headline.
    label(type,P,top,A*.42,span*.06);smallClub(P+A*.47,top,A*.53,{align:"right"});
@@ -272,7 +269,7 @@ function fullPoster(d,{theme,format,photo,focus,overlayColor,background,palette,
    metric(P+18,at(.51),A*.52-30,span*.17,164);
    body(time,P+A*.55,at(.54),A*.43-12,span*.10,86,{...mono,align:"right"});
    body(date,P+20,at(.72),A-40,span*.08,42);body(place,P+20,at(.81),A-40,span*.13,40,{weight:400});
-   signature(P+18,bottom-43,A-36);break;
+   signature(P+18,A-36,"right");break;
  case "date": { // Giant split date, event name in the middle negative strip, full date retained.
    smallClub(P,top,A*.66);label(type,P+A*.69,at(.025),A*.31,span*.06,{align:"right"});
    const bits=dateBits(),stamp=bits?bits.join("."):date;
@@ -291,7 +288,7 @@ function fullPoster(d,{theme,format,photo,focus,overlayColor,background,palette,
    body(time,P+A*.73,at(.32),A*.27,span*.12,46,{align:"right",family:MONO,valign:"middle"});
    metric(P,at(.64),A*.41,span*.12,112);
    body(date,P+A*.45,at(.65),A*.55,span*.10,42,{align:"right"});
-   body(place,P,at(.80),A,span*.13,42,{weight:400});signature();break;
+   body(place,P,at(.80),A,span*.13,42,{weight:400});signature(P,A,"center");break;
  }
  case "notes": // Printed field manual: compact information and intentional empty lower band.
    label("FIELD NOTES / "+type,P,top,A,span*.055);
@@ -300,7 +297,7 @@ function fullPoster(d,{theme,format,photo,focus,overlayColor,background,palette,
    line(at(.49),P,A,1);label("DISTANCE",P,at(.505),A*.44,span*.05);label("START TIME",P+A*.51,at(.505),A*.49,span*.05,{align:"right"});
    metric(P,at(.56),A*.47,span*.14,148);
    body(time,P+A*.51,at(.565),A*.49,span*.13,86,{...mono,align:"right"});
-   line(at(.72),P,A,1);body(date,P,at(.745),A,span*.08,44);body(place,P,at(.84),A,span*.10,39,{weight:400});signature();break;
+   line(at(.72),P,A,1);body(date,P,at(.745),A,span*.08,44);body(place,P,at(.84),A,span*.10,39,{weight:400});signature(P,A,"right");break;
  case "split": { // Side type: huge vertical headline, right-hand details distributed like a race flyer.
    const latin=/^[A-Za-z0-9 .&'!_-]{1,44}$/.test(title),x=P+A*.49,w=A*.51;
    if(latin){g.save();g.translate(P,at(.92));g.rotate(-Math.PI/2);hero(0,0,span*.83,A*.43,235,{...condensed,valign:"middle"});g.restore();
@@ -308,7 +305,7 @@ function fullPoster(d,{theme,format,photo,focus,overlayColor,background,palette,
      smallClub(x,top,w,{align:"right"});label(type,x,at(.10),w,span*.055,{align:"right"});
      body(date,x,at(.23),w,span*.14,48,{align:"right"});body(time,x,at(.40),w,span*.10,61,{...mono,align:"right"});
      body(place,x,at(.55),w,span*.19,41,{align:"right",weight:400});
-     metric(x,at(.76),w,span*.13,135,{align:"right"});signature(x,bottom-34,w,"right");
+     metric(x,at(.76),w,span*.13,135,{align:"right"});signature(x,w,"right");
    }else{smallClub(P,top,A);label(type,P,at(.10),A,span*.06);hero(P,at(.17),A,span*.37,158,{...condensed});metric(P,at(.58),A*.53,span*.17,195);row(P+A*.56,at(.57),A*.44,span*.34,"right");signature()}
    break;
  }
@@ -317,14 +314,14 @@ function fullPoster(d,{theme,format,photo,focus,overlayColor,background,palette,
    metric(P,at(.16),A*.62,span*.23,208);body(date,P+A*.65,at(.18),A*.35,span*.14,43,{align:"right"});body(time,P+A*.65,at(.33),A*.35,span*.08,49,{...mono,align:"right"});
    line(at(.43),P,A,1);body(place,P,at(.45),A,span*.14,42,{weight:400});
    hero(P,at(.66),A,span*.25,175,{family:BOLD,valign:"bottom"});
-   signature();break;
+   signature(P,A,"right");break;
  case "stamp": // Stamp: energetic typography, no frame clutter, small club attribution follows.
    label(type,P,top,A,span*.06,centered);
    metric(P,at(.14),A,span*.29,300,{...centered,family:SPEED,weight:800});
    hero(P,at(.44),A,span*.20,115,{...centered,family:SPEED,weight:800});
    smallClub(P,at(.65),A,centered);
    body([date,time].filter(Boolean).join(" · "),P,at(.755),A,span*.08,41,centered);
-   body(place,P,at(.84),A,span*.125,37,{...centered,weight:400});signature(P,bottom-34,A,"center");break;
+   body(place,P,at(.84),A,span*.125,37,{...centered,weight:400});signature(P,A,"center");break;
  }
  return c;
 }
