@@ -320,3 +320,7 @@
 .cx .ra-dot.ds-n,.cx-ld.ds-n{box-sizing:border-box}
 .skip{position:absolute;left:12px;top:12px;z-index:30;padding:12px;background:var(--paper,#EEEAE1);color:var(--ink,#161512);transform:translateY(-150%)}
 .skip:focus{transform:none}
+.rt-head h2{flex:1;min-width:0}
+.rt-head>span{white-space:nowrap}
+@media (max-width:699px){.rt-hn{display:block;margin:0 0 2px}}
+.cx-map[data-z] .cx-coord{visibility:hidden}
