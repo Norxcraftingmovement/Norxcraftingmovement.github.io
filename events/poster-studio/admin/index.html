@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#161512">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex,nofollow"><title>แก้/แชร์โปสเตอร์ · NORX</title>
+<link rel="icon" href="/favicon.ico"><link rel="stylesheet" href="/events/poster-studio/run-app.css"></head>
+<body data-mode="admin"><header><a class="brand" href="/events/" aria-label="NORX · กลับไปหน้า Events"><img src="/assets/editorial/logo-white.png" alt="NORX Crafting Movement" width="48" height="44"></a></header>
+<main>
+<div class="demo-banner" id="demo-banner" hidden><strong>เว็บทดสอบ · ลองใช้แบบตัวอย่าง</strong><span>ไม่ส่งนัดจริง ข้อมูลอยู่ในเครื่องนี้เท่านั้น</span><button id="reset" type="button">เริ่มใหม่</button></div>
+<nav aria-label="ขั้นตอน" id="steps"><span data-step="form">01 <b>ข้อมูลนัด</b></span><span data-step="poster">02 <b>โปสเตอร์</b></span><span data-step="manage">03 <b>นัดของคุณ</b></span></nav>
+<section id="loading-page" class="page" hidden><p class="subtle" role="status">กำลังเปิดนัดของคุณ…</p></section>
+<section id="link-error-page" class="page" hidden><div class="page-heading"><p class="kicker">YOUR RUN</p><h1>เปิดนัดนี้ไม่ได้</h1><p id="link-error">ลิงก์นี้ใช้ไม่ได้</p></div><a class="secondary" href="/events/">ไปหน้า Events</a></section>
+<section id="form-page" class="page" hidden>
+<div class="page-heading"><p class="kicker">RUNNING TOGETHER</p><h1 id="form-heading">ชวนกันออกไปวิ่ง</h1><p id="form-intro">กรอกรายละเอียดนัด แล้วสร้างรูปไว้ชวนเพื่อนได้เลย ทีม NORX จะตรวจก่อนแสดงบนเว็บ</p></div>
+<form id="run-form" novalidate>
+<label>ชื่อนัด <em>*</em><input id="title" required maxlength="120" autocomplete="off"></label>
+<label>ชื่อคลับหรือคนชวน <em>*</em><input id="club" required maxlength="80" autocomplete="off"></label>
+<div class="two"><label>วันที่ <em>*</em><input id="date" required type="date"></label><label>เวลาเริ่ม <em>*</em><input id="time" required type="time"></label></div>
+<div class="two"><label>ระยะ (กม.)<input id="km" inputmode="decimal" maxlength="6"></label><label>ถนนหรือเทรล<select id="kind"><option value="">ยังไม่แน่ใจ</option><option value="road">ถนน</option><option value="trail">เทรล</option></select></label></div>
+<label>จุดนัดพบ <em>*</em><input id="place" required maxlength="160" autocomplete="off"></label>
+<label>อำเภอ<input id="area" maxlength="80" autocomplete="off"></label>
+<label>ลิงก์โพสต์ประกาศ<input id="source" type="url" maxlength="500" placeholder="ถ้ามี"></label>
+<div class="private-field" id="contact-field"><label>ช่องทางให้ทีม NORX ติดต่อกลับ <em>*</em><input id="contact" required maxlength="120" placeholder="LINE ID เบอร์โทร หรือลิงก์เพจ" autocomplete="off"></label><span>ไม่แสดงบนโปสเตอร์หรือบนเว็บ ใช้ถามข้อมูลเพิ่มและยืนยันตัวตนเมื่อขอลิงก์ใหม่</span></div>
+<label class="hp" aria-hidden="true">เว็บไซต์<input id="website" tabindex="-1" autocomplete="off"></label>
+<p id="form-error" role="alert" hidden></p>
+<button id="next" class="primary full" type="submit">ต่อไป · ทำโปสเตอร์</button>
+<button id="edit-cancel" class="secondary full" type="button" hidden>กลับไปนัดของคุณ</button>
+</form>
+</section>
+<section id="poster-page" class="page" hidden>
+<div class="page-heading"><p class="kicker">POSTER STUDIO</p><h1>แก้/แชร์โปสเตอร์</h1><p id="admin-event-title">กำลังเปิดนัดเดิม…</p><p>ข้อมูลมาจากนัดที่บันทึกไว้ เลือกแบบแล้วแชร์ได้โดยไม่เปลี่ยนข้อมูลนัด</p></div>
+<div class="poster-grid"><div class="poster-view"><div class="canvas-wrap" id="canvas-wrap"><canvas id="poster" aria-label="ภาพโปสเตอร์"></canvas></div><div class="poster-meta"><span id="poster-size">1080 × 1350</span><span id="poster-kind">ตัวอย่าง</span></div><div class="poster-quick"><button id="save-quick" class="secondary" type="button">บันทึกรูป</button><button id="continue-quick" class="primary" type="button">ต่อไป · ส่งนัด</button></div></div>
+<div class="poster-controls"><div class="control-head"><h2>เทมเพลต</h2><span id="theme-count">1/8 · ปัดดูแบบอื่น</span></div><div class="tiles" id="templates" role="group" aria-label="เทมเพลต"></div>
+<h2>ขนาด</h2><div class="choices" role="group" aria-label="ขนาดภาพ"><button type="button" data-format="post" aria-pressed="true">4:5</button><button type="button" data-format="story" aria-pressed="false">Story</button><button type="button" data-format="overlay" aria-pressed="false">PNG ใส</button></div>
+<div id="photo-row"><div class="control-head"><h2>รูปพื้นหลัง</h2><span>ไม่บังคับ</span></div><div class="photo-actions"><label class="file-pick">ใส่รูปของฉัน<input id="photo" type="file" accept="image/jpeg,image/png,image/webp"></label><button id="clear-photo" type="button" hidden>เอารูปออก</button></div><div id="photo-adjust" hidden><label>เลื่อนตำแหน่งรูป<input id="focus" type="range" min="0" max="100" value="50"></label></div><p id="photo-note" class="subtle"></p></div>
+<section id="preset-panel" hidden><div class="control-head"><h2>Home Terrain</h2><span>ภาพพื้นหลังพร้อมใช้</span></div><div class="preset-filters" role="group" aria-label="ประเภทภาพ"><button type="button" data-preset-filter="all" aria-pressed="true">ทั้งหมด</button><button type="button" data-preset-filter="road" aria-pressed="false">Road</button><button type="button" data-preset-filter="trail" aria-pressed="false">Trail</button></div><div id="preset-choices" class="preset-choices" role="group" aria-label="ภาพพื้นหลังพร้อมใช้"></div><p class="subtle">ภาพประกอบ AI อิงบรรยากาศเชียงราย ไม่ใช่ภาพจุดนัดพบจริง</p></section>
+<div id="paper-options"><div class="control-head"><h2>สีพื้นหลัง</h2><span>13 สี · ตามแบบ</span></div><div id="palettes" class="swatch-choices" role="group" aria-label="สีพื้นหลัง"></div><h2>ลายพื้นหลัง</h2><div id="backgrounds" class="swatch-choices" role="group" aria-label="ลายพื้นหลัง"></div></div>
+<div class="control-head"><h2>ฟอนต์หัวเรื่อง</h2><span>7 สไตล์ · ตามแบบ</span></div><div id="fonts" class="font-choices" role="group" aria-label="ฟอนต์หัวเรื่อง"></div>
+<h2 id="accent-label">สีหัวเรื่องและตัวเลข</h2><div id="accents" class="swatch-choices" role="group" aria-label="สีกราฟิก"></div><p id="style-note" class="subtle" hidden>ใช้สีที่อ่านชัดบนพื้นหลังนี้โดยอัตโนมัติ</p>
+<div id="colors" hidden><h2>สีข้อความหลัก</h2><div class="choices" role="group" aria-label="สีข้อความหลัก"><button type="button" data-ink="white" aria-pressed="true">ขาว</button><button type="button" data-ink="black" aria-pressed="false">ดำ</button></div></div>
+<button id="save-poster" class="secondary full" type="button">บันทึกรูปไปแชร์</button>
+<p class="subtle">รูปใช้แชร์เองได้ทันที ส่วนลิงก์บน NORX จะได้เมื่อทีมตรวจแล้ว</p>
+</div></div>
+<div class="submit-box" id="submit-box"><h2>โปสเตอร์ที่แนบกับนัด</h2>
+<div class="choices stack" role="radiogroup" aria-label="โปสเตอร์ที่แนบกับนัด"><label class="check"><input type="radio" name="attach" value="studio" checked> ใช้ดีไซน์นี้ (4:5)</label><label class="check"><input type="radio" name="attach" value="own"> ใช้โปสเตอร์ของคลับเอง</label><label class="check"><input type="radio" name="attach" value="none"> ไม่แนบโปสเตอร์</label></div>
+<div id="own-poster-row" hidden><label class="file-pick">เลือกไฟล์โปสเตอร์<input id="own-poster" type="file" accept="image/jpeg,image/png,image/webp"></label><p id="own-poster-note" class="subtle">รูป JPG PNG หรือ WebP</p></div>
+<p class="subtle">PNG ใสเก็บไว้แชร์เองได้ ไม่ต้องแนบกับนัด</p>
+<div id="bot"></div>
+<label class="check"><input id="agree" type="checkbox"> นัดนี้เป็นนัดจริง และยินดีให้ NORX แสดงข้อมูลกับโปสเตอร์นี้บนเว็บ</label>
+<p id="send-error" role="alert" hidden></p>
+<button id="send" class="primary full" type="button">ส่งนัดให้ทีม NORX ตรวจ</button><button id="skip-post" class="text-button full" type="button">กลับไปแก้รายละเอียด</button></div>
+<div id="personal-box" hidden><button id="save-design" class="primary full" type="button">ใช้เป็นโปสเตอร์ของนัด</button><button id="back-manage" class="secondary full" type="button">กลับไปหลังบ้าน</button><p class="subtle">แชร์ PNG ได้โดยไม่เปลี่ยนรูปบนเว็บ กดใช้เป็นโปสเตอร์ของนัดเมื่อต้องการแทนรูปเดิม</p></div>
+<p id="poster-error" role="alert" hidden></p>
+</section>
+<section id="manage-page" class="page" hidden>
+<div class="page-heading"><p class="kicker" id="manage-kicker">YOUR RUN</p><h1 id="manage-title">นัดของคุณ</h1><p id="manage-intro">ไม่ต้องสมัครสมาชิก ลิงก์นี้คือกุญแจของนัดคุณ</p></div>
+<div class="notice once" id="once-note" hidden><strong>เก็บลิงก์ส่วนตัวไว้ตอนนี้</strong><p>ลิงก์นี้แสดงครั้งเดียว ใช้กลับมาดูสถานะและแก้นัดได้จากทุกเครื่อง</p></div>
+<div class="quick-actions"><button id="quick-copy" class="primary" type="button">คัดลอกลิงก์ส่วนตัว</button><button id="quick-save" class="secondary" type="button">บันทึกรูปไปแชร์</button><p id="quick-note">เก็บลิงก์ส่วนตัวไว้เพื่อเปิดกลับมาแก้หรือดูสถานะ ไม่ต้องสมัครสมาชิก</p></div><div class="manage-grid">
+<section class="run-summary"><div class="status-row"><span class="badge" id="state-label">รอตรวจ</span><span class="ref" id="sent-at"></span></div><h2 id="event-title"></h2><p id="event-club" class="club"></p><div class="facts"><div><span>วันที่ / เวลา</span><strong id="event-date"></strong></div><div><span>จุดนัดพบ</span><strong id="event-place"></strong></div><div><span>ระยะ / ประเภท</span><strong id="event-distance"></strong></div></div>
+<div class="notice" id="state-note"></div><div class="notice hold" id="review-note" hidden></div>
+<div class="manage-preview"><canvas id="manage-poster" aria-label="โปสเตอร์ของนัด"></canvas><div><span class="kicker">YOUR POSTER</span><strong>พร้อมแชร์</strong><p class="subtle" id="photo-reload-note" hidden>รูปจากเครื่องต้องเลือกใหม่ในเครื่องนี้</p><button id="manage-save" class="secondary full" type="button">บันทึกรูป</button><button id="personal-edit" class="text-button full" type="button">ปรับดีไซน์รูป</button></div></div>
+</section>
+<div class="manage-actions">
+<section class="link-box" id="private-box"><p class="kicker">PRIVATE LINK</p><h2>ลิงก์ส่วนตัวของคุณ</h2><p>ใช้กลับมาดูสถานะและแก้รายละเอียดนัด เก็บไว้กับตัวเอง ไม่ส่งต่อให้คนอื่น ใครมีลิงก์นี้แก้นัดได้</p><input id="private-url" aria-label="ลิงก์ส่วนตัว" readonly><button id="copy-private" class="primary full" type="button">คัดลอกลิงก์ส่วนตัว</button></section>
+<section id="public-box" class="public-box" hidden><p class="kicker">PUBLIC LINK</p><h2>แชร์หน้านัดวิ่ง</h2><p>นัดผ่านการตรวจแล้ว แชร์ลิงก์นี้ให้เพื่อนได้</p><input id="public-url" aria-label="ลิงก์สาธารณะ" readonly><button id="copy-public" class="primary full" type="button">คัดลอกลิงก์แชร์</button><a href="#" class="text-button full" id="open-public" target="_blank" rel="noopener noreferrer">ดูหน้าที่คนอื่นจะเห็น</a></section>
+<section class="manage-tools"><button id="edit-event" class="secondary full" type="button">แก้รายละเอียดนัด</button><button id="cancel-event" class="text-button full danger" type="button">แจ้งยกเลิกนัด</button><div id="cancel-confirm" class="notice" hidden><strong>ต้องการแจ้งยกเลิกนัดใช่ไหม?</strong><p>นัดจะหยุดแสดงบนเว็บทันที และแจ้งทีม NORX ยกเลิกแล้วเปิดกลับเองไม่ได้</p><button id="confirm-cancel" class="primary full" type="button">ยืนยันยกเลิกนัด</button><button id="dismiss-cancel" class="text-button full" type="button">ยังไม่ยกเลิก</button></div><button id="lost-link" class="text-button full" type="button">ลิงก์ส่วนตัวหาย?</button><div id="recovery" class="notice" hidden>ทักแชทเพจ NORX จากช่องทางเดิมที่ให้ไว้ตอนส่งนัด ทีมจะยืนยันว่าเป็นคนส่งนัด แล้วออกลิงก์ใหม่ให้ ลิงก์เก่าจะใช้ไม่ได้ทันที</div></section>
+</div></div>
+<details id="simulation" hidden><summary>ลองเปลี่ยนผลตรวจจากฝั่ง NORX (เฉพาะเว็บทดสอบ)</summary><p>ปุ่มเหล่านี้มีเฉพาะเว็บทดสอบ คนส่งนัดจริงกดอนุมัติเองไม่ได้</p><div class="sim-buttons"><button id="sim-approved" type="button">อนุมัติ</button><button id="sim-returned" type="button">ขอข้อมูลเพิ่ม</button><button id="sim-rejected" type="button">ไม่ผ่าน</button><button id="sim-pending" type="button">กลับไปรอตรวจ</button><button id="sim-revoke" type="button">ออกลิงก์ใหม่</button></div></details>
+</section>
+<p id="toast" role="status" aria-live="polite" hidden></p>
+<footer>ROOTED IN CHIANG RAI. · NORX : Crafting Movement</footer>
+</main><script type="module" src="/events/poster-studio/run-app.mjs"></script></body></html>

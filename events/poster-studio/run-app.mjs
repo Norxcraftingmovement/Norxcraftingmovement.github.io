@@ -9,7 +9,7 @@ import { renderPoster, loadStudioFonts, exportBlob, THEMES, BACKGROUNDS, PALETTE
 import { PRESETS, presetUrl, presetImage, availablePresets } from "./background-presets.mjs";
 
 const $ = (id) => document.getElementById(id);
-const MODE = document.body.dataset.mode === "manage" ? "manage" : "send";
+const MODE = document.body.dataset.mode === "admin" ? "admin" : document.body.dataset.mode === "manage" ? "manage" : "send";
 const PROD = "https://norxcraftingmovement.com";
 const KEY_STORE = "norx-send-key-v1", NEW_STORE = "norx-run-new-v1";
 const FIELDS = [["title", "title"], ["club", "organizer"], ["date", "date"], ["time", "startTime"], ["km", "distanceKm"], ["kind", "kind"], ["place", "place"], ["area", "area"], ["source", "sourceUrl"]];
@@ -322,11 +322,63 @@ function wire() {
   $("cancel-event").onclick = () => { $("cancel-confirm").hidden = false; $("confirm-cancel").focus(); };
   $("dismiss-cancel").onclick = () => { $("cancel-confirm").hidden = true; };
   $("confirm-cancel").onclick = cancelRun;
-  window.addEventListener("hashchange", () => { if (MODE === "manage" || readSecret()) startManage(); });
+  window.addEventListener("hashchange", () => { if (MODE !== "admin" && (MODE === "manage" || readSecret())) startManage(); });
+}
+
+// [Luna] Existing event poster: same studio renderer and controls; only an authorized admin can read/save a real run.
+let adminEvent = null;
+const adminBack = () => { location.href = demo ? "/events/poster-studio/admin/" : "/admin/event-manager/?id=" + encodeURIComponent(adminEvent.id); };
+async function saveAdminPoster() {
+  if (sending || !adminEvent) return;
+  if (demo) { toast("ทดลองบันทึกแล้ว · ไม่เปลี่ยนโปสเตอร์บนเว็บจริง"); return; }
+  if (!window.confirm("ใช้โปสเตอร์ 4:5 แบบนี้แทนรูปเดิมของนัดนี้ใช่ไหม?")) return;
+  const button = $("save-design"); sending = true; button.disabled = true; showError("poster-error", "");
+  try {
+    const file = await studioPosterFile();
+    const r = await fetch("/api/admin/event-manager/" + adminEvent.id + "/studio-poster", {
+      method: "POST", credentials: "same-origin", cache: "no-store", referrerPolicy: "no-referrer",
+      headers: { "Content-Type": file.type, "X-Event-Rev": adminEvent.updatedAt }, body: file
+    });
+    const data = await r.json().catch(() => ({}));
+    if (!r.ok || !data.ok) {
+      showError("poster-error", r.status === 409 ? "ข้อมูลนัดเปลี่ยนแล้ว กลับไปเปิดนัดล่าสุดก่อนบันทึก" : data.message || "บันทึกรูปไม่ได้ · ดาวน์โหลด PNG ได้ตามเดิม");
+      return;
+    }
+    adminEvent = data.event; toast("ใช้โปสเตอร์ใหม่กับนัดแล้ว");
+  } catch { showError("poster-error", "บันทึกรูปไม่ได้ ลองอีกครั้ง"); }
+  finally { sending = false; button.disabled = false; }
+}
+async function startAdmin() {
+  demo = location.origin !== PROD;
+  navigate("loading");
+  if (demo) {
+    adminEvent = { id: 1, updatedAt: "demo", status: "draft", content: { title: "Morning Trail · ตัวอย่าง", organizer: "NORX", date: "2027-01-17", startTime: "06:30", distanceKm: 12, kind: "trail", place: "จุดนัดตัวอย่าง · เชียงราย" } };
+    $("demo-banner").hidden = false; $("demo-banner").querySelector("span").textContent = "นัดจำลองที่บันทึกแล้ว · ไม่อ่านหรือเปลี่ยนข้อมูลจริง"; $("reset").onclick = () => location.reload();
+  } else {
+    const id = new URLSearchParams(location.search).get("id") || "";
+    if (!/^\d{1,12}$/.test(id) || Number(id) < 1) return linkError("เปิด Poster Studio จากหน้ารายละเอียดนัดใน Admin");
+    try {
+      const r = await fetch("/api/admin/event-manager/" + id, { credentials: "same-origin", cache: "no-store", referrerPolicy: "no-referrer" });
+      const data = await r.json().catch(() => ({}));
+      if (!r.ok || !data.ok || !data.event) return linkError("เปิดข้อมูลไม่ได้ เข้าสู่ระบบ Admin แล้วเปิดนัดอีกครั้ง");
+      adminEvent = data.event;
+      if (adminEvent.content?.type === "race") return linkError("ใช้ Studio กับนัดวิ่งเท่านั้น ไม่แทนโปสเตอร์งานแข่งของผู้อื่น");
+    } catch { return linkError("เปิดข้อมูลไม่ได้ เข้าสู่ระบบ Admin แล้วลองใหม่"); }
+  }
+  const c = adminEvent.content || {};
+  facts = { title: c.title || "", organizer: c.organizer || "NORX", date: c.date || "", startTime: c.startTime || c.meetTime || "", distanceKm: c.distanceKm ?? "", kind: c.kind || "", place: c.place || c.area || "", area: c.area || "", sourceUrl: "" };
+  $("admin-event-title").textContent = facts.title + " · " + dateText(facts.date);
+  personal = true; await fontsReady; navigate("poster"); $("steps").hidden = true;
+  $("poster-kind").textContent = "นัดที่บันทึกแล้ว";
+  $("save-quick").textContent = "บันทึก / แชร์รูป"; $("save-poster").textContent = "บันทึก / แชร์รูป";
+  $("continue-quick").textContent = "ใช้กับนัดนี้";
+  $("continue-quick").onclick = saveAdminPoster; $("save-design").onclick = saveAdminPoster; $("back-manage").onclick = adminBack;
+  if (c.submission?.cancelledAt) { $("continue-quick").hidden = true; $("save-design").hidden = true; }
 }
 
 async function main() {
   buildStudio(); wire();
+  if (MODE === "admin") { fontsReady = loadStudioFonts().catch(() => {}); return startAdmin(); }
   const host = location.hostname, preview = location.origin !== PROD && !["localhost", "127.0.0.1"].includes(host);
   api = await realApi();
   let open = { open: true };
