@@ -225,12 +225,9 @@ document.addEventListener("click", (e) => {
   d.querySelector(".pv-close").focus();
 });
 const srOpen = document.getElementById("sr-open");
-async function openSend() {
-  if (!srOpen || srOpen.disabled) { const box = document.getElementById("sr-box"); if (box && box.firstElementChild) box.scrollIntoView({ block: "start" }); return; }
-  srOpen.disabled = true;
-  try { const m = await import("./submit-run.mjs"); await m.openForm(); }
-  catch { srOpen.disabled = false; }
-}
+// [Claude] 2 Jan 2027: "ส่งนัดวิ่ง" opens its own page with Poster Studio and the sender's private link (ลูน่า's flow,
+// approved by แมน 2 Jan 2027). Every "ส่งนัดวิ่ง" link on the site still lands here first (?send=1), then goes on.
+function openSend() { location.assign("/events/send/"); }
 if (srOpen) srOpen.addEventListener("click", openSend);
 // [Claude] 26 Dec 2026 (แมน, mockup tabs 1-4): "ส่งนัดวิ่ง" links at the top of Local Run Clubs, in its empty line, in the
 // footer and on the homepage all open the same form. On this page the link opens it in place; from another page the
@@ -241,8 +238,7 @@ document.addEventListener("click", (e) => {
   e.preventDefault(); openSend();
 });
 if (new URLSearchParams(location.search).get("send") === "1") {
-  history.replaceState(null, "", location.pathname + location.hash);
-  openSend();
+  location.replace("/events/send/"); // the old address leaves no step in the back history
 }
 
 // ---------- sharing a club run (แมน, 26 Dec 2026, layout A): a link that shows the run's picture, or a story card ----------

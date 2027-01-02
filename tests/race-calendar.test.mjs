@@ -99,7 +99,7 @@ test("review P1: no picture of a race goes out without the owner's tick, on any 
   assert.equal(races.find((x) => x.slug === "race-b").poster, null);
   // The owner's link-picture save refuses races too.
   const put = await shareAdminFetch(new Request("https://norxcraftingmovement.com/admin/events/share-image/race-a", { method: "PUT",
-    headers: { Origin: "https://norxcraftingmovement.com", "X-Share-V": "a".repeat(64), "Content-Type": "image/jpeg" }, body: new Uint8Array([0xff, 0xd8, 0xff, 0]) }), { ...env, MEDIA_BUCKET: { ...env.MEDIA_BUCKET, put: async () => { throw new Error("must not save"); } } });
+    headers: { Origin: "https://norxcraftingmovement.com", "X-Share-V": "a".repeat(64), "X-Share-Rev": "aa", "Content-Type": "image/jpeg" }, body: new Uint8Array([0xff, 0xd8, 0xff, 0]) }), { ...env, MEDIA_BUCKET: { ...env.MEDIA_BUCKET, put: async () => { throw new Error("must not save"); } } });
   assert.equal(put.status, 404);
 });
 

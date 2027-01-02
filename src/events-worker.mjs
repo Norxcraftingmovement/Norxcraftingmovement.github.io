@@ -12,6 +12,7 @@ import { livePageFetch } from "./home-next-run.mjs";
 import { draftDemoFetch } from "./event-draft.mjs";
 import { shareMediaFetch } from "./event-share-image.mjs";
 import { submitFetch } from "./event-submit.mjs";
+import { manageFetch } from "./event-manage.mjs";
 const route = "/api/events/move-kids-2026/registration";
 const qaRoute = "/api/events/move-kids-2026/qa";
 const qaOrigin = "https://feature-move-kids-qa-norx-crafting-movement.norx-craftingmovement.workers.dev";
@@ -176,6 +177,8 @@ export default {
     if (shareImage) return shareImage;
     const sent = await submitFetch(request, env); // "ส่งนัดวิ่ง" form: a run sent in becomes a Community Run draft (26 Dec 2026)
     if (sent) return sent;
+    const managed = await manageFetch(request, env); // the sender's private link to their run (Poster Studio, 2 Jan 2027)
+    if (managed) return managed;
     const routes = await routesFetch(request, env); // Routes (2 Jan 2027): /routes/ and /routes/<slug>/
     if (routes) return routes;
     const journal = await journalFetch(request, env); // Journal articles (1 Jan 2027): /journal/, /journal/<slug>/, their covers

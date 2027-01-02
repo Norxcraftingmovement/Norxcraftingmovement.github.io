@@ -143,7 +143,7 @@ const shortThai = (d) => { const [y, m, day] = String(d || "").split("-").map(Nu
 export function clubOg(ev) {
   const c = ev.content, [y, m, day] = String(c.date || "").split("-").map(Number);
   return {
-    slug: ev.slug, title: c.title, past: false, photos: 0,
+    slug: ev.slug, rev: ev.shareRev || "", title: c.title, past: false, photos: 0,
     label: "COMMUNITY RUN · " + (c.organizer || ""),
     date: y ? DAYS[new Date(Date.UTC(y, m - 1, day)).getUTCDay()] + " " + shortThai(c.date) : "",
     line: [c.startTime ? c.startTime + " น." : "", c.distanceKm ? c.distanceKm + " กม." : "", c.area || c.place || ""].filter(Boolean).join(" · "),

@@ -4,6 +4,9 @@
 // MOVE KIDS 2026 keeps its own tables and route; this module never reads or writes them.
 import { isRouteSlug } from "./route-slugs.mjs";
 export class EventInputError extends Error {}
+/** The run changed since the page that asks was loaded (Luna review 2 Jan 2027, round 2): reload and look again. */
+export class EventStaleError extends EventInputError {}
+export const STALE_RUN = "นัดนี้เพิ่งเปลี่ยน (คนส่งแก้ข้อมูลหรือมีคนเปลี่ยนสถานะ) โหลดข้อมูลล่าสุดแล้ว ตรวจอีกครั้งก่อนกด";
 const bad = (m) => { throw new EventInputError(m); };
 
 export const KINDS = { trail: "เทรล", road: "ถนน" };
@@ -224,6 +227,7 @@ export async function adminUpdate(db, actor, id, body, now = Date.now()) {
   return adminGet(db, id);
 }
 /** status: draft | published | archived; registrationOpen: boolean. Registration can only be open on a published event. */
+export const SENDER_CANCELLED = "คนส่งแจ้งยกเลิกนัดนี้แล้ว เปิดกลับขึ้นเว็บไม่ได้ ถ้าจะกลับมาวิ่งนัดนี้ ให้คนส่งส่งนัดใหม่";
 export async function adminSetStatus(db, actor, id, body, now = Date.now()) {
   const cur = await adminGet(db, id);
   const status = body?.status ?? cur.status;
@@ -231,7 +235,19 @@ export async function adminSetStatus(db, actor, id, body, now = Date.now()) {
   let open = typeof body?.registrationOpen === "boolean" ? body.registrationOpen : cur.registrationOpen;
   if (status !== "published" || isOther(cur.content)) open = false; // another group's run never takes sign-ups here
   if (open && Date.parse(closesAt(cur.content)) <= now) bad("เลยเวลาปิดรับสมัครแล้ว แก้วันหรือเวลาปิดรับสมัครก่อนเปิด");
-  await db.prepare("UPDATE events SET status=?2,registration_open=?3,updated_at=?4,updated_by=?5 WHERE id=?1").bind(id, status, open ? 1 : 0, isoNow(now), actor || null).run();
+  // A run its sender called off (private link, 2 Jan 2027) stays off: only "archived" is allowed (Luna review, item 2).
+  // body.rev (the updated_at the admin page loaded): the change applies only to that exact version, so a tab opened
+  // before the sender changed the date can't publish the new date unseen (Luna review round 2). Both checks sit in the
+  // UPDATE itself. The admin route requires rev for runs sent in from the form.
+  const rev = body?.rev === undefined || body?.rev === null ? null : String(body.rev);
+  const r = await db.prepare(`UPDATE events SET status=?2,registration_open=?3,updated_at=?4,updated_by=?5 WHERE id=?1
+    AND (?2='archived' OR json_extract(content,'$.submission.cancelledAt') IS NULL) AND (?6 IS NULL OR updated_at=?6)`)
+    .bind(id, status, open ? 1 : 0, isoNow(now), actor || null, rev).run();
+  if ((r?.meta?.changes ?? 1) === 0) {
+    const after = await adminGet(db, id);
+    if (after.content?.submission?.cancelledAt && status !== "archived") bad(SENDER_CANCELLED);
+    throw new EventStaleError(STALE_RUN);
+  }
   return adminGet(db, id);
 }
 /** Pictures: "poster" (event page, shown whole) and "cover" (homepage card, optional; empty = use the poster). */
@@ -334,11 +350,22 @@ const publicView = (r, now) => {
   return { slug: r.slug, url: other ? c.sourceUrl || null : "/events/" + r.slug + "/", poster: posterOk ? "/media/events/e/" + r.slug + "/poster" : null,
     // A club run's link picture is drawn from its poster; this short mark changes when the poster file does (26 Dec 2026).
     ...(other && r.poster_key ? { posterV: keyMark(r.poster_key) } : {}),
+    // shareRev: which version of the run's public facts and poster a link picture belongs to (Luna review round 2).
+    shareRev: shareRev(r),
     cover: r.cover_key ? "/media/events/e/" + r.slug + "/cover" : null, content: publicContent(c),
     // story: the after-meetup card of this meetup is on the Community page (batch 1, แมน "เริ่มชุด 1" 23 Dec 2026), so pages can link to it.
     story: !other && communityReady(c, now),
     startsAt: r.starts_at, showUntil: showUntil(c), past, registration: { open, full, closesAt: closesAt(c), spotsLeft: r.capacity === null ? null : Math.max(0, r.capacity - r.registrations), signedUp: r.registrations ?? 0 } };
 };
+/** Version of what a link picture (1200x630) is drawn from: the run's public facts, its after-meetup photos and its
+ *  poster file. The owner's browser sends it with the picture it drew; the website serves a saved picture only while
+ *  it still matches, so a picture drawn before a date or place change is never shown (Luna review 2 Jan 2027, round 2).
+ *  Built only from what the public may see (never the sender's details), so it is no secret. row: content + poster_key. */
+export function shareRev(row) {
+  let c = row?.content; if (typeof c === "string") { try { c = JSON.parse(c); } catch { c = {}; } }
+  const { submission, scout, ...pub } = c || {};
+  return keyMark(JSON.stringify([pub, row?.poster_key || ""])) + keyMark(JSON.stringify([row?.poster_key || "", pub]));
+}
 /** Short mark of a storage key, so a picture drawn from a file can tell when the file changed. Not a secret. */
 export const keyMark = (k) => { let h = 2166136261; for (const ch of String(k)) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619) >>> 0; } return h.toString(36); };
 const withoutAfter = (c) => { if (!c || !("after" in c)) return c; const { after, ...rest } = c; return rest; };
@@ -456,7 +483,9 @@ export async function publicGet(db, slug, now = Date.now()) {
 export const SUBMIT_PENDING_MAX = 30;
 export const pendingSubmissions = async (db) => (await db.prepare(
   "SELECT COUNT(*) AS n FROM events WHERE status='draft' AND json_extract(content,'$.submission') IS NOT NULL").first())?.n ?? 0;
-export async function publicSubmit(db, body, now = Date.now()) {
+/** sendKey: hash of the browser's one-time send key (event_submit_keys), kept with the run so a send that stopped half way
+ *  can find its run again (Luna review 2 Jan 2027). It is a hash, not a secret, and never leaves the database. */
+export async function publicSubmit(db, body, now = Date.now(), { sendKey = null } = {}) {
   if (!body || typeof body !== "object" || Array.isArray(body)) bad("ข้อมูลนัดไม่ถูกต้อง");
   const contact = line(body.contact, 120, "ช่องทางให้ทีม NORX ติดต่อกลับ", true);
   if (!body.place || !String(body.place).trim()) bad("ใส่จุดนัดพบ");
@@ -466,7 +495,7 @@ export async function publicSubmit(db, body, now = Date.now()) {
     distanceKm: body.distanceKm === "" ? null : body.distanceKm, place: body.place, area: body.area || "" };
   const content = cleanContent(raw);
   if (Date.parse(showUntil(content)) <= now) bad("วันที่ของนัดผ่านไปแล้ว");
-  content.submission = { contact, at: isoNow(now) };
+  content.submission = { contact, at: isoNow(now), ...(sendKey ? { sendKey } : {}) };
   const t = isoNow(now), slug = "sent-" + content.date + "-" + crypto.randomUUID().slice(0, 6);
   // One statement counts the waiting sent-in drafts and inserts only below the cap, so two sends at the same moment can't
   // both pass a count of 29 (Codex QA P2, 26 Dec 2026). No row back = the queue is full.

@@ -203,7 +203,7 @@ export function ogCard(ev, opts = {}) {
   const c = ev.content, P = typeOf(c) === "practice", past = ev.past === true && !opts.draft;
   const photo = past ? (ev.card?.photos || [])[0] : null;
   return {
-    slug: ev.slug, title: c.title, past, photos: past ? (ev.card?.photos || []).length : 0,
+    slug: ev.slug, rev: ev.shareRev || "", title: c.title, past, photos: past ? (ev.card?.photos || []).length : 0,
     label: past ? "Past Run · " + shortDate(c.date) : c.partner ? "NORX × " + c.partner : "NORX · " + (P ? "Group Run · " : "") + (c.kind === "trail" ? "Trail" : "Road"),
     date: (DAYS[parts(c.date).wd] + " " + shortDate(c.date)),
     line: past ? [c.area, (c.kind === "trail" ? "Trail" : "Road") + (c.distanceKm ? " " + c.distanceKm + "K" : "")].filter(Boolean).join(" · ")
