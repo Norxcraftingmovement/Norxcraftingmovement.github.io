@@ -361,3 +361,19 @@
 @media (min-width:700px){.rm-leg{flex-wrap:wrap}.rm-leg .cx-cred{flex-basis:100%}}
 @media (min-width:1024px){.rm-wrap{margin:0}}
 .rm-leg{border-bottom:0;padding-bottom:6px}
+/* 2 Jan 15:12 (แมน "ลดให้เท่าหน้าอื่น"): heading sizes follow the rest of the site.
+   Homepage "Routes." = "Current collections." (52 / 66px at 390 / 1440); /routes/ h1 and the route name = "EVENTS." (51 / 108px);
+   area name = the Thai section heads (28 / 40px). */
+.cx .cx-h{font-size:clamp(48px,13.4vw,56px);letter-spacing:-.06em}
+.rt-wrap .cx .cx-h{font-size:clamp(48px,13vw,56px)}
+.cx .cx-an{font-size:28px;line-height:1.3}
+.cx-st b{font-size:32px}
+.rt-en{font-size:clamp(44px,13vw,56px)}
+.rt-head h2{font-family:var(--th)}
+@media (min-width:700px){
+  .cx .cx-h{font-size:clamp(48px,4.6vw,80px);line-height:.92}
+  .rt-wrap .cx .cx-h{font-size:clamp(72px,7.5vw,108px);line-height:.9}
+  .cx .cx-an{font-size:clamp(28px,2.8vw,40px);line-height:1.25}
+  .cx-st b{font-size:40px}
+  .rt-en{font-size:clamp(72px,7.5vw,108px)}
+}
