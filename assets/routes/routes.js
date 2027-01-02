@@ -102,7 +102,7 @@
       area = id;
       pins.forEach((p) => { const on = p.dataset.area === id; p.classList.toggle("is-on", on); p.setAttribute("aria-pressed", String(on)); });
       picks.forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.pick === id)));
-      cards.forEach((c) => { c.hidden = c.dataset.areaCard !== id; });
+      cards.forEach((c) => { c.hidden = c.dataset.areaCard !== id || c.dataset.empty === "1"; });
       heads.forEach((h) => h.classList.toggle("is-on", h.dataset.areaHead === id));
       place();
       if (fromUser && page) { const u = new URL(location.href); u.searchParams.set("area", id); u.hash = ""; history.replaceState(null, "", u); }
@@ -118,6 +118,7 @@
       cards.forEach((c) => {
         const lis = $$(".cx-rs li", c); lis.forEach((li) => { li.hidden = !ok(li); });
         const k = lis.filter((li) => !li.hidden).length, id = c.dataset.areaCard;
+        c.dataset.empty = k ? "" : "1";
         const p = pins.find((x) => x.dataset.area === id), b = picks.find((x) => x.dataset.pick === id);
         if (p) { p.hidden = !k; const d = p.querySelector(".ra-dot"); if (d) d.textContent = String(k); p.setAttribute("aria-label", (c.querySelector(".cx-an") || {}).textContent + " " + k + " เส้นทาง"); }
         if (b) b.hidden = !k;
