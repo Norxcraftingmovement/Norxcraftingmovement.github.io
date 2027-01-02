@@ -171,5 +171,12 @@ test("guide routes give no GPX file: no download button, the file URL answers 40
   assert.equal((await gpx("likhai-13k")).status, 200);
   assert.equal((await gpx("theng-5k")).status, 404);
   assert.equal((await gpx("no-such-route")).status, 404);
+  // Codex #148: other spellings of a guide file's address answer 404 too and never reach the file store
+  served.length = 0;
+  for (const path of ["/assets/routes/gpx/theng-5k%2Egpx", "/assets/routes/gpx/THENG-5K.gpx", "/assets//routes/gpx/theng-5k.gpx", "/assets/routes/gpx%2Ftheng-5k.gpx", "/assets/routes/GPX/theng-5k.gpx"]) {
+    const r = await routesFetch(new Request("https://norxcraftingmovement.com" + path), { ASSETS: A, EVENTS_DB: db });
+    assert.equal(r && r.status, 404, path);
+  }
+  assert.equal(served.length, 0);
   assert.match(read("wrangler.jsonc"), /"\/assets\/routes\/gpx\/\*"/);
 });

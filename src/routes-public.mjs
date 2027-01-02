@@ -340,8 +340,13 @@ export const routeDesc = (r) => `${TYPE_NAME[r.type]} ${km1(r.km)} กม. ข�
 
 export async function routesFetch(request, env, now = Date.now()) {
   const url = new URL(request.url), p = url.pathname;
-  const gm = GPX.exec(p);
-  if (gm) return gpxFetch(request, env, gm[1]);
+  // Codex #148: check the decoded path, so /assets/routes/gpx/likhai-13k%2Egpx or //assets//routes/gpx/… cannot slip past the guide check.
+  let dp = p; try { dp = decodeURIComponent(p); } catch { dp = p; }
+  dp = dp.replace(/\/{2,}/g, "/");
+  if (/^\/assets\/routes\/gpx(\/|$)/i.test(dp)) {
+    const gm = p === dp ? GPX.exec(p) : null;
+    return gm ? gpxFetch(request, env, gm[1]) : new Response("ไม่พบไฟล์", { status: 404, headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "no-store", "x-robots-tag": "noindex" } });
+  }
   if (!LIST.test(p) && !ONE.test(p)) return null;
   if (request.method !== "GET" && request.method !== "HEAD") return new Response(null, { status: 405, headers: { Allow: "GET, HEAD" } });
   const origin = url.origin === PROD ? PROD : url.origin;
