@@ -38,6 +38,16 @@
   <dl class="em-sent-dl"><dt>ติดต่อกลับ</dt><dd id="sent-contact"></dd><dt>ส่งเมื่อ</dt><dd id="sent-at"></dd></dl>
   <div class="em-sent-row"><button type="button" id="sent-publish">แสดงบนเว็บ</button><button type="button" class="secondary" id="sent-edit">แก้ก่อนแสดง</button><button type="button" class="secondary" id="sent-reject">ไม่รับ</button></div>
   <p class="muted small-note">ไม่รับ จะย้ายนัดไปเก็บ ไม่มีข้อความส่งหาใครอัตโนมัติ</p>
+  <p class="em-sent-flag" id="sent-revision" hidden>คนส่งแก้รายละเอียดหลังนัดขึ้นเว็บแล้ว นัดจึงพักจากเว็บ ตรวจข้อมูลใหม่แล้วกดแสดงบนเว็บอีกครั้ง</p>
+  <p class="em-sent-flag" id="sent-review" hidden></p>
+  <div class="em-sent-row"><button type="button" class="secondary" id="sent-return">ขอข้อมูลเพิ่ม</button><button type="button" class="secondary" id="sent-fail">ไม่ผ่าน (ให้แก้ส่งใหม่ได้)</button><button type="button" class="secondary" id="sent-clear" hidden>ล้างข้อความถึงคนส่ง</button></div>
+  <p class="muted small-note">ข้อความนี้คนส่งเห็นในลิงก์ส่วนตัวของนัด ไม่มีการส่งข้อความหาใคร</p>
+</section>
+<section id="sender-box" class="em-sent" aria-labelledby="sender-h" hidden><h3 id="sender-h">ลิงก์ส่วนตัวของคนส่งนัด</h3>
+  <p class="muted small-note" id="sender-cancel" hidden></p>
+  <p class="muted small-note">คนส่งทำลิงก์หาย: ยืนยันตัวตนทางช่องทางติดต่อเดิมก่อน แล้วออกลิงก์ใหม่ ลิงก์เก่าจะใช้ไม่ได้ทันที ลิงก์ใหม่แสดงครั้งเดียว</p>
+  <div class="em-sent-row"><button type="button" class="secondary" id="sender-new">ออกลิงก์ใหม่</button></div>
+  <div id="sender-out" hidden><input id="sender-link" readonly aria-label="ลิงก์ใหม่ของคนส่งนัด"><button type="button" id="sender-copy">คัดลอกลิงก์</button></div>
 </section>
 <section id="ready" class="em-ready" aria-labelledby="ready-h" hidden><h3 id="ready-h">ก่อนขึ้นเว็บ</h3>
   <ul id="ready-list" class="em-ready-list"></ul>

@@ -103,7 +103,8 @@ function itemFor(ev) {
   const tags = el("span");
   tags.append(el("span", "em-tag " + ev.status, ev.status === "published" ? "บนเว็บ" : ev.status === "archived" ? "เก็บแล้ว" : "ร่าง"));
   const p = isPractice(ev.content), o = isOther(ev.content);
-  if (isSent(ev)) tags.append(el("span", "em-tag sent", "รอตรวจ"));
+  if (isSent(ev)) tags.append(el("span", "em-tag sent", ev.content.submission.revision ? "แก้แล้ว รอตรวจใหม่" : ev.content.submission.review ? "รอคนส่งแก้" : "รอตรวจ"));
+  if (ev.content?.submission?.cancelledAt) tags.append(el("span", "em-tag sent", "คนส่งยกเลิก"));
   if (p) tags.append(el("span", "em-tag practice", "Group Run"));
   if (o) tags.append(el("span", "em-tag club", "Community Run"));
   if (ev.content?.type === "race") tags.append(el("span", "em-tag club", "งานแข่ง"));
@@ -139,7 +140,35 @@ function sentUi(ev) {
   $("sent-contact").textContent = ev.content.submission.contact || "–";
   const at = Date.parse(ev.content.submission.at);
   $("sent-at").textContent = Number.isFinite(at) ? new Date(at).toLocaleString("th-TH", { dateStyle: "medium", timeStyle: "short" }) : "–";
+  const sub = ev.content.submission, rv = sub.review;
+  $("sent-revision").hidden = !sub.revision;
+  $("sent-review").hidden = !rv; $("sent-review").textContent = rv ? (rv.state === "returned" ? "ขอข้อมูลเพิ่มแล้ว: " : "แจ้งไม่ผ่านแล้ว: ") + rv.note : "";
+  $("sent-clear").hidden = !rv;
 }
+// The sender's private link (Poster Studio, 2 Jan 2027): shown for any run that came from the form, whatever its status.
+function senderUi(ev) {
+  const sub = ev?.content?.submission; $("sender-box").hidden = !sub; $("sender-out").hidden = true; $("sender-link").value = "";
+  if (!sub) return;
+  const off = Date.parse(sub.cancelledAt || "");
+  $("sender-cancel").hidden = !Number.isFinite(off);
+  $("sender-cancel").textContent = Number.isFinite(off) ? "คนส่งแจ้งยกเลิกนัดนี้เมื่อ " + new Date(off).toLocaleString("th-TH", { dateStyle: "medium", timeStyle: "short" }) + " นัดจึงหยุดแสดงบนเว็บแล้ว" : "";
+}
+async function senderReview(state) {
+  if (!current) return;
+  let note = "";
+  if (state !== "clear") { note = prompt(state === "returned" ? "ข้อความถึงคนส่งนัด: ขอข้อมูลอะไรเพิ่ม" : "ข้อความถึงคนส่งนัด: ทำไมยังไม่ผ่าน", "") ?? ""; if (!note.trim()) return; }
+  try { const d = await api(BASE + "/" + current.id + "/sender-review", { method: "POST", body: { state, note } }); msg(state === "clear" ? "ล้างข้อความแล้ว" : "บันทึกแล้ว คนส่งเห็นในลิงก์ส่วนตัว"); await load(d.event.id); }
+  catch (e) { fail(e); }
+}
+$("sent-return").onclick = () => senderReview("returned");
+$("sent-fail").onclick = () => senderReview("rejected");
+$("sent-clear").onclick = () => senderReview("clear");
+$("sender-new").onclick = async () => {
+  if (!current || !confirm("ออกลิงก์ใหม่ให้คนส่งนัด? ลิงก์เก่าจะใช้ไม่ได้ทันที")) return;
+  try { const d = await api(BASE + "/" + current.id + "/sender-link", { method: "POST", body: {} }); $("sender-link").value = d.link; $("sender-out").hidden = false; $("sender-link").select(); msg("ออกลิงก์ใหม่แล้ว คัดลอกส่งให้คนส่งนัดทางช่องทางเดิม"); }
+  catch (e) { fail(e); }
+};
+$("sender-copy").onclick = async () => { try { await navigator.clipboard.writeText($("sender-link").value); msg("คัดลอกลิงก์แล้ว"); } catch { $("sender-link").select(); msg("เลือกลิงก์แล้ว กดคัดลอกบนเครื่อง"); } };
 $("sent-publish").onclick = () => setStatus({ status: "published" }, "แสดงบนเว็บแล้ว ในส่วน Local Run Clubs");
 $("sent-edit").onclick = () => { reveal($("title")).focus(); $("title").scrollIntoView({ block: "center" }); };
 $("sent-reject").onclick = () => { if (confirm("ไม่รับนัดนี้? นัดจะย้ายไปเก็บและไม่ขึ้นเว็บ")) setStatus({ status: "archived" }, "ไม่รับนัดนี้แล้ว ย้ายไปเก็บแล้ว"); };
@@ -276,7 +305,7 @@ function open(ev, type = "event", from = null, keepStatus = false) {
   if (ev) { $("badge").textContent = ev.status === "archived" ? "เก็บแล้ว" : ended ? "จบแล้ว" : ev.status === "published" ? "บนเว็บ" : "ร่าง · ยังไม่ขึ้นเว็บ"; $("badge").className = "em-badge " + (ev.status === "archived" || ended ? "ended" : ev.status); }
   $("other-box2").hidden = ["unpublish", "archive"].every((id) => $(id).hidden);
   $("pics-sub").textContent = ev?.hasPoster ? "มีโปสเตอร์แล้ว" : other ? "โปสเตอร์ ไม่บังคับ" : "โปสเตอร์ รูปหน้าแรก";
-  sentUi(ev); ocPreview();
+  sentUi(ev); senderUi(ev); ocPreview();
   posterUi(ev);
   readyUi(ev);
   foldUi(ev);

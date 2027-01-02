@@ -8,6 +8,7 @@ import { resolvePoint } from "./map-point.mjs";
 import * as scout from "./event-scout-intake.mjs";
 import * as intake from "./event-intake.mjs";
 import * as journal from "./journal.mjs";
+import { issueLink, manageUrl } from "./event-manage-link.mjs";
 
 const headers = { "Cache-Control": "no-store", "X-Robots-Tag": "noindex, nofollow", "X-Content-Type-Options": "nosniff" };
 const json = (d, s = 200) => Response.json(d, { status: s, headers });
@@ -230,3 +231,33 @@ export const articleCover = art(async (r, env, a, m) => {
   if (!obj) return new Response(null, { status: 404, headers });
   return new Response(obj.body, { headers: { ...headers, "Content-Type": obj.httpMetadata?.contentType || "image/jpeg" } });
 });
+
+// ---------- a run sent in from the form: the sender's private link (Poster Studio, 2 Jan 2027) ----------
+// The sender keeps one secret link (website: /events/manage/#k=…). Here NORX can (1) answer the sender in the queue:
+// "ขอข้อมูลเพิ่ม" (returned) or "ไม่ผ่าน" (rejected), with a short note the sender sees on their page; the run stays a draft.
+// A change by the sender sends it back to the queue. (2) Issue a new link when a sender lost theirs, after checking with
+// them through the contact they gave: the old link stops at once, the new one is shown here once. Nothing is sent to anyone.
+const SENDER_SITE = "https://norxcraftingmovement.com";
+async function sentRun(env, id) {
+  const ev = await cat.adminGet(db(env), id);
+  if (!ev.content?.submission) throw new UserError("นัดนี้ไม่ได้ส่งมาจากฟอร์มส่งนัดวิ่ง");
+  return ev;
+}
+export const senderReview = ready(wrap(async (r, env, a, m) => {
+  const id = +m[1], ev = await sentRun(env, id), b = await body(r);
+  if (ev.status !== "draft") throw new UserError("ตอบคนส่งนัดได้เฉพาะนัดที่ยังไม่ขึ้นเว็บ");
+  const state = b?.state === "clear" ? null : ["returned", "rejected"].includes(b?.state) ? b.state : undefined;
+  if (state === undefined) throw new UserError("เลือก ขอข้อมูลเพิ่ม หรือ ไม่ผ่าน");
+  const note = typeof b?.note === "string" ? b.note.replace(/[\u0000-\u001F\u007F]/g, " ").replace(/\s+/g, " ").trim() : "";
+  if (state && !note) throw new UserError("เขียนข้อความถึงคนส่งนัดก่อน");
+  if (note.length > 300) throw new UserError("ข้อความถึงคนส่งนัดยาวเกิน 300 ตัวอักษร");
+  const content = { ...ev.content, submission: { ...ev.content.submission } };
+  if (state) content.submission.review = { state, note, at: new Date().toISOString() }; else delete content.submission.review;
+  await db(env).prepare("UPDATE events SET content=?2,updated_at=?3,updated_by=?4 WHERE id=?1").bind(id, JSON.stringify(content), new Date().toISOString(), a || null).run();
+  return json({ ok: true, event: await cat.adminGet(db(env), id) });
+}));
+export const senderLink = ready(wrap(async (r, env, a, m) => {
+  const id = +m[1], ev = await sentRun(env, id);
+  const secret = await issueLink(db(env), id, ev.content);
+  return json({ ok: true, link: manageUrl(SENDER_SITE, secret) });
+}));

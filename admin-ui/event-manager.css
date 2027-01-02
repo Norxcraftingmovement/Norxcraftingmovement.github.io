@@ -319,3 +319,5 @@ p.f{display:block;margin:12px 0 4px;font-weight:700}
 .em-scout-foot{display:flex;flex-direction:column;gap:8px;border-top:1px solid var(--line);padding-top:16px}
 .em-scout-foot p{margin:0;font-size:14px}
 @media (max-width:640px){.em-scout-go{align-self:stretch;justify-content:center}.em-top-act{width:100%}.em-top-act button{flex:1;justify-content:center}}
+.em-sent-flag{margin:0;padding:8px 10px;background:#f4d9d2;color:#7f281c;font-weight:700;font-size:14px}
+#sender-out{display:flex;gap:8px;flex-wrap:wrap}#sender-out input{flex:1 1 240px;min-width:0;font-size:12px}

@@ -219,5 +219,27 @@ export const EVENTS_SCHEMA = [
     "name": "route_areas"
    }
   ]
+ },
+ {
+  "name": "0017_event_manage.sql",
+  "statements": [
+   "CREATE TABLE IF NOT EXISTS event_manage_links (\n  token_hash TEXT PRIMARY KEY CHECK (length(token_hash) = 64),\n  event_id INTEGER NOT NULL REFERENCES events(id) ON DELETE CASCADE,\n  created_at TEXT NOT NULL,\n  expires_at TEXT NOT NULL,\n  revoked_at TEXT\n)",
+   "CREATE INDEX IF NOT EXISTS event_manage_links_event ON event_manage_links(event_id)",
+   "CREATE TABLE IF NOT EXISTS event_submit_keys (\n  key_hash TEXT PRIMARY KEY CHECK (length(key_hash) = 64),\n  event_id INTEGER REFERENCES events(id) ON DELETE CASCADE,\n  created_at TEXT NOT NULL\n)"
+  ],
+  "objects": [
+   {
+    "type": "table",
+    "name": "event_manage_links"
+   },
+   {
+    "type": "index",
+    "name": "event_manage_links_event"
+   },
+   {
+    "type": "table",
+    "name": "event_submit_keys"
+   }
+  ]
  }
 ];
