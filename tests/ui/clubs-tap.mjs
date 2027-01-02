@@ -23,7 +23,7 @@ else {
   ok((await p.locator(".cb-card").nth(1).locator(".cb-day").first().textContent()) === "ทุกวัน", "all seven = ทุกวัน");
   const map = p.locator(".cb-card").first().locator(".cb-map");
   ok((await map.count()) === 1 && (await map.getAttribute("href")).startsWith("https://www.google.com/maps/search/?api=1&query=19.907000,99.833000") && (await map.getAttribute("target")) === "_blank", "map link");
-  ok((await p.locator(".cb-card").nth(1).locator(".cb-map").count()) === 0, "no pin, no map link");
+  ok((await p.locator(".cb-card").nth(2).locator(".cb-map").count()) === 0, "no pin, no map link");
   ok(await p.locator(".cb-next").first().isVisible(), "next run shown");
   const tapChip = async (f) => { await p.click(`[data-f="${f}"]`); };
   await tapChip("trail"); ok((await p.locator(".cb-card").count()) === 2, "trail = 2");
