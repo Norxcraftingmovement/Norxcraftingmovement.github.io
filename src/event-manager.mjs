@@ -138,8 +138,17 @@ const clubsReady = (fn) => async (r, env, a, m) => {
 };
 const club = (fn) => clubsReady(wrap(fn));
 export const clubList = club(async (r, env) => json({ ok: true, clubs: await clubs.adminList(db(env)), districts: clubs.DISTRICTS, logoReady: !!env.EVENT_MEDIA }));
-export const clubCreate = club(async (r, env, a) => json({ ok: true, club: await clubs.adminSave(db(env), a, await body(r), null) }));
-export const clubUpdate = club(async (r, env, a, m) => json({ ok: true, club: await clubs.adminSave(db(env), a, await body(r), m[1]) }));
+// [Claude] 2 Jan 2027: a meet point's map field takes numbers or a Google Maps link; a link becomes numbers here
+// (same free reader as an event's meet point). What cannot be read is left for cleanClub to refuse with a message.
+export async function withClubPoints(b, fetchImpl = fetch) {
+  if (!b || !Array.isArray(b.schedule)) return b;
+  for (const x of b.schedule.slice(0, 7)) if (x && typeof x === "object" && typeof x.point === "string" && x.point.trim()) {
+    const p = await resolvePoint(x.point, fetchImpl); if (p) x.point = p;
+  }
+  return b;
+}
+export const clubCreate = club(async (r, env, a) => json({ ok: true, club: await clubs.adminSave(db(env), a, await withClubPoints(await body(r)), null) }));
+export const clubUpdate = club(async (r, env, a, m) => json({ ok: true, club: await clubs.adminSave(db(env), a, await withClubPoints(await body(r)), m[1]) }));
 export const clubLogoUpload = club(async (r, env, a, m) => {
   if (!env.EVENT_MEDIA) throw new UserError("ยังไม่ได้เชื่อมพื้นที่เก็บรูปกิจกรรม บันทึกข้อมูลอื่นได้ก่อน");
   const slug = m[1];

@@ -35,6 +35,13 @@ test("clubs: cleanClub keeps only Chiang Rai districts, real days and times, and
   assert.deepEqual(c.schedule, []); assert.equal(c.district, "");
   assert.deepEqual(cleanClub(club({ kinds: ["xc", "trail", "xc"] })).kinds, ["trail", "xc"], "cross country kept, once");
   assert.throws(() => cleanClub(club({ kinds: ["swim"] })), /แบบการวิ่ง/);
+  // 2 Jan 2027: several days in one row, kept in week order; an old one-day row still reads; a pin is numbers only.
+  assert.deepEqual(cleanClub(club({ schedule: [{ days: ["sun", "mon", "mon", "wed"], time: "05:30", place: "สวน", point: "19.910500, 99.840600" }] })).schedule,
+    [{ days: ["mon", "wed", "sun"], time: "05:30", place: "สวน", point: "19.910500, 99.840600" }]);
+  assert.deepEqual(cleanClub(club()).schedule, [{ days: ["sat"], time: "06:00", place: "จุดนัดสมมติ", point: "" }]);
+  assert.throws(() => cleanClub(club({ schedule: [{ days: [], time: "06:00" }] })), /อย่างน้อย 1 วัน/);
+  assert.throws(() => cleanClub(club({ schedule: [{ days: ["mon"], point: "https://evil.example/x" }] })), /พิกัด/);
+  assert.throws(() => cleanClub(club({ schedule: [{ days: ["mon"], point: 5 }] })), /พิกัด/);
 });
 
 test("clubs: create, list, edit, slug fixed, duplicates refused", async () => {
@@ -122,4 +129,12 @@ test("clubs r4: two clubs cannot save the same Facebook or Instagram page", asyn
   assert.equal(r.status, 200);
   r = await call(worker, E, ctx, "/api/admin/event-manager/clubs/club-one", { method: "PUT", body: club({ slug: "club-one", facebook: "https://www.facebook.com/Shared.Page" }) });
   assert.equal(r.status, 200, "a club can save its own page again");
+});
+
+test("clubs: a pasted Google Maps link becomes the meet point's numbers before saving", async () => {
+  const { withClubPoints } = await import("../src/event-manager.mjs");
+  const b = { schedule: [{ days: ["mon"], point: "https://www.google.com/maps/place/x/@1,1,15z/data=!3d19.9105!4d99.8406" }, { days: ["sun"], point: "19.9, 99.8" }, { days: ["sat"], point: "" }] };
+  await withClubPoints(b, async () => { throw new Error("no fetch for links that carry numbers"); });
+  assert.deepEqual(b.schedule.map((x) => x.point), ["19.910500, 99.840600", "19.900000, 99.800000", ""]);
+  assert.deepEqual(cleanClub({ slug: "pin-club", name: "คลับพิน", ...b }).schedule[0].point, "19.910500, 99.840600");
 });

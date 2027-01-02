@@ -2,7 +2,6 @@
 // The owner types each club; /events/clubs/ shows the ones ticked "แสดงคลับนี้บนเว็บ".
 import { $, api, notice, el, errText } from "./common.mjs";
 const BASE = "/api/admin/event-manager/clubs";
-const DAY_NAMES = { mon: "ทุกวันจันทร์", tue: "ทุกวันอังคาร", wed: "ทุกวันพุธ", thu: "ทุกวันพฤหัสฯ", fri: "ทุกวันศุกร์", sat: "ทุกวันเสาร์", sun: "ทุกวันอาทิตย์" };
 const MONTHS = ["ม.ค.", "ก.พ.", "มี.ค.", "เม.ย.", "พ.ค.", "มิ.ย.", "ก.ค.", "ส.ค.", "ก.ย.", "ต.ค.", "พ.ย.", "ธ.ค."];
 const shortDate = (d) => { const m = /^\d{4}-(\d{2})-(\d{2})$/.exec(d || ""); return m ? +m[2] + " " + MONTHS[+m[1] - 1] : ""; };
 const msg = $("notice"), form = $("form"), editor = $("editor"), err = $("form-err");
@@ -20,19 +19,40 @@ function render() {
     li.append(t, b); list.append(li);
   }
 }
-function dayRow(d = { day: "sun", time: "", place: "" }) {
-  const li = el("li"), row = el("div", "cl-sched-row");
-  const sel = el("select"); sel.setAttribute("aria-label", "วัน");
-  for (const [v, t] of Object.entries(DAY_NAMES)) { const o = el("option", "", t); o.value = v; sel.append(o); }
-  sel.value = d.day;
+// [Claude] 2 Jan 2027 (แมน: some clubs run every day): a row ticks one or more days that share a time and meet point,
+// and the meet point can carry its pin (numbers or a pasted Google Maps link, turned into numbers by the server).
+const DAY_SHORT = [["mon", "จ"], ["tue", "อ"], ["wed", "พ"], ["thu", "พฤ"], ["fri", "ศ"], ["sat", "ส"], ["sun", "อา"]];
+const DAY_FULL = { mon: "จันทร์", tue: "อังคาร", wed: "พุธ", thu: "พฤหัสฯ", fri: "ศุกร์", sat: "เสาร์", sun: "อาทิตย์" };
+const POINT = /^-?\d{1,2}(?:\.\d+)?\s*,\s*-?\d{1,3}(?:\.\d+)?$/;
+const mapHref = (p) => "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(p.replace(/\s+/g, ""));
+function dayRow(d = { days: [], time: "", place: "", point: "" }) {
+  const on = Array.isArray(d.days) ? d.days : d.day ? [d.day] : [];
+  const li = el("li"), row = el("div", "cl-sched-row"), grid = el("div", "cl-days");
+  grid.setAttribute("role", "group"); grid.setAttribute("aria-label", "วันวิ่งของแถวนี้");
+  const all = el("button", "secondary cl-all", "ทุกวัน"); all.type = "button";
   const time = el("input"); time.type = "time"; time.value = d.time || ""; time.setAttribute("aria-label", "เวลา");
-  const place = el("input"); place.maxLength = 120; place.value = d.place || ""; place.placeholder = "จุดเจอ"; place.setAttribute("aria-label", "จุดเจอ");
-  // Codex audit #20: the button takes this weekday row out of the form (after บันทึก), not "today's" run.
-  const del = el("button", "secondary", "ลบวันวิ่งนี้"); del.type = "button";
-  const label = () => del.setAttribute("aria-label", "ลบ" + DAY_NAMES[sel.value].replace(/^ทุก/, "") + "ออกจากตาราง มีผลเมื่อกดบันทึก");
-  label(); sel.addEventListener("change", label);
+  const del = el("button", "secondary", "ลบแถวนี้"); del.type = "button";
+  const picked = () => [...grid.children].filter((b) => b.getAttribute("aria-pressed") === "true").map((b) => b.dataset.day);
+  const sync = () => {
+    const p = picked(); all.setAttribute("aria-pressed", String(p.length === 7));
+    // Codex audit #20: the button takes this row out of the form (after บันทึก), not "today's" run.
+    del.setAttribute("aria-label", "ลบแถววันวิ่ง" + (p.length ? " " + p.map((x) => DAY_FULL[x]).join(" ") : "") + " ออกจากตาราง มีผลเมื่อกดบันทึก");
+  };
+  for (const [v, t] of DAY_SHORT) {
+    const b = el("button", "secondary", t); b.type = "button"; b.dataset.day = v; b.setAttribute("aria-label", "วัน" + DAY_FULL[v]);
+    b.setAttribute("aria-pressed", String(on.includes(v)));
+    b.onclick = () => { b.setAttribute("aria-pressed", String(b.getAttribute("aria-pressed") !== "true")); sync(); };
+    grid.append(b);
+  }
+  all.onclick = () => { const to = all.getAttribute("aria-pressed") !== "true"; for (const b of grid.children) b.setAttribute("aria-pressed", String(to)); sync(); };
+  const place = el("input"); place.maxLength = 120; place.value = d.place || ""; place.placeholder = "จุดเจอ"; place.setAttribute("aria-label", "จุดเจอ"); place.className = "cl-place";
+  const point = el("input"); point.maxLength = 500; point.value = d.point || ""; point.placeholder = "พิกัด หรือวางลิงก์ Google Maps (ถ้ามี)";
+  point.setAttribute("aria-label", "พิกัดจุดเจอ หรือลิงก์ Google Maps"); point.className = "cl-point"; point.inputMode = "url";
+  const view = el("a", "cl-map", "ดูจุดนี้ใน Google Maps"); view.target = "_blank"; view.rel = "noopener noreferrer";
+  const showView = () => { const v = point.value.trim(); view.hidden = !POINT.test(v); if (!view.hidden) view.href = mapHref(v); };
+  point.addEventListener("input", showView); showView();
   del.onclick = () => { li.remove(); $("add-day").focus(); };
-  row.append(sel, time); li.append(row, place, del); return li;
+  row.append(all, time); li.append(row, grid, place, point, view, del); sync(); return li;
 }
 function showLogo(c) {
   const img = $("logo-img"), none = $("logo-none");
@@ -59,7 +79,8 @@ function read() {
     slug: $("slug").value.trim().toLowerCase(), name: $("name").value.trim(), district: $("district").value,
     kinds: [...document.querySelectorAll("[data-kind][aria-pressed=true]")].map((b) => b.dataset.kind),
     beginners: $("beginners").checked, logoOk: $("logoOk").checked, visible: $("visible").checked,
-    schedule: [...$("sched").children].map((li) => ({ day: li.querySelector("select").value, time: li.querySelector("input[type=time]").value, place: li.querySelectorAll("input")[1].value.trim() })),
+    schedule: [...$("sched").children].map((li) => ({ days: [...li.querySelectorAll(".cl-days [aria-pressed=true]")].map((b) => b.dataset.day),
+      time: li.querySelector("input[type=time]").value, place: li.querySelector(".cl-place").value.trim(), point: li.querySelector(".cl-point").value.trim() })),
     facebook: $("facebook").value.trim(), instagram: $("instagram").value.trim(), checkedOn: $("checkedOn").value,
   };
 }
@@ -69,6 +90,8 @@ form.onsubmit = async (e) => {
   const b = read();
   if (!b.name) return fail("ใส่ชื่อคลับก่อน", $("name"));
   if (!/^[a-z0-9][a-z0-9-]{1,59}$/.test(b.slug)) return fail("ชื่อในลิงก์ใช้ a-z 0-9 และ - เช่น good2runn", $("slug"));
+  const noDay = [...$("sched").children].find((li) => !li.querySelector(".cl-days [aria-pressed=true]"));
+  if (noDay) return fail("เลือกวันวิ่งอย่างน้อย 1 วันในทุกแถว", noDay.querySelector(".cl-days button"));
   if (logoFile && !b.logoOk) return fail("ติ๊กว่าคลับอนุญาตให้ใช้โลโก้แล้วก่อน จึงบันทึกโลโก้ได้", $("logoOk"));
   const btns = form.querySelectorAll("button"); for (const x of btns) x.disabled = true;
   try {
@@ -97,7 +120,7 @@ form.onsubmit = async (e) => {
 };
 $("cancel").onclick = () => { editing = null; editor.hidden = true; err.hidden = true; render(); $("add").focus(); };
 $("add").onclick = () => open(null);
-$("add-day").onclick = () => { const li = dayRow(); $("sched").append(li); li.querySelector("select").focus(); };
+$("add-day").onclick = () => { const li = dayRow(); $("sched").append(li); li.querySelector(".cl-all").focus(); };
 for (const b of document.querySelectorAll("[data-kind]")) b.onclick = () => b.setAttribute("aria-pressed", String(b.getAttribute("aria-pressed") !== "true"));
 $("logo-file").onchange = () => { const f = $("logo-file").files[0]; if (!f) return; if (f.size > 2 * 1024 * 1024) { fail("โลโก้ใหญ่เกิน 2 MB"); $("logo-file").value = ""; return; } logoFile = f; removeLogo = false; err.hidden = true; showLogo(clubs.find((c) => c.slug === editing)); };
 $("logo-remove").onclick = () => { if (logoFile) { logoFile = null; $("logo-file").value = ""; } else removeLogo = true; showLogo(clubs.find((c) => c.slug === editing)); };

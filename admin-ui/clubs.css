@@ -28,8 +28,14 @@
 .cl-sched-list{list-style:none;margin:0 0 8px;padding:0;display:flex;flex-direction:column;gap:8px}
 .cl-sched-list li{border:1px solid #e3ded3;padding:10px;display:flex;flex-direction:column;gap:6px}
 .cl-sched-row{display:flex;gap:8px}
-.cl-sched-row select{flex:1;min-width:0}
-.cl-sched-row input{width:110px;flex:none}
+.cl-sched-row .cl-all{flex:1;min-width:0}
+.cl-sched-row input{width:120px;flex:none}
+/* [Claude] 2 Jan 2027: seven day chips in one row (Mon first, as Thai calendars); "ทุกวัน" presses all seven. */
+.cl-days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.cl-days button{padding:8px 0;min-width:0}
+.cl-days button[aria-pressed=true],.cl-all[aria-pressed=true]{background:var(--ink);color:var(--cream);border-color:var(--ink)}
+.cl-map{min-height:44px;display:inline-flex;align-items:center;font-weight:700;width:max-content;color:var(--ink);text-decoration:underline}
+.cl-map[hidden]{display:none}
 .cl-sched-list li > button{align-self:flex-start}
 .cl-err{margin:8px 0 0;font-weight:700;color:#8c2f23}
 .cl-acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}

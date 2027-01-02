@@ -8,6 +8,9 @@ export const DISTRICTS = Object.freeze(["เมืองเชียงราย
 export const DAYS = Object.freeze(["mon", "tue", "wed", "thu", "fri", "sat", "sun"]);
 const SLUG = /^[a-z0-9][a-z0-9-]{1,59}$/;
 const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
+// [Claude] 2 Jan 2027: the meet point's pin, as map-point.mjs writes it ("19.910500, 99.840600"). The handler turns a pasted
+// Google Maps link into these numbers before cleanClub sees it; the website builds the map link from them.
+export const POINT = /^-?\d{1,2}\.\d{6}, -?\d{1,3}\.\d{6}$/;
 const bad = (m) => { throw new EventInputError(m); };
 const clean = (v, max, label, required = false) => {
   if (v === undefined || v === null) v = "";
@@ -73,11 +76,18 @@ export function cleanClub(raw, slugFallback) {
   if (kinds.some((k) => !["road", "trail", "xc"].includes(k))) bad("แบบการวิ่งไม่ถูกต้อง");
   const s = raw.schedule ?? [];
   if (!Array.isArray(s) || s.length > 7) bad("วันวิ่งประจำใส่ได้ไม่เกิน 7 วัน");
+  // [Claude] 2 Jan 2027 (แมน: some clubs run every day): one row holds several days with one time and meet point.
+  // A row saved before this (one "day") still reads as that one day.
   const schedule = s.map((x) => {
-    if (!x || typeof x !== "object" || !DAYS.includes(x.day)) bad("เลือกวันของวันวิ่งประจำ");
+    if (!x || typeof x !== "object") bad("เลือกวันของวันวิ่งประจำ");
+    const list = Array.isArray(x.days) ? x.days : x.day !== undefined ? [x.day] : [];
+    if (!list.length || list.some((d) => !DAYS.includes(d))) bad("เลือกวันของวันวิ่งประจำอย่างน้อย 1 วันในทุกแถว");
     const time = clean(x.time, 5, "เวลา");
     if (time && !TIME.test(time)) bad("เวลาใช้รูปแบบ 05:30");
-    return { day: x.day, time, place: clean(x.place, 120, "จุดเจอ") };
+    const point = typeof x.point === "string" ? x.point.trim() : "";
+    if (x.point !== undefined && x.point !== null && typeof x.point !== "string") bad("พิกัดจุดเจอไม่ถูกต้อง");
+    if (point && !POINT.test(point)) bad("หาพิกัดจากที่ใส่ไม่เจอ ใส่ตัวเลข เช่น 19.910500, 99.840600 หรือวางลิงก์ Google Maps ของจุดเจอ");
+    return { days: DAYS.filter((d) => list.includes(d)), time, place: clean(x.place, 120, "จุดเจอ"), point };
   });
   const checkedOn = clean(raw.checkedOn, 10, "วันที่เช็ก");
   if (checkedOn && !realDate(checkedOn)) bad("วันที่เช็กใช้รูปแบบ 2026-12-28");
