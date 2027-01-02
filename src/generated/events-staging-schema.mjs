@@ -225,7 +225,8 @@ export const EVENTS_SCHEMA = [
   "statements": [
    "CREATE TABLE IF NOT EXISTS event_manage_links (\n  token_hash TEXT PRIMARY KEY CHECK (length(token_hash) = 64),\n  event_id INTEGER NOT NULL REFERENCES events(id) ON DELETE CASCADE,\n  created_at TEXT NOT NULL,\n  expires_at TEXT NOT NULL,\n  revoked_at TEXT\n)",
    "CREATE INDEX IF NOT EXISTS event_manage_links_event ON event_manage_links(event_id)",
-   "CREATE TABLE IF NOT EXISTS event_submit_keys (\n  key_hash TEXT PRIMARY KEY CHECK (length(key_hash) = 64),\n  event_id INTEGER REFERENCES events(id) ON DELETE CASCADE,\n  created_at TEXT NOT NULL\n)"
+   "CREATE UNIQUE INDEX IF NOT EXISTS event_manage_links_one_active ON event_manage_links(event_id) WHERE revoked_at IS NULL",
+   "CREATE TABLE IF NOT EXISTS event_submit_keys (\n  key_hash TEXT PRIMARY KEY CHECK (length(key_hash) = 64),\n  event_id INTEGER REFERENCES events(id) ON DELETE CASCADE,\n  created_at TEXT NOT NULL,\n  link_hash TEXT CHECK (link_hash IS NULL OR length(link_hash) = 64)\n)"
   ],
   "objects": [
    {
@@ -235,6 +236,10 @@ export const EVENTS_SCHEMA = [
    {
     "type": "index",
     "name": "event_manage_links_event"
+   },
+   {
+    "type": "index",
+    "name": "event_manage_links_one_active"
    },
    {
     "type": "table",

@@ -144,6 +144,7 @@ function sentUi(ev) {
   $("sent-revision").hidden = !sub.revision;
   $("sent-review").hidden = !rv; $("sent-review").textContent = rv ? (rv.state === "returned" ? "ขอข้อมูลเพิ่มแล้ว: " : "แจ้งไม่ผ่านแล้ว: ") + rv.note : "";
   $("sent-clear").hidden = !rv;
+  $("sent-poster").hidden = !(sub.posterHidden && !ev.hasPoster);
 }
 // The sender's private link (Poster Studio, 2 Jan 2027): shown for any run that came from the form, whatever its status.
 function senderUi(ev) {

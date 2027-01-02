@@ -281,9 +281,14 @@ export async function adminSetStatus(db, actor, id, body, now = Date.now()) {
   // so nobody signs up for a page that doesn't say where or when. Already-live meetups are not taken down by this.
   const goingLive = status === "published" && (cur.status !== "published" || (open && !cur.registrationOpen));
   if (goingLive && !isOther(cur.content)) { const miss = missingForLive(cur.content); if (miss.length) bad("ใส่" + miss.join(" และ ") + "ก่อนขึ้นเว็บ"); }
-  await db.prepare("UPDATE events SET status=?2,registration_open=?3,updated_at=?4,updated_by=?5 WHERE id=?1").bind(id, status, open ? 1 : 0, isoNow(now), actor || null).run();
+  // A run its sender called off (private link, 2 Jan 2027) stays off: only "archived" is allowed (Luna review, item 2).
+  // The check sits in the UPDATE itself, so a tab opened before the sender's cancel can't put it back either.
+  const r = await db.prepare(`UPDATE events SET status=?2,registration_open=?3,updated_at=?4,updated_by=?5 WHERE id=?1
+    AND (?2='archived' OR json_extract(content,'$.submission.cancelledAt') IS NULL)`).bind(id, status, open ? 1 : 0, isoNow(now), actor || null).run();
+  if ((r?.meta?.changes ?? 1) === 0) bad(SENDER_CANCELLED);
   return adminGet(db, id);
 }
+export const SENDER_CANCELLED = "คนส่งแจ้งยกเลิกนัดนี้แล้ว เปิดกลับขึ้นเว็บไม่ได้ ถ้าจะกลับมาวิ่งนัดนี้ ให้คนส่งส่งนัดใหม่";
 /** What a NORX meetup must have before it goes on the website or opens sign-ups (batch 4). Club runs need only their post. */
 export const missingForLive = (c) => [!String(c?.place || "").trim() && "จุดนัด", !(c?.startTime || c?.meetTime) && "เวลานัดหรือเวลาออกวิ่ง"].filter(Boolean);
 /** Pictures: "poster" (event page, shown whole) and "cover" (homepage card, optional; empty = use the poster). */

@@ -61,3 +61,29 @@ test("admin page: sender controls exist; no arrows, no จัด", () => {
   const part = html.slice(html.indexOf('id="sent-box"'), html.indexOf('id="ready"'));
   assert.doesNotMatch(part, /จัด|[→←↗↓]/);
 });
+
+// Luna review, 2 Jan 2027 (round 1 HOLD), admin repro turned into what must hold.
+test("review 2: a run its sender called off stays off; the normal status button (or an old tab) can't publish it", async () => {
+  const { env: E, ctx, s } = await env();
+  const c = { ...sent, submission: { ...sent.submission, cancelledAt: "2027-01-02T01:00:00.000Z" } };
+  s.prepare("UPDATE events SET status='archived',content=? WHERE id=1").run(JSON.stringify(c));
+  for (const status of ["published", "draft"]) {
+    const r = await call(worker, E, ctx, "/api/admin/event-manager/1/status", { method: "POST", body: { status } });
+    const d = await r.json();
+    assert.equal(r.status, 400, JSON.stringify(d)); assert.match(JSON.stringify(d), /ยกเลิก/);
+  }
+  assert.equal(s.prepare("SELECT status FROM events WHERE id=1").get().status, "archived");
+  const ok = await call(worker, E, ctx, "/api/admin/event-manager/1/status", { method: "POST", body: { status: "archived" } });
+  assert.equal(ok.status, 200, "archiving it stays allowed");
+  // A NORX run (no sender) is untouched by this rule.
+  const norx = await call(worker, E, ctx, "/api/admin/event-manager/2/status", { method: "POST", body: { status: "archived" } });
+  assert.equal(norx.status, 200);
+});
+
+test("review 3: a new link from NORX leaves exactly one working link, even when asked twice at once", async () => {
+  const { env: E, ctx, s } = await env();
+  const [a, b] = await Promise.all([1, 2].map(() => call(worker, E, ctx, "/api/admin/event-manager/1/sender-link", { method: "POST", body: {} })));
+  assert.equal(a.status, 200); assert.equal(b.status, 200);
+  assert.equal(s.prepare("SELECT COUNT(*) n FROM event_manage_links WHERE revoked_at IS NULL").get().n, 1);
+  assert.throws(() => s.prepare("INSERT INTO event_manage_links(token_hash,event_id,created_at,expires_at) VALUES (?,1,'t','t')").run("f".repeat(64)), /UNIQUE/, "the database itself refuses a second working link");
+});
