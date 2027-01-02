@@ -39,8 +39,10 @@ async function make(db, o = {}, status = "published") {
 }
 const JPEG = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3]);
 const V = "a".repeat(64);
-const put = (env, slug, body = JPEG, h = {}) => shareAdminFetch(new Request(PROD + "/admin/events/share-image/" + slug, { method: "PUT", body,
-  headers: { Origin: PROD, "Content-Type": "image/jpeg", "X-Share-V": V, ...h } }), env);
+// The version of the facts the picture is drawn from, as the page gives it (Luna review round 2).
+const revOf = async (env, slug) => { const row = await env.EVENTS_DB.prepare("SELECT content,poster_key FROM events WHERE slug=?1").bind(slug).first(); return row ? cat.shareRev(row) : "zz"; };
+const put = async (env, slug, body = JPEG, h = {}) => shareAdminFetch(new Request(PROD + "/admin/events/share-image/" + slug, { method: "PUT", body,
+  headers: { Origin: PROD, "Content-Type": "image/jpeg", "X-Share-V": V, "X-Share-Rev": await revOf(env, slug), ...h } }), env);
 
 test("public picture: redirect to the poster until one is saved, then the saved one with its version", async () => {
   const env = setup(); const ev = await make(env.EVENTS_DB, { slug: "test-run" });
@@ -86,9 +88,10 @@ test("owner save: checks origin, type, version, size and JPEG bytes", async () =
   assert.equal((await put(env, "test-run", new Uint8Array(MAX_BYTES + 10).fill(0xff))).status, 413);
   assert.equal(env.MEDIA_BUCKET.m.size, 0);
   const g = await shareAdminFetch(new Request(PROD + "/admin/events/share-image/test-run"), env);
-  assert.deepEqual(await g.json(), { v: null });
+  assert.equal((await g.json()).v, null);
   await put(env, "test-run");
-  assert.deepEqual(await (await shareAdminFetch(new Request(PROD + "/admin/events/share-image/test-run"), env)).json(), { v: V });
+  assert.equal((await (await shareAdminFetch(new Request(PROD + "/admin/events/share-image/test-run"), env)).json()).v, V);
+  assert.equal((await put(env, "test-run", JPEG, { "X-Share-Rev": "" })).status, 400, "a picture with no facts version is refused");
   assert.equal(await shareAdminFetch(new Request(PROD + "/admin/events/other"), env), null);
 });
 

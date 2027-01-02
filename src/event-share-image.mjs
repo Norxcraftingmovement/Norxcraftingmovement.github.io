@@ -9,7 +9,7 @@
 //                                                facts the picture was drawn from, so a page can tell if it is old.
 //   GET      /admin/events/share-image/<slug>    owner only (norx-admin-access, behind the admin sign-in): {v}
 //   PUT      /admin/events/share-image/<slug>    owner only: saves a JPEG (header X-Share-V)
-import { publicAfterPhotoKey, isRace } from "./event-catalog.mjs";
+import { publicAfterPhotoKey, isRace, shareRev } from "./event-catalog.mjs";
 
 const PROD = "https://norxcraftingmovement.com";
 const PUBLIC = /^\/media\/events\/e\/([a-z0-9](?:[a-z0-9-]{1,58}[a-z0-9]))\/share$/; // same slug rule as event-catalog
@@ -24,9 +24,16 @@ async function eventRow(db, slug) {
   if (!r) return null;
   let content = {};
   try { content = JSON.parse(r.content || "{}"); } catch { /* treated as no content */ }
-  return { status: r.status, hasPoster: !!r.poster_key, content };
+  return { status: r.status, hasPoster: !!r.poster_key, content, rev: shareRev({ content, poster_key: r.poster_key }) };
 }
 
+const REV = /^[a-z0-9]{2,32}$/;
+function stillCurrent(object, ev) {
+  const rev = object.customMetadata?.rev;
+  if (rev) return rev === ev.rev;
+  const factsAt = Date.parse(ev.content?.submission?.factsAt || "");
+  return !Number.isFinite(factsAt) || (object.uploaded instanceof Date && object.uploaded.getTime() > factsAt);
+}
 /** Public picture route, for the website Worker. Returns null for any other path. */
 export async function shareMediaFetch(request, env) {
   const url = new URL(request.url), m = PUBLIC.exec(url.pathname);
@@ -42,10 +49,10 @@ export async function shareMediaFetch(request, env) {
     let object = await (request.method === "HEAD" ? env.MEDIA_BUCKET.head(shareKey(m[1])) : env.MEDIA_BUCKET.get(shareKey(m[1])));
     // Drawn from a Community photo that has since been hidden or removed: not shown any more (Codex review on #111).
     if (object?.customMetadata?.photo && !(await publicAfterPhotoKey(env.EVENTS_DB, m[1], object.customMetadata.photo))) object = null;
-    // Drawn before the sender changed the run's date, time or place through their private link (Luna review 2 Jan 2027,
-    // item 1): the picture shows old facts, so it is not served; the owner's next visit draws a new one.
-    const factsAt = Date.parse(ev.content?.submission?.factsAt || "");
-    if (object && Number.isFinite(factsAt) && !(object.uploaded instanceof Date && object.uploaded.getTime() > factsAt)) object = null;
+    // Drawn from other facts than the run has now (Luna review 2 Jan 2027, round 2): a picture carries the version (rev)
+    // of the facts it was drawn from, and is served only while that is still the run's version. A picture saved before
+    // versions existed is served unless the sender changed the facts after it was saved (round 1 rule).
+    if (object && !stillCurrent(object, ev)) object = null;
     if (!object) {
       if (!ev.hasPoster) return json({ error: "NOT_FOUND" }, 404);
       return new Response(null, { status: 302, headers: { Location: "/media/events/e/" + m[1] + "/poster", "Cache-Control": "public, max-age=300" } });
@@ -64,21 +71,25 @@ export async function shareAdminFetch(request, env) {
   const slug = m[1];
   try {
     if (request.method === "GET") {
-      const object = await env.MEDIA_BUCKET.head(shareKey(slug));
-      return json({ v: object?.customMetadata?.v || null });
+      const [object, ev] = await Promise.all([env.MEDIA_BUCKET.head(shareKey(slug)), eventRow(env.EVENTS_DB, slug)]);
+      // An old picture (other facts) counts as none, so the owner's browser draws it again.
+      return json({ v: object && ev && stillCurrent(object, ev) ? object.customMetadata?.v || null : null, rev: ev?.rev || null });
     }
     if (request.method !== "PUT") return json({ error: "METHOD" }, 405);
     if (request.headers.get("Origin") !== PROD) return json({ error: "ORIGIN" }, 403);
     const v = request.headers.get("X-Share-V") || "";
     const photo = request.headers.get("X-Share-Photo") || "";
-    if (!V.test(v) || !/^[a-z0-9-]{0,64}$/i.test(photo) || request.headers.get("Content-Type") !== "image/jpeg") return json({ error: "BAD_REQUEST" }, 400);
+    const rev = request.headers.get("X-Share-Rev") || "";
+    if (!V.test(v) || !REV.test(rev) || !/^[a-z0-9-]{0,64}$/i.test(photo) || request.headers.get("Content-Type") !== "image/jpeg") return json({ error: "BAD_REQUEST" }, 400);
     if (Number(request.headers.get("Content-Length") || 0) > MAX_BYTES) return json({ error: "TOO_LARGE" }, 413);
     const ev = await eventRow(env.EVENTS_DB, slug);
     if (!ev || isRace(ev.content)) return json({ error: "NOT_FOUND" }, 404); // no link picture for a race (review P1)
+    // Drawn from a page opened before the facts changed: refused, so an old picture never replaces a current one.
+    if (rev !== ev.rev) return json({ error: "STALE", rev: ev.rev }, 409);
     const body = new Uint8Array(await request.arrayBuffer());
     if (body.length > MAX_BYTES) return json({ error: "TOO_LARGE" }, 413);
     if (body.length < 4 || body[0] !== 0xff || body[1] !== 0xd8 || body[2] !== 0xff) return json({ error: "NOT_JPEG" }, 400);
-    await env.MEDIA_BUCKET.put(shareKey(slug), body, { httpMetadata: { contentType: "image/jpeg" }, customMetadata: photo ? { v, photo } : { v } });
+    await env.MEDIA_BUCKET.put(shareKey(slug), body, { httpMetadata: { contentType: "image/jpeg" }, customMetadata: photo ? { v, rev, photo } : { v, rev } });
     return json({ ok: true, v });
   } catch { return json({ error: "UNAVAILABLE" }, 503); }
 }

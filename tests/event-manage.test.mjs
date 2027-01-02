@@ -410,3 +410,50 @@ test("review 5: a new background photo saved with the look opens on another devi
   const stale = await callForm(e3, s3, { action: "design", rev: run3.rev, design: { photoKind: "upload" } }, { photo: { b: JPG2, ext: "jpg", type: "image/jpeg" } }, { now: NOW + 2000 });
   assert.equal(stale.status, 409); assert.equal(f3.size, n);
 });
+
+// ---------- Luna review round 2 (2 Jan 2027): two more repros, turned into what must hold ----------
+import { shareAdminFetch } from "../src/event-share-image.mjs";
+import { clubOg } from "../events/event-view.mjs";
+const putShare = (env, slug, rev) => shareAdminFetch(new Request(PROD + "/admin/events/share-image/" + slug, { method: "PUT", body: JPG,
+  headers: { Origin: PROD, "Content-Type": "image/jpeg", "X-Share-V": "b".repeat(64), "X-Share-Rev": rev } }), env);
+
+test("round 2, repro 1: a status change from a page that saw an older version is refused (stale admin tab)", async () => {
+  const { env, db, raw } = setup();
+  const s = secretOf((await sendOne(env)).manage), id = (await cat.adminList(db))[0].id;
+  const seen = (await cat.adminGet(db, id)).updatedAt; // the admin opens the run: 10 Jan
+  const run = await viewRun(env, s);
+  assert.equal((await call(env, s, { action: "edit", rev: run.rev, facts: facts({ date: "2027-01-12" }) }, { now: NOW + 1000 })).status, 200);
+  await assert.rejects(cat.adminSetStatus(db, "owner", id, { status: "published", rev: seen }, NOW + 2000), (e) => e instanceof cat.EventStaleError);
+  assert.equal(rowOf(raw, id).status, "draft", "the new date is not published unseen");
+  const fresh = (await cat.adminGet(db, id)).updatedAt;
+  assert.equal((await cat.adminSetStatus(db, "owner", id, { status: "published", rev: fresh }, NOW + 3000)).status, "published");
+});
+
+test("round 2, repro 2: a link picture drawn before the date moved is refused on save and never served", async () => {
+  const { env, db, raw } = setup();
+  const s = secretOf((await sendOne(env)).manage), id = (await cat.adminList(db))[0].id, slug = rowOf(raw, id).slug;
+  await cat.adminSetStatus(db, "owner", id, { status: "published", rev: (await cat.adminGet(db, id)).updatedAt }, NOW + 1000);
+  const pageOld = clubOg((await cat.publicList(db, NOW + 1000)).find((e) => e.slug === slug)); // the owner's page: 10 Jan
+  assert.ok(pageOld.rev);
+  // Saved while still current: served.
+  assert.equal((await putShare(env, slug, pageOld.rev)).status, 200);
+  assert.equal((await shareGet(env, slug)).status, 200);
+  // The sender moves the run to 12 Jan; NORX checks and publishes again.
+  const run = await viewRun(env, s, NOW + 2000);
+  assert.equal((await call(env, s, { action: "edit", rev: run.rev, facts: facts({ date: "2027-01-12" }) }, { now: NOW + 2000 })).status, 200);
+  await cat.adminSetStatus(db, "owner", id, { status: "published", rev: (await cat.adminGet(db, id)).updatedAt }, NOW + 3000);
+  // The old tab's picture (10 Jan) arrives after the move: refused, and nothing old is served.
+  const late = await putShare(env, slug, pageOld.rev);
+  assert.equal(late.status, 409); assert.equal((await late.json()).error, "STALE");
+  assert.notEqual((await shareGet(env, slug)).status, 200, "no 10 Jan picture on the public link");
+  // Even a picture saved with the old version straight into storage is not served, and the owner's page is told to redraw.
+  await env.MEDIA_BUCKET.put(shareKey(slug), JPG, { customMetadata: { v: "b".repeat(64), rev: pageOld.rev } });
+  assert.notEqual((await shareGet(env, slug)).status, 200);
+  assert.equal((await (await shareAdminFetch(new Request(PROD + "/admin/events/share-image/" + slug), env)).json()).v, null);
+  // The page opened now (12 Jan) carries the new version; its picture is accepted and served.
+  const pageNew = clubOg((await cat.publicList(db, NOW + 3000)).find((e) => e.slug === slug));
+  assert.notEqual(pageNew.rev, pageOld.rev);
+  assert.equal((await putShare(env, slug, pageNew.rev)).status, 200);
+  assert.equal((await shareGet(env, slug)).status, 200);
+  assert.ok(!JSON.stringify(await cat.publicList(db, NOW + 3000)).includes("someone-test"), "the version is built from public facts only");
+});
