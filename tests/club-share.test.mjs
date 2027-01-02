@@ -136,15 +136,12 @@ test("link picture facts (layout A) and story card facts come from the club card
   assert.equal(clubShareUrl("club-a"), "/events/c/club-a/");
 });
 
-test("ส่งนัดวิ่ง: a link at the top of Local Run Clubs, one in its empty line, in every footer, and on the homepage strip", () => {
+test("ส่งนัดวิ่ง: one secondary Events action after the schedules, footer and homepage entry points retained", () => {
   const ev = read("events/index.html");
-  assert.match(ev, /<p class="others-send"><a class="send-jump" href="#send-run">มีนัดวิ่งอยากชวนคน\? ส่งนัดวิ่ง<\/a><\/p>/);
-  assert.match(ev, /<p class="others-none">[^<]+<\/p>\s*<p class="others-none-send"><a class="send-jump" href="#send-run">มีนัดอยากชวนคน\? ส่งนัดวิ่งมาได้<\/a><\/p>/);
+  assert.match(ev, /<button type="button" class="sr-open" id="sr-open">ส่งนัดวิ่ง<\/button>/);
+  assert.ok(ev.indexOf('id="send-run"') > ev.indexOf('id="club-today"'));
+  assert.doesNotMatch(ev, /class="others-send"|class="others-none-send"/);
   assert.match(read("index.html"), /<div class="clubs-list"><\/div><a class="clubs-send" href="\/events\/\?send=1#send-run" data-internal>มีนัดวิ่งอยากชวนคน\? ส่งนัดวิ่ง<\/a>/);
-  const css = read("assets/editorial/v9-events.css");
-  assert.match(css, /#others:has\(\.others-list:empty\) \.others-send\{display:none\}/, "top link only with cards");
-  assert.match(css, /\.others-none\[hidden\]\+\.others-none-send/, "empty-line link only with the empty line");
-  assert.match(css, /#others\[data-events="unavailable"\] \.others-none-send/, "no link when the list could not be loaded");
   const live = read("events/events-live.mjs");
   assert.match(live, /get\("send"\) === "1"/); assert.match(live, /closest\("a\.send-jump"\)/); assert.match(live, /\[data-share-club\]/);
   const out = renderEvents(ev, [view()], NOW, null);

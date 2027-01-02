@@ -28,3 +28,9 @@
 .ft-fold summary::-webkit-details-marker{display:none}
 .ft-fold summary::after{content:"เปิดอ่าน";margin-left:auto;font-size:14px;text-decoration:underline;text-underline-offset:4px}
 .ft-fold[open] summary::after{content:"ปิด"}
+
+/* [Luna] All four destinations must be discoverable on small phones without horizontal scrolling. */
+@media (max-width:767px){
+  .ev-tabs-in{overflow:visible}
+  .ev-tabs a{min-width:0;flex:1 1 0;white-space:normal;text-align:center;font-size:13px;line-height:1.2;padding:5px 3px;overflow-wrap:normal}
+}

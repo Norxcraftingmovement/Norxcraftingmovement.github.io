@@ -62,6 +62,16 @@ export async function eventPublicFetch(request, env, now = Date.now()) {
     if (request.method !== "GET" && request.method !== "HEAD") return json({ error: "METHOD" }, 405);
     // Data Contract P0-02 (Phase 3 handover, 23 Dec 2026): only a database that answered may say "no runs" (200 with an
     // empty list). No binding, no table or any other read error answers 503, so no page takes it for an empty calendar.
+    // [Luna] UX review only: reuse our preview fixtures, never query a database or show this on a public site.
+    if (url.searchParams.get("demo") === "ux" && env.EVENT_ADMIN_DEMO === "1" &&
+        (url.hostname.endsWith(".workers.dev") || ["localhost","127.0.0.1"].includes(url.hostname))) {
+      const d = new Date(now + 31 * 3600e3).toISOString().slice(0, 10); // tomorrow in Chiang Rai (UTC+7)
+      const ev = { ...OTHERS_DEMO, slug: "demo-ux-run", startsAt: d + "T05:30:00+07:00", showUntil: d + "T23:59:59+07:00",
+        url: "https://example.com/run", content: { ...OTHERS_DEMO.content, title: "Sunday Long Run 12K (ตัวอย่าง)", organizer: "คลับตัวอย่าง A",
+          sourceUrl: "https://example.com/run", organizerUrl: "https://example.com/club-a", date: d, startTime: "05:30", endTime: "", distanceKm: 12,
+          place: "จุดนัดตัวอย่าง", area: "เชียงราย", joinHow: "", fee: null, note: "ข้อมูลสมมติสำหรับดูหน้าตาเท่านั้น" } };
+      return json({ events: [ev] }, 200, { "Cache-Control": "no-store" });
+    }
     if (!env.EVENTS_DB) return unavailable();
     try {
       const events = await cat.publicList(env.EVENTS_DB, now);

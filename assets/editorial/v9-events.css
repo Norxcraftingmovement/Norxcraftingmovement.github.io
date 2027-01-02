@@ -207,7 +207,7 @@ body.v9-skin .club-share .cs-status{margin:12px 0 0;min-height:1.5em;font-size:1
    a list and not cards, so dated Community Runs below keep the cards. Square, ink lines, NORX orange for the times. */
 body.v9-skin .club-today{margin:22px 0 8px;padding:18px 0 4px;border-top:2px solid #161512}
 body.v9-skin .club-today[hidden]{display:none}
-body.v9-skin #others.has-regular .others-none{display:none}
+/* Dated runs and the regular schedule are separate: a regular run is not a dated run. */
 body.v9-skin .club-today .ct-head{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px}
 body.v9-skin .club-today .ct-h{margin:0;font-size:22px;line-height:1.3}
 body.v9-skin .club-today .ct-date{margin:0;font-family:var(--font-mono);font-size:13px;font-weight:700;letter-spacing:.06em;color:var(--muted-dark,#524F49)}
@@ -223,3 +223,22 @@ body.v9-skin .club-today .ct-note{margin:10px 0 0;font-size:14px;line-height:1.5
 body.v9-skin .club-today .ct-all{display:inline-flex;align-items:center;min-height:44px;font-size:15px;font-weight:700;color:#161512;text-decoration:underline;text-underline-offset:4px}
 body.v9-skin .club-today .ct-map:focus-visible,body.v9-skin .club-today .ct-all:focus-visible{outline:2px solid var(--orange-text,#A6461F);outline-offset:3px}
 @media (max-width:520px){body.v9-skin .club-today .ct-list li{grid-template-columns:56px minmax(0,1fr);align-items:start}body.v9-skin .club-today .ct-time{line-height:1.6}body.v9-skin .club-today .ct-map{grid-column:2;justify-self:start}}
+
+/* [Luna] A dated invitation and the regular weekly schedule can coexist, even for the same club/date. */
+body.v9-skin #others .others-subhead{margin:22px 0 0;font-size:22px;line-height:1.3}
+body.v9-skin #others .others-directory{margin:8px 0 0}
+body.v9-skin #others .others-directory a{display:inline-flex;align-items:center;min-height:44px;font-weight:700;text-decoration:underline;text-underline-offset:4px;color:#161512}
+body.v9-skin #others:has(.club-today:not([hidden])) .others-directory{display:none}
+body.v9-skin #others .send-run{background:transparent;border:1px solid var(--line,#C9C3B7);color:#161512;border-radius:0}
+body.v9-skin #others .send-run>p{color:var(--muted-dark,#524F49)}
+body.v9-skin #others .send-run .sr-open{background:#161512;color:#eeeae1;width:auto;max-width:100%;padding:0 20px;border-radius:0}
+body.v9-skin .club-today .ct-contact{display:inline-flex;align-items:center;min-height:44px;color:#161512;font-size:14px;font-weight:700;text-decoration:underline;text-underline-offset:3px}
+
+/* [Luna] Mobile: primary details remains full width; the two secondary actions share one row. */
+@media (max-width:660px){
+  body.v9-skin .event.other .acts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 0}
+  body.v9-skin .event.other .acts .button{grid-column:1/-1}
+  body.v9-skin .event.other .acts .page,body.v9-skin .event.other .acts .oc-share{min-width:0;text-align:center;overflow-wrap:anywhere;padding:4px 8px;box-sizing:border-box}
+  body.v9-skin .event.other .acts .page+.oc-share{border-left:1px solid var(--line,#C9C3B7)}
+  body.v9-skin .event.other .acts:not(:has(.page)) .oc-share{grid-column:1/-1}
+}

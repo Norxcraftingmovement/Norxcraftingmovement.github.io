@@ -63,7 +63,7 @@ test("events page: NORX runs stay in #upcoming, other groups go in #others; home
   // 1 Jan 2027 (mockup E): the Run Clubs shortcut to #others became the Upcoming Runs tab, which shows #upcoming and #others.
   assert.match(out, /<a href="#upcoming" data-tab="upcoming" aria-current="page">Upcoming Runs<\/a>/);
   assert.doesNotMatch(out, /data-others/);
-  assert.match(part(out, "others"), /<p class="others-label">RUNNING TOGETHER<\/p>\s*<h2 id="others-h">Local Run Clubs<\/h2>/);
+  assert.match(part(out, "others"), /<p class="others-label">RUNNING TOGETHER<\/p>\s*<h2 id="others-h">Community Runs<\/h2>/);
   assert.match(part(out, "others"), /รวมนัดวิ่งจากรันคลับและคอมมูนิตี้ทั่วเชียงราย ค้นหานัดวิ่งที่ใช่ แล้วออกไปวิ่งด้วยกัน/);
   // 24 Dec 2026 (แมน "ทำตามเอกสาร"): the separate contact line is gone; each card's own button goes to the club.
   assert.doesNotMatch(part(out, "others"), /others-contact/);

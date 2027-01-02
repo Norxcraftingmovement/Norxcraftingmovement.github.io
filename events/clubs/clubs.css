@@ -35,3 +35,19 @@
 /* Orange (แมน "ใช้ตามนี้", 30 Dec 16:44), the homepage rule: one phrase of the heading, the run days, the next-run label on black,
    and the beginners tag. Thai in the heading keeps normal letter-spacing. */
 .cb .cb-h-th{display:inline-block;font-size:.78em;color:var(--orange-text,#A6461F);font-family:var(--font-thai);letter-spacing:normal;line-height:1.35;white-space:nowrap}
+
+/* [Luna] Match the card rhythm across the grid; readable facts first, existing links below. */
+.cb-list{align-items:stretch}
+.cb-card{height:100%;box-sizing:border-box}
+.cb-section-label{margin:0;font-size:12px;font-weight:700;color:var(--muted-dark,#524F49)}
+.cb-sched li{padding:8px 0;align-items:baseline}
+.cb-day{min-width:0;flex:0 0 32%;max-width:40%}
+.cb-where{line-height:1.5}
+.cb-time{font-size:15px}
+.cb-next-action{color:var(--paper,#EEEAE1)!important;letter-spacing:normal!important;font-size:13px!important;text-decoration:underline}
+.cb-footer{margin-top:auto;display:flex;flex-direction:column;gap:8px}
+.cb-search{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin-bottom:12px}
+.cb-search[hidden]{display:none}
+.cb-search label{display:flex;flex-direction:column;gap:5px;font-weight:700;font-size:14px;min-width:0}
+.cb-search input,.cb-search select{width:100%;min-width:0;box-sizing:border-box;min-height:44px;padding:8px;border:1px solid var(--ink,#161512);background:#F6F3EC;color:#161512;font:inherit}
+@media (max-width:480px){.cb-search{grid-template-columns:1fr}}

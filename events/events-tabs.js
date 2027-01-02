@@ -9,7 +9,8 @@
     if (r > strip.scrollLeft + strip.clientWidth) strip.scrollLeft = r - strip.clientWidth; else if (l < strip.scrollLeft) strip.scrollLeft = l; };
   reveal(); addEventListener("resize", reveal);
   const clubs = nav.querySelector("[data-tab-clubs]");
-  if (clubs) fetch("/api/events/clubs", { headers: { Accept: "application/json" } }).then((r) => (r.ok ? r.json() : null))
+  const uxPreview = new URLSearchParams(location.search).get("demo") === "ux" && (location.hostname.endsWith(".workers.dev") || ["localhost","127.0.0.1"].includes(location.hostname));
+  if (clubs) fetch("/api/events/clubs" + (uxPreview ? "?demo=clubs" : ""), { headers: { Accept: "application/json" } }).then((r) => (r.ok ? r.json() : null))
     .then((j) => { if (j && Array.isArray(j.clubs) && j.clubs.length) clubs.hidden = false; }).catch(() => {});
   const past = document.getElementById("past"); if (!past) return; // Race Calendar page: links only
   const upPanels = ["upcoming", "others"].map((id) => document.getElementById(id)).concat([document.querySelector(".first-run")]).filter(Boolean);

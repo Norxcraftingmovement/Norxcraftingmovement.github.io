@@ -180,3 +180,23 @@ test("guide routes give no GPX file: no download button, the file URL answers 40
   assert.equal(served.length, 0);
   assert.match(read("wrangler.jsonc"), /"\/assets\/routes\/gpx\/\*"/);
 });
+
+test("routes discovery keeps all 100 dummy paths in SSR and adds search, area, distance, and load-more controls", () => {
+  const sample = ROUTE_LIST[0];
+  const synthetic = Array.from({ length: 100 }, (_, i) => ({
+    ...sample, slug: "qa-route-" + i, name: "เส้นทางทดสอบ " + i, en: "Test route " + i, km: i + 1,
+  }));
+  const h = listMain(synthetic, {}, new Map(), { sel: sample.area });
+  assert.equal((h.match(/class="rt-row"/g) || []).length, 100);
+  assert.equal((h.match(/href="\/routes\/qa-route-\d+\//g) || []).length, 200, "both the map preview and directory keep real anchors");
+  assert.match(h, /data-route-q/); assert.match(h, /data-route-area/); assert.match(h, /data-route-distance/);
+  assert.match(h, /data-route-pages hidden/); assert.match(h, /data-route-more hidden/);
+  const folded = listMain(synthetic, {}, new Map());
+  assert.match(folded, /<details data-area-fold="[^"]+"><summary/);
+  assert.doesNotMatch(folded, /<details data-area-fold="[^"]+" open>/);
+  assert.equal((folded.match(/class="rt-row"/g) || []).length, 100);
+  assert.match(h, /<details data-area-fold="[^"]+" open><summary/);
+  assert.match(h, /data-km="100"/); assert.match(h, /data-search="[^"]*Test route 99/);
+  assert.match(h, /data-pick="" aria-label="ทุกพื้นที่"/);
+  assert.match(h, /class="cx-more"[^>]+href="#all-h" hidden/);
+});

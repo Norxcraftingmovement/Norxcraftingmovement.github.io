@@ -158,11 +158,11 @@ export function atlasBlock(routes, { sel = "", page = false, id = "ra" } = {}) {
 <div class="ra-zoom" hidden><button type="button" data-z="in" aria-label="ซูมเข้า">+</button><button type="button" data-z="out" aria-label="ซูมออก">−</button><button type="button" data-z="reset" class="ra-all" hidden>ทั้งจังหวัด</button></div></figure>`;
   const legend = `<div class="cx-leg"><span><span class="cx-ld ds-n" aria-hidden="true">3</span>จำนวนเส้นทาง</span><span><svg width="20" height="12" aria-hidden="true"><path d="M1 11 C5 1 15 1 19 11" fill="none" stroke="#161512" stroke-width="1.3"/></svg>เส้นชั้นความสูง</span><span><svg width="24" height="4" aria-hidden="true"><path d="M0 2 H24" stroke="#161512" stroke-dasharray="3 3"/></svg>เขตอำเภอ</span><small class="cx-cred">Fig. 01 · DEM Copernicus · © OpenStreetMap · ESA WorldCover</small></div>`;
   const panels = groups.map((g, i) => {
-    const rows = g.rs.map((r) => `<li data-type="${r.type}" data-level="${r.level}"><a href="/routes/${esc(r.slug)}/"><span class="cx-rn">${esc(r.name)}<span class="cx-rm">${TYPE_NAME[r.type]} · ${LEVELS[r.level].name}</span></span><span class="cx-bar" aria-hidden="true"><i style="width:${((r.km / maxKm) * 100).toFixed(1)}%"></i></span><span class="cx-rk">${km1(r.km)} KM</span></a></li>`).join("");
-    return `<div class="cx-area" data-area-card="${esc(g.id)}"${g.id === on ? "" : " hidden"}><div class="cx-al"><p class="cx-ano">AREA ${n2(i + 1)} / ${n2(groups.length)}</p><h3 class="cx-an">${esc(g.name)}</h3><p class="cx-asum">${g.rs.length} เส้นทาง · ${g.rs.map((r) => km1(r.km)).join(" / ")} กม.</p></div>
-<div class="cx-ar"><p class="cx-dk">Distance / km<span> · same scale for every area</span></p><ul class="cx-rs">${rows}</ul></div></div>`;
+    const rows = g.rs.map((r) => `<li data-type="${r.type}" data-level="${r.level}"${page ? ` data-km="${r.km}" data-search="${esc([r.name, r.en, r.district, g.name, r.slug, km1(r.km) + " กม."].join(" "))}"` : ""}><a href="/routes/${esc(r.slug)}/"><span class="cx-rn">${esc(r.name)}<span class="cx-rm">${TYPE_NAME[r.type]} · ${LEVELS[r.level].name}</span></span><span class="cx-bar" aria-hidden="true"><i style="width:${((r.km / maxKm) * 100).toFixed(1)}%"></i></span><span class="cx-rk">${km1(r.km)} KM</span></a></li>`).join("");
+    return `<div class="cx-area" data-area-card="${esc(g.id)}"${g.id === on ? "" : " hidden"}><div class="cx-al"><p class="cx-ano">AREA ${n2(i + 1)} / ${n2(groups.length)}</p><h3 class="cx-an">${esc(g.name)}</h3><p class="cx-asum">${g.rs.length} เส้นทาง · ${g.rs.length > 6 ? kmRange(g.rs).replace(/ KM$/, "") : g.rs.map((r) => km1(r.km)).join(" / ")} กม.</p></div>
+<div class="cx-ar"><p class="cx-dk">Distance / km<span> · same scale for every area</span></p><ul class="cx-rs">${rows}</ul>${page ? `<a class="cx-more" data-area-link="${esc(g.id)}" href="#all-h" hidden>ดูเส้นทางในพื้นที่นี้</a>` : ""}</div></div>`;
   }).join("");
-  const idx = `<div class="cx-idx"><span class="cx-il"><span class="cx-im">Area index</span><span class="cx-id">Select area</span></span><div class="cx-ib" role="group" aria-label="เลือกพื้นที่">${groups.map((g, i) => `<button type="button" data-pick="${esc(g.id)}" aria-pressed="${g.id === on}" aria-label="${esc("พื้นที่ " + (i + 1) + " " + g.name)}">${n2(i + 1)}</button>`).join("")}</div><span class="cx-id cx-ie">NORX / Route atlas</span></div>`;
+  const idx = `<div class="cx-idx"><span class="cx-il"><span class="cx-im">Area index</span><span class="cx-id">Select area</span></span><div class="cx-ib" role="group" aria-label="เลือกพื้นที่">${page ? `<button class="cx-every" type="button" data-pick="" aria-label="ทุกพื้นที่" aria-pressed="${!sel}">ทั้งหมด</button>` : ""}${groups.map((g, i) => `<button type="button" data-pick="${esc(g.id)}" aria-pressed="${g.id === (page ? sel : on)}" aria-label="${esc("พื้นที่ " + (i + 1) + " " + g.name)}">${n2(i + 1)}</button>`).join("")}</div><span class="cx-id cx-ie">NORX / Route atlas</span></div>`;
   // the area index sits right under the map, above the list it changes, so it stays put when a longer or shorter list opens
   // (แมน 2 Jan 14:44: "กดปุ้บ ถ้ารายชื่อยาว ต้องเลื่อนลงมาดู ละเลื่อนขึ้น")
   return `<div class="cx" data-cx>${head}${map}${legend}${idx}${panels}</div>`;
@@ -211,15 +211,19 @@ function checkedText(r) { return r.checkedOn ? "เช็กล่าสุด "
 export function listMain(routes, areas, clubs, { sel = "" } = {}) {
   const groups = areaOrder(routes), n2 = (v) => String(v).padStart(2, "0");
   let k = 0;
-  const row = (r) => `<li class="rt-row" data-type="${r.type}" data-level="${r.level}" data-area="${esc(r.area)}"><a href="/routes/${esc(r.slug)}/"><span class="rt-no">${n2(++k)}</span><span class="rt-b"><span class="rt-name">${esc(r.name)}</span>${listTags(r)}</span><span class="rt-lk">${km1(r.km)}<small>KM</small></span></a></li>`;
+  const row = (r) => `<li class="rt-row" data-type="${r.type}" data-level="${r.level}" data-area="${esc(r.area)}" data-km="${r.km}" data-search="${esc([r.name, r.en, r.district, AREAS[r.area], r.slug, km1(r.km) + " กม."].join(" "))}"><a href="/routes/${esc(r.slug)}/"><span class="rt-no">${n2(++k)}</span><span class="rt-b"><span class="rt-name">${esc(r.name)}</span>${listTags(r)}</span><span class="rt-lk">${km1(r.km)}<small>KM</small></span></a></li>`;
   const list = groups.map((a, i) => {
     const hosts = (areas[a.id]?.clubs || []).filter((s) => clubs.has(s));
-    return `<li class="rt-head" id="area-${esc(a.id)}" data-area-head="${esc(a.id)}"><h2><span class="rt-hn" aria-hidden="true">AREA ${n2(i + 1)}</span>${esc(a.name)}</h2><span data-head-n>${nRoutes(a.rs.length)}</span></li>${hosts.length ? `<li class="rt-hosts">คลับ host: ${hosts.map((s) => `<a href="/events/clubs/#club-${esc(s)}">${esc(clubs.get(s))}</a>`).join(", ")}</li>` : ""}${a.rs.map(row).join("")}`;
+    return `<li class="rt-area" id="area-${esc(a.id)}" data-route-group="${esc(a.id)}"><details data-area-fold="${esc(a.id)}"${a.id === sel ? " open" : ""}><summary class="rt-head" data-area-head="${esc(a.id)}"><span class="rt-area-title"><span class="rt-hn">AREA ${n2(i + 1)}</span><strong>${esc(a.name)}</strong></span><span class="rt-area-count"><span data-head-n>${nRoutes(a.rs.length)}</span><span class="rt-area-icon" aria-hidden="true"></span></span></summary><ul class="rt-area-list">${hosts.length ? `<li class="rt-hosts">คลับ host: ${hosts.map((s) => `<a href="/events/clubs/#club-${esc(s)}">${esc(clubs.get(s))}</a>`).join(", ")}</li>` : ""}${a.rs.map(row).join("")}</ul><div class="rt-pages" data-route-pages hidden><p data-route-progress></p><button type="button" class="rt-btn is-line" data-route-more hidden>ดูเส้นทางเพิ่มเติม</button></div></details></li>`;
   }).join("");
   const chip = (g, v, label, on) => `<button type="button" class="rt-chip" data-g="${g}" data-v="${v}" aria-pressed="${on}">${label}</button>`;
   return `<div class="rt-wrap">${atlasBlock(routes, { sel, page: true })}
 <section class="rt-all" aria-labelledby="all-h"><div class="cx-fol"><span><b>(02)</b>/ <span id="all-h">All routes</span></span><span data-count aria-live="polite">${nRoutes(routes.length)}</span></div>
-<div class="rt-filters" data-filters hidden><div role="group" aria-label="พื้นทาง">${chip("type", "", "ทุกแบบ", true)}${chip("type", "road", "ถนน", false)}${chip("type", "trail", "เทรล", false)}</div><div role="group" aria-label="ระดับความยาก">${chip("level", "", "ทุกระดับ", true)}${Object.entries(LEVELS).map(([k, v]) => chip("level", k, v.name, false)).join("")}</div></div>
+<div class="rt-filters" data-filters hidden>
+  <div class="rt-find"><label class="rt-find-q">ค้นหาเส้นทาง<input type="search" data-route-q placeholder="ชื่อเส้นทาง หรือพื้นที่" maxlength="100" autocomplete="off"></label><label>พื้นที่<select data-route-area><option value="">ทุกพื้นที่</option>${groups.map((a) => `<option value="${esc(a.id)}"${a.id === sel ? " selected" : ""}>${esc(a.name)}</option>`).join("")}</select></label><label>ระยะทาง<select data-route-distance><option value="">ทุกระยะ</option><option value="short">ต่ำกว่า 10 กม.</option><option value="medium">10–20 กม.</option><option value="long">มากกว่า 20 กม.</option></select></label></div>
+  <div class="rt-chipline" role="group" aria-label="พื้นทาง">${chip("type", "", "ทุกแบบ", true)}${chip("type", "road", "ถนน", false)}${chip("type", "trail", "เทรล", false)}</div><div class="rt-chipline" role="group" aria-label="ระดับความยาก">${chip("level", "", "ทุกระดับ", true)}${Object.entries(LEVELS).map(([k, v]) => chip("level", k, v.name, false)).join("")}</div>
+  <button type="button" class="rt-clear" data-route-clear hidden>ล้างตัวกรอง</button>
+</div>
 <ul class="rt-list">${list}</ul>
 <p class="rt-none" data-none hidden>ไม่มีเส้นที่ตรงกับตัวเลือกนี้ ลองเลือกใหม่อีกครั้ง</p>
 <p class="rt-note">ข้อมูลช่วยเตรียมตัว ไม่ใช่ระบบนำทาง โหลดไฟล์ลงนาฬิกาก่อนออกจากบ้าน ถ้าเส้นไหนข้อมูลไม่ตรง <a href="${PAGE_FB}" target="_blank" rel="noopener noreferrer">เปิดเพจ NORX</a></p></section></div>`;
@@ -240,11 +244,16 @@ ${r.stops.length ? "" : `<p class="rt-small">จุดเติมน้ำแ�
   // places the owner picked for this area, nearest to this route's start first
   const s0 = startLL(r), picked = area.places.map((id) => library.find((p) => p.id === id)).filter(Boolean)
     .map((p) => ({ p, at: latLng(p.point) })).map((x) => ({ ...x, km: x.at ? kmBetween(s0, x.at) : null })).sort((a, b) => (a.km ?? 99) - (b.km ?? 99));
-  const kindName = { food: "ที่กิน", cafe: "กาแฟ", stay: "ที่พัก" };
-  const places = picked.length ? `<section class="rt-places" aria-labelledby="pl-h">${folio(2, "Eat · Stay")}<h2 id="pl-h">กินพักใกล้จุดสตาร์ท</h2><ul>${picked.map(({ p, at, km }) => {
+  // [Luna] Keep the picked places and their exact map links. Separate food/cafe from stays and put distance upfront.
+  const kindName = { food: "ร้านอาหาร", cafe: "คาเฟ่", stay: "ที่พัก" };
+  const placeRow = ({ p, at, km }) => {
     const go = at ? `https://www.google.com/maps/dir/?api=1&origin=${s0.join(",")}&destination=${at.join(",")}` : "";
-    return `<li><span class="rt-pk">${esc(kindName[p.kind] || "ที่แวะ")}</span><strong>${esc(p.name)}</strong>${km !== null ? `<span class="rt-pm">ห่างจุดสตาร์ท ${km1(km)} กม.</span>` : ""}${p.norx && p.norxNote ? `<span class="rt-pn">${esc(p.norxNote)}</span>` : ""}${go ? `<a href="${esc(go)}" target="_blank" rel="noopener noreferrer">เส้นทางจากจุดสตาร์ท</a>` : ""}</li>`;
-  }).join("")}</ul></section>` : "";
+    const where = [p.area, p.district && "อ." + p.district].filter(Boolean).join(" ");
+    const dist = km !== null ? `<span class="rt-pm" title="ห่างจุดสตาร์ท ${km1(km)} กม. (เส้นตรง)">${km < 0.1 ? "น้อยกว่า 100 ม." : km1(km) + " กม."} <small>เส้นตรง</small></span>` : "";
+    return `<li><div class="rt-pl-top"><span class="rt-pk">${esc(kindName[p.kind] || "ที่แวะ")}${p.norx ? ' <span class="rt-pl-pick">NORX แนะนำ</span>' : ""}</span>${dist}</div><h4>${esc(p.name)}</h4>${where ? `<p class="rt-pwhere">${esc(where)}</p>` : ""}${p.norx && p.norxNote ? `<p class="rt-pn">${esc(p.norxNote)}</p>` : ""}${go ? `<a href="${esc(go)}" target="_blank" rel="noopener noreferrer">เส้นทางจากจุดสตาร์ท</a>` : ""}</li>`;
+  };
+  const placeGroup = (key, label, list) => list.length ? `<div class="rt-pl-group" data-group="${key}"><h3>${label}<small>${list.length} ที่</small></h3><ul>${list.map(placeRow).join("")}</ul></div>` : "";
+  const places = picked.length ? `<section class="rt-places" aria-labelledby="pl-h">${folio(2, "Eat · Stay")}<h2 id="pl-h">ที่กินและที่พักใกล้จุดสตาร์ท</h2>${picked.some((x) => x.km !== null) ? '<p class="rt-places-context">ระยะจากจุดสตาร์ท (เส้นตรง)</p>' : ""}${placeGroup("eat", "ที่กิน", picked.filter((x) => x.p.kind !== "stay"))}${placeGroup("stay", "ที่พัก", picked.filter((x) => x.p.kind === "stay"))}</section>` : "";
   const runRow = (x) => `<li><a href="${esc(x.url)}"><span class="rt-rd">${esc(shortDate(x.date))}</span><span class="rt-rt">${esc(x.title)}</span></a></li>`;
   const group = runs.next.length || runs.past.length ? `<section class="rt-runs" aria-labelledby="run-h">${folio(3, "Run with us")}<h2 id="run-h">วิ่งกับกลุ่ม</h2>${runs.next.length ? `<p class="rt-sub">นัดวิ่งของ NORX บนเส้นนี้</p><ul>${runs.next.map(runRow).join("")}</ul>` : ""}${runs.past.length ? `<p class="rt-sub">NORX เคยวิ่งเส้นนี้</p><ul>${runs.past.map(runRow).join("")}</ul>` : ""}</section>` : "";
   const near = r.near.map((n) => routes.find((x) => x.slug === n.slug && x.visible)).filter(Boolean);
@@ -292,7 +301,7 @@ ${preload === "/assets/routes/chiang-rai.svg" ? `<link rel="preload" href="/asse
 ${ld ? `<script type="application/ld+json">${JSON.stringify(ld).replace(/</g, "\\u003c")}</script>` : ""}`;
 }
 export const OG_VERSION = "2";
-const SCRIPT = `<script src="/assets/routes/routes.js?v=15" defer></script>`;
+const SCRIPT = `<script src="/assets/routes/routes.js?v=18" defer></script>`;
 async function shellText(env, origin) {
   let r = await env.ASSETS.fetch(new Request(origin + "/assets/routes/shell"));
   if (r.status >= 300 && r.status < 400 && r.headers.get("Location")) r = await env.ASSETS.fetch(new Request(new URL(r.headers.get("Location"), origin)));

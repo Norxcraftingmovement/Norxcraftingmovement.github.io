@@ -143,24 +143,27 @@ export function nearbySection(c, library = PLACES) {
       review && `<a class="button outline" href="${esc(review)}" target="_blank" rel="noopener noreferrer">รีวิว</a>`,
       !review && r.source && `<a class="button outline" href="${esc(r.source)}" target="_blank" rel="noopener noreferrer">ดูข้อมูลที่นี่</a>`].filter(Boolean).join("");
     const src = [r.source && `แหล่งข้อมูล: <a href="${esc(r.source)}" target="_blank" rel="noopener noreferrer">${esc(host(r.source))}</a>`, r.checked && "ตรวจ " + esc(shortDate(r.checked))].filter(Boolean).join(" · ");
-    return `<li class="near-card${i >= NEAR_FIRST ? " near-extra" : ""}" data-kind="${r.kind}"><p class="near-kind">${NEARBY_KINDS[r.kind]}${r.norx ? ` <span class="near-pick">NORX แนะนำ</span>` : ""}</p><h3>${esc(r.name)}</h3>${r.where ? `<p class="near-where">${esc(r.where)}</p>` : ""}${r.km !== null ? `<p class="near-dist">${distanceText(r.km)} <span>เส้นตรง</span></p>` : ""}${r.note ? `<p class="near-note">${esc(r.note)}</p>` : ""}${r.norxNote ? `<p class="near-note"><b>NORX:</b> ${esc(r.norxNote)}</p>` : ""}${links ? `<div class="near-actions">${links}</div>` : ""}${src ? `<p class="near-src">${src}</p>` : ""}</li>`;
+    const kind = r.kind === "cafe" ? "คาเฟ่" : NEARBY_KINDS[r.kind];
+    // [Luna] 2 Jan 2027: quick scan, not another big information card. Exact distance qualifier stays accessible and below the group.
+    const dist = r.km !== null ? `<p class="near-dist" title="${esc(distanceText(r.km))} (เส้นตรง)"><strong>${esc(distanceText(r.km).replace(/ จากจุดนัดพบ$/, ""))}</strong><span>เส้นตรง</span></p>` : "";
+    return `<li class="near-card${i >= NEAR_FIRST ? " near-extra" : ""}" data-kind="${esc(r.kind)}"><div class="near-card-top"><p class="near-kind">${esc(kind)}${r.norx ? ` <span class="near-pick">NORX แนะนำ</span>` : ""}</p>${dist}</div><h4>${esc(r.name)}</h4>${r.where ? `<p class="near-where">${esc(r.where)}</p>` : ""}${r.note ? `<p class="near-note">${esc(r.note)}</p>` : ""}${r.norxNote ? `<p class="near-note"><b>NORX:</b> ${esc(r.norxNote)}</p>` : ""}${links ? `<div class="near-actions">${links}</div>` : ""}${src ? `<details class="near-source"><summary>แหล่งข้อมูลและวันตรวจ</summary><p class="near-src">${src}</p></details>` : ""}</li>`;
   };
   // The meet point is where people gather, so this opens a pin exactly on it (แมน, 19 Dec 2026: "จุดนัดมันคือจุดที่คนต้องไปรวมตัว
   // นายจะมั่วไม่ได้"). Google's own format; the @lat,lng search it replaced could open around the phone's location instead.
   // From the pin, Google's ร้านอาหาร / โรงแรม buttons search around the meet point.
   const around = () => `https://www.google.com/maps/search/?api=1&query=${meet.join(",")}`;
-  const parts = [["eat", "ที่กิน", "ร้านอาหาร", "ดูร้านอาหารรอบจุดนัดพบ", (r) => r.kind !== "stay"], ["stay", "ที่พัก", "โรงแรม", "ดูที่พักรอบจุดนัดพบ", (r) => r.kind === "stay"]];
-  const groups = parts.map(([key, head, q, label, pick]) => {
+  const parts = [["eat", "ที่กิน", "ดูร้านอาหารรอบจุดนัดพบ", (r) => r.kind !== "stay"], ["stay", "ที่พัก", "ดูที่พักรอบจุดนัดพบ", (r) => r.kind === "stay"]];
+  const groups = parts.map(([key, head, label, pick]) => {
     const list = rows.filter(pick), extra = Math.max(0, list.length - NEAR_FIRST);
     if (!list.length && !meet) return "";
-    const more = meet ? `<p class="near-more"><a class="button outline" href="${esc(around())}" target="_blank" rel="noopener noreferrer">${label}</a><span class="near-hint">เปิดหมุดจุดนัดพบใน Google Maps แล้วกด "${q}" ด้านบนแผนที่</span></p>` : "";
+    const more = meet ? `<p class="near-more"><a class="button outline" href="${esc(around())}" target="_blank" rel="noopener noreferrer">${label}</a></p>` : "";
     const none = !list.length ? `<p class="near-empty">ยังไม่มี${head}ที่ NORX ตรวจแล้วรอบจุดนัดพบนี้</p>` : "";
     return `<div class="near-group" data-group="${key}"><h3 class="near-head">${head} <span>${list.length ? list.length + " ที่" : ""}</span></h3>${list.length ? `<ul class="near-list">${list.map(card).join("")}</ul>` : ""}${extra ? `<button type="button" class="near-show" hidden>ดูอีก ${extra} ที่</button>` : ""}${none}${more}</div>`;
   }).join("");
   const lib = rows.filter((r) => !r.own && r.checked).map((r) => r.checked).sort().pop();
   const foot = rows.length ? `<p class="near-foot">${rows.some((r) => r.km !== null) ? "ระยะวัดเป็นเส้นตรงจากจุดนัดพบ ทางรถจริงไกลกว่านี้ " : ""}${lib ? "ข้อมูลจากคลัง NORX ตรวจล่าสุด " + esc(shortDate(lib)) + " " : ""}ห้องว่างและเวลาเปิดให้โทรถามก่อนเดินทาง</p>` : "";
   const script = rows.length > NEAR_FIRST ? `<script>(()=>{document.querySelectorAll("#nearby-section .near-group").forEach((g)=>{const l=g.querySelector(".near-list"),m=g.querySelector(".near-show");if(l&&m){l.dataset.collapsed="";m.hidden=false;m.addEventListener("click",()=>{delete l.dataset.collapsed;m.hidden=true;});}});})();</script>` : "";
-  return `<section class="nearby" id="nearby-section" aria-labelledby="nearby"><h2 id="nearby">Local Guide</h2><p class="near-lead">ร้านอาหาร คาเฟ่ และที่พักใกล้จุดนัดพบ</p>${c.nearbyNote ? paras(c.nearbyNote) : ""}${groups}${foot}</section>${script}`;
+  return `<section class="nearby" id="nearby-section" aria-labelledby="nearby"><h2 id="nearby">Local Guide</h2><p class="near-lead">ร้านอาหาร คาเฟ่ และที่พักใกล้จุดนัดพบ</p>${c.nearbyNote ? paras(c.nearbyNote) : ""}${rows.some((r) => r.km !== null) ? '<p class="near-context">ระยะจากจุดนัดพบ (เส้นตรง)</p>' : ""}${groups}${meet ? '<p class="near-hint">หากต้องการค้นหาเพิ่มเติม ให้เปิดหมุดจุดนัดพบใน Google Maps แล้วเลือก “ร้านอาหาร” หรือ “โรงแรม”</p>' : ""}${foot}</section>${script}`;
 }
 // Share card (แมน, 19 Dec 2026: "ใช้โปสเตอร์ถ้ามี"): the facts already on this page, for /events/share-card.mjs
 // to draw a story (1080x1920) and a post (1080x1350) picture in the browser. Nothing about the people who signed up.

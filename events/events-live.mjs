@@ -5,7 +5,9 @@
 import { longDate, practice, cta, homeRows, safeUrl, card as cardWith, homeWinner, titleFit, isOther, otherCard, clubCard, clubsAllText, clubsCountText, CLUBS_SHOWN, pairOrder, NONE_TEXT, UNAVAILABLE_TEXT, STALE_TEXT, OTHERS_NONE_TEXT, clubShareUrl, clubOg, clubStory } from "./event-view.mjs";
 const h = (tag, attrs = {}, ...kids) => { const n = document.createElement(tag); for (const [k, v] of Object.entries(attrs)) if (v !== undefined && v !== null && v !== false) n.setAttribute(k, v); n.append(...kids.filter((k) => k !== null && k !== undefined && k !== "")); return n; };
 const show = new URLSearchParams(location.search).get("show");
-const API = (document.documentElement.dataset.eventsApi || "/api/events/list") + (new URLSearchParams(location.search).get("demo") === "others" ? "?demo=others" : "");
+const demoParam = new URLSearchParams(location.search).get("demo");
+const uxPreview = demoParam === "ux" && (location.hostname.endsWith(".workers.dev") || ["localhost","127.0.0.1"].includes(location.hostname));
+const API = (document.documentElement.dataset.eventsApi || "/api/events/list") + (uxPreview ? "?demo=ux" : demoParam === "others" ? "?demo=others" : "");
 const card = (ev) => cardWith(ev, h);
 
 function eventsPage(list) {
