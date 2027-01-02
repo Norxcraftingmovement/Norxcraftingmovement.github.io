@@ -16,11 +16,11 @@
 <p id="error" role="alert" hidden></p>
 </section>
 <section class="controls" aria-label="เลือกแบบโปสเตอร์">
-<div class="section-title"><h2>เทมเพลต</h2><span>แตะเพื่อเลือก</span></div>
+<div class="section-title"><h2>เทมเพลต</h2><span id="theme-position">1/8 · ปัดดูแบบอื่น</span></div>
 <div class="themes" role="group" aria-label="เทมเพลต">
 <button type="button" data-theme="minimal" aria-pressed="true"><canvas data-thumb="minimal"></canvas><b>Minimal</b></button>
 <button type="button" data-theme="editorial" aria-pressed="false"><canvas data-thumb="editorial"></canvas><b>Editorial</b></button>
-<button type="button" data-theme="grid" aria-pressed="false"><canvas data-thumb="grid"></canvas><b>Data Grid</b></button>
+<button type="button" data-theme="grid" aria-pressed="false"><canvas data-thumb="grid"></canvas><b>Data Grid</b></button><button type="button" data-theme="date" aria-pressed="false"><canvas data-thumb="date"></canvas><b>Date First</b></button><button type="button" data-theme="notes" aria-pressed="false"><canvas data-thumb="notes"></canvas><b>Field Notes</b></button><button type="button" data-theme="split" aria-pressed="false"><canvas data-thumb="split"></canvas><b>Split</b></button><button type="button" data-theme="frame" aria-pressed="false"><canvas data-thumb="frame"></canvas><b>Frame</b></button><button type="button" data-theme="stamp" aria-pressed="false"><canvas data-thumb="stamp"></canvas><b>Run Stamp</b></button>
 </div>
 <div id="format-row" class="group"><div class="section-title"><h2>ขนาดรูป</h2></div><div class="formats" role="group" aria-label="ขนาดรูป"><button type="button" data-format="post" aria-pressed="true">โพสต์ 4:5</button><button type="button" data-format="story" aria-pressed="false">Story 9:16</button><button type="button" data-format="overlay" aria-pressed="false">PNG ใส</button></div></div>
 <div class="options" id="photo-row"><label class="photo-pick" for="photo"><span aria-hidden="true">＋</span> ใส่รูปของฉัน <input id="photo" type="file" accept="image/jpeg,image/png,image/webp"></label><button id="clear-photo" type="button" hidden>เอารูปออก</button><button id="crop-toggle" type="button" aria-expanded="false" aria-controls="photo-controls" hidden>จัดรูป</button></div>

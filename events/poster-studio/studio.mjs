@@ -15,7 +15,7 @@ function sync(){
  $("overlay-controls").hidden=format!=="overlay"&&!photo;
  $("hint").textContent=format==="overlay"?"โปร่งใสจริง · วางทับรูปของคุณ":photo?"ใช้รูปของคุณ":"ไม่ใส่รูปก็ได้";
 }
-function drawThumbs(data){for(const c of document.querySelectorAll("[data-thumb]")){try{const v=renderPoster(data,{theme:c.dataset.thumb,format:"post"});c.width=108;c.height=135;c.getContext("2d").drawImage(v,0,0,108,135)}catch{}}}
+function drawThumbs(data){for(const c of document.querySelectorAll("[data-thumb]")){try{const v=renderPoster(data,{theme:c.dataset.thumb,format:"post"});c.width=108;c.height=135;c.getContext("2d").drawImage(v,0,0,108,135);v.width=1;v.height=1}catch{}}}
 function redraw(thumbs=false){
  clearTimeout(timer);status("");
  try{const data=facts();rendered=renderPoster(data,{theme,format,photo,focus:Number($("focus").value)/100,overlayColor:$("overlay-color").value});
@@ -29,7 +29,7 @@ function edit(open){$("facts").hidden=!open;$("edit-toggle").setAttribute("aria-
 $("edit-toggle").onclick=()=>edit($("facts").hidden);$("finish-edit").onclick=()=>{edit(false);redraw(true);$("preview").scrollIntoView({block:"nearest"})};
 for(const id of ["title","club","date","time","distance","place","type","focus"])$(id).addEventListener("input",()=>{clearTimeout(timer);timer=setTimeout(()=>redraw(id!=="focus"),100)});
 for(const b of document.querySelectorAll("[data-mode]"))b.onclick=()=>{mode=b.dataset.mode;choose("mode",mode);format=mode==="create"?"post":"story";choose("format",format);edit(false);sync();redraw()};
-for(const b of document.querySelectorAll("[data-theme]"))b.onclick=()=>{theme=b.dataset.theme;choose("theme",theme);redraw()};
+for(const b of document.querySelectorAll("[data-theme]"))b.onclick=()=>{theme=b.dataset.theme;choose("theme",theme);$("theme-position").textContent=([...document.querySelectorAll("[data-theme]")].indexOf(b)+1)+"/8 · ปัดดูแบบอื่น";redraw()};
 for(const b of document.querySelectorAll("[data-format]"))b.onclick=()=>{format=b.dataset.format;choose("format",format);sync();redraw()};
 for(const b of document.querySelectorAll("[data-color]"))b.onclick=()=>{$("overlay-color").value=b.dataset.color;choose("color",b.dataset.color);redraw()};
 $("photo").onchange=async()=>{const ticket=++serial;try{const img=await localPhoto($("photo").files[0]);if(ticket!==serial)return;photo=img;sync();redraw()}catch(e){if(ticket!==serial)return;$("error").textContent=e.message;$("error").hidden=false}};
