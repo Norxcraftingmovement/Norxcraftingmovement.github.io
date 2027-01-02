@@ -165,7 +165,9 @@ export function atlasBlock(routes, { sel = "", page = false, id = "ra" } = {}) {
 <div class="cx-ar"><p class="cx-dk">Distance / km<span> · same scale for every area</span></p><ul class="cx-rs">${rows}</ul></div></div>`;
   }).join("");
   const idx = `<div class="cx-idx"><span class="cx-il"><span class="cx-im">Area index</span><span class="cx-id">Select area</span></span><div class="cx-ib" role="group" aria-label="เลือกพื้นที่">${groups.map((g, i) => `<button type="button" data-pick="${esc(g.id)}" aria-pressed="${g.id === on}" aria-label="${esc("พื้นที่ " + (i + 1) + " " + g.name)}">${n2(i + 1)}</button>`).join("")}</div><span class="cx-id cx-ie">NORX / Route atlas</span></div>`;
-  return `<div class="cx" data-cx>${head}${map}${legend}${panels}${idx}</div>`;
+  // the area index sits right under the map, above the list it changes, so it stays put when a longer or shorter list opens
+  // (แมน 2 Jan 14:44: "กดปุ้บ ถ้ารายชื่อยาว ต้องเลื่อนลงมาดู ละเลื่อนขึ้น")
+  return `<div class="cx" data-cx>${head}${map}${legend}${idx}${panels}</div>`;
 }
 /** Where the chosen area's name box sits (map units), as in the mockup: beside the dot, up, inside the frame. */
 export function tagAt(d, W, mob) {
@@ -294,7 +296,7 @@ ${preload === "/assets/routes/chiang-rai.svg" ? `<link rel="preload" href="/asse
 ${ld ? `<script type="application/ld+json">${JSON.stringify(ld).replace(/</g, "\\u003c")}</script>` : ""}`;
 }
 export const OG_VERSION = "2";
-const SCRIPT = `<script src="/assets/routes/routes.js?v=5" defer></script>`;
+const SCRIPT = `<script src="/assets/routes/routes.js?v=6" defer></script>`;
 async function shellText(env, origin) {
   let r = await env.ASSETS.fetch(new Request(origin + "/assets/routes/shell"));
   if (r.status >= 300 && r.status < 400 && r.headers.get("Location")) r = await env.ASSETS.fetch(new Request(new URL(r.headers.get("Location"), origin)));

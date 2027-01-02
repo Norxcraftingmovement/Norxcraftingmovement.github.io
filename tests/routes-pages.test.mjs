@@ -126,7 +126,7 @@ test("homepage: Running Routes after Local Run Clubs and before Race Calendar, S
   assert.match(sec, /<b>12<\/b><span>Routes<\/span><\/div><div class="cx-st"><b>05<\/b><span>Areas<\/span>/); NO_ARROWS(sec);
   assert.equal((sec.match(/class="ra-pin/g) || []).length, 5); assert.equal((sec.match(/data-pick="/g) || []).length, 5, "area index 01–05 (mockup)");
   assert.equal((sec.match(/data-area-card="/g) || []).length, 5); assert.match(sec, /<a href="\/routes\/likhai-13k\/">/, "area rows link to the route");
-  assert.match(s, /<link rel="stylesheet" href="\/assets\/routes\/routes\.css\?v=5">/);
+  assert.match(s, /<link rel="stylesheet" href="\/assets\/routes\/routes\.css\?v=6">/);
   const rs = ROUTE_LIST.map((r) => mergeRoute(r, null));
   for (const r of rs) if (r.area === "khaokhwai") r.visible = false;
   const live = liveRoutes(s, rs);

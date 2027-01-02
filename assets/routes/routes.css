@@ -324,3 +324,6 @@
 .rt-head>span{white-space:nowrap}
 @media (max-width:699px){.rt-hn{display:block;margin:0 0 2px}}
 .cx-map[data-z] .cx-coord{visibility:hidden}
+/* area index under the legend (above the chosen area) */
+.cx-idx{border-top:0;border-bottom:1.5px solid var(--ink)}
+@media (min-width:700px){.cx-idx{border-bottom:1.5px solid var(--ink)}.cx-area:not([hidden]){border-bottom:1.5px solid var(--ink)}}
