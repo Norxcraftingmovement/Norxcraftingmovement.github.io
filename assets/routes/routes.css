@@ -381,3 +381,9 @@
 .cx-ac{color:var(--ort)}
 .rt-d{font-weight:700;color:var(--ort)}
 .rt-guide h2{color:var(--ort)}
+/* 2 Jan 15:24 tags like the Run Clubs cards: level = ink outline, guide = NORX orange fill */
+.rt-tags{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 0;padding:0;list-style:none}
+.rt-tags li{font:700 13px/1.3 var(--th);padding:4px 8px;border:1px solid var(--ink);color:var(--ink);white-space:nowrap}
+.rt-tags li.g{background:var(--or,#EB7947);border-color:var(--or,#EB7947)}
+.rt-hero .rt-tags{margin-top:12px}
+@media (min-width:700px){ .rt-row a{grid-template-columns:64px minmax(0,1fr) 120px 130px} .rt-row .rt-lv{display:none} }
